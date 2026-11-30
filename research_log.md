@@ -136,3 +136,21 @@ An initial `sfz2al` replay stopped at the title. A later start reached
 P2 selection and produced a non-silent WAV, which leaves the matched
 arcade cue and transitions open. The Saturn request routine also remains
 open. [EXP-0004](research/experiments/EXP-0004/README.md)
+
+## 2026-11-30 — BGM-001 completed on Gen’s alley
+
+Traced Saturn stage `0x11` to cue `0x12`, its two `.MUS` files, and the
+native PCM start command. Eight live sound-RAM blocks match the disc.
+Observed the S121 loop at 51.96 seconds and continuity into round two.
+Matched the same Ryu/Gen Arcade fight on `sfz2al`. Service code `0010`
+matches the fight audio. The service test fades the cue early, so the
+sustained run replayed its full observed QSound packet. A partial packet
+stayed silent. The isolated cue repeats at about 50.47 seconds. The
+arcade match carries the same phase through the round transition.
+
+A foreground input replay interrupted desktop work. Replaced it with
+Mednafen SDL dummy video and an emulator-local input schedule. MAME
+uses dummy video and the SDL macOS background hint. All three final
+arcade runs logged zero foreground activations. Media identities and
+reproduction commands are in [EXP-0005](research/experiments/EXP-0005/README.md).
+`BGM-002` is ready for the selectable prototype.

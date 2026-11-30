@@ -156,11 +156,9 @@ begin with the stock disc title and end with the listed suffix.
 | `ryu-gen-retry-inputs.log` | 281 | `11b64a4b704f88a86c6ef5f873db03b93b28c18a570c81623ad633cd135b2c87` |
 | `ryu-gen-retry/profile/snaps/…-0000.png` | 25886 | `fc256958196ac098a7db5e6b719539d4ee527e1e04412dd3d974f377fa0519cb` |
 
-## Remaining BGM-001 work
+## Follow-up
 
-Locate the Saturn music request and its stream setup. Trace the remainder
-of the Gen cue or compare the observed street-stage loop with a matched
-`sfz2al` fight. A muted MAME 0.289 replay reached P2 fighter selection
-and produced a non-silent WAV. The matched arcade match capture, cue
-ID, and transition comparison remain open. Physical Saturn behavior is
-untested.
+This experiment ended after a first MAME 0.289 replay produced a non-silent
+WAV at P2 fighter selection. The [EXP-0005 follow-up](../EXP-0005/README.md)
+located the Saturn request and matched Gen’s cue and transitions against
+`sfz2al`. Physical Saturn behavior is untested.
