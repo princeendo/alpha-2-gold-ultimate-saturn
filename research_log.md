@@ -78,3 +78,11 @@ captured Ryu's standing light punch after the round intro. The recording
 contains match audio while speaker output stayed muted. Commands, scope,
 and evidence hashes are in [EXP-0001](research/experiments/EXP-0001/README.md).
 All four tooling tests passed.
+
+## 2026-11-29 — Playtester enhancement plan
+
+Recorded the reported mirror-match animation and audio differences as hypotheses.
+The [enhancement plan](docs/enhancement_plan.md) specifies stock Zangief and Rose
+comparisons, cartridge feasibility, arcade music selection, and EX-style QoL
+priorities. This session added planning and task criteria. Both playtester
+observations await controlled tests on Gold.

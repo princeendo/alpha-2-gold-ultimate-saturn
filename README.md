@@ -15,6 +15,10 @@ images, BIOS files, and extracted assets stay in local storage.
   expansion RAM can restore those frames in ordinary play while preserving
   game speed and combat timing. Retain stock animation when the expansion is
   unavailable.
+- **Matchup-dependent voices and sound effects.** Test the reported improvement
+  in Rose mirror matches and identify what would reproduce it against other
+  fighters. The [implementation plan](docs/enhancement_plan.md) covers this
+  comparison, Zangief animation, arcade music, and EX-style improvements.
 
 The patch base is *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`),
 which contains *Alpha 2 Gold*. The initial arcade BGM reference is *Street

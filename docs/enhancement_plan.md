@@ -1,0 +1,49 @@
+# Saturn Gold enhancement plan
+
+**First milestone:** reproduce one matchup-dependent animation difference for Zangief and one audible difference for Rose on the untouched USA Gold disc. Each result stands on its own. The proposed first patched demonstration is Zangief versus Rose with the 4 MiB cartridge: compare each fighter with their own stock mirror-match recording.
+
+The playtester reports that mirror matches appear to enable fuller animation automatically and improve voice or effect quality in both Saturn releases. Gold's selection rules, available assets, and any connection between the two effects are open questions. Our verified stock baseline is Ryu versus Gen without a cartridge. Use Gold for development. The standalone Alpha 2 disc can answer a later comparison question, with its own release identity and checkpoints. [Gold baseline](../research/experiments/EXP-0001/README.md) · [Source catalog](../references/README.md)
+
+Night Warriors Deluxe provides two relevant precedents. Forcing two full fighter sets exceeded one stock allocation. A cartridge-backed pool allowed the tested mixed matchups to load both. A separate shared-effect bug depended on which player's sound bank was selected. These suggest two distinct investigations in Gold. [Animation allocation experiment](https://github.com/princeendo/night_warriors_deluxe/blob/876cd71192cd0c6e6df979bf402169d14db3471d/research/experiments/EXP-0043/README.md) · [Sound bank experiment](https://github.com/princeendo/night_warriors_deluxe/blob/876cd71192cd0c6e6df979bf402169d14db3471d/research/experiments/EXP-0044/README.md)
+
+## 1. Establish the stock controls
+
+Use two-player Versus with an idle opponent, stock Gold, no cartridge, and fixed speed, stage, side, distance, and input sequence. Start each matchup through fighter selection so the game loads its assets. If opponent choice also changes the stage, find a common selectable stage or repeat on a second stage before attributing the difference to the matchup. Save a checkpoint before the action and repeat each capture. Record any stock animation or sound setting that affects the result.
+
+| Probe | Matched comparison | Evidence to retain |
+| --- | --- | --- |
+| Zangief animation · ANI-001 | P1 Zangief vs. Zangief, then P1 Zangief vs. Rose. Start with idle, standing heavy punch, and Double Lariat. Choose the clearest repeatable difference. | A frame-by-frame list of Zangief's distinct poses and the game ticks each pose lasts. Align to input and recovery. For an attack, check active timing with a fixed target. Inspect the fighter independently of camera, palette, opponent, and hit effects. |
+| Rose voice and effects · AUD-001 | P1 Rose vs. Rose, then P1 Rose vs. Zangief. Try the same Soul Spark strength at a distance where it misses. Capture the call and projectile effect separately when the game allows. Reverse slots to check player-dependent routing. | Stereo PCM before speaker mute, with identical mixer settings. Lower BGM through a stock control if available. Keep raw captures and compare time-aligned, level-matched excerpts, channel balance, duration, and spectra. Repeat the same event to identify alternate samples. |
+
+For a visible difference, trace the selected animation table and graphics loads. Check whether Gold loaded fewer poses, held each pose longer, or skipped rendering under load. For an audible difference, trace the event ID, selected sample and bank, playback rate, and mixer settings. Identical sample data with different playback is a reason to investigate the driver. A louder clip alone establishes a level change. If a probe finds no reproducible difference, record the moves and conditions tested, request the playtester's exact example if needed, and advance the independent feature that has evidence.
+
+## 2. Prove the 4 MiB implementation in one mixed matchup
+
+1. **Establish a clean build (IMG-001).** Rebuild to a separate output directory, check track boundaries and hashes against the pinned dump, and boot from the resulting CUE. Use this as the control for binary changes.
+2. **Map the working set (MEM-001).** Trace allocations and releases from selection through round start in each confirmed case. Record asset identities, peak simultaneous bytes, alignment, scratch space, and which CPU, graphics, or sound routine consumes each buffer. Include the transition to a different opponent. Budget room for temporary copies and measure transfer time.
+3. **Prototype graphics (ANI-002).** Detect and validate a usable 4 MiB cart before selecting enhanced resources. Stage one confirmed fighter set in expansion RAM, then feed the normal graphics upload path. Compare patched Zangief vs. Rose to stock Zangief vs. Zangief. Require the target pose sequence and durations, matching combat timing, and clean graphics through rematch and reselection.
+4. **Prototype sound (AUD-002).** If Rose has a richer resident bank in mirrors, cache or stage the corresponding data and load it through Gold's sound driver into sound RAM. Measure sound-RAM residency with both fighters and BGM active. If the difference comes from sample selection, rate, or mixing, fix that path and repeat the same A/B. Accept when Rose's identified voice and effect match the stock mirror reference with correct timing and stereo placement, including overlapping P1/P2 sounds.
+5. **Combine and broaden.** Run both enhancements together in Zangief vs. Rose and the reverse order. Exercise the largest measured pairs, mirror matches, repeated opponent changes, continues, and stock modes. Check high-water memory use, load time, timer cadence, frame pacing, hit timing, missing sounds, and stale banks. For absent, smaller, or unsupported cartridges, select the stock loader before any expansion write. Verify no-cart and 1 MiB fallbacks. Check cold boots and repeated matches on a physical Saturn with and without the 4 MiB cart.
+
+Maintain a coverage table by fighter, move or sound event, matchup, player side, cartridge, and platform. The release claim follows the verified rows. “All frames” requires a defined reference sequence for each animation claimed. A roster-wide voice claim requires a bank/event inventory and coverage of each distinct playback path.
+
+## 3. Add the arcade soundtrack as an independent option
+
+- **Trace one cue (BGM-001).** Use the existing China-stage Ryu/Gen checkpoint and the audited stock CPS-2 `sfz2al` set. Identify the cue start, loop, round-end transition, and the Saturn playback mechanism. Check the actual files and runtime requests before choosing a storage or encoding format.
+- **Build a one-stage option (BGM-002).** Add Saturn and Arcade choices to the existing sound options, with Saturn as the proposed default. Route the selected cue at the game's existing music request. Verify the intro, loop seam, pause/resume, round transition, and exit. Compare effects and voices under both settings, with and without a cartridge. Check an old save, a new save, and a cold boot before persisting the choice.
+- **Complete the cue map.** Cover menus, stages, conditional music changes, results, and endings. Document the source, loop points, and fallback for each event. Use the Saturn cue where an arcade counterpart has yet to be identified. Exercise heavy voice/effect overlap during streaming or bank changes. Build any separate music inputs from identified user-supplied sources and verify the final patch from a fresh dump.
+
+## 4. Select EX and other quality-of-life changes
+
+Stock Gold already exposes Training, Survival, and Akuma from Mode Select. Compare the *behavior* inside those modes with EX rc5. Record what Gold already offers and demonstrate one improvement at a time. [EX comparison notes](../references/alpha2_ex.md) · [EX rc5 feature descriptions](https://arcadepatches.com/sfa2-ex/)
+
+| Proposed order | Candidate | Acceptance test |
+| --- | --- | --- |
+| First | Versus rematch and return to fighter select | Two players can replay the same pairing or reselect with their original sides. Repeat across a mirror and a mixed pairing and check the loaded assets. |
+| Second | Easier access to existing alternate forms and Cammy | Inventory stock unlocks, codes, and mode restrictions. Test a visible selection route for one existing form, including its palette, moves, original shortcut, and behavior with an existing save. |
+| Third | Training improvements | Inventory replay and dummy controls first. Prototype whichever gap matters most in practice: a quick position reset, guard setting, or input history. Check controller ownership, pause, and reset during a move. |
+| Later | EX-specific fighters or Dramatic Battle | Verify which assets, rules, and actors Gold already supports. Scope each addition separately and measure memory with the enhancement paths active before scheduling a port. |
+
+## Release evidence
+
+Verify each shipped feature independently and in the combined build. Include stock and enhanced settings, both player orders, no-cart and 4 MiB configurations, old saves, and transitions that reload fighters or music. Record emulator and physical results separately. Publish source and output hashes, patch application instructions, demonstrated coverage, and known exceptions. [Release guide](../release/README.md)

@@ -7,7 +7,8 @@ The [stock Mednafen baseline](research/experiments/EXP-0001/README.md) includes
 the mode menu, a repeatable Arcade round, and a muted capture with game audio.
 The audited stock CPS-2 set `sfz2al` is the initial arcade BGM reference. The
 USA PS2 anthology image and arcade inputs match the Alpha 2 EX rc5 kit.
-Track emulator and physical hardware results independently.
+The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
+mirror versus mixed animation, followed by an independent Rose audio comparison.
 
 ## Tasks
 
@@ -21,10 +22,13 @@ Track emulator and physical hardware results independently.
 | IMG-001 | READY | EMU-001 | Prove a repeatable separate-output image workflow with a no-op build. Compare layout and hashes, then boot the derived image against the stock checkpoints. |
 | BGM-001 | READY | SRC-002, EMU-001 | Identify the Saturn music playback path. Map a representative stage cue and its transitions against the arcade reference. |
 | BGM-002 | BACKLOG | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. |
-| ANI-001 | READY | EMU-001 | Identify a suitable animation reference and compare one matched move. Establish any frame differences and where graphics data and timing are controlled. |
-| ANI-002 | BACKLOG | ANI-001, IMG-001 | Demonstrate additional frames in one move with 4 MiB expansion RAM. Verify move duration, game speed, and the no-cart fallback. |
+| ANI-001 | READY | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
+| AUD-001 | READY | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
+| MEM-001 | BACKLOG | IMG-001 | For a confirmed resource-dependent case from ANI-001 or AUD-001, measure stock allocation peaks and transfers and prove a bounded 4 MiB staging path with stock fallbacks. |
+| AUD-002 | BACKLOG | AUD-001, IMG-001 | For a confirmed difference, reproduce Rose's mirror audio in a mixed matchup. Use MEM-001 if extra storage is needed. Verify overlapping effects, voices, and BGM. |
+| ANI-002 | BACKLOG | ANI-001, MEM-001 | Demonstrate additional frames in one move with 4 MiB expansion RAM. Verify move duration, game speed, and the no-cart fallback. |
 | EX-001 | READY | REF-EX-001, EMU-001 | Compare stock Saturn Gold's fighter and mode access and Training controls against EX rc5. Record which menu or selection changes give the best benefit with minimal effects on gameplay and saves. |
-| QA-001 | BACKLOG | BGM-002, ANI-002 | Expand verified coverage to the intended release scope. Record the emulator and physical Saturn test results, using 4 MiB and no-cart configurations. |
+| QA-001 | BACKLOG | Prototypes selected for release | Expand verified animation, voice/effect, music, and QoL coverage to the intended release scope. Record the emulator and physical Saturn test results, using 4 MiB and no-cart configurations. |
 | REL-001 | BACKLOG | QA-001 | Rebuild and round-trip the release patch from the pinned source. Record hashes, tested patchers, compatibility, and application instructions. |
 
 Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
