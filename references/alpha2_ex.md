@@ -30,7 +30,7 @@ baseline for EX comparisons.
 | Candidate | First comparison with Saturn Gold |
 | --- | --- |
 | Direct access to existing modes | Check whether any additional modes, such as Dramatic Battle, are available through a stock shortcut. If found, evaluate an entry that preserves that shortcut and stock back navigation. |
-| Easier fighter and form selection | Check who is selectable by mode, including Cammy, and how alternate forms are chosen. Start with access to forms already present and verify the correct form reaches the match. |
+| Easier fighter and form selection | Check who is selectable by mode and how alternate forms are chosen. Use Cammy's Arcade selection and progression as a dedicated feasibility check under `CAM-001`. [Cammy implementation plan](../docs/enhancement_plan.md#playable-cammy-in-arcade) |
 | Training controls | Compare the stock Saturn controls with EX's dummy options, recording and replay, input history, and attack data. Identify one concrete gap before designing a change. |
 | Versus and match settings | Check CPU opponent support, rematch flow, timer, and game speed options. Use stock options and settings behavior as the baseline. |
 

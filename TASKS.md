@@ -9,6 +9,8 @@ The audited stock CPS-2 set `sfz2al` is the initial arcade BGM reference. The
 USA PS2 anthology image and arcade inputs match the Alpha 2 EX rc5 kit.
 The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
 mirror versus mixed animation, followed by an independent Rose audio comparison.
+Player-selectable Cammy in Arcade has its own feasibility and implementation
+tasks. Her ending is a later design decision.
 
 ## Tasks
 
@@ -28,6 +30,9 @@ mirror versus mixed animation, followed by an independent Rose audio comparison.
 | AUD-002 | BACKLOG | AUD-001, IMG-001 | For a confirmed difference, reproduce Rose's mirror audio in a mixed matchup. Use MEM-001 if extra storage is needed. Verify overlapping effects, voices, and BGM. |
 | ANI-002 | BACKLOG | ANI-001, MEM-001 | Demonstrate additional frames in one move with 4 MiB expansion RAM. Verify move duration, game speed, and the no-cart fallback. |
 | EX-001 | READY | REF-EX-001, EMU-001 | Compare stock Saturn Gold's fighter and mode access and Training controls against EX rc5. Record which menu or selection changes give the best benefit with minimal effects on gameplay and saves. |
+| CAM-001 | READY | EMU-001, REF-EX-001 | Verify stock Cammy selection and combat. Map the Arcade selection and route requirements for Cammy, including post-clear dispatch. |
+| CAM-002 | BACKLOG | CAM-001, IMG-001 | Select Cammy through the normal Arcade menu, win a match, and load the next opponent using her stock Saturn fighter data. Record cartridge requirements. |
+| CAM-003 | BACKLOG | CAM-002 | Complete an Arcade run as Cammy. Verify a continue, game over, final fight, and safe post-clear return. Check a stock fighter's route and the intended cartridge configurations. |
 | QA-001 | BACKLOG | Prototypes selected for release | Expand verified animation, voice/effect, music, and QoL coverage to the intended release scope. Record the emulator and physical Saturn test results, using 4 MiB and no-cart configurations. |
 | REL-001 | BACKLOG | QA-001 | Rebuild and round-trip the release patch from the pinned source. Record hashes, tested patchers, compatibility, and application instructions. |
 

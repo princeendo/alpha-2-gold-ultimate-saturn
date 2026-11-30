@@ -86,3 +86,10 @@ The [enhancement plan](docs/enhancement_plan.md) specifies stock Zangief and Ros
 comparisons, cartridge feasibility, arcade music selection, and EX-style QoL
 priorities. This session added planning and task criteria. Both playtester
 observations await controlled tests on Gold.
+
+## 2026-11-29 — Cammy in Arcade
+
+Colin prioritized player-selectable Cammy in Saturn Gold Arcade and deferred
+the ending design. Added tasks for stock feasibility, a first Arcade match,
+and full-run verification. The proposed prototype tests a stock post-clear
+transition before any ending design work.

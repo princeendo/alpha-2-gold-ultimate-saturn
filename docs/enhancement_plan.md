@@ -37,10 +37,20 @@ Maintain a coverage table by fighter, move or sound event, matchup, player side,
 
 Stock Gold already exposes Training, Survival, and Akuma from Mode Select. Compare the *behavior* inside those modes with EX rc5. Record what Gold already offers and demonstrate one improvement at a time. [EX comparison notes](../references/alpha2_ex.md) · [EX rc5 feature descriptions](https://arcadepatches.com/sfa2-ex/)
 
+### Playable Cammy in Arcade
+
+Cammy is the priority roster addition for Saturn Gold Arcade. Her ending is a later design decision. Start with the stock Saturn fighter and use the PS2 Anthology revision and EX as references for route behavior. The CPS-2 backport's release notes identify throws, boss handling, and rival matchups as cases worth checking on Saturn. [EX comparison notes](../references/alpha2_ex.md) · [Gold backport release history](https://arcadepatches.com/sfa2-gold/#release-history)
+
+1. **Establish feasibility (CAM-001).** Reproduce Cammy's stock selection and combat in a mode that exposes her. Record the fighter ID and the data that mode uses. Trace a standard fighter from Arcade select through the first match, opponent progression, boss selection, and post-clear dispatch. Check which Arcade tables or decisions can already handle Cammy and which need entries or a fallback.
+2. **Prototype one fight (CAM-002).** Enable Cammy through normal Arcade selection and verify that her portrait and fighter ID agree through the VS screen, match, and victory. Check her stock moves, throws in both directions, voice and effects, and loading the next opponent. Prefer a route that works without a cartridge. A 4 MiB requirement would depend on measured resource use.
+3. **Complete a run (CAM-003).** Validate opponent progression, continue and game over behavior, the final fight, and a clean return to the title. For the prototype, use a stock results or credits transition if the Saturn dispatcher supports it. Run a complete clear and regress at least one stock fighter's route. Test the intended cartridge configurations and check the combined build once other enhancements are integrated.
+
+### Other EX and quality-of-life candidates
+
 | Proposed order | Candidate | Acceptance test |
 | --- | --- | --- |
 | First | Versus rematch and return to fighter select | Two players can replay the same pairing or reselect with their original sides. Repeat across a mirror and a mixed pairing and check the loaded assets. |
-| Second | Easier access to existing alternate forms and Cammy | Inventory stock unlocks, codes, and mode restrictions. Test a visible selection route for one existing form, including its palette, moves, original shortcut, and behavior with an existing save. |
+| Second | Easier access to existing alternate forms | Inventory stock unlocks and codes. Test a visible selection route for one existing form, including its palette, moves, original shortcut, and behavior with an existing save. |
 | Third | Training improvements | Inventory replay and dummy controls first. Prototype whichever gap matters most in practice: a quick position reset, guard setting, or input history. Check controller ownership, pause, and reset during a move. |
 | Later | EX-specific fighters or Dramatic Battle | Verify which assets, rules, and actors Gold already supports. Scope each addition separately and measure memory with the enhancement paths active before scheduling a port. |
 

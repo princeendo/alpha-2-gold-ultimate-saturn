@@ -19,6 +19,9 @@ images, BIOS files, and extracted assets stay in local storage.
   in Rose mirror matches and identify what would reproduce it against other
   fighters. The [implementation plan](docs/enhancement_plan.md) covers this
   comparison, Zangief animation, arcade music, and EX-style improvements.
+- **Playable Cammy in Arcade.** Check whether the Saturn fighter can run
+  through Arcade from selection to completion. Her ending is a later design
+  decision.
 
 The patch base is *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`),
 which contains *Alpha 2 Gold*. The initial arcade BGM reference is *Street
