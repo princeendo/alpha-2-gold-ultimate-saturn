@@ -166,3 +166,17 @@ Ryu/Charlie checkpoint and a temporary SH-2 cue override to exercise
 continuity into round two, and a body repeat at about 50.49 seconds.
 The selectable option and matched voice and effect checks remain open.
 [EXP-0006](research/experiments/EXP-0006/README.md) records the exact test.
+
+## 2026-11-30 — Dual-cue image and first hardware batch
+
+Appended Gen's arcade cue before the Track 1 padding and verified that all
+443 stock ISO entries match. A Ryu/Gen checkpoint from the derived image
+reaches the normal cue request. Substituting each name at its own lookup
+still sought the original body. Substituting both before the first lookup
+played the two appended streams. Matched captures confirm both soundtrack
+pairs from the same image. The in-game selector remains open.
+[EXP-0007](research/experiments/EXP-0007/README.md).
+
+Colin asked to group physical Saturn testing. Continue individual and
+combined checks in Mednafen, then group the first physical checks around
+several playable changes in one build.

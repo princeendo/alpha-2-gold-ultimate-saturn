@@ -54,6 +54,16 @@ Cammy is the priority roster addition for Saturn Gold Arcade. Her ending is a la
 | Third | Training improvements | Inventory replay and dummy controls first. Prototype whichever gap matters most in practice: a quick position reset, guard setting, or input history. Check controller ownership, pause, and reset during a move. |
 | Later | EX-specific fighters or Dramatic Battle | Verify which assets, rules, and actors Gold already supports. Scope each addition separately and measure memory with the enhancement paths active before scheduling a port. |
 
+## Hardware test cadence
+
+Use Mednafen for individual changes and for the first combined regression
+pass. Group the first physical Saturn checks around a playable build with
+several emulator-verified changes. Aim to include the Gen soundtrack option,
+one 4 MiB enhancement, and any ready Arcade or quality-of-life change. Use
+one build and one set of test cases for cold boots, feature checks, and the
+no-cart and 4 MiB configurations. Record hardware results by build and
+repeat the physical checks for later batches as needed.
+
 ## Release evidence
 
 Verify each shipped feature independently and in the combined build. Include stock and enhanced settings, both player orders, no-cart and 4 MiB configurations, old saves, and transitions that reload fighters or music. Record emulator and physical results separately. Publish source and output hashes, patch application instructions, demonstrated coverage, and known exceptions. [Release guide](../release/README.md)
