@@ -119,3 +119,20 @@ Traced the larger `PP10_CHA.BIN` and companion `PL1F0.Z` and
 files were `PL10_CHA.BIN`, `PL100.Z`, and `PL100.SET`.
 This identifies the stock resource path for `MEM-001`. The exact
 animation table and peak RAM footprint remain open. [EXP-0003](research/experiments/EXP-0003/README.md)
+
+## 2026-11-30 — BGM-001 stock stage music streams
+
+Started `BGM-001` with two WAV captures and Track 1 traces in muted
+Mednafen. The street stage loads `S050.MUS` followed by `S051.MUS`.
+The latter loops at about 59.45 seconds and continues at the expected
+phase after the first-round timeout. Gen's alley uses `S120.MUS`
+followed by `S121.MUS`. A first Arcade replay stayed in the speed
+panel. Repeated the confirmation and verified the Gen fight on retry.
+The files match each game's recorded stereo waveforms when decoded
+as big-endian 16-bit PCM with 2,048 samples per channel in each block
+at approximately 32 kHz. The pinned CUE and tracks retained their hashes.
+
+An initial `sfz2al` replay stopped at the title. A later start reached
+P2 selection and produced a non-silent WAV, which leaves the matched
+arcade cue and transitions open. The Saturn request routine also remains
+open. [EXP-0004](research/experiments/EXP-0004/README.md)

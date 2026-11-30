@@ -9,6 +9,9 @@ The [no-op builder](research/experiments/EXP-0002/README.md) reproduces every
 pinned component and the derived CUE passes the stock Mednafen checkpoints.
 The audited stock CPS-2 set `sfz2al` is the initial arcade BGM reference. The
 USA PS2 anthology image and arcade inputs match the Alpha 2 EX rc5 kit.
+The [Saturn cue trace](research/experiments/EXP-0004/README.md) maps two stage
+streams and confirms the China street loop. The matching arcade capture and
+Saturn music request remain open.
 The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
 mirror versus mixed animation, followed by an independent Rose audio comparison.
 The [Zangief comparison](research/experiments/EXP-0003/README.md) found
@@ -27,7 +30,7 @@ tasks. Her ending is a later design decision.
 | REF-EX-001 | DONE | ENV-001 | Verify the EX kit and its media requirements against the supplied inputs. Record the Saturn comparison candidates. |
 | EMU-001 | DONE | SRC-001 | Boot the untouched image in stock Mednafen. Record settings and repeatable checkpoints for menus, a match, music, and representative animation. |
 | IMG-001 | DONE | EMU-001 | Prove a repeatable separate-output image workflow with a no-op build. Compare layout and hashes, then boot the derived image against the stock checkpoints. |
-| BGM-001 | READY | SRC-002, EMU-001 | Identify the Saturn music playback path. Map a representative stage cue and its transitions against the arcade reference. |
+| BGM-001 | IN_PROGRESS | SRC-002, EMU-001 | Identify the Saturn music playback path. Map a representative stage cue and its transitions against the arcade reference. |
 | BGM-002 | BACKLOG | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. |
 | ANI-001 | DONE | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
 | AUD-001 | READY | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
