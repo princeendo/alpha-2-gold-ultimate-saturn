@@ -58,3 +58,23 @@ anthology ISO member and all specified ROM members for both arcade sets
 match the kit's SHA-256 requirements. No EX build was run. The [reference
 notes](references/alpha2_ex.md) and `EX-001` capture the Saturn comparisons,
 starting with access to existing modes and fighter forms.
+
+## 2026-11-29 — SESSION-0003 — Saturn Gold intake
+
+`SRC-001`. Extracted the supplied *Street Fighter Collection* (USA), Disc 2,
+ZIP into ignored `local/disc_images/saturn_gold_us/`. The header identifies
+`T-1222H V1.000`, area `U`, `19971001`, disc 2 of 2. The SHA-1 values for
+the CUE and both tracks agree with the independent Disc 2 report. The
+[source catalog](references/README.md#sega-saturn-patch-base) records the
+SHA-256 hashes and track layout. Selected this image as the patch base.
+The input hashes were rechecked after the emulator run.
+
+`EMU-001`. Booted the untouched CUE in an isolated stock Mednafen 1.32.1
+profile, with North America selected and no cartridge. Restored the title,
+Ryu selection, and Arcade round checkpoints. The first Start input landed
+before mode access was confirmed. Loading the title checkpoint and pressing
+Start opened the stock menu. Confirmed Ryu versus Gen on the China stage and
+captured Ryu's standing light punch after the round intro. The recording
+contains match audio while speaker output stayed muted. Commands, scope,
+and evidence hashes are in [EXP-0001](research/experiments/EXP-0001/README.md).
+All four tooling tests passed.

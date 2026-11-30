@@ -23,9 +23,13 @@ notes][ex-distribution]
 
 ## Saturn Comparison Candidates
 
+The [stock Saturn baseline][saturn-baseline] confirms direct access to Arcade,
+Versus, Training, Survival, and Akuma from `MODE SELECT`. Use that menu as the
+baseline for EX comparisons.
+
 | Candidate | First comparison with Saturn Gold |
 | --- | --- |
-| Direct access to existing modes | Inventory what the Saturn title menu already exposes and which modes require codes. Try exposing one existing mode through its stock entry point. Check back navigation and retention of the existing shortcuts. |
+| Direct access to existing modes | Check whether any additional modes, such as Dramatic Battle, are available through a stock shortcut. If found, evaluate an entry that preserves that shortcut and stock back navigation. |
 | Easier fighter and form selection | Check who is selectable by mode, including Cammy, and how alternate forms are chosen. Start with access to forms already present and verify the correct form reaches the match. |
 | Training controls | Compare the stock Saturn controls with EX's dummy options, recording and replay, input history, and attack data. Identify one concrete gap before designing a change. |
 | Versus and match settings | Check CPU opponent support, rematch flow, timer, and game speed options. Use stock options and settings behavior as the baseline. |
@@ -40,3 +44,4 @@ permissions.
 [ex]: https://arcadepatches.com/sfa2-ex/
 [gold]: https://arcadepatches.com/sfa2-gold/
 [ex-distribution]: https://arcadepatches.com/sfa2-ex/#how-its-distributed
+[saturn-baseline]: ../research/experiments/EXP-0001/README.md#title-menu-and-fighter-select

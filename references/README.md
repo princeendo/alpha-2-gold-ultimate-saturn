@@ -2,17 +2,24 @@
 
 ## Sega Saturn Patch Base
 
-The first candidate is the North American Sega Saturn *Street Fighter
-Collection* Disc 2 (`T-1222H`), which contains *Alpha 2 Gold*. The supplied
-folder's Saturn archive instead contains the standalone *Alpha 2* release.
-Its Track 1 header identifies `T-1213H V1.000`, area `U`, and its SHA-1
-matches Redump disc 5833. [Collection Disc 2 identification][collection-disc]
-· [Standalone Alpha 2 dump record][standalone-disc]
+`SRC-001` pins the North American Sega Saturn *Street Fighter Collection*
+Disc 2, which contains *Alpha 2 Gold*. The Track 1 header identifies
+`T-1222H V1.000`, area `U`, with `19971001` and `CD-2/2`. The CUE describes
+Track 1 as `MODE1/2352` (200,924 sectors) and Track 2 as `AUDIO` (3,683
+sectors, including a two-second pregap). The CUE and both tracks match the
+SHA-1 values in the [Collection Disc 2 report][collection-disc].
 
-Intake remains blocked (`SRC-001`). When the Gold dump is available, record
-the released title, region, product code, revision, provenance, and track
-layout. List the filename, size in bytes, and SHA-256 of the CUE and every
-referenced track under `local/disc_images/`.
+The supplied ZIP was extracted into ignored `local/disc_images/saturn_gold_us/`.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `Street Fighter Collection (USA) (Disc 2).zip` | 428418332 | `0f8b03f48421219441e40ca233db984470218c5f3222f74e0ad379556b455979` |
+| `Street Fighter Collection (USA) (Disc 2).cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
+| `Street Fighter Collection (USA) (Disc 2) (Track 1).bin` | 472573248 | `75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9` |
+| `Street Fighter Collection (USA) (Disc 2) (Track 2).bin` | 8662416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
+
+The previously supplied standalone *Alpha 2* Track 1 identifies
+`T-1213H V1.000`, area `U`, and matches [Redump disc 5833][standalone-disc].
 
 ## Arcade BGM Reference
 
