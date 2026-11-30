@@ -16,9 +16,14 @@ images, BIOS files, and extracted assets stay in local storage.
   game speed and combat timing. Retain stock animation when the expansion is
   unavailable.
 
-The project is at source intake. The exact Saturn disc revision and arcade
-music reference are still open. Patch builds and gameplay verification follow
-once the stock baseline is recorded. See the [task ledger](TASKS.md).
+The initial arcade BGM reference is *Street Fighter Zero 2 Alpha* on CPS-2.
+The Saturn work is waiting for *Street Fighter Collection* (USA), Disc 2,
+which contains *Alpha 2 Gold*. See the [task ledger](TASKS.md).
+
+[Street Fighter Alpha 2 EX](https://arcadepatches.com/sfa2-ex/) is a design
+reference for making fighters and modes easier to reach and for improving
+Training. The [EX reference notes](references/alpha2_ex.md) describe what to
+compare against stock Saturn Gold before choosing changes.
 
 ## Patch Files
 

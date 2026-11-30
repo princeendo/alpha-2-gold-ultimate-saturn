@@ -21,3 +21,40 @@ Verification passed with `./setup_venv.sh`, `uv lock --check`, and
 filenames, sizes, and SHA-256 values for a synthetic two-component fixture.
 Relative Markdown links resolved, and `git check-ignore` matched sample
 disc, firmware, capture, patch, and local guidance paths.
+
+## 2026-11-29 — SESSION-0002 — Source intake and Alpha 2 EX
+
+`SRC-001`, `SRC-002`, `REF-EX-001`. Listed the supplied Saturn 7z and PS2 ZIP
+without changing them. Streamed the standalone Saturn data track through a
+SHA-1 calculation and read the Mode 1 sector header. The product code,
+revision, and Track 1 hash match Redump disc 5833. The supplied folder lacks
+the *Street Fighter Collection* Disc 2 Gold image, so `SRC-001` is blocked.
+The catalog records the exact candidate and supplied media hashes.
+
+Stock MAME 0.289 identified the Asia `sfz2al` and Japan `sfz2alj` sets.
+The first audit reported the shared QSound device ROM missing. The existing
+`qsound.zip` contains the required file. Exposed it as `qsound_hle.zip` in
+the ignored project ROM path alongside links to the original game sets.
+Both sets passed the audit and the parent reached attract mode in a muted
+headless smoke run. The snapshot records a boot outcome. Repeated captures
+landed on different frames, so this is unsuitable for frame comparisons.
+
+```sh
+mame -noreadconfig -rompath local/references/arcade -verifyroms sfz2al sfz2alj
+mame sfz2al -noreadconfig -nowriteconfig -rompath local/references/arcade \
+  -video none -sound none -nothrottle -seconds_to_run 30 \
+  -cfg_directory local/mame/cfg -nvram_directory local/mame/nvram \
+  -input_directory local/mame/input -snapshot_directory local/evidence/arcade-smoke \
+  -snapname sfz2al -verbose > local/logs/sfz2al-headless.log 2>&1
+```
+
+The retained `local/evidence/arcade-smoke/sfz2al.png` has SHA-256
+`ae7f0f08003b8e0998fe9fe6c5a5707358d9ea727ded3834c2ede9d0c8acc3ca`.
+Music capture and Saturn cue matching remain in `BGM-001`.
+
+Downloaded EX rc5 into ignored storage and verified the published checksum.
+Read its media and ROM manifests directly from the verified kit. The USA
+anthology ISO member and all specified ROM members for both arcade sets
+match the kit's SHA-256 requirements. No EX build was run. The [reference
+notes](references/alpha2_ex.md) and `EX-001` capture the Saturn comparisons,
+starting with access to existing modes and fighter forms.
