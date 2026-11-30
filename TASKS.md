@@ -13,6 +13,8 @@ The [Saturn cue trace](research/experiments/EXP-0004/README.md) maps two stage
 streams and confirms the China street loop. The
 [matched Gen replay](research/experiments/EXP-0005/README.md) traces the
 Saturn request through sound RAM and maps it to CPS-II cue `0x10`.
+The [arcade cue trial](research/experiments/EXP-0006/README.md) plays a
+32 kHz encode of that cue through the Saturn driver with a test override.
 The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
 mirror versus mixed animation, followed by an independent Rose audio comparison.
 The [Zangief comparison](research/experiments/EXP-0003/README.md) found
@@ -32,7 +34,7 @@ tasks. Her ending is a later design decision.
 | EMU-001 | DONE | SRC-001 | Boot the untouched image in stock Mednafen. Record settings and repeatable checkpoints for menus, a match, music, and representative animation. |
 | IMG-001 | DONE | EMU-001 | Prove a repeatable separate-output image workflow with a no-op build. Compare layout and hashes, then boot the derived image against the stock checkpoints. |
 | BGM-001 | DONE | SRC-002, EMU-001 | Identify the Saturn music playback path. Map a representative stage cue and its transitions against the arcade reference. |
-| BGM-002 | READY | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. |
+| BGM-002 | IN_PROGRESS | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. [EXP-0006](research/experiments/EXP-0006/README.md) verified the arcade encode and repeat with a temporary cue override. |
 | ANI-001 | DONE | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
 | AUD-001 | READY | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
 | MEM-001 | READY | IMG-001 and either ANI-001 or AUD-001 | For a confirmed resource-dependent case from ANI-001 or AUD-001, measure stock allocation peaks and transfers and prove a bounded 4 MiB staging path with stock fallbacks. |

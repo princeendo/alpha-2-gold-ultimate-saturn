@@ -154,3 +154,15 @@ uses dummy video and the SDL macOS background hint. All three final
 arcade runs logged zero foreground activations. Media identities and
 reproduction commands are in [EXP-0005](research/experiments/EXP-0005/README.md).
 `BGM-002` is ready for the selectable prototype.
+
+## 2026-11-30 — BGM-002 arcade cue playback trial
+
+Started `BGM-002` with a private image using a 32 kHz encode of Gen's
+isolated CPS-II cue. Only `S120.MUS`, `S121.MUS`, and their ISO lengths
+changed. The first cold replay stayed in the opening sequence. Revised
+replays reached Arcade with varying opponents. Used a derived-image
+Ryu/Charlie checkpoint and a temporary SH-2 cue override to exercise
+`0x12` in the normal driver. The CD trace and offline WAV show the intro,
+continuity into round two, and a body repeat at about 50.49 seconds.
+The selectable option and matched voice and effect checks remain open.
+[EXP-0006](research/experiments/EXP-0006/README.md) records the exact test.

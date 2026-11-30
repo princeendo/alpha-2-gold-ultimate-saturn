@@ -1,0 +1,133 @@
+"""Build a private Gen cue trial from the pinned Gold disc and isolated WAV."""
+
+import argparse
+import hashlib
+import shutil
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy import signal
+from scipy.io import wavfile
+
+from tools.disc import build_noop
+from tools.disc.hash_source import identify_source
+
+WAV_HASH = "dfb503d4f8d7ef79b19a734fb7780499f23ecc5aeabfec443e736985957cff59"
+SOURCE_RATE = 48_000
+SECTOR = 2352
+USER = 2048
+BLOCK = 2048  # samples per channel
+INTRO_BLOCKS = 60
+BODY_BLOCKS = 789
+WAV_START = 805_200
+WAV_PERIOD = 2_422_273
+DIRECTORY_LBA = 26
+STREAMS = (
+    (b"S120.MUS;1", 1408, 98_438, 589_824),
+    (b"S121.MUS;1", 1452, 98_726, 6_651_904),
+)
+
+
+def encode(samples):
+    return (
+        np.rint(samples)
+        .clip(-32768, 32767)
+        .astype(">i2")
+        .reshape(-1, BLOCK, 2)
+        .transpose(0, 2, 1)
+        .tobytes()
+    )
+
+
+def render(wav):
+    if identify_source(wav, "isolated cue").sha256 != WAV_HASH:
+        raise ValueError("WAV differs from the pinned EXP-0005 recording")
+    rate, samples = wavfile.read(wav)
+    if rate != SOURCE_RATE or samples.dtype != np.int16 or samples.shape[1:] != (2,):
+        raise ValueError("expected 48 kHz stereo PCM16")
+    context = 2400
+    split = INTRO_BLOCKS * BLOCK
+    length = BODY_BLOCKS * BLOCK
+    end = WAV_START + split * 3 // 2 + WAV_PERIOD
+    audio = signal.resample_poly(
+        samples[WAV_START - context : end + context].astype(np.float64), 2, 3, axis=0
+    )
+    origin = context * 2 // 3
+    source_cut = origin + split
+    intro = audio[origin:source_cut]
+    positions = source_cut + np.arange(length) * (WAV_PERIOD * 2 / 3 / length)
+    grid = np.arange(len(audio))
+    body = np.column_stack(
+        [np.interp(positions, grid, audio[:, ch]) for ch in range(2)]
+    )
+
+    # End on the waveform immediately before the loop start. The first pass
+    # still enters from the original intro without a splice at that boundary.
+    blend = 320
+    weight = ((1 - np.cos(np.linspace(0, np.pi, blend))) / 2)[:, None]
+    body[-blend:] += weight * (audio[source_cut - blend : source_cut] - body[-blend:])
+    return encode(intro), encode(body)
+
+
+def both_endian(value):
+    return struct.pack("<I", value) + struct.pack(">I", value)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("wav", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--sector-tool", type=Path, required=True)
+    args = parser.parse_args()
+    sys.path.insert(0, str(args.sector_tool.resolve().parent))
+    from iso_to_bin import encode_mode1_sector, verify_mode1_sector
+
+    payloads = render(args.wav)
+    cue = build_noop.build_noop(args.source, args.output)
+    try:
+        with (args.output / build_noop.COMPONENTS[0].filename).open("r+b") as track:
+            track.seek(DIRECTORY_LBA * SECTOR)
+            directory = track.read(SECTOR)
+            user = bytearray(directory[16 : 16 + USER])
+            if encode_mode1_sector(user, DIRECTORY_LBA) != directory:
+                raise ValueError(
+                    "sector encoder did not reproduce the source directory"
+                )
+
+            def write_sector(lba, data):
+                encoded = encode_mode1_sector(data, lba)
+                verify_mode1_sector(encoded, lba)
+                track.seek(lba * SECTOR)
+                track.write(encoded)
+
+            for (name, offset, lba, old_size), payload in zip(
+                STREAMS, payloads, strict=True
+            ):
+                if (
+                    user[offset + 32] != len(name)
+                    or user[offset + 33 : offset + 33 + len(name)] != name
+                    or user[offset + 2 : offset + 18]
+                    != both_endian(lba) + both_endian(old_size)
+                    or len(payload) > old_size
+                    or len(payload) % USER
+                ):
+                    raise ValueError(f"unexpected ISO record or payload for {name!r}")
+                for position in range(0, len(payload), USER):
+                    write_sector(
+                        lba + position // USER, payload[position : position + USER]
+                    )
+                user[offset + 10 : offset + 18] = both_endian(len(payload))
+                digest = hashlib.sha256(payload).hexdigest()
+                print(f"{name.decode()} {lba} {len(payload)} {digest}")
+            write_sector(DIRECTORY_LBA, user)
+    except BaseException:
+        shutil.rmtree(args.output)
+        raise
+    print(cue)
+
+
+if __name__ == "__main__":
+    main()
