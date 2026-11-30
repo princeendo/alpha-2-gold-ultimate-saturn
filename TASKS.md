@@ -11,6 +11,9 @@ The audited stock CPS-2 set `sfz2al` is the initial arcade BGM reference. The
 USA PS2 anthology image and arcade inputs match the Alpha 2 EX rc5 kit.
 The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
 mirror versus mixed animation, followed by an independent Rose audio comparison.
+The [Zangief comparison](research/experiments/EXP-0003/README.md) found
+matchup-dependent poses and character files. The first 4 MiB staging target
+is Zangief's mirror resource path.
 Player-selectable Cammy in Arcade has its own feasibility and implementation
 tasks. Her ending is a later design decision.
 
@@ -26,9 +29,9 @@ tasks. Her ending is a later design decision.
 | IMG-001 | DONE | EMU-001 | Prove a repeatable separate-output image workflow with a no-op build. Compare layout and hashes, then boot the derived image against the stock checkpoints. |
 | BGM-001 | READY | SRC-002, EMU-001 | Identify the Saturn music playback path. Map a representative stage cue and its transitions against the arcade reference. |
 | BGM-002 | BACKLOG | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. |
-| ANI-001 | READY | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
+| ANI-001 | DONE | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
 | AUD-001 | READY | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
-| MEM-001 | BACKLOG | IMG-001 | For a confirmed resource-dependent case from ANI-001 or AUD-001, measure stock allocation peaks and transfers and prove a bounded 4 MiB staging path with stock fallbacks. |
+| MEM-001 | READY | IMG-001 and either ANI-001 or AUD-001 | For a confirmed resource-dependent case from ANI-001 or AUD-001, measure stock allocation peaks and transfers and prove a bounded 4 MiB staging path with stock fallbacks. |
 | AUD-002 | BACKLOG | AUD-001, IMG-001 | For a confirmed difference, reproduce Rose's mirror audio in a mixed matchup. Use MEM-001 if extra storage is needed. Verify overlapping effects, voices, and BGM. |
 | ANI-002 | BACKLOG | ANI-001, MEM-001 | Demonstrate additional frames in one move with 4 MiB expansion RAM. Verify move duration, game speed, and the no-cart fallback. |
 | EX-001 | READY | REF-EX-001, EMU-001 | Compare stock Saturn Gold's fighter and mode access and Training controls against EX rc5. Record which menu or selection changes give the best benefit with minimal effects on gameplay and saves. |

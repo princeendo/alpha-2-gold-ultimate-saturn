@@ -103,3 +103,19 @@ fighter selection, and Ryu-versus-Gen round checkpoints. Both recordings
 contain match audio with speaker output muted. Retried an incomplete
 stock replay after a macOS foreground failure. Commands and evidence
 are in [EXP-0002](research/experiments/EXP-0002/README.md).
+
+## 2026-11-29 — ANI-001 stock Zangief matchup comparison
+
+Compared idle, standing heavy punch, and Double Lariat in two-player
+Versus on the China stage with no cart. The first punch at spawn hit
+Zangief and missed Rose, so repeated both attacks at whiff range with
+each player taking a turn retreating. The mirror uses different poses
+in the heavy punch and the transition back to idle, with the same
+pose counts for the tested moves. Heavy-punch durations overlapped on
+repeat and Double Lariat took 60 displayed refreshes each time.
+
+Traced the larger `PP10_CHA.BIN` and companion `PL1F0.Z` and
+`PL101.SET` reads in the mirror. Against Rose, the corresponding
+files were `PL10_CHA.BIN`, `PL100.Z`, and `PL100.SET`.
+This identifies the stock resource path for `MEM-001`. The exact
+animation table and peak RAM footprint remain open. [EXP-0003](research/experiments/EXP-0003/README.md)
