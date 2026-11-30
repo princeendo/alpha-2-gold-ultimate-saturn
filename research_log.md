@@ -180,3 +180,19 @@ pairs from the same image. The in-game selector remains open.
 Colin asked to group physical Saturn testing. Continue individual and
 combined checks in Mednafen, then group the first physical checks around
 several playable changes in one build.
+
+## 2026-11-30 — AUD-001 Rose's Soul Spark samples
+
+Completed matched stock Versus replays for Rose versus Rose and both slot
+orders against Zangief. The quarter-circle pilot produced a normal punch.
+A half-circle produced Soul Spark, and delaying the opponent's jump gave
+two no-contact shots in each final replay. Same-checkpoint controls remove
+the music phase before comparing the two shots in the stock recordings.
+
+SCSP key-on traces and byte matches to Track 1 show that the call and
+projectile effect use the larger, higher-rate `PL091.SET` samples in the
+mirror. Both mixed sides use the `PL090.SET` variants. Direct send level,
+envelope settings, and same-side pan match. Both traced samples also
+match the stock waveform in both trials per pairing. The source image
+hashes match the pinned catalog. `AUD-002` can now target the two confirmed
+sounds and measure sound-RAM residency. [EXP-0008](research/experiments/EXP-0008/README.md).

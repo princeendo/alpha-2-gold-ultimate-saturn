@@ -1,0 +1,42 @@
+--- a/src/ss/sound.cpp
++++ b/src/ss/sound.cpp
+@@ -28,3 +28,4 @@
+ #include <mednafen/resampler/resampler.h>
+ #include <mednafen/hw_cpu/m68k/m68k.h>
++#include <mednafen/hash/sha256.h>
+ #include <mednafen/jump.h>
+--- a/src/ss/scsp.inc
++++ b/src/ss/scsp.inc
+@@ -1475,6 +1475,32 @@
+   {
+    if(s->KeyBit)
+    {
++    static const bool trace_keyon = getenv("GOLD_SCSP_KEYON") != nullptr;
++    if(trace_keyon)
++    {
++     const unsigned bytes = s->LoopEnd * (s->WF8Bit ? 1 : 2);
++     sha256_hasher hasher;
++     for(unsigned offset = 0; offset < bytes;)
++     {
++      uint8 chunk[256];
++      const unsigned count = std::min<unsigned>(sizeof(chunk), bytes - offset);
++      for(unsigned i = 0; i < count; i++)
++       chunk[i] = ne16_rbo_be<uint8>(RAM, (s->StartAddr + offset + i) & 0xFFFFF);
++      hasher.process(chunk, count);
++      offset += count;
++     }
++     fprintf(stderr, "GOLD_SCSP_KEYON sample=%u slot=%u start=%05x bytes=%u sha256=",
++             SampleCounter, slot, s->StartAddr, bytes);
++     for(uint8 byte : hasher.digest())
++      fprintf(stderr, "%02x", byte);
++     fprintf(stderr, " prefix=");
++     for(unsigned i = 0; i < std::min(bytes, 24U); i++)
++      fprintf(stderr, "%02x", ne16_rbo_be<uint8>(RAM, (s->StartAddr + i) & 0xFFFFF));
++     fprintf(stderr, " regs=");
++     for(uint16 word : SlotRegs[slot])
++      fprintf(stderr, "%04x", word);
++     fputc('\n', stderr);
++    }
+     s->PhaseWhacker = 0;
+     s->CurrentAddr = 0;
+     s->InLoop = false;
