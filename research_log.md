@@ -196,3 +196,13 @@ envelope settings, and same-side pan match. Both traced samples also
 match the stock waveform in both trials per pairing. The source image
 hashes match the pinned catalog. `AUD-002` can now target the two confirmed
 sounds and measure sound-RAM residency. [EXP-0008](research/experiments/EXP-0008/README.md).
+
+## 2026-11-30 — AUD-002 stock sound-RAM budget
+
+Started with live sound-RAM reads from both mixed slot orders and the
+mirror. Verified each fighter bank against Track 1 and matched all
+32 KiB of the active music ring to the China street body. The 4,432 bytes
+of aggregate space between the common bank and the music ring fall
+5,207 bytes short of the extra PCM required for both exact mirror
+samples. This rejects a repack within the stock fighter-bank area while
+retaining its other data. [EXP-0009](research/experiments/EXP-0009/README.md).
