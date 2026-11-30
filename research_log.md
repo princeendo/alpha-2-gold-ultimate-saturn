@@ -93,3 +93,13 @@ Colin prioritized player-selectable Cammy in Saturn Gold Arcade and deferred
 the ending design. Added tasks for stock feasibility, a first Arcade match,
 and full-run verification. The proposed prototype tests a stock post-clear
 transition before any ending design work.
+
+## 2026-11-29 — IMG-001 no-op control build
+
+Built the pinned CUE and two tracks into separate directories twice.
+All sizes and SHA-256 values matched the source. In stock Mednafen
+1.32.1 with no cart, the derived CUE matched the TOC and stock title,
+fighter selection, and Ryu-versus-Gen round checkpoints. Both recordings
+contain match audio with speaker output muted. Retried an incomplete
+stock replay after a macOS foreground failure. Commands and evidence
+are in [EXP-0002](research/experiments/EXP-0002/README.md).

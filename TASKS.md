@@ -5,6 +5,8 @@
 The patch base is *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`).
 The [stock Mednafen baseline](research/experiments/EXP-0001/README.md) includes
 the mode menu, a repeatable Arcade round, and a muted capture with game audio.
+The [no-op builder](research/experiments/EXP-0002/README.md) reproduces every
+pinned component and the derived CUE passes the stock Mednafen checkpoints.
 The audited stock CPS-2 set `sfz2al` is the initial arcade BGM reference. The
 USA PS2 anthology image and arcade inputs match the Alpha 2 EX rc5 kit.
 The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
@@ -21,7 +23,7 @@ tasks. Her ending is a later design decision.
 | SRC-002 | DONE | ENV-001 | Identify the exact arcade music reference and document its provenance and relationship to the Saturn title. |
 | REF-EX-001 | DONE | ENV-001 | Verify the EX kit and its media requirements against the supplied inputs. Record the Saturn comparison candidates. |
 | EMU-001 | DONE | SRC-001 | Boot the untouched image in stock Mednafen. Record settings and repeatable checkpoints for menus, a match, music, and representative animation. |
-| IMG-001 | READY | EMU-001 | Prove a repeatable separate-output image workflow with a no-op build. Compare layout and hashes, then boot the derived image against the stock checkpoints. |
+| IMG-001 | DONE | EMU-001 | Prove a repeatable separate-output image workflow with a no-op build. Compare layout and hashes, then boot the derived image against the stock checkpoints. |
 | BGM-001 | READY | SRC-002, EMU-001 | Identify the Saturn music playback path. Map a representative stage cue and its transitions against the arcade reference. |
 | BGM-002 | BACKLOG | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. |
 | ANI-001 | READY | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
