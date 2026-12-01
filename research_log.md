@@ -232,3 +232,22 @@ filled the targets and stalled after encountering the end of the
 list. The 53-sector fixture filled both targets and returned to
 gameplay with the resident stock banks and scratch restored.
 [EXP-0013](research/experiments/EXP-0013/README.md).
+
+## 2026-11-30 — AUD-002 native SET build
+
+Built three packed SET files and a stock-path hook. An assets-only
+control preserved all 443 original ISO file entries. The native
+build changes the 416-byte hook span and the call literal in
+`0.BIN` and adds the three new files. Two independent images agree
+byte for byte.
+
+Both Rose versus Zangief orders reach normal Versus playback with the
+exact mirror call and effect, stock Lariat, and the existing stage
+music. The native reads add 87 emulated frames in the traced load.
+The first reselect attempted to navigate from Ryu, but the game had
+retained both fighter cursors. Corrected inputs confirmed that Rose
+versus Ryu reloads the stock audio in the same session. Rose's mirror
+also plays from the stock map. A forced missing second SET recovered
+both stock fighter banks. Confirmed the restored mixed sounds with
+an emulated 4 MiB cart in Rose P1. Grouped physical verification
+remains in QA-001. [EXP-0014](research/experiments/EXP-0014/README.md).

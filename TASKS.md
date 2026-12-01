@@ -24,7 +24,10 @@ matchup-dependent poses and character files. The first 4 MiB staging target
 is Zangief's mirror resource path.
 The [Rose comparison](research/experiments/EXP-0008/README.md) matched the
 larger, higher-rate Soul Spark call and projectile samples to `PL091.SET`
-in the mirror. Mixed matches use `PL090.SET` on either side.
+in the mirror. Stock mixed matches use `PL090.SET` on either side.
+The [native Rose build](research/experiments/EXP-0014/README.md) loads
+both mirror sounds in mixed Versus against Zangief through normal fighter
+selection and verifies stock audio after selecting a different opponent.
 Player-selectable Cammy in Arcade has its own feasibility and implementation
 tasks. Her ending is a later design decision.
 The first [hardware test batch](docs/enhancement_plan.md#hardware-test-cadence)
@@ -45,7 +48,7 @@ will group several emulator-verified changes in one playable build.
 | ANI-001 | DONE | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
 | AUD-001 | DONE | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
 | MEM-001 | READY | IMG-001 and either ANI-001 or AUD-001 | For a confirmed resource-dependent case from ANI-001 or AUD-001, measure stock allocation peaks and transfers and prove a bounded 4 MiB staging path with stock fallbacks. |
-| AUD-002 | IN_PROGRESS | AUD-001, IMG-001 | Reproduce Rose's mirror audio in a normal mixed matchup and verify overlapping effects, voices, and BGM. [EXP-0011](research/experiments/EXP-0011/README.md) confirms a no-cart runtime overlay for both Rose–Zangief orders. Integrate it into the native loader and verify matchup fallback. Use MEM-001 if additional staging is needed. |
+| AUD-002 | DONE | AUD-001, IMG-001 | Restore the confirmed light Soul Spark call and effect in a normal Rose–Zangief mixed match. [EXP-0014](research/experiments/EXP-0014/README.md) verifies both sides, overlapping stock Lariat and BGM, same-session fallback, and recovery from a missing SET. Physical tests belong to QA-001. |
 | ANI-002 | BACKLOG | ANI-001, MEM-001 | Demonstrate additional frames in one move with 4 MiB expansion RAM. Verify move duration, game speed, and the no-cart fallback. |
 | EX-001 | READY | REF-EX-001, EMU-001 | Compare stock Saturn Gold's fighter and mode access and Training controls against EX rc5. Record which menu or selection changes give the best benefit with minimal effects on gameplay and saves. |
 | CAM-001 | READY | EMU-001, REF-EX-001 | Verify stock Cammy selection and combat. Map the Arcade selection and route requirements for Cammy, including post-clear dispatch. |

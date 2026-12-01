@@ -16,12 +16,14 @@ run=$(mktemp -d "$evidence/$label.XXXXXX")
 printf '%s\n' "$run"
 profile="$run/profile"
 stem='Street Fighter Collection (USA) (Disc 2)'
-slot="$stem.18cdb5effbcf57b5bd4cb162ac0403f8.mc0"
+slot="${GOLD_CAPTURE_SLOT:-$stem.18cdb5effbcf57b5bd4cb162ac0403f8.mc0}"
 mkdir -p "$profile/mcs"
-cp "$checkpoint" "$profile/mcs/$slot"
+if [[ "$checkpoint" != - ]]; then
+    cp "$checkpoint" "$profile/mcs/$slot"
+fi
 cp local/mednafen/gold-us/mednafen.cfg "$profile/mednafen.cfg"
 ln -s "$root/local/mednafen/gold-us/firmware" "$profile/firmware"
-cue="$root/local/disc_images/saturn_gold_us/$stem.cue"
+cue="${GOLD_CAPTURE_CUE:-$root/local/disc_images/saturn_gold_us/$stem.cue}"
 
 # pkg-config emits separate compiler and linker flags.
 # shellcheck disable=SC2046
@@ -31,7 +33,7 @@ clang -Wall -Wextra -Werror -dynamiclib -O2 $(pkg-config --cflags --libs sdl2) \
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_MAC_BACKGROUND_APP=1 \
     GOLD_SDL_REPLAY="$keys" DYLD_INSERT_LIBRARIES="$run/sdl_replay.dylib" \
     MEDNAFEN_HOME="$profile" "${GOLD_MEDNAFEN:-mednafen}" -force_module ss \
-    -ss.region_autodetect 0 -ss.region_default na -ss.cart none \
+    -ss.region_autodetect 0 -ss.region_default na -ss.cart "${GOLD_CAPTURE_CART:-none}" \
     -sound 1 -sound.volume 0 -sound.rate 48000 -video.driver softfb \
     -video.blit_timesync 0 -ss.xscale 1 -ss.yscale 1 -autosave 0 \
     -ffspeed 6 -fftoggle 1 -command.fast_forward 'keyboard 0x0 43' \
