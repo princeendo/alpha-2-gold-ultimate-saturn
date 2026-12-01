@@ -280,3 +280,22 @@ pause screenshot showed a transient block. Repeating that stage with
 both placements showed identical paused fight graphics below the HUD.
 Marked MEM-001 done in Mednafen and made ANI-002 ready. Physical Saturn
 coverage remains in QA-001. [EXP-0017](research/experiments/EXP-0017/README.md).
+
+## 2026-12-01 — ANI-002 native mirror jab with 4 MiB
+
+The debugger trial loaded both Zangief mirror resources into the
+mixed Versus match with Rose staged in cartridge RAM. The extended
+jab split into two visible poses. The cache-through cartridge address
+produced a repeatable block on Rose in both Zangief resource variants.
+The cached alias removed the block in the measured control.
+[EXP-0018](research/experiments/EXP-0018/README.md).
+
+The native image gates the two file lookups on the ordered matchup,
+published cart pointer, and cart ID. Fresh profiles reached the
+normal fight in all three cart settings. Three matched whiffs show
+six poses with 4 MiB and five with 1 MiB or no cart, over 18–19
+displayed refreshes in every configuration. The measured HUD timer
+intervals match within one refresh, and the first extended jab matches
+all six stock mirror pose masks. The same 4 MiB session can reselect a
+stock mirror. Hardware, collision timing, and wider coverage remain in
+QA-001. [EXP-0019](research/experiments/EXP-0019/README.md).

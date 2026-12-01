@@ -28,6 +28,9 @@ exceed the 1 MiB low work RAM bank by 54,303 bytes before alignment.
 The [cartridge staging probe](research/experiments/EXP-0017/README.md)
 moves Rose's complete mixed archive to 4 MiB expansion RAM during normal
 Versus loading, with stock placements on 1 MiB and no cartridge in Mednafen.
+The [native animation probe](research/experiments/EXP-0019/README.md)
+restores Zangief's six-pose standing jab in this mixed matchup with 4 MiB.
+The two fallback configurations display the stock five-pose jab.
 The [Rose comparison](research/experiments/EXP-0008/README.md) matched the
 larger, higher-rate Soul Spark call and projectile samples to `PL091.SET`
 in the mirror. Stock mixed matches use `PL090.SET` on either side.
@@ -55,7 +58,7 @@ will group several emulator-verified changes in one playable build.
 | AUD-001 | DONE | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
 | MEM-001 | DONE | IMG-001 and either ANI-001 or AUD-001 | [EXP-0016](research/experiments/EXP-0016/README.md) measures stock fighter archive transfers and residency. [EXP-0017](research/experiments/EXP-0017/README.md) verifies bounded 4 MiB staging, 1 MiB and no-cart fallbacks, and a same-session mirror reselect in Mednafen. |
 | AUD-002 | DONE | AUD-001, IMG-001 | Restore the confirmed light Soul Spark call and effect in a normal Rose–Zangief mixed match. [EXP-0014](research/experiments/EXP-0014/README.md) verifies both sides, overlapping stock Lariat and BGM, same-session fallback, and recovery from a missing SET. Physical tests belong to QA-001. |
-| ANI-002 | READY | ANI-001, MEM-001 | Demonstrate additional frames in one move with 4 MiB expansion RAM. Verify move duration, game speed, and the no-cart fallback. |
+| ANI-002 | DONE | ANI-001, MEM-001 | [EXP-0019](research/experiments/EXP-0019/README.md) verifies one additional standing jab pose, matched whiff duration and round timer cadence, and stock 1 MiB and no-cart fallbacks in Mednafen. |
 | EX-001 | READY | REF-EX-001, EMU-001 | Compare stock Saturn Gold's fighter and mode access and Training controls against EX rc5. Record which menu or selection changes give the best benefit with minimal effects on gameplay and saves. |
 | CAM-001 | READY | EMU-001, REF-EX-001 | Verify stock Cammy selection and combat. Map the Arcade selection and route requirements for Cammy, including post-clear dispatch. |
 | CAM-002 | BACKLOG | CAM-001, IMG-001 | Select Cammy through the normal Arcade menu, win a match, and load the next opponent using her stock Saturn fighter data. Record cartridge requirements. |

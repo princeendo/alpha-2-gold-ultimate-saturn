@@ -82,26 +82,14 @@ def patch_program(program: bytes) -> bytes:
     return bytes(patched)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("catalog", type=Path)
-    args = parser.parse_args()
-
-    reader = import_module("research.experiments.EXP-0009.analyze_residency")
-    files = reader.disc_files(args.catalog, {ROSE, "0.BIN"})
-    program = files["0.BIN"]
-    rounded_size = (len(files[ROSE]) + USER - 1) // USER * USER
-    if len(files[ROSE]) != 419803 or CART_START + rounded_size > CART_END:
-        raise ValueError("Rose archive does not fit the staged reservation")
-    patched = patch_program(program)
-
+def build_image(source: Path, output: Path, program: bytes, patched: bytes) -> Path:
+    if len(program) != len(patched):
+        raise ValueError("patched program must preserve the stock extent")
     sys.path.insert(0, str(ROOT.parent / "sor_collection_saturn/tools/disc"))
     sector = import_module("iso_to_bin")
-    cue = build_noop.build_noop(args.source, args.output)
+    cue = build_noop.build_noop(source, output)
     try:
-        with (args.output / build_noop.COMPONENTS[0].filename).open("r+b") as track:
+        with (output / build_noop.COMPONENTS[0].filename).open("r+b") as track:
             for offset in range(0, len(program), USER):
                 original = program[offset : offset + USER]
                 payload = patched[offset : offset + USER]
@@ -122,8 +110,26 @@ def main() -> None:
                 track.seek(lba * RAW)
                 track.write(raw)
     except BaseException:
-        shutil.rmtree(args.output)
+        shutil.rmtree(output)
         raise
+    return cue
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("catalog", type=Path)
+    args = parser.parse_args()
+
+    reader = import_module("research.experiments.EXP-0009.analyze_residency")
+    files = reader.disc_files(args.catalog, {ROSE, "0.BIN"})
+    program = files["0.BIN"]
+    rounded_size = (len(files[ROSE]) + USER - 1) // USER * USER
+    if len(files[ROSE]) != 419803 or CART_START + rounded_size > CART_END:
+        raise ValueError("Rose archive does not fit the staged reservation")
+    patched = patch_program(program)
+    cue = build_image(args.source, args.output, program, patched)
     print(f"0.BIN {hashlib.sha256(patched).hexdigest()}")
     print(cue)
 

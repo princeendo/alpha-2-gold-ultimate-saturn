@@ -15,7 +15,7 @@ esac
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo"
-root="$repo/local/evidence/EXP-0017"
+root="${GOLD_REPLAY_EVIDENCE:-$repo/local/evidence/EXP-0017}"
 base=research/experiments/EXP-0008
 controls=research/experiments/EXP-0014
 client="$repo/../night_warriors_deluxe/tools/mednafen/agent.py"
@@ -48,7 +48,9 @@ for ((attempt=0; attempt<280; attempt++)); do
 done
 compgen -G "$run/profile/snaps/*.png" > /dev/null
 reads=("read workraml 0 1048576 $driver/workraml.bin"
-       "read workramh 4F35C 8 $driver/pointers.bin")
+       "read workramh 4F35C 8 $driver/pointers.bin"
+       "read workramh A2C00 115935 $driver/p1-overlay.bin"
+       "read workramh BFC00 113524 $driver/p2-overlay.bin")
 if [[ "$cart" != none ]]; then
     reads+=("read extram 0 4194304 $driver/cart.bin")
 fi
