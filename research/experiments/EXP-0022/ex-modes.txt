@@ -1,0 +1,12 @@
+2150 :IN0 P1 Down
+2170 shot down1
+2210 :IN0 P1 Down
+2230 shot down2
+2270 :IN0 P1 Down
+2290 shot down3
+2330 :IN0 P1 Down
+2350 shot down4
+2390 :IN0 P1 Down
+2410 shot down5
+2450 :IN0 P1 Down
+2470 shot down6

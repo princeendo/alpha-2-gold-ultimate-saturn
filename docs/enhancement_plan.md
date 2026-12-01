@@ -35,7 +35,7 @@ Maintain a coverage table by fighter, move or sound event, matchup, player side,
 
 ## 4. Select EX and other quality-of-life changes
 
-Stock Gold already exposes Training, Survival, and Akuma from Mode Select. Compare the *behavior* inside those modes with EX rc5. Record what Gold already offers and demonstrate one improvement at a time. [EX comparison notes](../references/alpha2_ex.md) · [EX rc5 feature descriptions](https://arcadepatches.com/sfa2-ex/)
+Stock Gold already exposes Training, Survival, and Akuma from Mode Select. Its Versus results return to fighter selection, and Training includes recording, replay, and dummy actions. The emulator comparison identifies smaller changes to prototype first. [EX-001 comparison](../research/experiments/EXP-0022/README.md) · [EX rc5 feature descriptions](https://arcadepatches.com/sfa2-ex/)
 
 ### Playable Cammy in Arcade
 
@@ -49,9 +49,9 @@ Cammy is the priority roster addition for Saturn Gold Arcade. Her ending is a la
 
 | Proposed order | Candidate | Acceptance test |
 | --- | --- | --- |
-| First | Versus rematch and return to fighter select | Two players can replay the same pairing or reselect with their original sides. Repeat across a mirror and a mixed pairing and check the loaded assets. |
+| First | Same-pair Versus rematch | One rematch command from the stock post-match fighter list starts the same pairing and settings. Check the win/loss tally, ordinary reselection, and asset loading for a mirror and a mixed matchup. |
 | Second | Easier access to existing alternate forms | Inventory stock unlocks and codes. Test a visible selection route for one existing form, including its palette, moves, original shortcut, and behavior with an existing save. |
-| Third | Training improvements | Inventory replay and dummy controls first. Prototype whichever gap matters most in practice: a quick position reset, guard setting, or input history. Check controller ownership, pause, and reset during a move. |
+| Third | Same-stage Training restart | Restart from pause using the same stage, fighters, action, speed, and gauge. Check controller ownership, restart during a move, and replay validity. |
 | Later | EX-specific fighters or Dramatic Battle | Verify which assets, rules, and actors Gold already supports. Scope each addition separately and measure memory with the enhancement paths active before scheduling a port. |
 
 ## Hardware test cadence

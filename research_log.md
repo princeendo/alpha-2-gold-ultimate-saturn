@@ -318,3 +318,20 @@ sequence. The game loaded an original backup, then saved and reloaded
 a new one. Gen Music defaults to Saturn after power-on and the choice
 lives in the current session. The integrated hardware batch and
 coverage beyond Gen remain open. [EXP-0021](research/experiments/EXP-0021/README.md).
+
+## 2026-12-01 — EX-001 stock Saturn and Alpha 2 EX rc5
+
+Reconstructed the USA 4 MB EX rc5 reference and verified Console mode,
+Dramatic Battle in the title choices, Cammy and Random roster cells, and
+Human/Computer setup before Versus selection in stock MAME. Training starts
+directly in practice and its pause menu shows Restart. The stage stayed
+dim while navigating into its settings, with no visible submenu text in the
+captured MAME frames. The detailed settings list comes from the rc5 kit.
+
+Stock Saturn Training records and replays movement and hits and already has
+three dummy actions. Stock Versus returns to selection with a per-side tally.
+Its global Options can set the second side to COM. Both controllers confirmed
+the pairing and setup in that trial before the CPU took over in the fight.
+Ranked a same-pair rematch first, visible alternate forms second, and a direct
+Training restart third. Cammy's stock unlock and Arcade route are the next
+ledger task. [EXP-0022](research/experiments/EXP-0022/README.md).

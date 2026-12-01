@@ -21,25 +21,27 @@ the stock CPS-2 set as the reference for the original arcade soundtrack and
 record any proposed cue with a different source separately. [EX distribution
 notes][ex-distribution]
 
-## Saturn Comparison Candidates
+## Saturn Comparison
+
+[EXP-0022](../research/experiments/EXP-0022/README.md) compares the stock
+USA Saturn disc in Mednafen with the reconstructed USA rc5 4 MB set in
+stock MAME. It finds existing Saturn Versus reselection and working Training
+recording and replay. The first proposed changes are a same-pair rematch,
+visible access to stock forms, and a same-stage Training restart.
 
 The [stock Saturn baseline][saturn-baseline] confirms direct access to Arcade,
-Versus, Training, Survival, and Akuma from `MODE SELECT`. Use that menu as the
-baseline for EX comparisons.
+Versus, Training, Survival, and Akuma from `MODE SELECT`.
 
-| Candidate | First comparison with Saturn Gold |
+| Candidate | Saturn follow-up |
 | --- | --- |
-| Direct access to existing modes | Check whether any additional modes, such as Dramatic Battle, are available through a stock shortcut. If found, evaluate an entry that preserves that shortcut and stock back navigation. |
-| Easier fighter and form selection | Check who is selectable by mode and how alternate forms are chosen. Use Cammy's Arcade selection and progression as a dedicated feasibility check under `CAM-001`. [Cammy implementation plan](../docs/enhancement_plan.md#playable-cammy-in-arcade) |
-| Training controls | Compare the stock Saturn controls with EX's dummy options, recording and replay, input history, and attack data. Identify one concrete gap before designing a change. |
-| Versus and match settings | Check CPU opponent support, rematch flow, timer, and game speed options. Use stock options and settings behavior as the baseline. |
+| Direct access to existing modes | Check stock mode dispatch for a hidden Dramatic Battle entry and support for the required actors. |
+| Easier fighter and form selection | Expose one stock alternate using its existing eligibility rules. Cammy's Arcade selection and progression belong to `CAM-001`. [Cammy implementation plan](../docs/enhancement_plan.md#playable-cammy-in-arcade) |
+| Training controls | Prototype same-stage Restart using stock setup state and test recording validity. |
+| Versus and match settings | Add a same-pair rematch to the existing results screen. A single-controller setup for CPU Versus can build on the stock Computer setting. |
 
-Start `EX-001` with existing mode and fighter access. These changes primarily
-affect how a player reaches stock content. Assess roster additions, new forms,
-and artwork separately after the baseline comparison establishes what is
-already present. Implement available Saturn behavior through Saturn-owned
-menus and routines, with an exact account of any reused material and its
-permissions.
+Implement access to stock behavior through Saturn-owned menus and routines.
+Assess new roster entries, forms, and artwork with their own acceptance
+criteria and document the origin and permissions of any reused material.
 
 [ex]: https://arcadepatches.com/sfa2-ex/
 [gold]: https://arcadepatches.com/sfa2-gold/

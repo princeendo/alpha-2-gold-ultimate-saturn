@@ -1,0 +1,18 @@
+2150 :IN0 P1 Down
+2210 :IN0 P1 Down
+2270 :IN2 1 Player Start
+2460 shot player-select
+2500 :IN0 P1 Button 1
+2630 shot computer-select
+2660 :IN0 P1 Button 1
+3200 shot practice
+3400 :IN2 +100 1 Player Start
+3505 shot pause
+3550 shot wait
+3600 :IN0 +12 P1 Down
+3625 shot first-down
+3670 :IN0 +12 P1 Down
+3695 shot second-down
+3740 :IN0 +12 P1 Button 1
+3765 shot setup-panel
+3820 shot setup-settled

@@ -1,0 +1,9 @@
+2150 :IN0 P1 Down
+2210 :IN2 1 Player Start
+2290 shot versus-setup
+2350 :IN0 P1 Down
+2390 :IN0 P1 Right
+2440 shot versus-cpu
+2490 :IN0 P1 Down
+2550 :IN0 P1 Button 1
+2730 shot versus-select

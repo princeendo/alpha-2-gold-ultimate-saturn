@@ -1,0 +1,29 @@
+600 :IN2 Service Mode
+730 :IN0 P1 Down
+747 :IN0 P1 Down
+764 :IN0 P1 Down
+781 :IN0 P1 Down
+798 :IN0 P1 Down
+815 :IN0 P1 Down
+840 :IN0 P1 Button 1
+940 :IN0 P1 Down
+960 :IN0 P1 Down
+1000 :IN0 P1 Button 1
+1050 :IN0 P1 Right
+1080 shot console
+1100 :IN0 P1 Down
+1120 :IN0 P1 Down
+1140 :IN0 P1 Down
+1160 :IN0 P1 Button 1
+1200 shot return
+1220 :IN0 P1 Down
+1240 :IN0 P1 Down
+1260 shot save-row
+1280 :IN0 P1 Button 1
+1330 shot save-result
+1360 :IN0 P1 Down
+1380 :IN0 P1 Down
+1400 :IN0 P1 Button 1
+1900 shot title
+2050 :IN2 1 Player Start
+2110 shot modes
