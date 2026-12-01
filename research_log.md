@@ -206,3 +206,29 @@ of aggregate space between the common bank and the music ring fall
 5,207 bytes short of the extra PCM required for both exact mirror
 samples. This rejects a repack within the stock fighter-bank area while
 retaining its other data. [EXP-0009](research/experiments/EXP-0009/README.md).
+
+## 2026-11-30 — AUD-002 packed audio playback
+
+Traced low sound RAM from mixed Versus selection through Quit in both
+player orders. The fight-only gap at `0x0A100` narrows after exit.
+Two remaining windows fit 5,341 bytes of stock Zangief PCM.
+[EXP-0010](research/experiments/EXP-0010/README.md).
+
+Repacked both fighter banks and applied the map through the debugger.
+The first relocation let address carry change an 8-bit tone to 16-bit.
+The corrected full-word offset restored both relocated Zangief digests.
+Both player orders played Rose's exact mirror call and effect with
+Lariat and the China street music, and Quit reached the title.
+[EXP-0011](research/experiments/EXP-0011/README.md).
+
+The normal Versus code calls the same SET loader for both mixed slots.
+Both returns precede stage PCM setup. The traced filename and
+transfer-list pointers give the native integration point.
+[EXP-0012](research/experiments/EXP-0012/README.md).
+
+Extended the stock transfer list with two auxiliary destinations.
+The 51-sector file ended before both probes. A 93-sector input
+filled the targets and stalled after encountering the end of the
+list. The 53-sector fixture filled both targets and returned to
+gameplay with the resident stock banks and scratch restored.
+[EXP-0013](research/experiments/EXP-0013/README.md).

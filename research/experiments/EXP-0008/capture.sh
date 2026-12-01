@@ -10,7 +10,7 @@ checkpoint=$2
 keys=$3
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$root"
-evidence="$root/local/evidence/EXP-0008"
+evidence="${GOLD_CAPTURE_EVIDENCE:-$root/local/evidence/EXP-0008}"
 mkdir -p "$evidence"
 run=$(mktemp -d "$evidence/$label.XXXXXX")
 printf '%s\n' "$run"
@@ -38,6 +38,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_MAC_BACKGROUND_APP=1 \
     -ss.input.port1.gamepad.x 'keyboard 0x0 24' \
     -ss.input.port2.gamepad.a 'keyboard 0x0 14' \
     -ss.input.port2.gamepad.x 'keyboard 0x0 19' \
+    -ss.input.port2.gamepad.ls 'keyboard 0x0 15' \
     -ss.input.port2.gamepad.up 'keyboard 0x0 82' \
     -ss.input.port2.gamepad.down 'keyboard 0x0 81' \
     -ss.input.port2.gamepad.left 'keyboard 0x0 80' \

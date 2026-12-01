@@ -1,0 +1,110 @@
+--- a/src/ss/scsp.inc
++++ b/src/ss/scsp.inc
+@@ -347,6 +347,31 @@
+  outvol[!pan_which] = basev;
+ }
+
++// Byte flags in low sound RAM. Armed when a replay checkpoint loads.
++static uint8 GoldLowAccess[0xB000];
++static const char* GoldAccessPath;
++
++static void GoldWriteAccess()
++{
++ FILE* file = fopen(GoldAccessPath, "wb");
++ if(!file)
++ {
++  perror("GOLD_SCSP_ACCESS");
++  return;
++ }
++ const size_t written = fwrite(GoldLowAccess, 1, sizeof(GoldLowAccess), file);
++ const int closed = fclose(file);
++ if(written != sizeof(GoldLowAccess) || closed)
++  fprintf(stderr, "GOLD_SCSP_ACCESS: incomplete output\n");
++}
++
++static inline void GoldAccess(uint32 address, unsigned size, uint8 flag)
++{
++ if(address < sizeof(GoldLowAccess) && GoldAccessPath)
++  for(unsigned i = address; i < address + size && i < sizeof(GoldLowAccess); i++)
++   GoldLowAccess[i] |= flag;
++}
++
+ template<typename T, bool IsWrite>
+ INLINE void SS_SCSP::RW(uint32 A, T& DBV)
+ {
+@@ -364,6 +389,7 @@
+   }
+   else
+   {
++   GoldAccess(A, sizeof(T), IsWrite ? 2 : 1);
+    ne16_rwbo_be<T, IsWrite>(RAM, A, &DBV);
+   }
+   return;
+@@ -978,10 +1004,14 @@
+     tmp = 0;
+
+    if(MDFN_LIKELY(mem_addr < 0x40000))
++   {
++    GoldAccess(mem_addr << 1, 2, 8);
+     RAM[mem_addr] = tmp;
++   }
+   }
+   else
+   {
++   GoldAccess(mem_addr << 1, 2, 4);
+    uint16 tmp = RAM[mem_addr];
+
+    if(gate)
+@@ -1350,6 +1380,7 @@
+   //
+   if(DSP.ReadPending)
+   {
++   GoldAccess(DSP.RWAddr << 1, 2, 16);
+    uint16 tmp = RAM[DSP.RWAddr];
+    DSP.ReadValue = (DSP.ReadPending == 2) ? (tmp << 8) : dspfloat_to_int(tmp);
+    DSP.ReadPending = false;
+@@ -1357,7 +1388,10 @@
+   else if(DSP.WritePending)
+   {
+    if(!(DSP.RWAddr & 0x40000))
++   {
++    GoldAccess(DSP.RWAddr << 1, 2, 32);
+     RAM[DSP.RWAddr] = DSP.WriteValue;
++   }
+
+    DSP.WritePending = false;
+   }
+@@ -1595,13 +1629,19 @@
+     const uint32 addr0 = (s->StartAddr + ((modalizer_int[0] + (uint16)(tmpa + 0)) & s->ShortWaveMask)) & 0xFFFFF;
+     const uint32 addr1 = (s->StartAddr + ((modalizer_int[1] + (uint16)(tmpa + 1)) & s->ShortWaveMask)) & 0xFFFFF;
+
++    GoldAccess(addr0, 1, 64);
++    GoldAccess(addr1, 1, 64);
+     s0 = ne16_rbo_be<uint8>(RAM, addr0) << 8;
+     s1 = ne16_rbo_be<uint8>(RAM, addr1) << 8;
+    }
+    else
+    {
+-    s0 = RAM[((s->StartAddr >> 1) + ((modalizer_int[0] + (uint16)(tmpa + 0)) & s->ShortWaveMask)) & 0x7FFFF];
+-    s1 = RAM[((s->StartAddr >> 1) + ((modalizer_int[1] + (uint16)(tmpa + 1)) & s->ShortWaveMask)) & 0x7FFFF];
++    const uint32 addr0 = ((s->StartAddr >> 1) + ((modalizer_int[0] + (uint16)(tmpa + 0)) & s->ShortWaveMask)) & 0x7FFFF;
++    const uint32 addr1 = ((s->StartAddr >> 1) + ((modalizer_int[1] + (uint16)(tmpa + 1)) & s->ShortWaveMask)) & 0x7FFFF;
++    GoldAccess(addr0 << 1, 2, 64);
++    GoldAccess(addr1 << 1, 2, 64);
++    s0 = RAM[addr0];
++    s1 = RAM[addr1];
+    }
+
+    s0 ^= s->SBXOR;
+@@ -1805,6 +1845,11 @@
+
+  if(load)
+  {
++  if(!GoldAccessPath && (GoldAccessPath = getenv("GOLD_SCSP_ACCESS")))
++  {
++   atexit(GoldWriteAccess);
++   fputs("GOLD_SCSP_ACCESS armed\n", stderr);
++  }
+   for(auto& s : Slots)
+   {
+    s.EnvLevel &= 0x3FF;
