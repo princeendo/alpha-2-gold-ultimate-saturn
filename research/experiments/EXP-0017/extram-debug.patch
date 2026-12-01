@@ -1,0 +1,17 @@
+--- a/src/ss/debug.inc
++++ b/src/ss/debug.inc
+@@ -94,0 +95,2 @@
++static MDFN_COLD uint8 CheatMemRead(uint32 A);
++
+@@ -109 +111,2 @@
+- ASPACE_VDP2VRAM
++ ASPACE_VDP2VRAM,
++ ASPACE_EXTRAM
+@@ -127,0 +131,4 @@
++   case ASPACE_EXTRAM:
++	*Buffer = CheatMemRead(0x02400000 | (Address & 0x3FFFFF));
++	break;
++
+@@ -1000,0 +1008,2 @@
++ ASpace_Add(GetAddressSpaceBytes<ASPACE_EXTRAM>, PutAddressSpaceBytes<ASPACE_EXTRAM>, "extram", "Expansion RAM window (read only)", 22);
++

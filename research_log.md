@@ -261,3 +261,22 @@ in high work RAM. The full mirror archive plus Rose's stock mixed archive
 exceed low work RAM by 54,303 bytes before alignment. The next experiment
 will follow the native loads to measure peak memory, transfer boundaries,
 and reuse on opponent change. [EXP-0015](research/experiments/EXP-0015/README.md).
+
+## 2026-12-01 — MEM-001 native loader and 4 MiB staging
+
+The stock loader applies a fixed split and publishes the two fighter
+archive pointers. In the Zangief–Rose control the low work RAM span
+reaches 1,012,459 bytes. On reselect to the Zangief mirror the loader
+publishes two references to one archive at the low work RAM base.
+[EXP-0016](research/experiments/EXP-0016/README.md).
+
+The corrected cart probe gates the split on the ordered matchup, the
+stage loader, and the 4 MiB ID. The first trampoline failed because a
+PC-relative load occupied a JSR delay slot. The revised image loads the
+full Rose archive into a bounded cart window during normal Versus.
+Both fallback configurations match the stock low work RAM dump and
+the 4 MiB replay can quit and reselect a stock mirror. An initial
+pause screenshot showed a transient block. Repeating that stage with
+both placements showed identical paused fight graphics below the HUD.
+Marked MEM-001 done in Mednafen and made ANI-002 ready. Physical Saturn
+coverage remains in QA-001. [EXP-0017](research/experiments/EXP-0017/README.md).
