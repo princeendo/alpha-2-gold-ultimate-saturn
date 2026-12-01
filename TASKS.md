@@ -22,6 +22,9 @@ mirror versus mixed animation, followed by an independent Rose audio comparison.
 The [Zangief comparison](research/experiments/EXP-0003/README.md) found
 matchup-dependent poses and character files. The first 4 MiB staging target
 is Zangief's mirror resource path.
+The [stock residency map](research/experiments/EXP-0015/README.md) locates
+the complete fighter archives and shows that mirror Zangief plus stock Rose
+exceed the 1 MiB low work RAM bank by 54,303 bytes before alignment.
 The [Rose comparison](research/experiments/EXP-0008/README.md) matched the
 larger, higher-rate Soul Spark call and projectile samples to `PL091.SET`
 in the mirror. Stock mixed matches use `PL090.SET` on either side.
@@ -47,7 +50,7 @@ will group several emulator-verified changes in one playable build.
 | BGM-002 | IN_PROGRESS | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. [EXP-0007](research/experiments/EXP-0007/README.md) verified both cue paths on one disc with debugger routing. |
 | ANI-001 | DONE | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
 | AUD-001 | DONE | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
-| MEM-001 | READY | IMG-001 and either ANI-001 or AUD-001 | For a confirmed resource-dependent case from ANI-001 or AUD-001, measure stock allocation peaks and transfers and prove a bounded 4 MiB staging path with stock fallbacks. |
+| MEM-001 | IN_PROGRESS | IMG-001 and either ANI-001 or AUD-001 | For a confirmed resource-dependent case from ANI-001 or AUD-001, measure stock allocation peaks and transfers and prove a bounded 4 MiB staging path with stock fallbacks. [EXP-0015](research/experiments/EXP-0015/README.md) maps round-start residency. Trace the loader and opponent changes to measure the peak. |
 | AUD-002 | DONE | AUD-001, IMG-001 | Restore the confirmed light Soul Spark call and effect in a normal Rose–Zangief mixed match. [EXP-0014](research/experiments/EXP-0014/README.md) verifies both sides, overlapping stock Lariat and BGM, same-session fallback, and recovery from a missing SET. Physical tests belong to QA-001. |
 | ANI-002 | BACKLOG | ANI-001, MEM-001 | Demonstrate additional frames in one move with 4 MiB expansion RAM. Verify move duration, game speed, and the no-cart fallback. |
 | EX-001 | READY | REF-EX-001, EMU-001 | Compare stock Saturn Gold's fighter and mode access and Training controls against EX rc5. Record which menu or selection changes give the best benefit with minimal effects on gameplay and saves. |

@@ -251,3 +251,13 @@ also plays from the stock map. A forced missing second SET recovered
 both stock fighter banks. Confirmed the restored mixed sounds with
 an emulated 4 MiB cart in Rose P1. Grouped physical verification
 remains in QA-001. [EXP-0014](research/experiments/EXP-0014/README.md).
+
+## 2026-12-01 — MEM-001 stock Zangief residency
+
+Compared direct work RAM and video RAM reads from the stock Versus roster,
+Zangief mirror, and Zangief versus Rose checkpoints. Each complete archive
+matched its Track 1 payload in low work RAM. The matching `.Z` files reside
+in high work RAM. The full mirror archive plus Rose's stock mixed archive
+exceed low work RAM by 54,303 bytes before alignment. The next experiment
+will follow the native loads to measure peak memory, transfer boundaries,
+and reuse on opponent change. [EXP-0015](research/experiments/EXP-0015/README.md).
