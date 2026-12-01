@@ -17,6 +17,9 @@ The [arcade cue trial](research/experiments/EXP-0006/README.md) plays a
 32 kHz encode of that cue through the Saturn driver with a test override.
 The [dual-cue build](research/experiments/EXP-0007/README.md) keeps both
 versions on one disc and plays both in matched Mednafen replays.
+The [native Gen Music setting](research/experiments/EXP-0021/README.md)
+selects Saturn or Arcade in Options and verifies both versions through
+loop, pause, round transition, and Quit with no cart and a 4 MiB cart.
 The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
 mirror versus mixed animation, followed by an independent Rose audio comparison.
 The [Zangief comparison](research/experiments/EXP-0003/README.md) found
@@ -53,7 +56,7 @@ will group several emulator-verified changes in one playable build.
 | EMU-001 | DONE | SRC-001 | Boot the untouched image in stock Mednafen. Record settings and repeatable checkpoints for menus, a match, music, and representative animation. |
 | IMG-001 | DONE | EMU-001 | Prove a repeatable separate-output image workflow with a no-op build. Compare layout and hashes, then boot the derived image against the stock checkpoints. |
 | BGM-001 | DONE | SRC-002, EMU-001 | Identify the Saturn music playback path. Map a representative stage cue and its transitions against the arcade reference. |
-| BGM-002 | IN_PROGRESS | BGM-001, IMG-001 | Demonstrate a selectable stock/arcade cue in one match. Verify looping, transitions, voices, and sound effects. [EXP-0007](research/experiments/EXP-0007/README.md) verified both cue paths on one disc with debugger routing. |
+| BGM-002 | DONE | BGM-001, IMG-001 | [EXP-0021](research/experiments/EXP-0021/README.md) verifies native Gen Music selection, loops, pause/resume, round two, Quit, and matched non-music events with no cart and 4 MiB in Mednafen. |
 | ANI-001 | DONE | EMU-001 | Compare stock Zangief mirror and mixed matchups. Record pose durations, move timing, and the cause of any repeatable difference. |
 | AUD-001 | DONE | EMU-001 | Compare the same Rose voice and effect in stock mirror and mixed matchups. Check side, sample identity, playback and mix. Record the tested scope even if the result is negative. |
 | MEM-001 | DONE | IMG-001 and either ANI-001 or AUD-001 | [EXP-0016](research/experiments/EXP-0016/README.md) measures stock fighter archive transfers and residency. [EXP-0017](research/experiments/EXP-0017/README.md) verifies bounded 4 MiB staging, 1 MiB and no-cart fallbacks, and a same-session mirror reselect in Mednafen. |

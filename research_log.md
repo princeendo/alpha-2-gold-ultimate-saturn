@@ -299,3 +299,22 @@ intervals match within one refresh, and the first extended jab matches
 all six stock mirror pose masks. The same 4 MiB session can reselect a
 stock mirror. Hardware, collision timing, and wider coverage remain in
 QA-001. [EXP-0019](research/experiments/EXP-0019/README.md).
+
+## 2026-12-01 — BGM-002 native Gen Music choice
+
+The stock Options overlay has a blank row between BGM Test and Button
+Config. The prototype uses that row, stock cursor navigation, and
+the stock binary toggle. The corrected ordering selects Arcade with
+Right and Saturn with Left. One gated formatter routes both Gen
+filenames while the stream setup keeps its original cue number.
+[EXP-0020](research/experiments/EXP-0020/README.md).
+
+Both soundtrack settings passed matched stereo and CD checks in
+Mednafen with no cart and 4 MiB. Long replays measured complete body
+repeats after pause and resume. The shorter time limit exposed round
+two without a second setup, and both choices exited to title. Nine
+non-music events match in the sampled Ryu–Gen round and projectile-hit
+sequence. The game loaded an original backup, then saved and reloaded
+a new one. Gen Music defaults to Saturn after power-on and the choice
+lives in the current session. The integrated hardware batch and
+coverage beyond Gen remain open. [EXP-0021](research/experiments/EXP-0021/README.md).

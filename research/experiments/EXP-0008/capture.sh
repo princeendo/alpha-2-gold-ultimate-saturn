@@ -21,6 +21,10 @@ mkdir -p "$profile/mcs"
 if [[ "$checkpoint" != - ]]; then
     cp "$checkpoint" "$profile/mcs/$slot"
 fi
+if [[ -n ${GOLD_CAPTURE_BACKUP:-} ]]; then
+    mkdir -p "$profile/sav"
+    cp "$GOLD_CAPTURE_BACKUP" "$profile/sav/${slot%.mc0}.bkr"
+fi
 cp local/mednafen/gold-us/mednafen.cfg "$profile/mednafen.cfg"
 ln -s "$root/local/mednafen/gold-us/firmware" "$profile/firmware"
 cue="${GOLD_CAPTURE_CUE:-$root/local/disc_images/saturn_gold_us/$stem.cue}"
