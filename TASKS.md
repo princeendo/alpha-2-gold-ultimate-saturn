@@ -1,56 +1,100 @@
 # Task Ledger
 
-## Current State
+## Start here
 
-The patch base is *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`).
-The [stock Mednafen baseline](research/experiments/EXP-0001/README.md) includes
-the mode menu, a repeatable Arcade round, and a muted capture with game audio.
-The [no-op builder](research/experiments/EXP-0002/README.md) reproduces every
-pinned component and the derived CUE passes the stock Mednafen checkpoints.
-The audited stock CPS-2 set `sfz2al` is the initial arcade BGM reference. The
-USA PS2 anthology image and arcade inputs match the Alpha 2 EX rc5 kit.
-The [Saturn cue trace](research/experiments/EXP-0004/README.md) maps two stage
-streams and confirms the China street loop. The
-[matched Gen replay](research/experiments/EXP-0005/README.md) traces the
-Saturn request through sound RAM and maps it to CPS-II cue `0x10`.
-The [arcade cue trial](research/experiments/EXP-0006/README.md) plays a
-32 kHz encode of that cue through the Saturn driver with a test override.
-The [dual-cue build](research/experiments/EXP-0007/README.md) keeps both
-versions on one disc and plays both in matched Mednafen replays.
-The [native Gen Music setting](research/experiments/EXP-0021/README.md)
-selects Saturn or Arcade in Options and verifies both versions through
-loop, pause, round transition, and Quit with no cart and a 4 MiB cart.
-The [enhancement plan](docs/enhancement_plan.md) starts with stock Zangief
-mirror versus mixed animation, followed by an independent Rose audio comparison.
-The [Zangief comparison](research/experiments/EXP-0003/README.md) found
-matchup-dependent poses and character files. The first 4 MiB staging target
-is Zangief's mirror resource path.
-The [stock residency map](research/experiments/EXP-0015/README.md) locates
-the complete fighter archives and shows that mirror Zangief plus stock Rose
-exceed the 1 MiB low work RAM bank by 54,303 bytes before alignment.
-The [cartridge staging probe](research/experiments/EXP-0017/README.md)
-moves Rose's complete mixed archive to 4 MiB expansion RAM during normal
-Versus loading, with stock placements on 1 MiB and no cartridge in Mednafen.
-The [native animation probe](research/experiments/EXP-0019/README.md)
-restores Zangief's six-pose standing jab in this mixed matchup with 4 MiB.
-The two fallback configurations display the stock five-pose jab.
-The [Rose comparison](research/experiments/EXP-0008/README.md) matched the
-larger, higher-rate Soul Spark call and projectile samples to `PL091.SET`
-in the mirror. Stock mixed matches use `PL090.SET` on either side.
-The [native Rose build](research/experiments/EXP-0014/README.md) loads
-both mirror sounds in mixed Versus against Zangief through normal fighter
-selection and verifies stock audio after selecting a different opponent.
-The [Cammy feasibility trace](research/experiments/EXP-0024/README.md) maps
-her native Arcade opponent rows, ending with Charlie and M. Bison. The
-stock unlock enables her in Training but leaves Arcade selection unchanged.
-The normal post-clear lookup lacks an entry for her fighter ID.
-The [EX comparison](research/experiments/EXP-0022/README.md) confirms
-stock Versus reselection and Training recording and replay. The leading
-menu change is a same-pair Versus rematch shortcut.
-The first [hardware test batch](docs/enhancement_plan.md#hardware-test-cadence)
-will group several emulator-verified changes in one playable build.
+**Next goal · CAM-002.** Stock Training can load Cammy, and her Arcade
+opponent rows exist on disc. The first unverified transition is from
+the Arcade roster into a playable Cammy fight.
 
-## Tasks
+```text
+/goal Complete CAM-002 in TASKS.md. Verify Cammy through normal Arcade selection, a first win, and the next fight load. Commit and push the evidence.
+```
+
+**Independent planning task · INT-001.** The three working prototypes
+have separate images. The Rose audio and Zangief animation hooks overlap.
+
+```text
+/plan Plan INT-001 in TASKS.md. Map the three builders' program edits and disc additions, then propose a collision-free layout and matched emulator checks.
+```
+
+Use the task ID with either command. For a plan, identify the first
+controlled check and the evidence that would settle it. For a goal, follow
+the [operating contract](AGENTS.md) through verification, commit, and push.
+Keep one reverse-engineering experiment active at a time. If blocked,
+record the missing input or observation and the smallest check that
+would let the task resume.
+
+## Current state
+
+The pinned base is *Street Fighter Collection* (USA), Disc 2,
+`T-1222H V1.000`. The [no-op build](research/experiments/EXP-0002/README.md)
+reproduces the stock CUE and tracks. The following results have emulator
+evidence. Physical Saturn verification is pending.
+
+| Feature | Verified scope | Evidence |
+| --- | --- | --- |
+| Gen Music | Options selects Saturn or Arcade for Gen's stage. Both loop and survive pause and round transition with no cart and 4 MiB. Cold boot defaults to Saturn. | [EXP-0021](research/experiments/EXP-0021/README.md) |
+| Zangief animation | In Versus against P2 Rose, P1 Zangief's standing jab shows six poses with 4 MiB and five with 1 MiB or no cart. Whiff duration and timer cadence were measured. | [EXP-0019](research/experiments/EXP-0019/README.md) |
+| Rose audio | Against Zangief in either Versus slot, light Soul Spark plays the mirror call and projectile sound. Reselecting Rose versus Ryu restores the stock mix. | [EXP-0014](research/experiments/EXP-0014/README.md) |
+| Cammy | The stock unlock enables Training selection. Arcade still selects Bison. Cammy has 16 stock Arcade route rows ending in Charlie and Bison. Her ID falls beyond the stock ending tables. | [Selection gate](research/experiments/EXP-0023/README.md#selection-gate) · [Route and ending tables](research/experiments/EXP-0024/README.md) |
+| EX comparison | Stock Versus already supports reselection and a win/loss tally. Training already supports recording and replay. Same-pair rematch ranked first among the QoL candidates. | [EXP-0022](research/experiments/EXP-0022/README.md#prototype-order) |
+
+## Open tasks
+
+### CAM-002 · Win Cammy’s first Arcade fight and load the next
+
+**READY** · Requires CAM-001 and IMG-001.
+
+- **Start** with the no-cart Bison-cell control in [EXP-0023](research/experiments/EXP-0023/README.md#selection-gate). Test whether the Arcade roster can pass the native Cammy ID (`1E`) to the normal loader.
+- **Finish** when the portrait and fighter agree through VS and victory, Cammy's stock attacks, throws in both directions, voice, and effects work, and opponent two loads into a playable fight consistent with the [selected route row](research/experiments/EXP-0024/README.md#arcade-route). Record the build, route, and cart tested. Start without a cart and measure any resource limit before proposing a cart requirement. Full clear belongs to CAM-003.
+
+### CAM-003 · Finish Cammy's Arcade run
+
+**BACKLOG** · Requires CAM-002.
+
+- **Start** at the [post-clear dispatch](research/experiments/EXP-0024/README.md#post-clear-dispatch). Identify a stock completion path that can return Cammy to title before the fighter-indexed ending lookup.
+- **Finish** with a Cammy clear through Charlie and Bison, a continue, a separate game over, and a safe post-clear return. Record the intended cart configurations and regress a stock fighter's route through its own ending. Defer Cammy-specific ending content.
+
+### INT-001 · Combine the three verified prototypes
+
+**READY** · Requires AUD-002, ANI-002, and BGM-002. Independent of Cammy.
+
+- **Start** by comparing the [Rose builder](research/experiments/EXP-0014/build_native.py), [animation builder](research/experiments/EXP-0019/build_anim.py), and [music builder](research/experiments/EXP-0021/build_selector.py). Rose's 416-byte hook starts at `0x0600BA00`. The animation wrapper occupies 116 bytes at `0x0600BA40`. Map inherited hooks, branch targets, and appended file extents before choosing their combined locations.
+- **Finish** with one reproducible image from the pinned base. Record component hashes and a disc-layout audit. On that image reproduce the Gen choices with no cart and 4 MiB, the six/five-pose jab across all three cart cases, and Rose's two sounds in both player orders with stock reselection. Use the three experiment records above as controls. Include a ready Arcade or QoL change in the hardware batch only if its own acceptance checks pass.
+
+### HW-001 · Run the first grouped physical Saturn checks
+
+**BACKLOG** · Requires INT-001 and access to a physical Saturn.
+
+- **Start** with the verified combined image's hashes and a playable test sheet derived from INT-001. Include expected observations for a cold boot, both Gen settings, the Zangief jab, Rose's Soul Spark, and a repeated match or reselect. See the [hardware cadence](docs/enhancement_plan.md#hardware-test-cadence).
+- **Finish** when a tester records the console, boot method, exact build, no-cart and 4 MiB results, and any differences from Mednafen for each case. A prepared sheet is the handoff point if hardware is unavailable. Leave the physical results pending.
+
+### QA-001 · Verify the selected release scope
+
+**BACKLOG** · Requires selected release features and their verified builds. Reuse HW-001 results for matching build hashes and cases.
+
+- **Start** by naming the features and coverage intended for this release. Use the [enhancement plan](docs/enhancement_plan.md#release-evidence) and [open questions](docs/known_unknowns.md) to identify uncovered cases. Give each newly selected cue, matchup, or QoL change its own bounded task.
+- **Finish** with a coverage table for the release build, including settings, modes, fighter order, event, old saves, transitions, and cart configuration as applicable. Record emulator and physical results separately, exercise no cart and 4 MiB, and list known exceptions.
+
+### REL-001 · Round-trip the release patch
+
+**BACKLOG** · Requires QA-001.
+
+- **Start** with the [release guide](release/README.md), source manifest, and QA-verified build hashes.
+- **Finish** when a fresh copy of the pinned source patched with the documented xdelta package matches every intended output hash. Record patcher versions, components to retain, additional input identities if needed, compatibility, and application instructions.
+
+## Candidates for a later plan
+
+| Candidate | First bounded question | Starting evidence |
+| --- | --- | --- |
+| Same-pair Versus rematch | Can one action at the post-match list repeat the pair and settings while preserving the tally, mirror and mixed loads, and ordinary reselection? | [Ranked QoL candidates](research/experiments/EXP-0022/README.md#prototype-order) |
+| Broader soundtrack | Which arcade cue matches one additional Saturn event? Establish the source, loop, transition, and stock fallback before extending the selector. | [Saturn stream map](research/experiments/EXP-0004/README.md) · [Gen comparison](research/experiments/EXP-0005/README.md) |
+| Broader fighter coverage | For one additional move or sound event, does a matched stock mirror/mixed comparison show a reproducible difference? | [Stock Zangief](research/experiments/EXP-0003/README.md) · [Stock Rose](research/experiments/EXP-0008/README.md) |
+
+The [enhancement plan](docs/enhancement_plan.md#other-ex-and-quality-of-life-candidates)
+retains the remaining EX candidates in priority order.
+
+## Completed tasks
 
 | ID | Status | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
@@ -69,11 +113,5 @@ will group several emulator-verified changes in one playable build.
 | ANI-002 | DONE | ANI-001, MEM-001 | [EXP-0019](research/experiments/EXP-0019/README.md) verifies one additional standing jab pose, matched whiff duration and round timer cadence, and stock 1 MiB and no-cart fallbacks in Mednafen. |
 | EX-001 | DONE | REF-EX-001, EMU-001 | [EXP-0022](research/experiments/EXP-0022/README.md) compares the stock Saturn and USA EX rc5 menus, roster access, Versus flow, and Training. It ranks a same-pair rematch, visible form access, and same-stage Training restart. |
 | CAM-001 | DONE | EMU-001, REF-EX-001 | [EXP-0023](research/experiments/EXP-0023/README.md) verifies Cammy selection and combat in Training and the Arcade roster gate. [EXP-0024](research/experiments/EXP-0024/README.md) verifies the native unlock, Bison's route and clear, Cammy's stock route rows, and the ending table boundary. |
-| CAM-002 | READY | CAM-001, IMG-001 | Select Cammy through the normal Arcade menu, win a match, and load the next opponent using her stock Saturn fighter data. Record cartridge requirements. |
-| CAM-003 | BACKLOG | CAM-002 | Complete an Arcade run as Cammy. Verify a continue, game over, final fight, and safe post-clear return. Check a stock fighter's route and the intended cartridge configurations. |
-| QA-001 | BACKLOG | Prototypes selected for release | Expand verified animation, voice/effect, music, and QoL coverage to the intended release scope. Record the emulator and physical Saturn test results, using 4 MiB and no-cart configurations. |
-| REL-001 | BACKLOG | QA-001 | Rebuild and round-trip the release patch from the pinned source. Record hashes, tested patchers, compatibility, and application instructions. |
 
 Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
-Start tasks when their dependencies are satisfied. For a blocked task, record
-the missing evidence or input and the smallest check that can unblock it.

@@ -353,3 +353,12 @@ table already has 16 Cammy rows, all with Charlie followed by Bison.
 The normal ending tables stop at `1D`, so Cammy needs a branch before
 ending resource lookup. CAM-002 is ready for the first Arcade fight and
 opponent transition. [EXP-0024](research/experiments/EXP-0024/README.md).
+
+## 2026-12-03 — Task handoff and integration review
+
+CAM-002 remains the next gameplay task. The [ledger](TASKS.md) now gives
+the combined emulator build (INT-001) and the first physical test batch
+(HW-001) separate completion criteria. The [Rose audio hook](research/experiments/EXP-0014/README.md#native-load)
+occupies part of the same program space as the [animation wrapper](research/experiments/EXP-0019/README.md#native-load-gate).
+Reconciling those locations is the first integration check. The review
+used existing experiment records and adds no gameplay or hardware results.
