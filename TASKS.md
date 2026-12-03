@@ -2,12 +2,12 @@
 
 ## Start here
 
-**Next goal · CAM-002.** Stock Training can load Cammy, and her Arcade
-opponent rows exist on disc. The first unverified transition is from
-the Arcade roster into a playable Cammy fight.
+**Next goal · CAM-003.** Unlocked Cammy can now enter Arcade, win, and
+load her next route opponent without a cart. Her loss, continue, and
+clear paths may still read fighter tables that end at `1D`.
 
 ```text
-/goal Complete CAM-002 in TASKS.md. Verify Cammy through normal Arcade selection, a first win, and the next fight load. Commit and push the evidence.
+/goal Complete CAM-003 in TASKS.md. Verify a Cammy continue, a separate game over, and a clear through Charlie and Bison with a safe return. Commit and push the evidence.
 ```
 
 **Independent planning task · INT-001.** The three working prototypes
@@ -36,23 +36,16 @@ evidence. Physical Saturn verification is pending.
 | Gen Music | Options selects Saturn or Arcade for Gen's stage. Both loop and survive pause and round transition with no cart and 4 MiB. Cold boot defaults to Saturn. | [EXP-0021](research/experiments/EXP-0021/README.md) |
 | Zangief animation | In Versus against P2 Rose, P1 Zangief's standing jab shows six poses with 4 MiB and five with 1 MiB or no cart. Whiff duration and timer cadence were measured. | [EXP-0019](research/experiments/EXP-0019/README.md) |
 | Rose audio | Against Zangief in either Versus slot, light Soul Spark plays the mirror call and projectile sound. Reselecting Rose versus Ryu restores the stock mix. | [EXP-0014](research/experiments/EXP-0014/README.md) |
-| Cammy | The stock unlock enables Training selection. Arcade still selects Bison. Cammy has 16 stock Arcade route rows ending in Charlie and Bison. Her ID falls beyond the stock ending tables. | [Selection gate](research/experiments/EXP-0023/README.md#selection-gate) · [Route and ending tables](research/experiments/EXP-0024/README.md) |
+| Cammy | With the stock unlock set, Arcade selects Cammy from the Bison cell. Without a cart she wins against her first route opponent and loads the second into a playable fight. Her wins skip the per-fighter WINNER screen and map, which have no Cammy entries. Her ID falls beyond the stock ending tables. | [Arcade build](research/experiments/EXP-0025/README.md) · [Route and ending tables](research/experiments/EXP-0024/README.md) |
 | EX comparison | Stock Versus already supports reselection and a win/loss tally. Training already supports recording and replay. Same-pair rematch ranked first among the QoL candidates. | [EXP-0022](research/experiments/EXP-0022/README.md#prototype-order) |
 
 ## Open tasks
 
-### CAM-002 · Win Cammy’s first Arcade fight and load the next
-
-**READY** · Requires CAM-001 and IMG-001.
-
-- **Start** with the no-cart Bison-cell control in [EXP-0023](research/experiments/EXP-0023/README.md#selection-gate). Test whether the Arcade roster can pass the native Cammy ID (`1E`) to the normal loader.
-- **Finish** when the portrait and fighter agree through VS and victory, Cammy's stock attacks, throws in both directions, voice, and effects work, and opponent two loads into a playable fight consistent with the [selected route row](research/experiments/EXP-0024/README.md#arcade-route). Record the build, route, and cart tested. Start without a cart and measure any resource limit before proposing a cart requirement. Full clear belongs to CAM-003.
-
 ### CAM-003 · Finish Cammy's Arcade run
 
-**BACKLOG** · Requires CAM-002.
+**READY** · Requires CAM-002.
 
-- **Start** at the [post-clear dispatch](research/experiments/EXP-0024/README.md#post-clear-dispatch). Identify a stock completion path that can return Cammy to title before the fighter-indexed ending lookup.
+- **Start** from the [EXP-0025 builder](research/experiments/EXP-0025/README.md#binary-changes) and its fight-one checkpoint. First let the CPU win one match and trace the victory and continue screens for fighter-indexed reads with Cammy as the loser. Then examine the [post-clear dispatch](research/experiments/EXP-0024/README.md#post-clear-dispatch) for a stock completion path that can return Cammy to title before the fighter-indexed ending lookup.
 - **Finish** with a Cammy clear through Charlie and Bison, a continue, a separate game over, and a safe post-clear return. Record the intended cart configurations and regress a stock fighter's route through its own ending. Defer Cammy-specific ending content.
 
 ### INT-001 · Combine the three verified prototypes
@@ -60,7 +53,7 @@ evidence. Physical Saturn verification is pending.
 **READY** · Requires AUD-002, ANI-002, and BGM-002. Independent of Cammy.
 
 - **Start** by comparing the [Rose builder](research/experiments/EXP-0014/build_native.py), [animation builder](research/experiments/EXP-0019/build_anim.py), and [music builder](research/experiments/EXP-0021/build_selector.py). Rose's 416-byte hook starts at `0x0600BA00`. The animation wrapper occupies 116 bytes at `0x0600BA40`. Map inherited hooks, branch targets, and appended file extents before choosing their combined locations.
-- **Finish** with one reproducible image from the pinned base. Record component hashes and a disc-layout audit. On that image reproduce the Gen choices with no cart and 4 MiB, the six/five-pose jab across all three cart cases, and Rose's two sounds in both player orders with stock reselection. Use the three experiment records above as controls. Include a ready Arcade or QoL change in the hardware batch only if its own acceptance checks pass.
+- **Finish** with one reproducible image from the pinned base. Record component hashes and a disc-layout audit. On that image reproduce the Gen choices with no cart and 4 MiB, the six/five-pose jab across all three cart cases, and Rose's two sounds in both player orders with stock reselection. Use the three experiment records above as controls. Include a ready Arcade or QoL change in the hardware batch only if its own acceptance checks pass. The [Cammy Arcade builder](research/experiments/EXP-0025/README.md#binary-changes) also edits `SELECT.Z`, the state-3 table entry at `0x06049AA8`, and `0x0600BF40..0x0600BF5F`.
 
 ### HW-001 · Run the first grouped physical Saturn checks
 
@@ -113,5 +106,6 @@ retains the remaining EX candidates in priority order.
 | ANI-002 | DONE | ANI-001, MEM-001 | [EXP-0019](research/experiments/EXP-0019/README.md) verifies one additional standing jab pose, matched whiff duration and round timer cadence, and stock 1 MiB and no-cart fallbacks in Mednafen. |
 | EX-001 | DONE | REF-EX-001, EMU-001 | [EXP-0022](research/experiments/EXP-0022/README.md) compares the stock Saturn and USA EX rc5 menus, roster access, Versus flow, and Training. It ranks a same-pair rematch, visible form access, and same-stage Training restart. |
 | CAM-001 | DONE | EMU-001, REF-EX-001 | [EXP-0023](research/experiments/EXP-0023/README.md) verifies Cammy selection and combat in Training and the Arcade roster gate. [EXP-0024](research/experiments/EXP-0024/README.md) verifies the native unlock, Bison's route and clear, Cammy's stock route rows, and the ending table boundary. |
+| CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, and the Birdie-to-Rolento route in Mednafen. It also covers throws in both directions, Spiral Arrow and Cannon Spike hits, Cammy-bank voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |
 
 Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.

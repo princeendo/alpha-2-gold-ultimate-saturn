@@ -362,3 +362,18 @@ the combined emulator build (INT-001) and the first physical test batch
 occupies part of the same program space as the [animation wrapper](research/experiments/EXP-0019/README.md#native-load-gate).
 Reconciling those locations is the first integration check. The review
 used existing experiment records and adds no gameplay or hardware results.
+
+## 2026-12-03 — CAM-002 Cammy's first Arcade win
+
+Arcade, Versus, Training, Survival, and Akuma each set a different mode
+byte. A RAM test opened Cammy's roster table in Arcade, and she reached a
+live fight against Chun-Li. The first disc build passed a two-round win
+against Dan. The victory screen then read past its 30 fighter entries,
+took a DMA address error, and reset to the BIOS. Entering the map
+directly also reset the console, so that variant was rejected. The
+final build sends a Cammy win to the stock skip-demo exit. On a cold
+boot with no cart, Cammy beat Birdie and Rolento loaded next. Her throws,
+specials, and own-bank voice samples work. The locked cell still selects
+Bison, and Bison's win still shows its WINNER screen and map. The Spiral
+Arrow call was not isolated in wall-clock replays.
+[EXP-0025](research/experiments/EXP-0025/README.md).
