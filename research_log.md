@@ -335,3 +335,21 @@ the pairing and setup in that trial before the CPU took over in the fight.
 Ranked a same-pair rematch first, visible alternate forms second, and a direct
 Training restart third. Cammy's stock unlock and Arcade route are the next
 ledger task. [EXP-0022](research/experiments/EXP-0022/README.md).
+
+## 2026-12-03 — CAM-001 stock Cammy and Arcade route
+
+The clean Training profile kept Bison on repeated Start presses. Setting
+the stock unlock byte to `FF` made the second press show Cammy (`1E`).
+Her original character data loaded against Ken, and a punch connected in
+no-cart Training. The same flag and inputs in Arcade kept Bison.
+[EXP-0023](research/experiments/EXP-0023/README.md).
+
+Traced Bison's eight-match Arcade run using a shortened clock and reduced
+CPU life. The native result path reached Ryu, Bison's ending, the credits,
+and first-place initials. Stock Mednafen accepted `CAM`, and the game set
+the same unlock flag on returning to title. The direct read after
+submission confirmed the first ranking row. The player-indexed route
+table already has 16 Cammy rows, all with Charlie followed by Bison.
+The normal ending tables stop at `1D`, so Cammy needs a branch before
+ending resource lookup. CAM-002 is ready for the first Arcade fight and
+opponent transition. [EXP-0024](research/experiments/EXP-0024/README.md).

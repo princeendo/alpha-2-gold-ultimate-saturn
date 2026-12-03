@@ -40,8 +40,10 @@ in the mirror. Stock mixed matches use `PL090.SET` on either side.
 The [native Rose build](research/experiments/EXP-0014/README.md) loads
 both mirror sounds in mixed Versus against Zangief through normal fighter
 selection and verifies stock audio after selecting a different opponent.
-Player-selectable Cammy in Arcade has its own feasibility and implementation
-tasks. Her ending is a later design decision.
+The [Cammy feasibility trace](research/experiments/EXP-0024/README.md) maps
+her native Arcade opponent rows, ending with Charlie and M. Bison. The
+stock unlock enables her in Training but leaves Arcade selection unchanged.
+The normal post-clear lookup lacks an entry for her fighter ID.
 The [EX comparison](research/experiments/EXP-0022/README.md) confirms
 stock Versus reselection and Training recording and replay. The leading
 menu change is a same-pair Versus rematch shortcut.
@@ -66,8 +68,8 @@ will group several emulator-verified changes in one playable build.
 | AUD-002 | DONE | AUD-001, IMG-001 | Restore the confirmed light Soul Spark call and effect in a normal Rose–Zangief mixed match. [EXP-0014](research/experiments/EXP-0014/README.md) verifies both sides, overlapping stock Lariat and BGM, same-session fallback, and recovery from a missing SET. Physical tests belong to QA-001. |
 | ANI-002 | DONE | ANI-001, MEM-001 | [EXP-0019](research/experiments/EXP-0019/README.md) verifies one additional standing jab pose, matched whiff duration and round timer cadence, and stock 1 MiB and no-cart fallbacks in Mednafen. |
 | EX-001 | DONE | REF-EX-001, EMU-001 | [EXP-0022](research/experiments/EXP-0022/README.md) compares the stock Saturn and USA EX rc5 menus, roster access, Versus flow, and Training. It ranks a same-pair rematch, visible form access, and same-stage Training restart. |
-| CAM-001 | READY | EMU-001, REF-EX-001 | Verify stock Cammy selection and combat. Map the Arcade selection and route requirements for Cammy, including post-clear dispatch. |
-| CAM-002 | BACKLOG | CAM-001, IMG-001 | Select Cammy through the normal Arcade menu, win a match, and load the next opponent using her stock Saturn fighter data. Record cartridge requirements. |
+| CAM-001 | DONE | EMU-001, REF-EX-001 | [EXP-0023](research/experiments/EXP-0023/README.md) verifies Cammy selection and combat in Training and the Arcade roster gate. [EXP-0024](research/experiments/EXP-0024/README.md) verifies the native unlock, Bison's route and clear, Cammy's stock route rows, and the ending table boundary. |
+| CAM-002 | READY | CAM-001, IMG-001 | Select Cammy through the normal Arcade menu, win a match, and load the next opponent using her stock Saturn fighter data. Record cartridge requirements. |
 | CAM-003 | BACKLOG | CAM-002 | Complete an Arcade run as Cammy. Verify a continue, game over, final fight, and safe post-clear return. Check a stock fighter's route and the intended cartridge configurations. |
 | QA-001 | BACKLOG | Prototypes selected for release | Expand verified animation, voice/effect, music, and QoL coverage to the intended release scope. Record the emulator and physical Saturn test results, using 4 MiB and no-cart configurations. |
 | REL-001 | BACKLOG | QA-001 | Rebuild and round-trip the release patch from the pinned source. Record hashes, tested patchers, compatibility, and application instructions. |
