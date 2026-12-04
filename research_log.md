@@ -635,3 +635,13 @@ the Bison cell selected Cammy with no unlock write (D-039). The 4 MiB run
 gave the same result after a Bash 3.2 empty-array fix in its driver. HW-001 stays
 open for Colin's physical run.
 [EXP-0028](research/experiments/EXP-0028/README.md).
+
+## 2026-12-04 — HW-001 Satiator card
+
+The EXP-0027 CUE and both tracks were copied into `SFA2G-HW-001` on
+Colin's Satiator SD card with a `SHA256SUMS` file. After the card was
+unmounted and mounted again, all three hashes matched the build. Then
+the card was ejected. The stock Disc 2 entry was not changed. The
+Satiator leaves the cartridge slot free, which settles the boot-method
+question. HW-001 waits for Colin's run of the sheet.
+[EXP-0028](research/experiments/EXP-0028/README.md).

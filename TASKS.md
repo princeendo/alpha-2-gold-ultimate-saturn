@@ -7,7 +7,8 @@
 image. In Mednafen, every case was reached with only the pad and the stock
 menus, including the Versus STAGE SELECT and the stock `CAM` unlock
 (EXP-0028). Colin runs the sheet on a Saturn with no cart and with 4 MiB,
-then returns the setup table and results.
+then returns the setup table and results. The image is on his Satiator
+card in `SFA2G-HW-001`, verified by SHA-256 after a remount.
 
 ```text
 /goal Record Colin's HW-001 sheet results in TASKS.md and EXP-0028, separately from the emulator results, and open a task for each difference.
@@ -47,7 +48,8 @@ and the experiment images are in the 2026-12-03 homelab archive. Use
 
 - **Start** with the [EXP-0027](research/experiments/EXP-0027/README.md) image (Track 1 `775037cc…c494`, original Track 2 and CUE) and a playable test sheet derived from its gate. Include expected observations for a cold boot, both Gen settings, the Zangief jab, Rose's Soul Spark in both orders, a repeated match or reselect, and Cammy's Arcade clear. Ask the tester to note whether Zangief's Lariat sounds the same with no cart and 4 MiB in the Rose P2 match. The emulator shows its key-on count varying with replay timing on both the combined and Rose-only images, so a difference is not expected to follow the cart. See the [hardware cadence](docs/enhancement_plan.md#hardware-test-cadence).
 - **Done so far (emulator):** EXP-0028 rebuilt the image with the recorded hashes and repeated the design-review failure case (`--layout prototype` exits 1 on the Rose/animation collision). It wrote sheet cases H1–H7. With no cart and 4 MiB it reached every Versus case through STAGE SELECT, with the stage words, music, fighter archives, and packed SETs of the gate runs. It unlocked Cammy through a Bison clear and `CAM` initials, then selected her from the Bison cell.
-- **Finish** when a tester records the console, boot method, exact build, no-cart and 4 MiB results, and any differences from Mednafen for each case. Leave the physical results pending until then. **Unblock:** Colin runs the sheet on a Saturn. The smallest decision is the boot method (CD-R with a mod chip or swap, or an optical drive emulator) and whether the slot is free for the 4 MiB cart. H7 can be cut to one cart if two Arcade clears per cart are too long.
+- **Satiator card (2026-12-04):** the three EXP-0027 files are in `SFA2G-HW-001` on Colin's Satiator SD card, with a `SHA256SUMS` file. All three hashes matched after the card was unmounted and remounted. The stock `Street Fighter Collection (USA) (Disc 2)` entry was left unchanged.
+- **Finish** when a tester records the console, boot method, exact build, no-cart and 4 MiB results, and any differences from Mednafen for each case. Leave the physical results pending until then. **Unblock:** Colin runs the sheet on a Saturn from the Satiator entry. The Satiator replaces the CD drive, so the cartridge slot stays free for the 4 MiB cart (the SoR collection checked this coexistence in its EXP-0053). H7 can be cut to one cart if two Arcade clears per cart are too long.
 
 ### QA-001 · Verify the selected release scope
 

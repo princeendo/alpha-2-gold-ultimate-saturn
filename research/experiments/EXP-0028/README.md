@@ -189,6 +189,17 @@ record. Evidence tier: Mednafen 1.32.1 agent build, no cart and 4 MiB.
   a continue met the rule here and in EXP-0024.
 - The 1 MiB cart is not in the sheet. The gate covered it in emulation.
 
+## Satiator card
+
+On 2026-12-04 the three files in `build/EXP-0027/image/` were copied
+with `cp -X` into a new `SFA2G-HW-001` folder on Colin's Satiator SD card
+(64 GB exFAT, mounted as `Untitled`). The copy left macOS `._` sidecar
+files, which were deleted. A `SHA256SUMS` file lists the build hashes.
+The card was unmounted and mounted again, and `shasum -a 256 -c SHA256SUMS` passed for all three files.
+Then the card was ejected. The stock `Street Fighter Collection (USA)
+(Disc 2)` entry was left unchanged. The Satiator replaces the CD drive,
+so the cartridge slot is free for the 4 MiB cart.
+
 ## Reproduction
 
 From the repository root, after restoring the EXP-0003, EXP-0005, and

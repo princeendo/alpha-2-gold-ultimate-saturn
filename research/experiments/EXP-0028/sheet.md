@@ -24,6 +24,10 @@ before burning or copying. Use no other image for this sheet.
 shasum -a 256 build/EXP-0027/image/*
 ```
 
+For a Satiator, the same three files and a `SHA256SUMS` file are on the
+card in `SFA2G-HW-001` (checked 2026-12-04). Choose that entry, not the
+stock `Street Fighter Collection (USA) (Disc 2)` entry.
+
 The image has 208,310 sectors (46:17), so it fits on a 74- or 80-minute
 CD-R. Track 1 is 8,709,456 bytes longer than the original because the six
 added files follow the original data.
