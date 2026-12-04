@@ -424,7 +424,7 @@ on the homelab. The checkout went from 30 GB to 950 MB.
 EXP-0001 through EXP-0024. `experiment-builds` holds every `build/EXP-*`
 image. `emulator-sources` holds the Mednafen source package and trees and
 the `aud-001` build. The archive `SHA256SUMS` has SHA-256
-`b3934069dfe947a97e1480b810be7042b0dd505815b776b6f993d88e1c142840`.
+`4975eef09d4b444d74e8ee8e1a1351336d3aa7a180758a96a9775d2a110f595c`.
 
 The method follows the Night Warriors Deluxe 2026-11-29 maintenance
 archive and reuses its `verify_archive.py` unchanged (SHA-256
