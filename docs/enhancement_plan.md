@@ -43,7 +43,7 @@ Cammy is the priority roster addition for Saturn Gold Arcade. Her ending is a la
 
 1. **Establish feasibility (CAM-001).** Reproduce Cammy's stock selection and combat in a mode that exposes her. Record the fighter ID and the data that mode uses. Trace a standard fighter from Arcade select through the first match, opponent progression, boss selection, and post-clear dispatch. Check which Arcade tables or decisions can already handle Cammy and which need entries or a fallback.
 2. **Prototype one fight (CAM-002).** Enable Cammy through normal Arcade selection and verify that her portrait and fighter ID agree through the VS screen, match, and victory. Check her stock moves, throws in both directions, voice and effects, and loading the next opponent. Prefer a route that works without a cartridge. A 4 MiB requirement would depend on measured resource use. [EXP-0025](../research/experiments/EXP-0025/README.md) completes this without a cartridge. Her WINNER screen uses her stock roster portrait and palette and four supplied X-Men vs. Street Fighter quotes.
-3. **Complete a run (CAM-003).** Validate opponent progression, continue and game over behavior, the final fight, and a clean return to the title. For the prototype, use a stock results or credits transition if the Saturn dispatcher supports it. Run a complete clear and regress at least one stock fighter's route. Test the intended cartridge configurations and check the combined build once other enhancements are integrated. [EXP-0026](../research/experiments/EXP-0026/README.md) completes this in Mednafen with no cart and 4 MiB. Her clear uses the stock credits and ranking and skips her ending story, secret challengers, and boss demo until their content is chosen.
+3. **Complete a run (CAM-003).** Validate opponent progression, continue and game over behavior, the final fight, and a clean return to the title. For the prototype, use a stock results or credits transition if the Saturn dispatcher supports it. Run a complete clear and regress at least one stock fighter's route. Test the intended cartridge configurations and check the combined build once other enhancements are integrated. [EXP-0026](../research/experiments/EXP-0026/README.md) completes this in Mednafen with no cart and 4 MiB, and [EXP-0027](../research/experiments/EXP-0027/README.md) repeats it on the combined image. Her clear uses the stock credits and ranking and skips her ending story, secret challengers, and boss demo until their content is chosen.
 
 ### Other EX and quality-of-life candidates
 
@@ -57,7 +57,8 @@ Cammy is the priority roster addition for Saturn Gold Arcade. Her ending is a la
 ## Hardware test cadence
 
 Use Mednafen for individual changes and for the first combined regression
-pass. Group the first physical Saturn checks around a playable build with
+pass. [EXP-0027](../research/experiments/EXP-0027/README.md) is that pass for
+Gen Music, the 4 MiB jab, Rose's Soul Spark, and Cammy's Arcade run. Group the first physical Saturn checks around a playable build with
 several emulator-verified changes. Aim to include the Gen soundtrack option,
 one 4 MiB enhancement, and any ready Arcade or quality-of-life change. Use
 one build and one set of test cases for cold boots, feature checks, and the

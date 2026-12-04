@@ -513,3 +513,49 @@ Open items, with the two-player and header questions added to
   routine.
 - 1 MiB.
 - KO finishes, since wins used time-over writes.
+
+## 2026-12-04 — INT-001 combined image
+
+Built one image from the pinned base with the Rose audio fix, the 4 MiB
+Zangief animation, the Gen Music option, and Cammy's Arcade run. Each
+component patches stock files through its own builder, so each keeps its
+original-byte checks. A merge gives every changed byte, and every byte of
+each assembled block, to exactly one component. At the prototype
+addresses the merge stops on the conflict the integration review
+predicted. The Rose hook and the animation probe and wrapper share
+`0x0600BA00..BA37` and `0x0600BA40..BAB3`. Moving only the probe and
+wrapper, to `0x0600BBC0` and `0x0600BC00`, leaves no shared byte. Two
+builds gave Track 1 `775037cc…c494`. Each component, built at its own
+addresses, reproduces its prototype's recorded `0.BIN`. The ISO audit
+finds every stock extent in place and six added files with their
+prototype payloads.
+
+The first gate runs failed for host reasons. Mednafen ran at 0.88 of host
+time against 0.95 for the controls, even idle on the stock disc. For part
+of the session another workload also loaded the host above 100. The
+host-clock key schedules then landed late, and the music verifier's fixed
+windows missed. Holding an `NSProcessInfo` activity did not help, so App
+Nap was ruled out. A new injector keys each input to the length of the
+recorded WAV, and its pace and fast-forward pace come from the control
+runs. The emulator never fast-forwards under it. Screenshots from these
+runs showed old frames, so checkpoints were checked by reading RAM in the
+agent build.
+
+The paced method reproduced the controls on rebuilt EXP-0021 and EXP-0014
+images. Two wrappers were needed. The music check now finds the nine
+control events by digest, because the SCSP counter it windows on does not
+follow the replay clock. The jab measure now takes the idle poses from a
+wider window, because a different idle phase left one pose outside the
+original. Both wrappers print the published results on the control
+recordings.
+
+On the combined image, both Gen settings pass with no cart and 4 MiB. The
+jab shows six poses with 4 MiB and five with 1 MiB or none, and its attack
+poses match the EXP-0019 movies. Rose's two sounds pass in both orders
+with both carts, and reselection to Ryu restores the mixed samples. Cammy
+cleared with no cart and with 4 MiB, and her game over and continue path
+held. The traces match the control images key-on for key-on, apart from
+the 4 MiB Rose P2 run. There, with both features active, Zangief's second
+Lariat drops one of its key-ons. Neither the EXP-0019 image nor the
+no-cart combined run shows that. It is recorded as an open question for
+HW-001. [EXP-0027](research/experiments/EXP-0027/README.md).

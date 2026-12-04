@@ -2,12 +2,13 @@
 
 ## Start here
 
-**Next goal · INT-001.** Cammy's Arcade run is complete in Mednafen
-(CAM-003). The three working prototypes and the Cammy build still have
-separate images, and their program edits overlap.
+**Next goal · HW-001.** INT-001 built one image with every verified
+prototype, and its emulator gate passed in Mednafen (EXP-0027). The
+physical Saturn batch needs a test sheet for that image, and Colin records
+the hardware results.
 
 ```text
-/plan Plan INT-001 in TASKS.md. Map the four builders' program edits and disc additions, then propose a collision-free layout and matched emulator checks.
+/plan Plan HW-001 in TASKS.md. Turn the EXP-0027 gate into a playable hardware test sheet for Colin, with expected observations and the image hashes.
 ```
 
 Use the task ID with either command. For a plan, identify the first
@@ -32,22 +33,16 @@ and the experiment images are in the 2026-12-03 homelab archive. Use
 | Zangief animation | In Versus against P2 Rose, P1 Zangief's standing jab shows six poses with 4 MiB and five with 1 MiB or no cart. Whiff duration and timer cadence were measured. | [EXP-0019](research/experiments/EXP-0019/README.md) |
 | Rose audio | Against Zangief in either Versus slot, light Soul Spark plays the mirror call and projectile sound. Reselecting Rose versus Ryu restores the stock mix. | [EXP-0014](research/experiments/EXP-0014/README.md) |
 | Cammy | With the stock unlock set, Arcade selects Cammy from the Bison cell. With no cart or 4 MiB she wins through Charlie and Bison, shows her own WINNER screen, and returns to title through the stock credits and ranking. Continue, reselection, and game over work. She has no ending story, secret challengers, or pre-final boss demo. | [Arcade run](research/experiments/EXP-0026/README.md) · [First win](research/experiments/EXP-0025/README.md) |
+| Combined image | One image carries Gen Music, the 4 MiB Zangief jab, Rose's Soul Spark, and Cammy's Arcade run. Each passes its prototype's checks with no cart and 4 MiB (the jab also with 1 MiB), with paced replays matched to the control runs. With both features active, Zangief's second Lariat drops one of its 16 key-ons in the Rose P2 trace. | [EXP-0027](research/experiments/EXP-0027/README.md) |
 | EX comparison | Stock Versus already supports reselection and a win/loss tally. Training already supports recording and replay. Same-pair rematch ranked first among the QoL candidates. | [EXP-0022](research/experiments/EXP-0022/README.md#prototype-order) |
 
 ## Open tasks
 
-### INT-001 · Combine the three verified prototypes
-
-**READY** · Requires AUD-002, ANI-002, and BGM-002. Cammy is optional (CAM-003).
-
-- **Start** by comparing the [Rose builder](research/experiments/EXP-0014/build_native.py), [animation builder](research/experiments/EXP-0019/build_anim.py), and [music builder](research/experiments/EXP-0021/build_selector.py). Rose's 416-byte hook starts at `0x0600BA00`. The animation wrapper occupies 116 bytes at `0x0600BA40`. Map inherited hooks, branch targets, and appended file extents before choosing their combined locations.
-- **Finish** with one reproducible image from the pinned base. Record component hashes and a disc-layout audit. On that image reproduce the Gen choices with no cart and 4 MiB, the six/five-pose jab across all three cart cases, and Rose's two sounds in both player orders with stock reselection. Use the three experiment records above as controls. Include a ready Arcade or QoL change in the hardware batch only if its own acceptance checks pass. The [Cammy Arcade builder](research/experiments/EXP-0025/README.md#binary-changes) also edits `SELECT.Z`, `PL1E0.Z`, `PL1E1.Z`, `0.BIN` at `0x0600E09A..0x0600E0D3`, `0x0600E164`, `0x0600E180`, and `0x0600BF40..0x0600BFE3`, and appends `CDMWUS1E.PAK`. The [Cammy clear builder](research/experiments/EXP-0026/README.md#binary-changes) adds `0.BIN` routines at `0x0600B990..0x0600B9FB`, `0x0600BF10..0x0600BF3B`, and `0x0600BFE4..0x0600BFFF`, a call-site edit at `0x0601EA0E..0x0601EA17`, and literals at `0x0601EABC`, `0x0601EC3C`, `0x0602FA1C`, and `0x0602FA44`. The 0.BIN header word at `0x06008004` holds `0x0600B98C`, the start of that free run; its use is unknown.
-
 ### HW-001 · Run the first grouped physical Saturn checks
 
-**BACKLOG** · Requires INT-001 and access to a physical Saturn.
+**READY** · Requires INT-001 (done) and access to a physical Saturn for the results.
 
-- **Start** with the verified combined image's hashes and a playable test sheet derived from INT-001. Include expected observations for a cold boot, both Gen settings, the Zangief jab, Rose's Soul Spark, and a repeated match or reselect. See the [hardware cadence](docs/enhancement_plan.md#hardware-test-cadence).
+- **Start** with the [EXP-0027](research/experiments/EXP-0027/README.md) image (Track 1 `775037cc…c494`, original Track 2 and CUE) and a playable test sheet derived from its gate. Include expected observations for a cold boot, both Gen settings, the Zangief jab, Rose's Soul Spark in both orders, a repeated match or reselect, and Cammy's Arcade clear. Ask the tester to listen for Zangief's Lariat while Rose's Soul Spark plays with 4 MiB (Rose P2). See the [hardware cadence](docs/enhancement_plan.md#hardware-test-cadence).
 - **Finish** when a tester records the console, boot method, exact build, no-cart and 4 MiB results, and any differences from Mednafen for each case. A prepared sheet is the handoff point if hardware is unavailable. Leave the physical results pending.
 
 ### QA-001 · Verify the selected release scope
@@ -96,6 +91,7 @@ retains the remaining EX candidates in priority order.
 | EX-001 | DONE | REF-EX-001, EMU-001 | [EXP-0022](research/experiments/EXP-0022/README.md) compares the stock Saturn and USA EX rc5 menus, roster access, Versus flow, and Training. It ranks a same-pair rematch, visible form access, and same-stage Training restart. |
 | CAM-001 | DONE | EMU-001, REF-EX-001 | [EXP-0023](research/experiments/EXP-0023/README.md) verifies Cammy selection and combat in Training and the Arcade roster gate. [EXP-0024](research/experiments/EXP-0024/README.md) verifies the native unlock, Bison's route and clear, Cammy's stock route rows, and the ending table boundary. |
 | CAM-003 | DONE | CAM-002 | [EXP-0026](research/experiments/EXP-0026/README.md) verifies a game over, a continue with reselection, and clears through Charlie and Bison with and without a continue, with no cart and with 4 MiB, each returning through credits and ranking to the title in Mednafen. Stock Bison's route through his own ending is unchanged. Cammy's ending content, secret challengers, and boss demo are deferred. |
+| INT-001 | DONE | AUD-002, ANI-002, BGM-002, CAM-003 | [EXP-0027](research/experiments/EXP-0027/README.md) builds one reproducible image with all four prototypes. It records the component hashes and a disc-layout audit, and shows the review's Rose/animation byte collision. On that image the Gen choices (no cart and 4 MiB), the six- and five-pose jab (4 MiB, 1 MiB, none), Rose's two sounds in both orders with reselection, and Cammy's clears and continue pass in Mednafen. Paced replays matched to the controls, and wrappers validated on the control recordings, replace the host-clock replays. Physical results belong to HW-001. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |
 
 Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.

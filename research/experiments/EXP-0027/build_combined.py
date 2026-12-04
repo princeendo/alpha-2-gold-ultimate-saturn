@@ -1,0 +1,354 @@
+"""Build the INT-001 image with every verified prototype on one disc.
+
+Each component patches the stock files through its own builder, which
+checks the original bytes it replaces:
+
+- ``rose``: EXP-0014 Rose and Zangief SETs and the stage-load hook.
+- ``animation``: EXP-0017 4 MiB staging probe and EXP-0019 mirror wrapper.
+- ``music``: EXP-0021 Gen Music option and the two arcade cue files.
+- ``cammy``: EXP-0025 Arcade selection and WINNER screen, and the
+  EXP-0026 clear routines.
+
+The patched files are merged only if no two components write the same
+byte. A component owns every byte it changes and every byte of each code
+block it assembles, including bytes that happen to keep their stock
+value. The new files are appended after the stock Track 1 data in one
+pass, and the root directory and volume size are rewritten once.
+
+In the prototype images the Rose hook (416 bytes at 0x0600BA00) and the
+animation probe and wrapper (0x0600BA00 and 0x0600BA40) share program
+bytes. ``--layout prototype`` keeps those addresses and stops at the
+merge. The default ``combined`` layout moves the probe and wrapper to
+0x0600BBC0 and 0x0600BC00, between the Rose hook and the Gen Music
+selector at 0x0600BD00. Every other address is the prototype's.
+
+usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
+
+WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
+Cammy roster cells used by EXP-0025.
+"""
+
+import argparse
+import hashlib
+import json
+import shutil
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from importlib import import_module
+from pathlib import Path
+
+from tools.disc import build_noop
+
+PROGRAM = "0.BIN"
+PROGRAM_BASE = 0x06008000
+USER = 2048
+
+CAMMY_FILES = ("SELECT.Z", "PL1E0.Z", "PL1E1.Z")
+WANTED = {
+    PROGRAM,
+    "OPTION.Z",  # music
+    "PL090.SET",  # rose
+    "PL091.SET",
+    "PL100.SET",
+    "PP10_CHA.BIN",  # animation
+    "PL1F0.Z",
+    "PL09_CHA.BIN",
+    *CAMMY_FILES,
+    "CDMWUS0A.PAK",
+    "CLDEMOW.Z",
+}
+
+# Probe and wrapper start addresses for the animation component.
+LAYOUTS = {
+    "prototype": (0x0600BA00, 0x0600BA40),
+    "combined": (0x0600BBC0, 0x0600BC00),
+}
+
+
+@dataclass
+class Component:
+    name: str
+    files: dict[str, bytes]  # patched stock files, same length as stock
+    blocks: list[tuple[int, int]] = field(default_factory=list)  # 0.BIN code
+    additions: list[tuple[str, bytes, str]] = field(default_factory=list)
+
+
+class Conflict(ValueError):
+    pass
+
+
+def runs(offsets: list[int]) -> Iterator[tuple[int, int]]:
+    """Group sorted offsets into inclusive (first, last) runs."""
+    start = previous = None
+    for offset in offsets:
+        if previous is not None and offset == previous + 1:
+            previous = offset
+            continue
+        if start is not None and previous is not None:
+            yield start, previous
+        start = previous = offset
+    if start is not None and previous is not None:
+        yield start, previous
+
+
+def claims(name: str, stock: bytes, patched: bytes, blocks) -> set[int]:
+    if len(stock) != len(patched):
+        raise ValueError(f"{name} changes the stock extent")
+    owned = {i for i, (a, b) in enumerate(zip(stock, patched, strict=True)) if a != b}
+    for address, length in blocks:
+        offset = address - PROGRAM_BASE
+        if offset < 0 or offset + length > len(stock):
+            raise ValueError(f"code block {address:#010x} is outside {name}")
+        owned.update(range(offset, offset + length))
+    return owned
+
+
+def merge(stocks: dict[str, bytes], components: list[Component]) -> dict[str, bytes]:
+    """Combine component patches, refusing any byte claimed twice."""
+    merged = {}
+    problems = []
+    for filename, stock in stocks.items():
+        owner: dict[int, str] = {}
+        output = bytearray(stock)
+        for component in components:
+            if filename not in component.files:
+                continue
+            patched = component.files[filename]
+            blocks = component.blocks if filename == PROGRAM else []
+            for offset in sorted(claims(filename, stock, patched, blocks)):
+                if offset in owner:
+                    problems.append((filename, owner[offset], component.name, offset))
+                else:
+                    owner[offset] = component.name
+                    output[offset] = patched[offset]
+        if output != stock:
+            merged[filename] = bytes(output)
+    if problems:
+        lines = []
+        pairs = sorted({(f, a, b) for f, a, b, _ in problems})
+        for filename, first, second in pairs:
+            offsets = [
+                o for f, a, b, o in problems if (f, a, b) == (filename, first, second)
+            ]
+            base = PROGRAM_BASE if filename == PROGRAM else 0
+            spans = ", ".join(
+                f"{base + lo:#010x}..{base + hi:#010x}" for lo, hi in runs(offsets)
+            )
+            lines.append(f"{filename}: {first} and {second} both claim {spans}")
+        raise Conflict("\n".join(lines))
+    return merged
+
+
+def with_constants(module, values: dict[str, int], action: Callable[[], object]):
+    saved = {name: getattr(module, name) for name in values}
+    try:
+        for name, value in values.items():
+            setattr(module, name, value)
+        return action()
+    finally:
+        for name, value in saved.items():
+            setattr(module, name, value)
+
+
+def rose(files: dict[str, bytes]) -> Component:
+    builder = import_module("research.experiments.EXP-0014.build_native")
+    hook = import_module("research.experiments.EXP-0014.native_hook")
+    banks = builder.prepare_banks(files)
+    payloads: dict[str, bytes] = {}
+    for order in banks:
+        for bank in order:
+            if payloads.setdefault(bank.name, bank.payload) != bank.payload:
+                raise ValueError(f"inconsistent shared payload for {bank.name}")
+    return Component(
+        "rose",
+        {PROGRAM: hook.patch_program(files[PROGRAM], banks)},
+        [(hook.CAVE, len(hook.assemble_hook(banks)))],
+        [(name, data, "PL090.SET;1") for name, data in sorted(payloads.items())],
+    )
+
+
+def animation(files: dict[str, bytes], probe: int, wrapper: int) -> Component:
+    staging = import_module("research.experiments.EXP-0017.build_probe")
+    anim = import_module("research.experiments.EXP-0019.build_anim")
+
+    def build():
+        probe_code = staging.assemble_hook()
+        # The wrapper build rewrites the probe's last literal, the cart offset.
+        literal = probe + len(probe_code) - 4
+        program = with_constants(
+            anim,
+            {"WRAPPER": wrapper, "OFFSET_LITERAL": literal},
+            lambda: anim.patch_program(files[PROGRAM]),
+        )
+        wrapper_code = with_constants(anim, {"WRAPPER": wrapper}, anim.assemble_wrapper)
+        return program, [(probe, len(probe_code)), (wrapper, len(wrapper_code))]
+
+    program, blocks = with_constants(staging, {"CAVE": probe}, build)
+    return Component("animation", {PROGRAM: program}, blocks)
+
+
+def music(files: dict[str, bytes], wav: Path) -> Component:
+    selector = import_module("research.experiments.EXP-0021.build_selector")
+    pair = import_module("research.experiments.EXP-0007.build_pair")
+    program, option, _ = selector.patch_program(files[PROGRAM], files["OPTION.Z"])
+    code, _ = selector.assemble_selector(files["OPTION.Z"])
+    payloads = pair.arcade.render(wav)
+    templates = [name.decode() for name in pair.LAST_MUSIC]
+    names = [name.decode().split(";")[0] for name in pair.NEW_MUSIC]
+    return Component(
+        "music",
+        {PROGRAM: program, "OPTION.Z": option},
+        [(selector.CAVE, len(code))],
+        list(zip(names, payloads, templates, strict=True)),
+    )
+
+
+def cammy(files: dict[str, bytes], portrait: Path) -> Component:
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    clear = import_module("research.experiments.EXP-0026.build_clear")
+    arcade.check_frame_offset(files[arcade.CLDEMOW])
+    layout_path = Path(arcade.__file__).with_name("cammy_portrait_layout.json")
+    cells = arcade.portrait_cells(
+        portrait.read_bytes(), json.loads(layout_path.read_text())
+    )
+    pack, lines = arcade.build_pack(files[arcade.BISON_PACK], files[PROGRAM], cells)
+    _, xfer = arcade.pack_transfers(files[PROGRAM])
+    victory, _ = arcade.victory_cave(xfer)
+    patched = {
+        PROGRAM: clear.patch_program(files[PROGRAM]),
+        arcade.SELECT: arcade.patch_select(files[arcade.SELECT]),
+    }
+    for name, base in arcade.OVERLAYS.items():
+        patched[name] = arcade.patch_quotes(files[name], base, lines)
+    blocks = [
+        (arcade.CAVE, len(victory)),
+        (clear.CLEAR_CAVE, len(clear.CLEAR_CODE)),
+        (clear.GUARD, len(clear.GUARD_CODE)),
+        (clear.DEMO_GUARD, len(clear.DEMO_GUARD_CODE)),
+        (clear.CREDITS_SETUP, len(clear.CREDITS_SETUP_CODE)),
+    ]
+    return Component(
+        "cammy", patched, blocks, [(arcade.CAMMY_PACK, pack, "CDMWUS12.PAK;1")]
+    )
+
+
+def build_components(
+    files: dict[str, bytes], wav: Path, portrait: Path, layout: str
+) -> list[Component]:
+    probe, wrapper = LAYOUTS[layout]
+    return [
+        rose(files),
+        animation(files, probe, wrapper),
+        music(files, wav),
+        cammy(files, portrait),
+    ]
+
+
+def append_files(track, additions: list[tuple[str, bytes, str]]) -> dict[str, int]:
+    """Append root files after the stock data in one directory rewrite."""
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    volume = bytearray(track.read(arcade.PVD))
+    if volume[80:88] != arcade.both_endian(arcade.VOLUME_END):
+        raise ValueError("unexpected stock volume size")
+    directory = [track.read(lba) for lba in arcade.DIRECTORY]
+    rows = [row for data in directory for row in arcade.directory_records(data)]
+    for index in range(1, len(rows)):
+        if arcade.identifier(rows[index]) < arcade.identifier(rows[index - 1]):
+            raise ValueError("stock root directory ordering differs")
+    tail = [track.read(lba) for lba in range(arcade.TAIL, arcade.TRACK_END)]
+    if any(any(data) for data in tail):
+        raise ValueError("nonzero user bytes in original Track 1 padding")
+    names = [name for name, _, _ in additions]
+    existing = {arcade.identifier(row) for row in rows}
+    if len(set(names)) != len(names) or any(
+        f"{name};1".encode() in existing for name in names
+    ):
+        raise ValueError("new filenames repeat or replace stock entries")
+    lba = arcade.TAIL
+    starts = {}
+    for name, payload, template_name in sorted(additions):
+        article = f"{name};1".encode()
+        template = next(
+            row for row in rows if arcade.identifier(row) == template_name.encode()
+        )
+        entry = bytearray(template)
+        if len(article) != entry[32]:
+            raise ValueError(f"template identifier length differs for {name}")
+        entry[2:10] = arcade.both_endian(lba)
+        entry[10:18] = arcade.both_endian(len(payload))
+        entry[33 : 33 + len(article)] = article
+        position = next(
+            (i for i, row in enumerate(rows) if arcade.identifier(row) > article),
+            len(rows),
+        )
+        rows.insert(position, bytes(entry))
+        starts[name] = lba
+        for offset in range(0, len(payload), USER):
+            track.write(lba, payload[offset : offset + USER])
+            lba += 1
+    cursor = 0
+    for index, directory_lba in enumerate(arcade.DIRECTORY):
+        data = bytearray()
+        while cursor < len(rows) and len(data) + len(rows[cursor]) <= USER:
+            data += rows[cursor]
+            cursor += 1
+        padded = bytes(data.ljust(USER, b"\0"))
+        if padded != directory[index]:
+            track.write(directory_lba, padded)
+    if cursor != len(rows):
+        raise ValueError("new files exceed the stock directory extent")
+    volume[80:88] = arcade.both_endian(arcade.VOLUME_END + lba - arcade.TAIL)
+    track.write(arcade.PVD, bytes(volume))
+    for data in tail:
+        track.write(lba, data)
+        lba += 1
+    return starts
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("catalog", type=Path)
+    parser.add_argument("wav", type=Path)
+    parser.add_argument("portrait", type=Path)
+    parser.add_argument("--layout", choices=sorted(LAYOUTS), default="combined")
+    args = parser.parse_args()
+
+    reader = import_module("research.experiments.EXP-0009.analyze_residency")
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    files = reader.disc_files(args.catalog, WANTED)
+    if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
+        raise ValueError("0.BIN does not match the pinned program")
+    components = build_components(files, args.wav, args.portrait, args.layout)
+    for component in components:
+        for address, length in component.blocks:
+            print(f"{component.name} block {address:#010x} {length} bytes")
+    stocks = {name: files[name] for component in components for name in component.files}
+    merged = merge(stocks, components)
+    additions = [entry for component in components for entry in component.additions]
+
+    lbas = {
+        entry["path"].split(";")[0]: entry["lsn"]
+        for entry in json.loads(args.catalog.read_text())["files"]
+    }
+    cue = build_noop.build_noop(args.source, args.output)
+    try:
+        with (args.output / build_noop.COMPONENTS[0].filename).open("r+b") as handle:
+            track = arcade.Track(handle)
+            for name, data in merged.items():
+                track.replace_file(lbas[name], files[name], data)
+            starts = append_files(track, additions)
+    except BaseException:
+        shutil.rmtree(args.output)
+        raise
+    for name, data in merged.items():
+        print(f"patched {name} {len(data)} {hashlib.sha256(data).hexdigest()}")
+    for name, data, _ in sorted(additions):
+        digest = hashlib.sha256(data).hexdigest()
+        print(f"added {name} LBA {starts[name]} {len(data)} {digest}")
+    print(cue)
+
+
+if __name__ == "__main__":
+    main()
