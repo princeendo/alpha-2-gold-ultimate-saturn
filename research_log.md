@@ -367,13 +367,22 @@ used existing experiment records and adds no gameplay or hardware results.
 
 Arcade, Versus, Training, Survival, and Akuma each set a different mode
 byte. A RAM test opened Cammy's roster table in Arcade, and she reached a
-live fight against Chun-Li. The first disc build passed a two-round win
-against Dan. The victory screen then read past its 30 fighter entries,
-took a DMA address error, and reset to the BIOS. Entering the map
-directly also reset the console, so that variant was rejected. The
-final build sends a Cammy win to the stock skip-demo exit. On a cold
-boot with no cart, Cammy beat Birdie and Rolento loaded next. Her throws,
-specials, and own-bank voice samples work. The locked cell still selects
-Bison, and Bison's win still shows its WINNER screen and map. The Spiral
-Arrow call was not isolated in wall-clock replays.
-[EXP-0025](research/experiments/EXP-0025/README.md).
+live fight against Chun-Li. The first disc build survived two wins
+against Dan. Then the victory loader read past its 30 fighter entries,
+took a DMA address error, and reset to the BIOS. A stopgap sent her wins
+to the stock skip-demo exit. A review found that it skipped the WINNER
+screen required by the task, and the Spiral Arrow call was still
+unattributed. Entering the map directly also reset, so that variant was
+rejected.
+
+Colin chose a WINNER screen built from her roster art and supplied four
+X-Men vs. Street Fighter quotes. Bison's victory and roster portraits
+matched pixel for pixel after a fixed offset. Stock data already holds her
+victory palette and object script. Her script reads the layout `0x198`
+bytes past its pointer. The first layout trial drew garbage until that
+offset was found. The final build appends `CDMWUS1E.PAK`, hooks two
+lookups, and repoints her quote records. On a cold boot with no cart,
+Cammy beat Dan, showed her WINNER portrait and a supplied quote, and
+reached the map and Sodom. All four quotes rendered. Throws, specials,
+and voice calls were attributed on the final image, and stock Bison was
+unchanged. [EXP-0025](research/experiments/EXP-0025/README.md).

@@ -15,7 +15,8 @@ Cammy unlock value ``FF`` to ``0x0600CC3A`` at the roster.
 actual and displayed life words to 1, the method validated in EXP-0024,
 then repeats walk-in Spiral Arrow inputs until the round ends. It logs
 every main-state change with a screenshot and stops once the next match's
-first round is live, saving ``LABEL-next.mc0``.
+first round is live, saving ``LABEL-next.mc0``. During the victory screen
+and map it also saves a screenshot every 15 frames.
 """
 
 import sys
@@ -91,7 +92,7 @@ def win(run: Path, label: str) -> None:
     first = fight.snapshot(agent)
     base = len(agent.events())
     previous = None
-    changes = 0
+    changes = shots = 0
     rounds_set = set()
     for _ in range(3000):
         state = fight.snapshot(agent)
@@ -128,6 +129,9 @@ def win(run: Path, label: str) -> None:
             pad.advance(48)
         else:
             pad.advance(15)
+            if state["main"][2] in (3, 4):  # Victory screen and map.
+                shots += 1
+                agent.screenshot(run / f"{label}-v{shots:03d}.png")
     raise RuntimeError("next match did not start")
 
 
