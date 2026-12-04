@@ -445,7 +445,7 @@ logs.
 | `rose-none.log` | 2,714 | `b5e15df0c8f4632593cd89a1289a67909e043059caaf1a619c536dea2b6d2190` |
 | `rose-extram4.log` | 2,726 | `91f509394274576b2018a5dd4a6a19e12cd6fb93ffabf1cff2c5770f70891218` |
 | `rose-control-none.log` | 2,746 | `33d80be411bdd6e720d465beb96d457fd98287e304154e89b8686b4eb8c7c582` |
-| `rose-anim-control.log` | 2,677 | `2ce82448c5b66506971486bfa66ae3a124082c65b7566b0f900c84fe7702420a` |
+| `rose-anim-control.log` | 3448 | `ae463345e564652b36f1c489ba4caa32a632a3b98e539aa651a7a9d35d9de165` |
 | `rose/none-p1-trace.56wwDb/mednafen.log` | 26,027 | `f55c55beed5f2fa82d85dc992274c6b1b2a9d74a375d9ff04ca352ffd414682d` |
 | `rose/none-p2-trace.Ky60Qf/mednafen.log` | 26,035 | `79925b226c281636bbfda7a749710a484284e97e8366fb0124ab60a024c38b98` |
 | `rose/extram4-p1-trace.4tf404/mednafen.log` | 26,064 | `c9eb758e579e9c4297ad2eab9812774c4d9bf5800196ec7139e22cdb1d6d0bdd` |
