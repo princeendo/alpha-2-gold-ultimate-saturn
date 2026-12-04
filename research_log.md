@@ -631,6 +631,7 @@ and the sheet describes what the tester sees.
 With no cart and 4 MiB, the menu-only routes reached every Versus case
 with the gate's stage, music, fighter archives, and packed SETs. A no-cart
 Bison clear, `CAM` at the first-place prompt, and two Start presses on
-the Bison cell selected Cammy with no unlock write (D-039). HW-001 stays
+the Bison cell selected Cammy with no unlock write (D-039). The 4 MiB run
+gave the same result after a Bash 3.2 empty-array fix in its driver. HW-001 stays
 open for Colin's physical run.
 [EXP-0028](research/experiments/EXP-0028/README.md).

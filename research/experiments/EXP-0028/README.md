@@ -140,18 +140,29 @@ Start presses there did not select Cammy. The rerun moves by the
 fighter byte. The sheet tells the tester to move to M. Bison, not to
 count presses.
 
-The 4 MiB unlock run is recorded under [4 MiB unlock](#4-mib-unlock).
+The 4 MiB run gave the same result (see [4 MiB unlock](#4-mib-unlock)).
 
 ## 4 MiB unlock
 
-Pending. The same [unlock_route.sh](unlock_route.sh) run with `extram4`
-was in progress at this commit.
+The same route with `-ss.cart extram4` (`Cart: 4MiB Extended RAM`)
+reached the first-place prompt `(1,4,5,0)` at frame 43,022, again
+against Ryu, with the unlock byte `00`. The same inputs showed
+`1st CAM` with the cursor on End (`initials-04.png`). At the title
+(frame 45,049) `0x0600CC3A` read `FF`. The selection step then stopped
+on a script error before reading the roster. Bash 3.2 rejects the empty
+`start` array under `set -u`. After the fix (`${start[@]+…}`), a
+selection-only run from that title checkpoint read `FF`. The cursor
+reached Bison (`0A`), and two Start presses gave `1E`. Round one went
+live with `1E` against Ken. No SH-2 exception-vector hit was logged in
+either cart's clear.
 
 ## Driver faults
 
 - The first route run's Quit pressed Start, Down, Down, A without B. The
   game stayed paused, so the second Gen case ran its menu steps in the
   paused round and stopped at the STAGE SELECT check. The rerun adds B.
+- `unlock_route.sh` expanded an empty array under `set -u`, which the
+  macOS Bash 3.2 rejects. It ended the first 4 MiB run after the title.
 - These faults were in the scripts, not the image. The image needed no
   change, and the sheet's text was corrected to match the verified
   inputs.
@@ -166,6 +177,9 @@ record. Evidence tier: Mednafen 1.32.1 agent build, no cart and 4 MiB.
 
 - A human cannot count jab poses at full speed. The sheet asks for a
   video, or for the case to be marked not judged.
+- The unlock and Cammy selection were checked with no cart and 4 MiB.
+  Her full run with each cart is EXP-0027 evidence, reached there with
+  the unlock byte written.
 - H7 needs a full Bison clear and a Cammy clear in one power-on session
   for each cart. The unlock flag is in work RAM, and its backup
   persistence is still open (EXP-0024).
@@ -209,6 +223,8 @@ Paths are relative to `local/evidence/EXP-0028/`.
 | `routes-extram4.log` | 43,239 | `b08de73b31a664db7be32e860cf0fe31bbb952402719702cfdc6b29dbfb2616e` |
 | `unlock-none.log` | 35,912 | `76dd006a004c012aa5b6ed1f4edaff09de301239a324827e771d1eab712f6e80` |
 | `unlock-none-select.log` | 2,998 | `ee5518c7055c0a4014a6399609663c99bccff8df2804a7931a3563ff4f1fa1f2` |
+| `unlock-extram4.log` | 33,235 | `6e80ae80cbe65107fd55a9b3527069a6325270ec0c0bb75eafd799cd7a2f535d` |
+| `unlock-extram4-select.log` | 3,001 | `08b03e20e6173eae91529541e4935b1298095e95f001eac664cc2672de6ba933` |
 | `unlock-none/initials-05.png` | 4,368 | `089141a881201c63e878c0b6cb97b8a5d0ccbed95b88232a0eb6bd620304ae7c` |
 | `unlock-none/cammy-06.png` | 38,510 | `8a3a26b075a8b5df77f305db510ea0856e190d72458c670784697c3ba773b72a` |
 | `unlock-none/cammy-07.png` | 32,070 | `50f9e4eeeb4a59f38e4599ad2e6a57c552d5419354f003dfae3575128b46800f` |

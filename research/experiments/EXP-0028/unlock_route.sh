@@ -48,7 +48,7 @@ pads initials 'read 0600CC3A 1' snap \
     'read 06046314 12'
 py research/experiments/EXP-0026/observe.py "$run" totitle 20000 'until 2.1.0.0'
 fi
-pads cammy "${start[@]}" 'read 0600CC3A 1' 'roster 3000' 'idle 360' snap \
+pads cammy ${start[@]+"${start[@]}"} 'read 0600CC3A 1' 'roster 3000' 'idle 360' snap \
     'read 0604F626 1' 'cell 0A' 'idle 20' snap 'read 0604F626 1' \
     'hold start 6' 'idle 40' 'hold start 6' 'idle 60' snap 'read 0604F626 1' \
     'read 0600CC3A 1' 'hold x 6' 'idle 70' 'hold x 6' 'idle 70' 'hold x 6' \
