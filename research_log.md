@@ -603,3 +603,34 @@ directory also in `docs/known_unknowns.md`):
 - The root directory has 230 free bytes.
 - The merge does not claim the unchanged bytes of a partly changed
   literal. No component writes one.
+
+## 2026-12-04 — HW-001 sheet and stock routes
+
+The EXP-0027 gate reached its stages by writing the Versus stage word
+from the debugger, and it unlocked Cammy by writing `FF`. A console
+tester can do neither, so the HW-001 sheet needed menu routes. The
+EXP-0027 builder rebuilt Track 1 `775037cc…c494` from the pinned inputs.
+With `--layout prototype` it again stopped on the Rose/animation
+collision and wrote nothing.
+
+A write breakpoint on `0x0604F3C4` showed that Start on the Versus
+MODE/SPEED screen leaves the player's stage byte at zero. The game then
+draws from a 32-entry random table, in which Gen's stage has two
+entries. The handler table at `0x06047B10` has a fourth select handler,
+`0x06015D38`, whose strings are AUTO and the fighter names. Pressing
+Start together with each other button reached nothing. Confirming every
+row with A on both pads opened the stock STAGE SELECT. GEN, ADON, and
+BIRDIE give the three stage words that the gate forced (D-038).
+
+Two driver faults were fixed and are not image faults. The pause menu
+needs B after Start, and the first Quit without B left the run paused.
+The Arcade roster cursor stays on Bison after a Bison clear, so fixed
+moves from Ryu landed on Charlie. Both scripts now drive by RAM state,
+and the sheet describes what the tester sees.
+
+With no cart and 4 MiB, the menu-only routes reached every Versus case
+with the gate's stage, music, fighter archives, and packed SETs. A no-cart
+Bison clear, `CAM` at the first-place prompt, and two Start presses on
+the Bison cell selected Cammy with no unlock write (D-039). HW-001 stays
+open for Colin's physical run.
+[EXP-0028](research/experiments/EXP-0028/README.md).

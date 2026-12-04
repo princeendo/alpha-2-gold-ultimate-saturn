@@ -2,13 +2,15 @@
 
 ## Start here
 
-**Next goal · HW-001.** INT-001 built one image with every verified
-prototype, and its emulator gate passed in Mednafen (EXP-0027). The
-physical Saturn batch needs a test sheet for that image, and Colin records
-the hardware results.
+**Next step · HW-001 physical run (Colin).** The
+[HW-001 sheet](research/experiments/EXP-0028/sheet.md) covers the EXP-0027
+image. In Mednafen, every case was reached with only the pad and the stock
+menus, including the Versus STAGE SELECT and the stock `CAM` unlock
+(EXP-0028). Colin runs the sheet on a Saturn with no cart and with 4 MiB,
+then returns the setup table and results.
 
 ```text
-/plan Plan HW-001 in TASKS.md. Turn the EXP-0027 gate into a playable hardware test sheet for Colin, with expected observations and the image hashes.
+/goal Record Colin's HW-001 sheet results in TASKS.md and EXP-0028, separately from the emulator results, and open a task for each difference.
 ```
 
 Use the task ID with either command. For a plan, identify the first
@@ -34,16 +36,18 @@ and the experiment images are in the 2026-12-03 homelab archive. Use
 | Rose audio | Against Zangief in either Versus slot, light Soul Spark plays the mirror call and projectile sound. Reselecting Rose versus Ryu restores the stock mix. | [EXP-0014](research/experiments/EXP-0014/README.md) |
 | Cammy | With the stock unlock set, Arcade selects Cammy from the Bison cell. With no cart or 4 MiB she wins through Charlie and Bison, shows her own WINNER screen, and returns to title through the stock credits and ranking. Continue, reselection, and game over work. She has no ending story, secret challengers, or pre-final boss demo. | [Arcade run](research/experiments/EXP-0026/README.md) · [First win](research/experiments/EXP-0025/README.md) |
 | Combined image | One image carries Gen Music, the 4 MiB Zangief jab, Rose's Soul Spark, and Cammy's Arcade run. Each passes its prototype's checks with no cart and 4 MiB (the jab also with 1 MiB), with paced replays matched to the control runs. One paced 4 MiB Rose P2 trace has 15 of Zangief's 16 Lariat key-ons; the Rose prototype alone shows the same trace with no cart, so the count follows replay timing. | [EXP-0027](research/experiments/EXP-0027/README.md) |
+| Hardware sheet | Sheet H1–H7 for the combined image uses only the pad and the stock menus. Versus stages come from the stock STAGE SELECT (A on both pads), and Cammy comes from the stock `CAM` unlock after a Bison clear. With no cart and 4 MiB, each route reaches the stage, music, fighter archives, and added files of its EXP-0027 gate run. Physical results are pending. | [EXP-0028](research/experiments/EXP-0028/README.md) · [Sheet](research/experiments/EXP-0028/sheet.md) |
 | EX comparison | Stock Versus already supports reselection and a win/loss tally. Training already supports recording and replay. Same-pair rematch ranked first among the QoL candidates. | [EXP-0022](research/experiments/EXP-0022/README.md#prototype-order) |
 
 ## Open tasks
 
 ### HW-001 · Run the first grouped physical Saturn checks
 
-**READY** · Requires INT-001 (done) and access to a physical Saturn for the results.
+**BLOCKED** on Colin's physical run. The [sheet](research/experiments/EXP-0028/sheet.md) is prepared, and its routes pass in Mednafen ([EXP-0028](research/experiments/EXP-0028/README.md)).
 
 - **Start** with the [EXP-0027](research/experiments/EXP-0027/README.md) image (Track 1 `775037cc…c494`, original Track 2 and CUE) and a playable test sheet derived from its gate. Include expected observations for a cold boot, both Gen settings, the Zangief jab, Rose's Soul Spark in both orders, a repeated match or reselect, and Cammy's Arcade clear. Ask the tester to note whether Zangief's Lariat sounds the same with no cart and 4 MiB in the Rose P2 match. The emulator shows its key-on count varying with replay timing on both the combined and Rose-only images, so a difference is not expected to follow the cart. See the [hardware cadence](docs/enhancement_plan.md#hardware-test-cadence).
-- **Finish** when a tester records the console, boot method, exact build, no-cart and 4 MiB results, and any differences from Mednafen for each case. A prepared sheet is the handoff point if hardware is unavailable. Leave the physical results pending.
+- **Done so far (emulator):** EXP-0028 rebuilt the image with the recorded hashes and repeated the design-review failure case (`--layout prototype` exits 1 on the Rose/animation collision). It wrote sheet cases H1–H7. With no cart and 4 MiB it reached every Versus case through STAGE SELECT, with the stage words, music, fighter archives, and packed SETs of the gate runs. It unlocked Cammy through a Bison clear and `CAM` initials, then selected her from the Bison cell.
+- **Finish** when a tester records the console, boot method, exact build, no-cart and 4 MiB results, and any differences from Mednafen for each case. Leave the physical results pending until then. **Unblock:** Colin runs the sheet on a Saturn. The smallest decision is the boot method (CD-R with a mod chip or swap, or an optical drive emulator) and whether the slot is free for the 4 MiB cart. H7 can be cut to one cart if two Arcade clears per cart are too long.
 
 ### QA-001 · Verify the selected release scope
 
