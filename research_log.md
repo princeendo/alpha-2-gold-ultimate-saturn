@@ -488,3 +488,28 @@ title. The ranking and attract loop drew her first-place row. Stock
 Bison's route and ending are unchanged. Cammy gets no ending story,
 secret challengers, or boss demo. Those are content decisions for later.
 [EXP-0026](research/experiments/EXP-0026/README.md).
+
+## 2026-12-03 — CAM-003 gate review of `c6d773c`
+
+Two read-only reviewers checked the EXP-0026 commit against the CAM-003
+gate. They found no address, encoding, or overlap error. They traced
+each gate item to the final-image logs and screenshots. A rebuild
+reproduced Track 1 `249d9fe0…9335`. Every new routine replaces `FF` that
+is unused in stock and EXP-0025. The ending routine's six chunks
+(200,864 bytes) fit `ENDING0A.PAK`, and credits timing matched stock
+Bison within 15 frames per segment.
+
+The review found two record gaps, now fixed. The README routine rows
+lacked replacement bytes, and INT-001 lacked the EXP-0026 ranges. The
+new [routine bytes](research/experiments/EXP-0026/README.md#routine-bytes)
+come from the final `0.BIN` and match the builder constants.
+
+Open items, with the two-player and header questions added to
+`docs/known_unknowns.md`:
+- Two-player and P2-side Arcade.
+- The `0.BIN` header word at `0x06008004`, which holds `0x0600B98C`.
+- Credits audio, which no run captured.
+- Any ending ID other than Bison's `0A` passing through the ending
+  routine.
+- 1 MiB.
+- KO finishes, since wins used time-over writes.

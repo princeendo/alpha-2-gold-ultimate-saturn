@@ -163,14 +163,14 @@ from EXP-0025 in 199 bytes, and Track 1 in sectors 37, 75, and 109.
 
 | `0.BIN` CPU address | Original | Replacement | Purpose |
 | --- | --- | --- | --- |
-| `0x0600B990..0x0600B9C3` | 52 bytes of `FF` | Boss-demo routine and literals | With either fighter ID ≥ `1E`, clear `+0x84` and jump to the `0x0601EB04` epilogue `0x0601EC12`, as if the stock final-demo conditions had failed. Otherwise jump to `0x060234DE` with `r4` unchanged. |
+| `0x0600B990..0x0600B9C3` | 52 bytes of `FF` | [Boss-demo routine](#routine-bytes) | With either fighter ID ≥ `1E`, clear `+0x84` and jump to the `0x0601EB04` epilogue `0x0601EC12`, as if the stock final-demo conditions had failed. Otherwise jump to `0x060234DE` with `r4` unchanged. |
 | `0x0601EC3C` | `06 02 34 DE` | `06 00 B9 90` | Boss-demo routine address. Only `0x0601EBE4` and `0x0601EC04`, both after `+0x84` is set in `0x0601EB04`, used this literal. |
-| `0x0600BF10..0x0600BF3B` | 44 bytes of `FF` | Challenger guard and literals | With either fighter ID ≥ `1E`, return without either check. Otherwise call `0x060243A6`, then tail-call `0x0602431C` with `r4` restored. |
+| `0x0600BF10..0x0600BF3B` | 44 bytes of `FF` | [Challenger guard](#routine-bytes) | With either fighter ID ≥ `1E`, return without either check. Otherwise call `0x060243A6`, then tail-call `0x0602431C` with `r4` restored. |
 | `0x0601EA0E..0x0601EA17` | `430B 64E3 D22A 420B 64E3` | `D22B 420B 64E3 0009 0009` | Load the Shin Akuma check into `r3` (unchanged at `0x0601EA0C`), then call the guard. |
 | `0x0601EABC` | `06 02 43 1C` | `06 00 BF 10` | Guard address. Only `0x0601EA12` used this literal. |
-| `0x0600BFE4..0x0600BFFF` | 28 bytes of `FF` | Ending routine | IDs below `1E` reach `0x0600E430` through `braf` unchanged. A higher ID stores the stand-in `0A` at `0x0604F3F4`, sets substate 2, and passes `0A` to the same loader. The init routine then finishes as stock with `0A`, and the next frame runs the finish instead of a script. |
+| `0x0600BFE4..0x0600BFFF` | 28 bytes of `FF` | [Ending routine](#routine-bytes) | IDs below `1E` reach `0x0600E430` through `braf` unchanged. A higher ID stores the stand-in `0A` at `0x0604F3F4`, sets substate 2, and passes `0A` to the same loader. The init routine then finishes as stock with `0A`, and the next frame runs the finish instead of a script. |
 | `0x0602FA1C` | `06 00 E4 30` | `06 00 BF E4` | Ending routine address. Only `0x0602F958` used this literal. |
-| `0x0600B9C4..0x0600B9FB` | 56 bytes of `FF` | Credits routine and literals | With either fighter ID ≥ `1E`, write `000F` to `0x060539E0` and `0x06053B00` and return without a fade-in. Otherwise jump to `0x0601ACF2`. |
+| `0x0600B9C4..0x0600B9FB` | 56 bytes of `FF` | [Credits routine](#routine-bytes) | With either fighter ID ≥ `1E`, write `000F` to `0x060539E0` and `0x06053B00` and return without a fade-in. Otherwise jump to `0x0601ACF2`. |
 | `0x0602FA44` | `06 01 AC F2` | `06 00 B9 C4` | Credits routine address. Only the init routine's last `jmp` at `0x0602F9B0` used this literal. |
 
 The boss-demo and credits routines use `0x0600B990..0x0600B9FB`, below
@@ -178,6 +178,30 @@ the EXP-0014 Rose hook at `0x0600BA00`. The guard sits between the EXP-0021 Gen 
 cave limit `0x0600BF10` and the EXP-0025 victory cave at `0x0600BF40`. The
 ending routine fills the rest of the EXP-0025 cave to `0x0600C000`. INT-001
 must keep all four.
+
+### Routine bytes
+
+Replacement bytes for the four routines, as big-endian 16-bit words from
+the final `0.BIN` (`f3158399…08f5`). Each matches its constant in
+[build_clear.py](build_clear.py). The gaps `0x0600B98C..0x0600B98F`,
+`0x0600B9FC..0x0600B9FF`, and `0x0600BF3C..0x0600BF3F` stay `FF`.
+
+```text
+0x0600B990  Boss-demo routine (52 bytes)
+  9010 01EC E21E 3122 8906 900C 01EC 3122 8902 D006 402B 0009 9006
+  E100 0E14 D004 402B 0009 02A2 06A2 0084 FFFF 0602 34DE 0601 EC12
+
+0x0600B9C4  Credits routine (56 bytes)
+  D108 E21E 6010 3022 8906 D107 6010 3022 8902 D006 402B 0009 D105 E00F
+  2101 D105 000B 2101 0604 F626 0604 FA26 0601 ACF2 0605 39E0 0605 3B00
+
+0x0600BF10  Challenger guard (44 bytes)
+  9010 01EC E21E 3122 890A 900C 01EC 3122 8906 4F22 430B
+  0009 4F26 D303 432B 64E3 000B 0009 02A2 06A2 0602 431C
+
+0x0600BFE4  Ending routine (28 bytes)
+  E01E 3402 8B06 E40A E070 0E44 61E3 71E4 E202 2121 9001 0023 0009 2432
+```
 [test_exp0026_clear.py](../../../tests/unit/test_exp0026_clear.py) runs
 each routine in a small SH-2 interpreter for stock IDs and for `1E`, `1F`,
 and `7F` on either side.
