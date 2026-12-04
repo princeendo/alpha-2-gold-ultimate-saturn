@@ -386,3 +386,22 @@ Cammy beat Dan, showed her WINNER portrait and a supplied quote, and
 reached the map and Sodom. All four quotes rendered. Throws, specials,
 and voice calls were attributed on the final image, and stock Bison was
 unchanged. [EXP-0025](research/experiments/EXP-0025/README.md).
+
+## 2026-12-03 — CAM-002 gate review and map wipe colour
+
+Two read-only reviews checked the candidate against the original CAM-002
+gate. The memory review found no ownership defect in the `0.BIN` cave,
+the hook literals, the low-RAM data chunk, the appended pack, or the
+archive slots. No linker map exists; the review used byte diffs, the
+disassembler, and savestate RAM. The visible-result review supported
+selection, the WINNER screen, throws, the route row, and the opponent-two
+fight. It noted that the record covers only two specials and the throws,
+that the audio evidence is key-on traces with an idle control, and that
+no P2-side or two-player run exists.
+
+The review also saw a pink wipe after Cammy's WINNER screen and a green
+one after Bison's. The hypothesis that the colour came from a fighter
+table ending at `1D` was rejected. `CLDEMOW.Z` picks one of four wipe
+palettes with the stock random routine. Changing only the random word
+turned Cammy's wipe from orange to pink, and stock Bison also showed the
+pink wipe. [EXP-0025](research/experiments/EXP-0025/README.md#map-wipe-colour).

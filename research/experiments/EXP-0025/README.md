@@ -54,6 +54,8 @@ progression use the game's own logic.
     is halted between steps.
   - [arcade_run.py](arcade_run.py) performs cold-boot selection and the
     win sequence.
+  - [wipe_trace.py](wipe_trace.py) logs the map wipe's random colour
+    choice from a savestate.
 - Analysis tools in this directory:
   - [render_vdp1.py](render_vdp1.py), [portrait.py](portrait.py), and
     [capture_portrait.py](capture_portrait.py) read VDP1 command lists
@@ -213,6 +215,31 @@ The same Spiral Arrow and Cannon Spike samples appeared in the earlier
 image's traces. Common swing, hit, and throw effects come from
 `PLCOM.SET`.
 
+## Map wipe colour
+
+A review of the final run found a pink wipe from Cammy's WINNER screen
+into the map, where the stock Bison control showed green. The wipe is not
+indexed by fighter. In `CLDEMOW.Z`, `0x002ECC48` calls the stock random
+routine `0x0601B6E0`, which advances the word at `0x0604F3A2` and returns
+a byte. The code keeps `r0 & 3` and loads palette
+`0x002F6FF8 + 0x20 * index` (blue, pink, green, orange) into colour bank
+`0x770` through `0x0601B500`. The wipe's 308 sprites use bank `0x770`.
+The same code runs on the wipe into the map and on the wipe out of it.
+
+[wipe_trace.py](wipe_trace.py) logged the random value on the final image.
+
+| Run | Random value | Index | Pointer | Wipe |
+| --- | --- | ---: | --- | --- |
+| Cammy, `v3-none/cammy-previctory.mc0` as stored (`0x2810`) | `0x2F` | 3 | `0x002F7058` | Orange |
+| Same state, random word set to `1234` | `0xA9` | 1 | `0x002F7018` | Pink |
+| Stock Bison, `v3-stock/fight1-active.mc0`, wipe into map | `0x25` | 1 | — | Pink |
+| Same run, wipe out of the map | `0x74` | 0 | — | Blue |
+
+Two replays of the stored state gave identical work RAM and screenshots.
+Changing only the random word changed Cammy's wipe from orange to pink.
+Stock Bison also shows the pink wipe on the same image. The colour
+difference is stock behaviour and does not depend on Cammy's ID.
+
 ## Resource limit
 
 The next-match loader at `0x0600DAE6` compares archive sizes from
@@ -279,6 +306,17 @@ direction. For Spiral Arrow use `idle 1` and
 and `seq right/down/down+right/down+right+c 3`. Run the stock regression
 in a new directory and omit `--unlock`.
 
+For the map wipe, start a new run directory with `launch.sh` and the final
+CUE. Pass `local/evidence/EXP-0025/v3-none/cammy-previctory.mc0` to
+`wipe_trace.py` with label `stored`, then again with label `seed1234` and
+`1234`. For the Bison control, copy `v3-stock/fight1-active.mc0` into the
+run as `bison-fight1.mc0`, load it with `fight.py RUN bison
+'load bison-fight1'`, send `drive.py RUN 'bpmode log'
+'bp pc 002ECC4E-002ECC4E'`, and run `arcade_run.py RUN win bison`. Read
+each `PC=002ECC4E` hit's `R0` in `agent/events.log`. The VDP1 and CRAM
+dumps come from the stored state after 650 frames: `read vdp1vram 0
+524288`, then a savestate passed to `state_cram.py`.
+
 For the voice traces, the final image's save slot is
 `Street Fighter Collection (USA) (Disc 2).0b13ad613b5db5e5caab1eddfdcc3982.mc0`.
 Copy `fight1-active.mc0` there and run EXP-0008 `capture.sh` with
@@ -295,7 +333,8 @@ Raw evidence is under ignored `local/evidence/EXP-0025/`. The `control/`,
 earlier builds. Those builds include the crash trace
 (`arcade-none/post-sheet1.png`, `events-first-pass.log`). `victory/` holds
 the format research, and `v2-none/` the offset trial. `v3-*`,
-`portrait-stock/`, and `audio-final/` are the final evidence.
+`portrait-stock/`, and `audio-final/` are the final evidence. `wipe/`
+holds the map wipe trace.
 
 | Artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -333,3 +372,11 @@ the format research, and `v2-none/` the offset trial. `v3-*`,
 | `audio-final/control.VOtsMS/mednafen.log` | 8233 | `a3538c9114abb89106d14167c1cbc34fe97c08fa1dd768c63ebf1d18b952140e` |
 | `audio/spiral-motion.bsDrhl/mednafen.log` | 14288 | `aa1b2548abccc195a5e647f48d4d32ba27ccd6c1f99f8e0d882f364000f76e1f` |
 | `audio/spiral-motion.bsDrhl/sheet.png` | 411785 | `85018f7e6b88f1bebfea60ad2a4b13ff529f00f28b40395ef3a22af7a9353729` |
+| `wipe/stored.txt` | 71 | `cfbc96fcf4f1f08c086dcedcafffffe402d5ce530741f808a13436700b399a7c` |
+| `wipe/seed1234.txt` | 85 | `06af1d5aa70d93a3394ac98bcfcc4a36d768182a13cc8b5c920503d8835bce17` |
+| `wipe/cammy-seeds.png` | 39480 | `f47d4f9b618848dc85637fea9bb02ec210d01d62cb7b352a7c594ac80fe1ad66` |
+| `wipe/stored-0650-vdp1.bin` | 524288 | `c981e5a52e391e402e6a9674d6674ea086313519dcc63b91591e13b47457d120` |
+| `wipe/stored-0650-cram.bin` | 4096 | `5cf7bfd9ababd76ff32bd0a6ebbef64158fc5bc084b5baff9dd201697ec38c94` |
+| `wipe/bison-win.log` | 1835 | `7368c5be580d765ef595bd27cde56e32365e4bcea5c0c434696da0b61e0cde66` |
+| `wipe/bison-sheet.png` | 589691 | `a198bc2007d84a1bc3bd2c38693d3028160c78d8c3906b2c0dfc1dae0497c1ec` |
+| `wipe/agent/events.log` | 1260 | `9f3e5cccc931058d35bce22f084d3a4f6385be17a939a18ae47e7052f4e08004` |
