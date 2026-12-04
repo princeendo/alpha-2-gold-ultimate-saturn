@@ -559,3 +559,47 @@ the 4 MiB Rose P2 run. There, with both features active, Zangief's second
 Lariat drops one of its key-ons. Neither the EXP-0019 image nor the
 no-cart combined run shows that. It is recorded as an open question for
 HW-001. [EXP-0027](research/experiments/EXP-0027/README.md).
+
+## 2026-12-04 — INT-001 gate review of `26448f1`
+
+Two read-only reviewers checked the EXP-0027 commit and `0374351`
+against the INT-001 gate. One tried to break memory and resource
+ownership from the layout table, pack sizes, and address arithmetic. The
+other tried to break the user-visible results from the two-player
+replays, presentation timing, and audio traces. The reviews found no
+ownership or memory collision, and every gate case held in Mednafen.
+The `0.BIN` extracted from Track 1 hashes to `db65c40d…`. Every changed
+byte has one owner, the moved animation blocks are position-independent,
+and only the animation probe uses the cartridge (Rose's sprite archive at
+`0x02401000..0x02467800`). All 38 retained-evidence hashes match.
+
+The review corrected the EXP-0027 record:
+- The Lariat attribution was wrong. The EXP-0014 Rose-only image, with
+  no cart and host-clock replay, has the same 72-key-on P2 trace as the
+  combined 4 MiB run (`compare_traces.py`: identical apart from time).
+  The discarded no-cart runs at FF paces 2.3 and 2.68 give 14 Lariat
+  key-ons on both images. The count follows replay timing, not the
+  feature combination. TASKS.md, HW-001, and `docs/known_unknowns.md`
+  now say so. The 2026-12-04 INT-001 entry above keeps the original
+  wording.
+- The stock `FF` run continues to `0x0600CFFF`; `0x0600C000` is the
+  usable limit because stock data lives above it.
+- The four claimed-byte figures add up to 1,323. Nine are stock `FF`
+  inside blocks, so 1,314 bytes change.
+- The 4 MiB and no-cart Gen traces differ by up to 704 samples, not 87;
+  87 is the limit against the paced controls. The Arcade round-two phase
+  of −2.12 ms is outside EXP-0021's 2.0 ms, as is the paced control's.
+- The no-cart jab control starts at frames 483, 599, and 714.
+- The Rose reselection traces differ in time by up to 700 samples.
+- Cammy's no-cart opponent order is `01 0F 08 0E 04 0B 03 0A`, and the
+  4 MiB list starts with `10`.
+
+Open items, recorded in the EXP-0027 README (the `FF` run and root
+directory also in `docs/known_unknowns.md`):
+- Whether the `FF` run at `0x0600B98C..BFFF` is written at runtime in
+  untested modes.
+- The jab round checkpoints are not phase-matched to the controls, and
+  the `state_check.py` output was not retained.
+- The root directory has 230 free bytes.
+- The merge does not claim the unchanged bytes of a partly changed
+  literal. No component writes one.

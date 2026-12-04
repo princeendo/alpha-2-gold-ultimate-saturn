@@ -80,7 +80,12 @@ overlaps from the recorded block lengths.
 ### Program layout
 
 `0.BIN` loads at `0x06008000`. The `FF` run that the header word at
-`0x06008004` points to starts at `0x0600B98C` and ends at `0x0600C000`.
+`0x06008004` points to starts at `0x0600B98C` and continues to
+`0x0600CFFF`. Stock literals point at `0x0600C000` and above (for example
+`0x0600E99C` → `0x0600C000` and the unlock byte `0x0600CC3A`), so that
+part is live data at runtime. No stock literal other than the header word
+points into `0x0600B98C..BFFF`. The combined blocks stay below
+`0x0600C000`.
 
 | Range | Bytes | Owner |
 | --- | ---: | --- |
@@ -108,9 +113,15 @@ Pointer and call-site edits outside the run:
 | Cammy | `0x0600E09A..E0AD` and `0x0600E0CE..E0D3` calls; literals `0x0600E164`, `0x0600E180`, `0x0601EABC`, `0x0601EC3C`, `0x0602FA1C`, `0x0602FA44`; call site `0x0601EA0E..EA17`; `SELECT.Z` `0x06068FD2..9005`; quote records in `PL1E0.Z` and `PL1E1.Z` |
 
 The original and replacement bytes for each edit are in the prototype
-records. The combined image changes 1,314 `0.BIN` bytes: Rose 419,
-animation 190, music 317, and Cammy 397 claimed bytes, counted with each
-block's full length.
+records. Rose claims 419 `0.BIN` bytes, animation 190, music 317, and
+Cammy 397, counted with each block's full length (1,323 in all). Nine of
+the claimed bytes are `FF` inside a block and equal stock: Rose
+`0x0600BA6D`, animation `0x0600BBF1..BBF3` and `0x0600BC6D..BC6F` (the
+`24FFFFFF` literals), and Cammy `0x0600B9BA..B9BB`. The combined image
+changes 1,314 bytes: Rose 418, animation 184, music 317, and Cammy 395.
+The merge claims only the changed bytes of an edited literal, so an
+unchanged byte inside a partly changed pointer (for example the `06` of
+the Rose literal at `0x060179A0`) has no owner. No component writes one.
 
 ## Image and audit
 
@@ -257,8 +268,15 @@ correlations are 0.79 (Saturn) and 0.58–0.60 (Arcade), and body
 correlations 0.56–0.72. Each of the eight combined-image traces matches
 the paced EXP-0021 control trace for the same no-cart replay, or the
 combined no-cart trace for 4 MiB. Slot, start, length, sample hash, and
-all 32 registers match for every key-on (50–61 per replay). Times differ
-by at most 87 samples.
+all 32 registers match for every key-on (50–61 per replay). Against the
+paced controls, times differ by at most 87 samples. Between 4 MiB and no
+cart they differ by at most 695 samples (Saturn) and 704 (Arcade) in the
+25-second replays and by 0 in the 99-second replays.
+
+The Arcade round-two phase at 4 MiB is −2.12 ms, outside the 2.0 ms
+reported for the EXP-0021 host-clock trials. The paced EXP-0021 control
+replay gives the same −2.12 ms, so the difference follows the replay,
+not the image.
 
 ### Zangief jab
 
@@ -273,10 +291,18 @@ debugger and its RAM reads ([anim_loads.py](anim_loads.py)).
 | 1 MiB | `PL10_CHA.BIN`, `PL100.Z` | `0x00290B10` | 5, 5, 5 | 19, 19, 18 | 48 (one 47) | 0 |
 | None | `PL10_CHA.BIN`, `PL100.Z` | `0x00290B10` | 5, 5, 5 | 19, 19, 18 | 48 (one 47) | 0 |
 
-Every jab starts at frames 486, 601, and 716. The control starts are 486,
-601, and 717. [jab_compare.py](jab_compare.py) compares the ordered
-attack-pose masks of each jab with the EXP-0019 movie for the same cart.
-All nine jabs are identical.
+Every jab starts at frames 486, 601, and 716. The 4 MiB and 1 MiB control
+starts are 486, 601, and 717, and the no-cart control starts are 483, 599,
+and 714. The timer cadence matches the controls (48 frames per step, one
+47), but the recordings hold 13 full steps where the 4 MiB control holds
+12, and 12 where the 1 MiB and no-cart controls hold 13. With the 4 MiB
+timer at 93 against the control's 92, this shows the round checkpoints
+are not phase-matched to the controls. The `state_check.py` output for
+the checkpoint table was not retained, and the no-cart jab checkpoint has
+no state entry. The pose masks do not depend on the timer phase.
+[jab_compare.py](jab_compare.py) compares the ordered attack-pose masks
+of each jab with the EXP-0019 movie for the same cart. All nine jabs are
+identical.
 
 ### Rose audio
 
@@ -294,8 +320,9 @@ Same-session reselection with no cart and with 4 MiB: after Quit from the
 enhanced Rose P1 match, Rose versus Ryu used the original mixed samples at
 `0x4CA68` (`69D1`) and `0x462DE` (`6800`) for both shots.
 
-With 4 MiB, the Rose P1 and reselection traces match the no-cart traces
-exactly. Rose P2 at 4 MiB is the combined case: P1 Zangief loads the
+With 4 MiB, the Rose P1 trace matches the no-cart trace exactly. The
+reselection traces match in every field except time, which differs by up
+to 700 samples. Rose P2 at 4 MiB is the combined case: P1 Zangief loads the
 mirror archive, and the Rose hook loads the packed SETs. Its key-ons match
 the no-cart trace through both Rose calls and projectiles, then differ at
 key-on 57. There Zangief's Lariat sample `742d1b9b…` starts 181 samples
@@ -306,21 +333,34 @@ The Lariat plays as two interleaved streams of the same sample, with total
 levels `000A` and `0047`. Each keys on about every 0.15 s. The same paced
 P2 run was repeated on the rebuilt EXP-0019 image (Track 1
 `d4562eee…360b`), which has the 4 MiB mirror Zangief but stock Rose
-sounds.
+sounds. The EXP-0014 host-clock P2 control
+(`local/evidence/EXP-0014/v2-p2-trace.K2iq6k`, `ss.cart none`) used the
+Rose prototype alone; its `0.BIN` is `1e4b2fd6…6353`.
 
-| Image, cart | Rose samples | Lariat key-ons | Second Lariat near 99.9 s |
-| --- | --- | ---: | --- |
-| Combined, none | Mirror | 16 | `0047` at 99.905 s, `000A` at 99.916 s |
-| EXP-0019, 4 MiB | Stock mixed | 16 | `0047` at 99.904 s, `000A` at 99.918 s |
-| Combined, 4 MiB | Mirror | 15 | `000A` at 99.901 s; no `0047` |
+| Image, cart | Replay | Rose samples | Lariat key-ons | Second Lariat |
+| --- | --- | --- | ---: | --- |
+| Combined, none | Paced | Mirror | 16 | `0047` at 99.905 s, `000A` at 99.916 s |
+| EXP-0019, 4 MiB | Paced | Stock mixed | 16 | `0047` at 99.904 s, `000A` at 99.918 s |
+| Combined, 4 MiB | Paced | Mirror | 15 | `000A` at 99.901 s; no `0047` |
+| EXP-0014, none | Host clock | Mirror | 15 | `000A` at 127.262 s; no `0047` |
 
-With both features active, the `000A` stream comes one frame earlier.
-It meets the `0047` key-on, which does not occur, and the rest of that
-Lariat shifts by one frame. Rose's calls and projectiles, their samples,
-pitch, and pan are unchanged, and check_mix passes. This is an interaction
-of the two features in the same match. It is not a byte collision, and
-neither prototype shows it alone. Its cause in the sound driver and
-whether it is audible are open (see Uncertainty).
+`compare_traces.py` reports the EXP-0014 control and the combined 4 MiB
+P2 trace as 72 and 72 key-ons, identical apart from time. The Rose
+prototype alone, with no cart, therefore shows the same missing key-on.
+It is not caused by the two features acting together. It depends on the
+replay timing: in the combined 4 MiB run the last FIGHT voice comes
+0.334 s later than in the no-cart run (78.609 s and 78.275 s), and the
+second Lariat's first key-on comes 17 ms earlier (99.484 s and
+99.501 s). The discarded no-cart P2 runs at FF paces 2.3 and 2.68 give 14
+Lariat key-ons on both the combined and the EXP-0014 images. Only one
+paced 4 MiB P2 run exists. In that run the later key-ons near 100.12 s keep their
+times, and the `0047` near 100.27 s comes 3 ms later. Rose's calls and
+projectiles, their samples, pitch, and pan are unchanged, and check_mix
+passes. The 4 MiB P2 call correlation (0.519) is the lowest of the four
+and above the 0.45 threshold. Its first projectile comes 0.255 s after
+the call, against 0.235 s with no cart. The second comes 0.255 s after
+its call, against 0.253 s. The driver rule that drops the key-on, and
+whether it is audible, are open (see Uncertainty).
 
 The same paced runs on the rebuilt EXP-0014 image produce the same 73,
 73, and 114 key-ons. Times differ by at most 91 samples, and the
@@ -336,8 +376,8 @@ the stock unlock value. No SH-2 exception vector fired.
 
 | Run | Cart | Observation |
 | --- | --- | --- |
-| No-continue clear | None | Opponents `01 04 08 0B 0E 0F 03 0A`. Sixteen round wins and seven `CDMWUS1E.PAK` loads. The challenger guard skipped seven times. The boss-demo routine took its skip path once. The ending routine passed `0A`, loading `ENDING0A.PAK` and `PLEND.SET`. The credits rendered, then `CONGRA.PAK`, CONGRATULATIONS, `CONT.PAK`, `OPENING.BIN`, and the title at frame 37,552. SCORE RANKING showed `CAP 768800` first with Cammy's sprite. |
-| No-continue clear | 4 MiB | `Cart: 4MiB Extended RAM`. Opponents `16 01 0C 0B 0E 07 03 0A`. The same hooks and loads, and the title at frame 37,732. |
+| No-continue clear | None | Opponents `01 0F 08 0E 04 0B 03 0A`. Sixteen round wins and seven `CDMWUS1E.PAK` loads. The challenger guard skipped seven times. The boss-demo routine took its skip path once. The ending routine passed `0A`, loading `ENDING0A.PAK` and `PLEND.SET`. The credits rendered, then `CONGRA.PAK`, CONGRATULATIONS, `CONT.PAK`, `OPENING.BIN`, and the title at frame 37,552. SCORE RANKING showed `CAP 768800` first with Cammy's sprite. |
+| No-continue clear | 4 MiB | `Cart: 4MiB Extended RAM`. Opponents `10 01 0C 0B 0E 07 03 0A`. The same hooks and loads, and the title at frame 37,732. |
 | Game over and continue | None | A loss to Ken loaded `CDMLUS01.PAK`, then GAME OVER and the title. A continue at `(1,3,1,6)` opened the roster on Bison. Two Start presses selected Cammy. She then cleared through Charlie and Bison. `ENDING0A.PAK`, `CONT.PAK`, and `OPENING.BIN` followed, with no CONGRATULATIONS, as in EXP-0026. The title came at frame 44,072. |
 
 The Cammy runs advance the emulator 15 frames at a time through the agent,
@@ -357,14 +397,25 @@ so host speed does not affect them.
 - Rose and Zangief load in the same match as the 4 MiB mirror archive and
   the cached Rose archive. This combined case passed both its audio and
   its animation checks. In its paced Rose P2 trace, one key-on of
-  Zangief's second Lariat does not occur (15 instead of 16). Neither
-  prototype image shows that alone. The driver cause, and whether it is
-  audible on hardware, are open.
+  Zangief's second Lariat does not occur (15 instead of 16). The EXP-0014
+  Rose prototype shows the same trace with no cart, so the count follows
+  replay timing, not the feature combination. The driver rule, and
+  whether a missing key-on is audible, are open.
+- The jab round checkpoints are not phase-matched to the EXP-0019
+  controls (timer 93 against 92 at 4 MiB, and one more or one fewer
+  timer step in the window). The poses do not depend on it, but the
+  checkpoint states cannot be rechecked from retained output.
 - The 6 added root entries make 449 records in the stock 10-sector root
   directory. Every boot reached the title, which needs the last stock
   entries. No directory-table limit was measured.
 - The header word at `0x06008004` (`0x0600B98C`) is still unexplained. All
   combined blocks start at or after `0x0600B990`, as in the prototypes.
+  The `FF` run continues past `0x0600C000` into live data, so the run may
+  be uninitialised storage rather than proven free space. No check
+  watched for runtime writes to `0x0600B98C..BFFF` outside the tested
+  modes.
+- The root directory has 230 free bytes across its 10 sectors (26 in the
+  last), so it has little room for more added files.
 
 ## Reproduction
 
@@ -445,7 +496,7 @@ logs.
 | `rose-none.log` | 2,714 | `b5e15df0c8f4632593cd89a1289a67909e043059caaf1a619c536dea2b6d2190` |
 | `rose-extram4.log` | 2,726 | `91f509394274576b2018a5dd4a6a19e12cd6fb93ffabf1cff2c5770f70891218` |
 | `rose-control-none.log` | 2,746 | `33d80be411bdd6e720d465beb96d457fd98287e304154e89b8686b4eb8c7c582` |
-| `rose-anim-control.log` | 3448 | `ae463345e564652b36f1c489ba4caa32a632a3b98e539aa651a7a9d35d9de165` |
+| `rose-anim-control.log` | 3,448 | `ae463345e564652b36f1c489ba4caa32a632a3b98e539aa651a7a9d35d9de165` |
 | `rose/none-p1-trace.56wwDb/mednafen.log` | 26,027 | `f55c55beed5f2fa82d85dc992274c6b1b2a9d74a375d9ff04ca352ffd414682d` |
 | `rose/none-p2-trace.Ky60Qf/mednafen.log` | 26,035 | `79925b226c281636bbfda7a749710a484284e97e8366fb0124ab60a024c38b98` |
 | `rose/extram4-p1-trace.4tf404/mednafen.log` | 26,064 | `c9eb758e579e9c4297ad2eab9812774c4d9bf5800196ec7139e22cdb1d6d0bdd` |
