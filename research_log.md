@@ -453,3 +453,38 @@ binary still starts. `./invenv.sh pytest -q -p no:cacheprovider` passed
 9 tests. Ruff lint and format checks, mypy, and `git diff --check` passed.
 Restore the EXP-0014, EXP-0019, and EXP-0021 evidence before reusing those
 checkpoints as INT-001 controls.
+
+## 2026-12-03 — CAM-003 Cammy's continue, game over, and clear
+
+Rebuilt the EXP-0025 image from its archived inputs (Track 1 matched).
+A Cammy loss reads only the winner's `CDMLUS` pack, and her continue,
+reselection, and game over worked on every candidate.
+
+The blueprint expected one remaining fault, the ending tables after
+Bison. A Cammy clear failed earlier than that. On the EXP-0025 image,
+time-over wins met the stock Shin Akuma condition after Charlie. The
+pre-fight boss demo then read `BDMUS` entry `1E` as the name
+`0x00014000`, and exception `0x06036EC4` reset the console. A watchpoint
+replay from the Charlie checkpoint reproduced it. A guard that skips the
+secret-challenger checks for `1E` kept Bison as the final opponent, but
+every ordinary final also requests a boss demo and failed the same way. A
+routine that clears that request for `1E` let her beat Bison.
+
+Skipping the per-fighter ending exposed two more dependencies. Without an
+`ENDINGxx.PAK` the credits lacked graphics. With Bison's pack as a
+stand-in they still rendered black, and the game stalled before
+CONGRATULATIONS with the fade state stuck at 1. A matched dump of stock
+Bison's credits showed `000F` in the display shadow words `0x060539E0`
+and `0x06053B00`, against `0008` for Cammy. Both values come from the
+skipped script. RAM trials on one checkpoint confirmed both causes: no
+init fade-in let the return reach title, and adding the `000F` writes
+made the credits render.
+
+The final image (Track 1 `249d9fe0…9335`) has five routines in 199
+`0.BIN` bytes. In cold-boot Mednafen runs with no cart and 4 MiB, Cammy
+cleared through Charlie and Bison with and without a continue. Each run
+returned through credits, CONGRATULATIONS or GAME OVER, ranking, and
+title. The ranking and attract loop drew her first-place row. Stock
+Bison's route and ending are unchanged. Cammy gets no ending story,
+secret challengers, or boss demo. Those are content decisions for later.
+[EXP-0026](research/experiments/EXP-0026/README.md).
