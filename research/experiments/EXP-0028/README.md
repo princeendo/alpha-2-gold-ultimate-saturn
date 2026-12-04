@@ -200,6 +200,14 @@ Then the card was ejected. The stock `Street Fighter Collection (USA)
 (Disc 2)` entry was left unchanged. The Satiator replaces the CD drive,
 so the cartridge slot is free for the 4 MiB cart.
 
+## Printable sheet
+
+`sheet_pdf.py` is a uv inline script (reportlab 4.4.4) that writes the
+sheet as a fill-in PDF. Run `uv run research/experiments/EXP-0028/sheet_pdf.py`.
+It writes `build/EXP-0028/HW-001-sheet.pdf`, four Letter pages with no
+filled areas. Each page is about 4-5% dark pixels when rasterized. Colin
+prints it, fills it in at the Saturn and returns a scan.
+
 ## Reproduction
 
 From the repository root, after restoring the EXP-0003, EXP-0005, and

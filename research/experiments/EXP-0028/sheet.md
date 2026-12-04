@@ -8,6 +8,11 @@ expected results come from Mednafen 1.32.1
 for the tester. Run every case with **no cartridge** and with the **4 MiB
 Extended RAM Cartridge**. Power off to change cartridges.
 
+To print and fill in by hand, use the PDF version of this sheet:
+`uv run research/experiments/EXP-0028/sheet_pdf.py` writes
+`build/EXP-0028/HW-001-sheet.pdf` (four Letter pages, black lines on
+white, tick boxes per cartridge). Keep its text in step with this file.
+
 ## 1. Build under test
 
 Build it from the pinned source with the EXP-0027 builder (see
