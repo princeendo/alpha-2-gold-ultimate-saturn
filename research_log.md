@@ -405,3 +405,51 @@ table ending at `1D` was rejected. `CLDEMOW.Z` picks one of four wipe
 palettes with the stock random routine. Changing only the random word
 turned Cammy's wipe from orange to pink, and stock Bison also showed the
 pink wipe. [EXP-0025](research/experiments/EXP-0025/README.md#map-wipe-colour).
+
+## 2026-12-03 — Checkout cleanup
+
+Colin asked to pare down the checkout because the Mac was low on space.
+Archived the ignored experiment images, older evidence, and spare
+Mednafen trees from `32c23e3` to `Alpha2GoldUltimate-Saturn-2026-12-03-cleanup`
+on the homelab. The checkout went from 30 GB to 950 MB.
+`local_agent_guidance.md` has the archive path and the restore command.
+
+| Bundle | Entries | File bytes | Tar SHA-256 |
+| --- | ---: | ---: | --- |
+| `research-evidence.tar.zst` | 8,750 | 20,949,046,553 | in archive `SHA256SUMS` |
+| `experiment-builds.tar.zst` | 92 | 10,148,078,514 | in archive `SHA256SUMS` |
+| `emulator-sources.tar.zst` | 7,165 | 264,207,176 | in archive `SHA256SUMS` |
+
+`research-evidence` holds `local/evidence/` for `arcade-smoke` and
+EXP-0001 through EXP-0024. `experiment-builds` holds every `build/EXP-*`
+image. `emulator-sources` holds the Mednafen source package and trees and
+the `aud-001` build. The archive `SHA256SUMS` has SHA-256
+`b3934069dfe947a97e1480b810be7042b0dd505815b776b6f993d88e1c142840`.
+
+The method follows the Night Warriors Deluxe 2026-11-29 maintenance
+archive and reuses its `verify_archive.py` unchanged (SHA-256
+`448499cd…25d8`). Bundles were packed with macOS tar
+(`--no-xattrs --no-mac-metadata --no-fflags`) and Zstandard 1.5.7
+(`-T0 -3`) and streamed to the server. On the homelab, `sha256sum -c`
+passed and the verifier matched every path, size, SHA-256, and symlink
+target against the checkout manifests. Before deletion, a source recheck
+found no changes and a sample restore matched with `cmp` and `diff -r`.
+Twelve empty `keys.fifo` pipes were removed first. EXP-0025 `launch.sh`
+recreates its pipe.
+
+The checkout keeps the pinned source image, the Mednafen profile, the
+instrumented `aud-002-build` debugger, all EXP-0025 evidence, and the
+`build/alpha2-ex-rc5` kit. It also keeps the builder and replay inputs
+`EXP-0003/track1-files.json`, `EXP-0005/final-isolated/run.wav`,
+`EXP-0016/*.keys`, `EXP-0017/mednafen-cart`, and
+`EXP-0001/arcade/title.mc0` under `local/evidence/`. Removed without
+archiving: `local/mednafen-build/unused-sibling-venv`, an empty build
+folder, and the Python tool caches.
+
+After cleanup, the EXP-0025 builder reproduced the archived
+`build/EXP-0025/image` CUE and both tracks byte for byte. The EXP-0014
+builder reproduced Track 1 `0ea083f2…158d` from its README. The debugger
+binary still starts. `./invenv.sh pytest -q -p no:cacheprovider` passed
+9 tests. Ruff lint and format checks, mypy, and `git diff --check` passed.
+Restore the EXP-0014, EXP-0019, and EXP-0021 evidence before reusing those
+checkpoints as INT-001 controls.
