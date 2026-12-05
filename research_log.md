@@ -645,3 +645,19 @@ the card was ejected. The stock Disc 2 entry was not changed. The
 Satiator leaves the cartridge slot free, which settles the boot-method
 question. HW-001 waits for Colin's run of the sheet.
 [EXP-0028](research/experiments/EXP-0028/README.md).
+
+## 2026-12-04 — HW-001 physical results
+
+Colin ran the printed HW-001 sheet on an NTSC-J Saturn (no mod, Satiator
+beta firmware 157, RAD2X cable, empty backup RAM, no recording). H1–H6
+passed with no cart and with an Action Replay 4 MiB cart. Colin cut H7 to
+the 4 MiB session, where the stock `CAM` unlock and a Cammy Arcade clear
+passed. Three differences were reported. Cammy was not selectable after
+a power cycle. Her fights played her music on every stage instead of the
+opponent's. The arcade Gen arrangement sounded a little quieter than the
+Saturn one. The H4 pose count could not be judged by eye, and the H5
+mirror samples could not be confirmed by ear. Colin decided that Cammy
+should be unlocked by default. HW-001 is done. CAM-005, CAM-004, BGM-003,
+and HW-002 are open. The scan is kept under `local/evidence/EXP-0028/hardware/`
+(`d7360b76…4c87`).
+[EXP-0028](research/experiments/EXP-0028/README.md#physical-results-2026-12-04).

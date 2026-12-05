@@ -218,5 +218,8 @@ judged*. Describe each difference from the expected result above.
 | H7 Cammy selection and clear | pending | pending | |
 | H7 unlock after power cycle (optional) | pending | pending | |
 
+The 2026-12-04 run is recorded in
+[EXP-0028](README.md#physical-results-2026-12-04).
+
 Return the completed sheet, any recordings and the setup table. The agent
 records them in `TASKS.md` under HW-001, separate from the emulator results.

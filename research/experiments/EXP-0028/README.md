@@ -1,9 +1,12 @@
 # EXP-0028 — HW-001 test sheet routes
 
 - Task `HW-001`
-- Status `IN_PROGRESS` (sheet prepared; physical results pending)
+- Status `DONE` (physical run recorded 2026-12-04; differences opened as
+  CAM-004, CAM-005, BGM-003, and HW-002)
 - Confidence `CONFIRMED` in Mednafen 1.32.1 for the sheet's menu routes
-  on the EXP-0027 image. No physical Saturn result is recorded here.
+  on the EXP-0027 image. The physical results are one tester's observations
+  by eye and ear on one Saturn, without a recording. See
+  [Physical results](#physical-results-2026-12-04).
 
 ## Question and controls
 
@@ -207,6 +210,56 @@ sheet as a fill-in PDF. Run `uv run research/experiments/EXP-0028/sheet_pdf.py`.
 It writes `build/EXP-0028/HW-001-sheet.pdf`, four Letter pages with no
 filled areas. Each page is about 4-5% dark pixels when rasterized. Colin
 prints it, fills it in at the Saturn and returns a scan.
+
+## Physical results (2026-12-04)
+
+Colin ran the printed sheet (`sheet_pdf.py` output) on a Saturn and
+returned a four-page scan. The scan is kept at
+`local/evidence/EXP-0028/hardware/alpha2-feedback-01.pdf` (4,630,821
+bytes, SHA-256
+`d7360b76247ca21bfb75ff8cb258f3ad115b29efa483317d594ee73e3c9e4c87`).
+Evidence tier: physical Saturn, tester observation by eye and ear, no
+capture. These results are kept separate from the Mednafen results above.
+
+| Setup item | Tester entry |
+| --- | --- |
+| Tester, date | Colin, 2026-12-04 |
+| Console | NTSC-J. Model not recorded ("unsure of model") |
+| BIOS or region mod | None |
+| Boot method | Satiator, beta firmware 157, entry `SFA2G-HW-001` (yes) |
+| 4 MiB cartridge | Action Replay with a 1M/4M switch. The switch position was not written down; the 4 MiB column assumes 4M |
+| Video and audio path | RAD2X cable |
+| Backup RAM | No existing save |
+| Recording | No |
+
+| Case | No cart | 4 MiB | Tester notes and reading |
+| --- | --- | --- | --- |
+| H1 cold boot, GEN MUSIC = SATURN | pass | pass | |
+| H2 Gen, Saturn music, loop, pause, round two | pass | pass | A note ("Stage Select") is crossed out. |
+| H3 Gen, Arcade music, loop, pause, round two | pass | pass | "Music seems a little quieter than Saturn." Opened as BGM-003. |
+| H4 jab poses (6 with 4 MiB, 5 without) | pass (ticked) | pass (ticked) | Poses and frames entered as "?". "Can't really tell a difference. No errors show." No visible fault, but the pose count was not judged. Moved to HW-002. |
+| H5 Soul Spark, Rose P1 | pass | pass | |
+| H5 Soul Spark, Rose P2 | pass | pass | |
+| H5 Lariat with no cart and 4 MiB | pass | pass | "No distinguishable sound difference. I think that's the nature of human judgment." No cart-to-cart difference, as expected. A comparison by ear cannot confirm the mirror samples. Moved to HW-002. |
+| H6 Rose vs Ryu reselect | pass | pass | "Works, I guess? No errors." |
+| H7 Bison clear and CAM unlock | not run | pass | Colin cut H7 to the 4 MiB session, which the sheet allows. |
+| H7 Cammy selection and clear | not run | pass | "Cammy's music plays instead of opponent's in each stage." Opened as CAM-004. |
+| H7 unlock after power cycle (optional) | fail | fail | Cammy was not selectable after power off and on. Both columns are ticked Fail, although the no-cart unlock was not run. Colin asked for Cammy to be unlocked by default and will not test the unlock again. Opened as CAM-005. |
+
+Differences from Mednafen, and from the sheet's expected results:
+
+- **Cammy's stage music (CAM-004).** On hardware, Cammy's Arcade fights
+  played her music on each stage instead of the opponent's stage music.
+  The EXP-0025 to EXP-0027 Mednafen runs did not log stage music during
+  her fights, so it is not yet known whether Mednafen shows the same thing.
+- **Unlock persistence (CAM-005).** The stock `CAM` unlock worked with
+  4 MiB, but it was lost at power off. This answers the persistence
+  question left open by EXP-0024 for this hardware. Colin decided that
+  Cammy should be unlocked by default.
+- **Gen Arcade level (BGM-003).** The arcade arrangement sounded slightly
+  quieter than the Saturn arrangement. Its level was not measured.
+- **Unconfirmed by ear and eye (HW-002).** The H4 pose count and the H5
+  mirror samples need a capture to confirm. Neither showed a fault.
 
 ## Reproduction
 
