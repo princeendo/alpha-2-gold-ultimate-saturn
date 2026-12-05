@@ -6,8 +6,8 @@ checks the original bytes it replaces:
 - ``rose``: EXP-0014 Rose and Zangief SETs and the stage-load hook.
 - ``animation``: EXP-0017 4 MiB staging probe and EXP-0019 mirror wrapper.
 - ``music``: EXP-0021 Gen Music option and the two arcade cue files.
-- ``cammy``: EXP-0025 Arcade selection and WINNER screen, and the
-  EXP-0026 clear routines.
+- ``cammy``: EXP-0025 Arcade selection and WINNER screen, the EXP-0026
+  clear routines, and the EXP-0029 default unlock.
 
 The patched files are merged only if no two components write the same
 byte. A component owns every byte it changes and every byte of each code
@@ -23,9 +23,12 @@ merge. The default ``combined`` layout moves the probe and wrapper to
 selector at 0x0600BD00. Every other address is the prototype's.
 
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
+                         [--unlock RULE]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
-Cammy roster cells used by EXP-0025.
+Cammy roster cells used by EXP-0025. ``--unlock default`` offers Cammy
+from a cold boot (CAM-005). ``--unlock earned`` keeps the stock score-entry
+unlock and reproduces the EXP-0027 image.
 """
 
 import argparse
@@ -63,6 +66,9 @@ LAYOUTS = {
     "prototype": (0x0600BA00, 0x0600BA40),
     "combined": (0x0600BBC0, 0x0600BC00),
 }
+
+# Cammy unlock rules: offered from a cold boot, or after the stock unlock.
+UNLOCKS = ("default", "earned")
 
 
 @dataclass
@@ -203,9 +209,10 @@ def music(files: dict[str, bytes], wav: Path) -> Component:
     )
 
 
-def cammy(files: dict[str, bytes], portrait: Path) -> Component:
+def cammy(files: dict[str, bytes], portrait: Path, unlock: str) -> Component:
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     clear = import_module("research.experiments.EXP-0026.build_clear")
+    opened = import_module("research.experiments.EXP-0029.build_unlock")
     arcade.check_frame_offset(files[arcade.CLDEMOW])
     layout_path = Path(arcade.__file__).with_name("cammy_portrait_layout.json")
     cells = arcade.portrait_cells(
@@ -220,6 +227,11 @@ def cammy(files: dict[str, bytes], portrait: Path) -> Component:
     }
     for name, base in arcade.OVERLAYS.items():
         patched[name] = arcade.patch_quotes(files[name], base, lines)
+    if unlock == "default":
+        patched[PROGRAM] = opened.patch_program(patched[PROGRAM])
+        patched[arcade.SELECT] = opened.patch_select(patched[arcade.SELECT])
+    elif unlock != "earned":
+        raise ValueError(f"unknown unlock rule {unlock!r}")
     blocks = [
         (arcade.CAVE, len(victory)),
         (clear.CLEAR_CAVE, len(clear.CLEAR_CODE)),
@@ -233,14 +245,18 @@ def cammy(files: dict[str, bytes], portrait: Path) -> Component:
 
 
 def build_components(
-    files: dict[str, bytes], wav: Path, portrait: Path, layout: str
+    files: dict[str, bytes],
+    wav: Path,
+    portrait: Path,
+    layout: str,
+    unlock: str = UNLOCKS[0],
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
         rose(files),
         animation(files, probe, wrapper),
         music(files, wav),
-        cammy(files, portrait),
+        cammy(files, portrait, unlock),
     ]
 
 
@@ -313,6 +329,7 @@ def main() -> None:
     parser.add_argument("wav", type=Path)
     parser.add_argument("portrait", type=Path)
     parser.add_argument("--layout", choices=sorted(LAYOUTS), default="combined")
+    parser.add_argument("--unlock", choices=UNLOCKS, default=UNLOCKS[0])
     args = parser.parse_args()
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
@@ -320,7 +337,9 @@ def main() -> None:
     files = reader.disc_files(args.catalog, WANTED)
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
-    components = build_components(files, args.wav, args.portrait, args.layout)
+    components = build_components(
+        files, args.wav, args.portrait, args.layout, args.unlock
+    )
     for component in components:
         for address, length in component.blocks:
             print(f"{component.name} block {address:#010x} {length} bytes")

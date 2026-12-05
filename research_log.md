@@ -661,3 +661,30 @@ should be unlocked by default. HW-001 is done. CAM-005, CAM-004, BGM-003,
 and HW-002 are open. The scan is kept under `local/evidence/EXP-0028/hardware/`
 (`d7360b76…4c87`).
 [EXP-0028](research/experiments/EXP-0028/README.md#physical-results-2026-12-04).
+
+## 2026-12-04 — CAM-005 default Cammy unlock
+
+A literal scan and a power-on read/write trace found three stock readers
+of the unlock byte `0x0600CC3A`: the `SELECT.Z` roster chooser, the
+Versus list setup, and a post-match rule that can set `0x0600CC39`.
+`BACKUP.Z` saves and loads the byte. Setting the byte at boot was
+rejected: it needs new code, a backup load could clear it again, and it
+would open the `0x0600CC39` rule. Instead the two branches that decide
+selection became `nop` (`SELECT.Z` `0x06068FCE`, `0.BIN` `0x06014D70`).
+The combined builder applies them by default, and `--unlock earned`
+reproduces the EXP-0027 Track 1 (`775037cc…c494`). The candidate Track 1
+is `0742fa98…7da5` and differs from it in four user bytes. The
+design-review failure case (`--layout prototype`) still exits 1 and
+writes nothing.
+
+In Mednafen, from a cold boot with the byte clear, with no cart and with
+4 MiB, Arcade and Training select Cammy from the M. Bison cell and Versus
+lists her. Each reaches a live round. Survival and Akuma keep the stock
+table. The walked roster cells match the earned-unlock control with the
+byte set. Cammy's clears with each cart, a game over and continue, and a
+stock Bison clear reached the title with no unlock write and no SH-2
+exception. Under a host load of nine emulators, one control run moved the
+roster cursor one cell on a late key event. The driver now rechecks the
+cell, and the gates were rerun two at a time. CAM-005 is done. The
+hardware check is HW-002.
+[EXP-0029](research/experiments/EXP-0029/README.md).

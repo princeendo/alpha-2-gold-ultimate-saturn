@@ -419,7 +419,10 @@ so host speed does not affect them.
 
 ## Reproduction
 
-From the repository root in Bash. Use the archived control evidence for
+From the repository root in Bash. Since [EXP-0029](../EXP-0029/README.md)
+the builder defaults to `--unlock default`. Add `--unlock earned` to the
+image build below to reproduce this record's Track 1, and pass `earned` as
+the audit's last argument. Use the archived control evidence for
 the comparisons (`local_agent_guidance.md`, EXP-0014, EXP-0017, EXP-0019,
 and EXP-0021 members).
 

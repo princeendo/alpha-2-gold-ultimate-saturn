@@ -264,7 +264,9 @@ Differences from Mednafen, and from the sheet's expected results:
 ## Reproduction
 
 From the repository root, after restoring the EXP-0003, EXP-0005, and
-EXP-0025 inputs named in EXP-0027:
+EXP-0025 inputs named in EXP-0027. Since [EXP-0029](../EXP-0029/README.md)
+the builder defaults to `--unlock default`. Add `--unlock earned` to the
+image build to reproduce this record's Track 1:
 
 ```sh
 py() { ./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 python -B "$@"; }

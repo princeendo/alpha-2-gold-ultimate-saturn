@@ -1,6 +1,6 @@
 """Audit the INT-001 image against the stock catalog and the prototypes.
 
-usage: audit.py TRACK1 CATALOG WAV PORTRAIT
+usage: audit.py TRACK1 CATALOG WAV PORTRAIT [UNLOCK]
 
 1. Runs the EXP-0025 directory audit with the five files this build
    patches in place: every stock entry keeps its LBA and size, and every
@@ -11,6 +11,9 @@ usage: audit.py TRACK1 CATALOG WAV PORTRAIT
    component claims the byte. Each claimed byte must equal that
    component's patch, after moving the animation blocks for the
    ``combined`` layout.
+
+UNLOCK is the image's ``--unlock`` rule (``default`` or ``earned``). The
+prototype comparison in step 2 always uses ``earned``.
 """
 
 import hashlib
@@ -41,6 +44,8 @@ def image_file(track: Path, catalog: dict, name: str) -> bytes:
 
 def main() -> None:
     track, catalog_path, wav, portrait = map(Path, sys.argv[1:5])
+    unlock = sys.argv[5] if len(sys.argv) > 5 else build.UNLOCKS[0]
+    rules = {"prototype": "earned", "combined": unlock}
     directory_audit.PATCHED = {
         f"{name};1" for name in (build.PROGRAM, "OPTION.Z", *build.CAMMY_FILES)
     }
@@ -54,7 +59,9 @@ def main() -> None:
     print("image 0.BIN", hashlib.sha256(final).hexdigest())
     owned: dict[int, str] = {}
     for layout in ("prototype", "combined"):
-        for component in build.build_components(files, wav, portrait, layout):
+        for component in build.build_components(
+            files, wav, portrait, layout, rules[layout]
+        ):
             patched = component.files[build.PROGRAM]
             if layout == "prototype":
                 digest = hashlib.sha256(patched).hexdigest()
