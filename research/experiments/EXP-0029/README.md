@@ -2,7 +2,8 @@
 
 - Task `CAM-005`
 - Status `DONE`
-- Confidence `CONFIRMED` in Mednafen 1.32.1 with no cart and 4 MiB. The
+- Confidence `CONFIRMED` in Mednafen 1.32.1 with no cart, 1 MiB, and
+  4 MiB, with an empty backup RAM and with a stock-disc save. The
   physical check is HW-002 and is reserved for Colin.
 
 ## Observation and hypothesis
@@ -18,6 +19,8 @@ ignore it.
 
 A scan of every Track 1 file under 2 MB (not `.MUS` or `.SET`) for the
 big-endian literals `0600CC30..3F` found these users of `0600CC3A`.
+[scan_literals.py](scan_literals.py) repeats the scan (see
+[Gate review follow-up](#gate-review-follow-up-2026-12-05)).
 
 | File and address | Access | Effect |
 | --- | --- | --- |
@@ -181,7 +184,10 @@ and `earned-set` logs are identical line for line.
 (EXP-0027 `cammy_checks.sh`) on the candidate from a cold boot. It omits
 the `--unlock` write. Each run read the unlock byte as `00` after
 selection and again at the end. `observe.py` logged no read or write of
-the byte and no exception vector during any run.
+the byte and no exception vector during the steps it observed. Its
+breakpoints start after selection, so the first roster visit and the
+continue reselection (`arcade_run.py`) ran without them; the selection
+gate covers the roster reads.
 
 | Run | Cart | Observation |
 | --- | --- | --- |
@@ -212,6 +218,63 @@ rounds.
   which takes about 700 frames to load. The retained trace is the rerun.
 - These faults were in the drivers, not the image.
 
+## Gate review follow-up (2026-12-05)
+
+Two read-only reviews checked commit `a311d56` against the CAM-005 gate.
+They confirmed the address arithmetic, the four changed bytes, the disc
+layout, and the Mednafen results, and raised these gaps. Each is closed
+here or left open below.
+
+| Gap | Change or run | Result |
+| --- | --- | --- |
+| `select_gate.py` printed the Bison cell and the Versus list but did not check them, so a run that never offered Cammy still printed `all checks passed`. | `select_gate.py` now needs `--expect cammy` or `--expect stock`. It fails the run unless the Arcade and Training Bison cell gives `0A 18 1E` (cammy) or `0A 18 0A` (stock), the Versus flags carry `F0` and a `1E` row (cammy) or neither (stock), Survival and Akuma give `0A 18 0A`, every walk equals the 24 recorded cells, the first 18 Versus rows are `00..11`, and, without `--poke`, the unlock byte is `00` at the title and on entering each mode. | The `earned-clear` control run with `--expect cammy` failed on exactly `arcade bison cell cammy; versus list flags; versus cammy row present; training bison cell cammy` (exit 1). Every other run passed. |
+| 1 MiB was not run, although INT-001 tested it. | `default` on the candidate with `extram1`. | `Cart: 1MiB Extended RAM`. All checks passed: Arcade `1E` against `0E`, Versus `1E` against `00`, Training `1E` against `01` with both life words at 144. |
+| No boot with an existing save. After the Versus edit, the list setup ORs bits from the saved block without the earned unlock. | `select_gate.sh` takes `GOLD_BACKUP` and `GOLD_BACKUP_ID` and installs the file as the internal backup RAM. The file is the stock-disc save from EXP-0021 (`old-save`, 32,768 bytes, `0c5e8cf8aa863e047c4e1bbb78910feec6a919b38d56a79711015cab2f1e4b0e`, record `SF_COLLE_03`). | In all four save runs the boot logged the `BACKUP.Z` load writing the byte (`0x060674AA`), which the empty-backup runs never show, and the byte read `00` at the title. The candidate with no cart and with 4 MiB passed `--expect cammy`. Its Versus flags read `F0` and its list matched the `earned-set` control with the same save. The `earned-clear` control with the save passed `--expect stock`. The backup file was unchanged after each run. |
+| The literal scan was not in the repository. | [scan_literals.py](scan_literals.py) on the candidate Track 1 and the EXP-0029 `image-files.json`. | 295 files scanned. Direct `0x0600CC3A` literals are at `0.BIN` `0xCDF8`, `0x17D1C`, and `0x2A518`, `BACKUP.Z` `0x13E0` and `0x158C`, and `SELECT.Z` `0x3034`: one for each site in the reader table. With `--all` (449 files) there are no more direct literals; the extra hits are unaligned bytes in `.MUS` files. |
+
+Rerun results with the asserting script:
+
+| Run | Image, cart, backup | Arcade, Training Bison cell | Versus flags, `1E` row | Result |
+| --- | --- | --- | --- | --- |
+| `default` | Candidate, none, empty | `0A 18 1E` | `F0`, yes | pass |
+| `default` | Candidate, 4 MiB, empty | `0A 18 1E` | `F0`, yes | pass |
+| `default` | Candidate, 1 MiB, empty | `0A 18 1E` | `F0`, yes | pass |
+| `earned-set` (`--poke`) | Control, none, empty | `0A 18 1E` | `F0`, yes | pass |
+| `earned-clear` | Control, none, empty | `0A 18 0A` | `00`, no | pass (`stock`) |
+| `earned-clear-wrong` | Control, none, empty | `0A 18 0A` | `00`, no | fail as intended (`--expect cammy`) |
+| `save-default` | Candidate, none, stock save | `0A 18 1E` | `F0`, yes | pass |
+| `save-default` | Candidate, 4 MiB, stock save | `0A 18 1E` | `F0`, yes | pass |
+| `save-earned-set` (`--poke`) | Control, none, stock save | `0A 18 1E` | `F0`, yes | pass |
+| `save-earned-clear` | Control, none, stock save | `0A 18 0A` | `00`, no | pass (`stock`) |
+
+Every run read the same 24-cell walk in all five roster legs, and
+Survival and Akuma gave `0A 18 0A`. The only readers of the byte were
+`0x06068FC8` and `0x06014D6C`. Only the BIOS (`0x00002F06`), the boot
+clear (`0x0600E952`), and, in the save runs, the backup load wrote it.
+The `--poke` writes come from the debugger and are not logged. The runs
+went two at a time.
+
+Still open after the follow-up:
+
+- The other-mode rule (Versus and Training follow Arcade; Survival and
+  Akuma keep the stock table) is this experiment's reading of Colin's
+  "unlocked by default". The task left the choice to the agent, but
+  Colin has not confirmed it.
+- The save used has bits 0 and 1 of saved bytes `0x2A` and `0x2B` clear,
+  so the OR into the Versus flags added nothing. A save with those bits
+  set was not tested. The candidate and the earned control behave the
+  same with the save that was tested.
+- The scan prints `0x0600CC00` base literals in `BACKUP.Z` and in
+  `PL00`, `PL01`, `PL06`, `PL17`, `PL1A`, and `PL1B` (`.Z`), and in some
+  `_CHA.BIN` files at unaligned offsets. A base plus displacement could
+  reach `0x0600CC3A`. The data breakpoints saw no such read in the
+  roster, Versus, Training, and Arcade route runs, which fought
+  `00`–`05`, `07`–`0A`, `0D`–`11`, and `14`. Fighters `06`, `17`, `1A`,
+  and `1B` were not fought with breakpoints on.
+- The stock-selection check reads P1's highlighted fighter only. The
+  Akuma and Dan cells, P2 selection, and Cammy as P2 in Versus were not
+  run.
+
 ## Conclusion and uncertainty
 
 The gate passes. From a cold boot with no cart and with 4 MiB, the
@@ -223,14 +286,15 @@ EXP-0026 route checks pass without an unlock write. Evidence tier:
 Mednafen 1.32.1 agent build, no cart and 4 MiB, emulator only. The
 physical check is HW-002 and is Colin's to record.
 
-- The backup load at `0x060674AA` was read, not run. Every run used an
-  empty backup RAM. With these edits no selection path depends on the
-  byte, so a saved `00` cannot hide Cammy, but a boot with an existing
-  save was not exercised.
+- The first gate runs used an empty backup RAM. The follow-up booted
+  with a stock-disc save: the backup load at `0x060674AA` ran and stored
+  the saved `00`, and Cammy was still offered. A save with the Versus
+  bits at `0x2A` and `0x2B` set was not tested.
 - Versus and Training with Cammy were taken only to a live round, against
   Ryu and Ken. Cammy with the Rose hook, the 4 MiB mirror archive, or as
   P2 was not run.
-- 1 MiB was not run. The edits do not touch the cartridge paths.
+- 1 MiB was first left out; the follow-up passed the selection gate with
+  it. The Arcade route checks were not repeated with 1 MiB.
 - The post-match rule at `0x0601FC5A` and the byte `0x0600CC39` were not
   traced. They keep their stock dependence on the earned byte. No Arcade
   run reached that read.
@@ -261,15 +325,41 @@ new="$PWD/build/EXP-0029/image/$name.cue"
 old="$PWD/build/EXP-0029/earned/$name.cue"
 exp=research/experiments/EXP-0029
 bash "$exp/trace_flag.sh" "$old" "$ev" none
-for cart in none extram4; do bash "$exp/select_gate.sh" "$new" "$ev" "$cart" default; done
-bash "$exp/select_gate.sh" "$new" "$ev" none default-set --poke
-bash "$exp/select_gate.sh" "$old" "$ev" none earned-set --poke
-bash "$exp/select_gate.sh" "$old" "$ev" none earned-clear
+for cart in none extram4; do bash "$exp/select_gate.sh" "$new" "$ev" "$cart" default --expect cammy; done
+bash "$exp/select_gate.sh" "$new" "$ev" none default-set --expect cammy --poke
+bash "$exp/select_gate.sh" "$old" "$ev" none earned-set --expect cammy --poke
+bash "$exp/select_gate.sh" "$old" "$ev" none earned-clear --expect stock
 for cart in none extram4; do bash "$exp/cammy_route.sh" "$new" "$ev/cammy" "$cart" cammy; done
 bash "$exp/cammy_route.sh" "$new" "$ev/cammy" none cammy continue
 bash "$exp/cammy_route.sh" "$new" "$ev/cammy" none bison
 ./invenv.sh pytest -q
 ```
+
+The gate review follow-up, two runs at a time (the first gate runs
+above were made before `--expect` existed and printed the same values):
+
+```sh
+rv="$ev/review"
+save="$PWD/local/evidence/EXP-0021/old-save.ZKirXN/profile/sav/$name.18cdb5effbcf57b5bd4cb162ac0403f8.bkr"
+gate() { local cue=$1 cart=$2 label=$3; shift 3
+  bash "$exp/select_gate.sh" "$cue" "$rv" "$cart" "$label" "$@" > "$rv/select-$label-$cart.log" 2>&1
+  echo "exit $?" >> "$rv/select-$label-$cart.log"; }
+gate "$new" none default --expect cammy & gate "$new" extram4 default --expect cammy & wait
+gate "$new" extram1 default --expect cammy & gate "$old" none earned-clear --expect stock & wait
+gate "$old" none earned-set --expect cammy --poke & gate "$old" none earned-clear-wrong --expect cammy & wait
+for cart in none extram4; do
+  GOLD_BACKUP="$save" GOLD_BACKUP_ID=9b7c34984e6bd412f221cfb2ea942e0c gate "$new" "$cart" save-default --expect cammy &
+done; wait
+GOLD_BACKUP="$save" GOLD_BACKUP_ID=8b9374c364346f47df528a86d6e6e565 gate "$old" none save-earned-clear --expect stock &
+GOLD_BACKUP="$save" GOLD_BACKUP_ID=8b9374c364346f47df528a86d6e6e565 gate "$old" none save-earned-set --expect cammy --poke & wait
+track="build/EXP-0029/image/$name (Track 1).bin"
+py "$exp/scan_literals.py" "$track" "$ev/image-files.json" > "$rv/scan-literals.log"
+py "$exp/scan_literals.py" "$track" "$ev/image-files.json" --all > "$rv/scan-literals-all.log"
+```
+
+`GOLD_BACKUP_ID` is the Mednafen ID in the `.bkr` name that an
+empty-backup run of the same CUE creates (`9b7c3498…` for the candidate,
+`8b9374c3…` for the control).
 
 The route runs select the fighter on the host clock (`arcade_run.py`),
 then step frames. Run the selection gates one or two at a time: nine
@@ -303,3 +393,15 @@ also keeps its screenshots, checkpoints, and emulator log.
 | `select-default-none/versus-cammy.png` | 16,649 | `ea4a0cd14285912ff8b67530a7ddaf7ff55c5e5dddd9a7924eab54b06ff47eda` |
 | `select-default-none/training-live.png` | 32,116 | `e12673ac219f0bef40c72fd63fc8855af9614fb3ae068faa0f1183510cc5e228` |
 | `select-default-extram4/arcade-live.png` | 26,550 | `2ec0927641e84c3016e049feb1800b3b332f95d39bd096d7edd06a95fe131f9a` |
+| `review/select-default-none.log` | 3,116 | `7a1d8903605758b06bb0718a99c50b9adbd3a25cd4afb77ef85e46cb6372a4f9` |
+| `review/select-default-extram4.log` | 3,129 | `e6f099200ddcf851a548c942ebc8b675766ff557219479ec89565a53ce6344e7` |
+| `review/select-default-extram1.log` | 3,129 | `9d62bb5e2dd1a49321731c8d0e06fa2ec25936b17c1ccc366562798a841e2198` |
+| `review/select-earned-set-none.log` | 2,893 | `e4a7f01f5409289ed829e78a31c4fab871c05a3d10d51854f9fdcc616c5f9acc` |
+| `review/select-earned-clear-none.log` | 2,404 | `927a9176b61072c72a6e73763bf972590199046ebfe0e96140604110ccf4d10e` |
+| `review/select-earned-clear-wrong-none.log` | 2,478 | `3358c3d08a344ec88f8de2830efeaf96239c90a96b997f9e4f82263b869593bb` |
+| `review/select-save-default-none.log` | 3,128 | `c353aa198c2084b792f0ce298712084e5a6254e3410ab94a70418a22c8debaa1` |
+| `review/select-save-default-extram4.log` | 3,141 | `b9f428ee271f4c92fb08675851b59abc8877d8c88c2f80c1509f2459f282200c` |
+| `review/select-save-earned-set-none.log` | 2,905 | `a458cebc6c2fe4d640daa7f4cd1110ec44261164fb4015402c4ddf7d10702774` |
+| `review/select-save-earned-clear-none.log` | 2,416 | `de092b5365e8cb7c658bf277814b5d5f6e43534985b474e1c46568d27b3dc341` |
+| `review/scan-literals.log` | 2,080 | `06c033dd406e9b50b1ad4d3dab6b9fb4032cc1f4720700701e7a0d69b14b68cf` |
+| `review/scan-literals-all.log` | 4,720 | `26105a19d95e0bff109a2871495e19136823c2464779a43916163ca1c739ea9e` |

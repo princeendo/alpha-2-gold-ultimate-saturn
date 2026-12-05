@@ -688,3 +688,20 @@ roster cursor one cell on a late key event. The driver now rechecks the
 cell, and the gates were rerun two at a time. CAM-005 is done. The
 hardware check is HW-002.
 [EXP-0029](research/experiments/EXP-0029/README.md).
+
+## 2026-12-05 — CAM-005 gate review follow-up
+
+Two read-only reviews of `a311d56` confirmed the four changed bytes, their
+addresses, the unchanged disc layout, and the Mednafen results. They found
+that `select_gate.py` printed but never checked the Bison cell and the
+Versus list, that 1 MiB and a boot with an existing save were not run, and
+that the literal scan was not in the repository. The gate script now needs
+`--expect cammy|stock` and fails a run with the wrong result. The
+earned-clear control run with `--expect cammy` failed on the four Cammy
+checks, as intended. The candidate passed with no cart, 1 MiB, and 4 MiB,
+and with the EXP-0021 stock-disc save, whose boot load wrote the byte
+`00`. `scan_literals.py` reproduces the scan: six direct literals, one per
+known site. Still open: Colin's confirmation of the other-mode rule, a
+save with the Versus bits set, the `0x0600CC00` base literals in some
+fighter files, and P2 selection.
+[EXP-0029](research/experiments/EXP-0029/README.md#gate-review-follow-up-2026-12-05).

@@ -55,3 +55,26 @@ def test_edits_refuse_unexpected_original_bytes() -> None:
 
 def test_builder_offers_both_unlock_rules_and_defaults_to_the_open_one() -> None:
     assert combined.UNLOCKS == ("default", "earned")
+
+
+scan = import_module("research.experiments.EXP-0029.scan_literals")
+
+
+def raw_track(blocks: dict[int, bytes], sectors: int) -> bytes:
+    """Raw 2352-byte Mode 1 sectors with user data from ``blocks``."""
+    track = bytearray(scan.RAW * sectors)
+    for lsn, data in blocks.items():
+        start = lsn * scan.RAW + scan.DATA
+        track[start : start + len(data)] = data
+    return bytes(track)
+
+
+def test_scan_reads_files_across_sectors_and_classifies_literals() -> None:
+    data = bytearray(scan.BLOCK + 16)
+    data[8:12] = (0x0600CC3A).to_bytes(4, "big")  # Direct, aligned.
+    data[scan.BLOCK + 1 : scan.BLOCK + 5] = (0x0600CC00).to_bytes(4, "big")  # Base, unaligned.
+    data[scan.BLOCK + 8 : scan.BLOCK + 12] = (0x0600CC40).to_bytes(4, "big")  # Outside.
+    track = raw_track({3: bytes(data[: scan.BLOCK]), 4: bytes(data[scan.BLOCK :])}, 6)
+    got = scan.read_file(track, 3, len(data))
+    assert got == bytes(data)
+    assert scan.scan(got) == [(8, 0x0600CC3A), (scan.BLOCK + 1, 0x0600CC00)]
