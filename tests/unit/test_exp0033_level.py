@@ -43,3 +43,34 @@ def test_gain_scales_and_refuses_clipping():
     assert np.allclose(scaled, part * 2)
     with pytest.raises(cue.Clipping, match="would clip 2 samples"):
         cue.apply_gain([part], 20 * np.log10(2.1))
+
+
+def test_limiter_holds_the_ceiling_and_leaves_the_rest():
+    part = np.full((4000, 2), 10000.0)
+    part[1000, 0] = 40000.0  # one over, left channel
+    (limited,) = cue.apply_gain([part], 0.0, limiter=True)
+    assert np.abs(limited).max() <= cue.CEILING + 1e-6
+    # Linked stereo: the right channel dips with the left.
+    assert limited[1000, 1] < 10000.0
+    # Gain reduction is confined to 2 * HOLD samples either side.
+    reach = 2 * cue.HOLD
+    assert np.array_equal(limited[: 1000 - reach], part[: 1000 - reach])
+    assert np.array_equal(limited[1000 + reach + 1 :], part[1000 + reach + 1 :])
+    # It rises and falls without a step.
+    assert np.abs(np.diff(limited[:, 1])).max() < 600
+
+
+def test_limiter_wraps_a_loop():
+    part = np.full((2000, 2), 10000.0)
+    part[3, :] = 40000.0  # an over right after the loop point
+    (looped,) = cue.apply_gain([part], 0.0, limiter=True, loops=[True])
+    (single,) = cue.apply_gain([part], 0.0, limiter=True, loops=[False])
+    assert looped[-1, 0] < 10000.0  # the end of the loop already ducks
+    assert single[-1, 0] == pytest.approx(10000.0)
+    assert np.abs(looped).max() <= cue.CEILING + 1e-6
+
+
+def test_limiter_is_a_no_op_without_overs():
+    part = np.full((500, 2), 20000.0)
+    (same,) = cue.apply_gain([part], 0.0, limiter=True)
+    assert np.allclose(same, part)

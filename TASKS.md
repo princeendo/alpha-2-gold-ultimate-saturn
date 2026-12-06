@@ -2,19 +2,17 @@
 
 ## Start here
 
-**Next step · Colin's BGM-003 level decision, then HW-002.** HW-001 is done.
-CAM-005 and CAM-004 are done in Mednafen on the builder's default image
-([EXP-0029](research/experiments/EXP-0029/README.md),
-[EXP-0032](research/experiments/EXP-0032/README.md)). BGM-003 measured the
-arcade Gen arrangement at 10.4 LU below the Saturn one, offline and in
-game. The largest gain that does not clip leaves it 1.7 LU short of the
-±1 LU tolerance ([EXP-0033](research/experiments/EXP-0033/README.md)).
-BGM-003 needs one decision from Colin: a short peak limiter, a ±2 LU
-tolerance, or the stock level. HW-002 then rechecks everything on the
-next image.
+**Next step · HW-002.** HW-001 is done. CAM-005, CAM-004 and BGM-003 are
+done in Mednafen on the builder's default image (Track 1 `7671b4fd…c8136`):
+Cammy from a cold boot ([EXP-0029](research/experiments/EXP-0029/README.md)),
+her stage music ([EXP-0032](research/experiments/EXP-0032/README.md)), and
+the arcade Gen arrangement within 0.1 LU of the Saturn one
+([EXP-0033](research/experiments/EXP-0033/README.md)). HW-002 rechecks all
+three on hardware with that image. Its sheet and the hardware run itself
+are Colin's.
 
 ```text
-/goal Complete BGM-003 with Colin's level decision from EXP-0033: build the chosen arcade Gen level through the combined builder, rerun the EXP-0033 offline gate and matched Mednafen captures with no cart and 4 MiB, make it the builder default if it passes, then commit and push.
+/goal Prepare HW-002 against the current committed ledger: build the default image, verify its hashes against EXP-0033, write a short sheet covering Cammy from a cold boot, her stage music, the Gen Music levels and an H1-H6 regression pass, check each route in Mednafen, then commit and push. Leave the physical run to Colin.
 ```
 
 Use the task ID with either command. For a plan, identify the first
@@ -41,7 +39,7 @@ checkpoints.
 
 | Feature | Verified scope | Evidence |
 | --- | --- | --- |
-| Gen Music | Options selects Saturn or Arcade for Gen's stage. Both loop and survive pause and round transition with no cart and 4 MiB. Cold boot defaults to Saturn. | [EXP-0021](research/experiments/EXP-0021/README.md) |
+| Gen Music | Options selects Saturn or Arcade for Gen's stage. Both loop and survive pause and round transition with no cart and 4 MiB. Cold boot defaults to Saturn. On the default image the arcade body plays within 0.1 LU of the Saturn body (BS.1770): +10.41 dB with a 2 ms peak limiter at -0.1 dBFS, no clipping, loop timing unchanged. The stock arcade level was 10.4 LU lower. | [EXP-0021](research/experiments/EXP-0021/README.md) · [Level](research/experiments/EXP-0033/README.md) |
 | Zangief animation | In Versus against P2 Rose, P1 Zangief's standing jab shows six poses with 4 MiB and five with 1 MiB or no cart. Whiff duration and timer cadence were measured. | [EXP-0019](research/experiments/EXP-0019/README.md) |
 | Rose audio | Against Zangief in either Versus slot, light Soul Spark plays the mirror call and projectile sound. Reselecting Rose versus Ryu restores the stock mix. | [EXP-0014](research/experiments/EXP-0014/README.md) |
 | Cammy | With the stock unlock set, Arcade selects Cammy from the Bison cell. With no cart or 4 MiB she wins through Charlie and Bison, shows her own WINNER screen, and returns to title through the stock credits and ranking. Continue, reselection, and game over work. She has no ending story, secret challengers, or pre-final boss demo. | [Arcade run](research/experiments/EXP-0026/README.md) · [First win](research/experiments/EXP-0025/README.md) |
@@ -53,18 +51,9 @@ checkpoints.
 
 ## Open tasks
 
-### BGM-003 · Match the Arcade Gen music level to the Saturn arrangement
-
-**BLOCKED** · Colin's decision on the level method (EXP-0033).
-
-- **Observation:** on hardware, the arcade arrangement of Gen's theme sounded "a little quieter than Saturn" with both carts.
-- **Measured** in [EXP-0033](research/experiments/EXP-0033/README.md): the arcade body is 10.41 LU quieter than the Saturn body offline (BS.1770, one loop body) and 10.38 LU in a matched Mednafen capture. The mixer applies the same gain to both streams. The tolerance is ±1 LU. The combined builder's `--gen-gain DB` scales the arcade PCM and refuses a gain that clips. Its default is 0, so the default image is unchanged. The largest clip-free gain (+8.7 dB built) leaves -1.71 LU offline and -1.70/-1.58 LU in Mednafen with no cart and 4 MiB. Everything else in the gate passed. The matching gain (+10.41 dB) clips 9 samples in five places.
-- **Decide:** (1) a short peak limiter at those five places so +10.41 dB fits, (2) accept ±2 LU with +8.7 dB, or (3) keep the stock level.
-- **Finish** when the chosen level is within its tolerance offline and in a Mednafen capture, with no clipping and with loops and transitions unchanged, on the builder's default image. The physical check belongs to HW-002.
-
 ### HW-002 · Recheck the HW-001 differences on hardware
 
-**BACKLOG** · Requires BGM-003 on the default image (EXP-0029 unlock, EXP-0031/EXP-0032 stage music), in one verified image.
+**READY** · The builder's default image (Track 1 `7671b4fd…c8136`) has the EXP-0029 unlock, the EXP-0031/EXP-0032 stage music, and the EXP-0033 Gen level.
 
 - **Start** with a short sheet for the new image. It should cover Cammy from a cold boot in Arcade, Versus, and Training (no clear or initials), her stage music against two or three opponents, the Gen Music levels, and an H1–H6 regression pass. A capture with sound would also settle the H4 pose count and the H5 mirror samples. The HW-001 checks were by eye and ear with no recording, so those two items remain unconfirmed.
 - **Finish** when the tester records the console, boot method, build, and no-cart and 4 MiB results for each case.
@@ -117,6 +106,7 @@ retains the remaining EX candidates in priority order.
 | CAM-003 | DONE | CAM-002 | [EXP-0026](research/experiments/EXP-0026/README.md) verifies a game over, a continue with reselection, and clears through Charlie and Bison with and without a continue, with no cart and with 4 MiB, each returning through credits and ranking to the title in Mednafen. Stock Bison's route through his own ending is unchanged. Cammy's ending content, secret challengers, and boss demo are deferred. |
 | INT-001 | DONE | AUD-002, ANI-002, BGM-002, CAM-003 | [EXP-0027](research/experiments/EXP-0027/README.md) builds one reproducible image with all four prototypes. It records the component hashes and a disc-layout audit, and shows the review's Rose/animation byte collision. On that image the Gen choices (no cart and 4 MiB), the six- and five-pose jab (4 MiB, 1 MiB, none), Rose's two sounds in both orders with reselection, and Cammy's clears and continue pass in Mednafen. Paced replays matched to the controls, and wrappers validated on the control recordings, replace the host-clock replays. Physical results belong to HW-001. |
 | HW-001 | DONE | INT-001 | [EXP-0028](research/experiments/EXP-0028/README.md) prepared the sheet and reached every route in Mednafen. On 2026-12-04 Colin ran it on an NTSC-J Saturn with a Satiator (beta firmware 157): H1–H6 passed with no cart and 4 MiB, and the Cammy unlock and clear passed with 4 MiB. The unlock was lost at power off, and Cammy's fights played her music on every stage. The differences are tracked in CAM-004, CAM-005, BGM-003, and HW-002. |
+| BGM-003 | DONE | HW-001 | [EXP-0033](research/experiments/EXP-0033/README.md) measured the arcade Gen body 10.41 LU below the Saturn body offline (BS.1770, ±1 LU tolerance) and 10.38 LU in game. The mixer gain is the same for both streams. A clip-free linear gain (+8.7 dB) left -1.71 LU offline and -1.70/-1.58 LU in Mednafen, and that gate failed. Colin chose a peak limiter on 2026-12-06. `--gen-gain 10.41` with the limiter (now the builder default) gives -0.00 LU offline and +0.08/+0.09 LU in matched Mednafen captures with no cart and 4 MiB. No sample clips. The loop period and handoff equal the control's, and only the two arcade files change. The limiter acts on seven spans of 5–8 ms. `--layout prototype` and the unlimited matching gain still exit 1 and write nothing. The physical check belongs to HW-002. |
 | CAM-004 | DONE | CAM-003, HW-001 | [EXP-0030](research/experiments/EXP-0030/README.md) uses the stage word for Cammy's Arcade request, and [EXP-0031](research/experiments/EXP-0031/README.md) masks the stock object-list race it exposed in ten stage overlays (Colin's decision, 2026-12-06). [EXP-0032](research/experiments/EXP-0032/README.md) closes the gate review's gaps on the default image with no cart and 4 MiB: recordings verified offline against the decoded streams for all 16 stages her courses draw (including `01`), one loop with its seam, matched sound effects and voices against the `theme` image, a matched M. Bison route with the same cues on both images, and Gen Music on Gen's stage. Mednafen only; the physical check belongs to HW-002. Whether `OPENING.Z` needs the race fix is a separate decision. A [gate review](research/experiments/EXP-0032/README.md#gate-review-2026-12-06) of `1250729` supported the criteria and corrected the key-on clock (389 matched key-ons, not 402). Colin kept the EXP-0031 review's P2 and routine-space items outside CAM-004 (2026-12-06); they stay in the known unknowns. |
 | CAM-005 | DONE | CAM-003, HW-001 | [EXP-0029](research/experiments/EXP-0029/README.md) finds the readers of the unlock byte `0x0600CC3A` and removes the two branches that decide selection (`SELECT.Z` `0x06068FCE` and `0.BIN` `0x06014D70`, four bytes). From a cold boot with the byte clear, with no cart and with 4 MiB, Arcade and Training select Cammy from the M. Bison cell and Versus lists her. Survival and Akuma keep the stock table. Stock cells are unchanged, and her clears, continue, and a stock Bison clear pass in Mednafen. `--unlock earned` reproduces the EXP-0027 image. A gate review follow-up made the selection gate assert its result, and passed it with 1 MiB and when booting with a stock-disc save ([follow-up](research/experiments/EXP-0029/README.md#gate-review-follow-up-2026-12-05)). Colin accepted the other-mode rule on 2026-12-05. The physical check belongs to HW-002. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |

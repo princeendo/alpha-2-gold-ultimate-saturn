@@ -958,3 +958,29 @@ is blocked on Colin's choice: a short peak limiter at five places
 the stock level. `pytest` passed 70 tests. Ruff passed on the changed
 files.
 [EXP-0033](research/experiments/EXP-0033/README.md).
+
+## 2026-12-06 — EXP-0033 — Gen level with a peak limiter (BGM-003 done)
+
+Colin chose the peak limiter. `render()` gained a linked-stereo limiter
+with a -0.1 dBFS ceiling. It holds the minimum needed gain over ±2 ms and
+smooths with a Hann window, which cannot overshoot the need. The builder
+default is now `--gen-gain 10.41` with `--gen-limiter`. The default
+Track 1 is `7671b4fd…c8136`, and `--gen-gain 0` still reproduces the
+EXP-0032 image. `--layout prototype` and `--gen-gain 10.41
+--no-gen-limiter` exit 1 and write nothing.
+
+The offline gate passes: body -0.00 LU, intro -0.25 LU, sample peaks
+-0.10 dBFS, and the limiter acts on seven spans of 5–8 ms. Every departure
+from control times gain lies within the limiter's reach and moves towards
+zero, and sizes and LBAs are unchanged. FFmpeg agrees (-12.6 against
+-12.6 LUFS). Matched captures give +0.08 LU with no cart and +0.09 LU
+with 4 MiB (+0.09 LU with a 1.5 s guard). No recorded sample is at the
+limit, and the period and handoff equal the control's. The capture loop
+rule now checks period, handoff and repeat strength, and prints the
+EXP-0032 excerpt rule for information. The unchanged stock arcade stream
+failed that rule (13/20), so it cannot judge "unchanged". This was changed
+after the control result. A no-cart Saturn run drifted four frames into
+the long round, so the drift is not specific to the Arcade path. The
+EXP-0027 to EXP-0032 reproduction sections now say to add `--gen-gain 0`.
+`pytest` passed 73 tests. BGM-003 is done; HW-002 is ready.
+[EXP-0033](research/experiments/EXP-0033/README.md#second-gate-gain-and-peak-limiter-passed).

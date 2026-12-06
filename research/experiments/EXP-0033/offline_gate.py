@@ -1,7 +1,7 @@
 """Offline BGM-003 gate: Gen music level, clipping, loops and layout.
 
 usage: offline_gate.py STOCK-CATALOG CONTROL-CATALOG CANDIDATE-CATALOG GAIN-DB
-                       [--tolerance LU]
+                       [--tolerance LU] [--limited]
 
 Catalogs are ``iso9660.py --check`` outputs. The Saturn streams (``S120``,
 ``S121``) come from the stock disc. The arcade streams (``S3D0``, ``S3D1``)
@@ -15,6 +15,12 @@ loudness, RMS, sample peak and true peak. The gate passes when:
    each sample is the control's times the gain, to rounding, so the loop
    points and the intro-to-body handoff are unchanged,
 4. Track 1 differs from the control only inside the two arcade extents.
+
+With ``--limited`` (a ``--gen-limiter`` build), check 3 allows samples to
+depart from the control times the gain only within the limiter's reach
+(2 x EXP-0006 ``HOLD`` samples, wrapping in the body) of a frame whose
+scaled peak exceeds the limiter ceiling, and only towards zero. It prints
+each limited region with its length and deepest gain reduction.
 
 It also prints the largest gain that does not clip and its loudness
 residual. Exit status is 0 on pass and 1 on fail.
@@ -30,6 +36,7 @@ import numpy as np
 
 loud = import_module("research.experiments.EXP-0033.loudness")
 stream = import_module("research.experiments.EXP-0004.compare_stream")
+cue = import_module("research.experiments.EXP-0006.build_cue")
 RATE = 32_000
 RAW = 2352
 LIMIT = 32767
@@ -60,6 +67,43 @@ def show(label: str, row: dict) -> None:
     )
 
 
+def reach(scaled: np.ndarray, wrap: bool) -> np.ndarray:
+    """Frames within the limiter's reach of a scaled peak above its ceiling."""
+    over = np.flatnonzero(np.abs(scaled).max(axis=1) > cue.CEILING)
+    near = np.zeros(len(scaled), dtype=bool)
+    for index in over:
+        span = np.arange(index - 2 * cue.HOLD, index + 2 * cue.HOLD + 1)
+        span = span % len(scaled) if wrap else span[(span >= 0) & (span < len(scaled))]
+        near[span] = True
+    return near
+
+
+def limited_regions(name: str, cand, scaled, bound: float, wrap: bool) -> bool:
+    """Print the regions where cand departs from scaled; check they are allowed."""
+    near = reach(scaled, wrap)
+    off = (np.abs(cand - scaled) > bound).any(axis=1)
+    ok = not (off & ~near).any()
+    ok &= bool((np.abs(cand[off]) <= np.abs(scaled[off]) + bound).all())
+    frames = np.flatnonzero(off)
+    groups: list[list[int]] = []
+    for frame in frames:
+        if groups and frame - groups[-1][-1] <= 2 * cue.HOLD:
+            groups[-1].append(int(frame))
+        else:
+            groups.append([int(frame)])
+    for group in groups:
+        lo, hi = group[0], group[-1] + 1
+        before = 20 * np.log10(np.abs(scaled[lo:hi]).max() / 32768)
+        after = 20 * np.log10(np.abs(cand[lo:hi]).max() / 32768)
+        print(
+            f"  {name} limited {lo / RATE:.4f}-{hi / RATE:.4f}s "
+            f"({(hi - lo) / RATE * 1000:.1f} ms), peak {before:+.2f} -> "
+            f"{after:+.2f} dBFS"
+        )
+    print(f"  {name}: {len(frames)} frames departed, all within reach: {ok}")
+    return ok
+
+
 def changed_sectors(control: Path, candidate: Path) -> list[int]:
     changed = []
     with control.open("rb") as a, candidate.open("rb") as b:
@@ -82,6 +126,7 @@ def main() -> int:
     parser.add_argument("candidate", type=Path)
     parser.add_argument("gain", type=float)
     parser.add_argument("--tolerance", type=float, default=1.0)
+    parser.add_argument("--limited", action="store_true")
     args = parser.parse_args()
     scale = 10 ** (args.gain / 20)
 
@@ -128,9 +173,18 @@ def main() -> int:
         == (entry(args.candidate, n)["lsn"], entry(args.candidate, n)["size_bytes"])
         for n in candidate
     )
-    error = max(np.abs(candidate[n] - control[n] * scale).max() for n in candidate)
     bound = 0.5 * (1 + scale)
-    print(f"sample error against control x gain: {error:.3f} (bound {bound:.3f})")
+    if args.limited:
+        within = all(
+            limited_regions(
+                n[:4], candidate[n], control[n] * scale, bound, n == "S3D1.MUS"
+            )
+            for n in candidate
+        )
+        error = 0.0 if within else np.inf
+    else:
+        error = max(np.abs(candidate[n] - control[n] * scale).max() for n in candidate)
+        print(f"sample error against control x gain: {error:.3f} (bound {bound:.3f})")
     for label, group in (("control", control), ("candidate", candidate)):
         intro, body = group["S3D0.MUS"], group["S3D1.MUS"]
         print(

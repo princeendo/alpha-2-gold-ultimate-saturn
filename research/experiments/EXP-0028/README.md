@@ -263,6 +263,10 @@ Differences from Mednafen, and from the sheet's expected results:
 
 ## Reproduction
 
+Since [EXP-0033](../EXP-0033/README.md) the builder defaults to the BGM-003
+arcade Gen level (`--gen-gain 10.41` with the peak limiter). Add
+`--gen-gain 0` to every image build below to reproduce this record's images.
+
 From the repository root, after restoring the EXP-0003, EXP-0005, and
 EXP-0025 inputs named in EXP-0027. Since [EXP-0029](../EXP-0029/README.md)
 the builder defaults to `--unlock default`. Add `--unlock earned` to the

@@ -419,6 +419,10 @@ so host speed does not affect them.
 
 ## Reproduction
 
+Since [EXP-0033](../EXP-0033/README.md) the builder defaults to the BGM-003
+arcade Gen level (`--gen-gain 10.41` with the peak limiter). Add
+`--gen-gain 0` to every image build below to reproduce this record's images.
+
 From the repository root in Bash. Since [EXP-0029](../EXP-0029/README.md)
 the builder defaults to `--unlock default`. Add `--unlock earned` to the
 image build below to reproduce this record's Track 1, and pass `earned` as

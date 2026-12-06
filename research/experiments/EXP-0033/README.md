@@ -1,10 +1,16 @@
 # EXP-0033 — Arcade Gen music level (BGM-003)
 
 - Task `BGM-003`
-- Status `DONE` (gate failed; BGM-003 waits on a design decision)
-- Confidence `CONFIRMED` that a clip-free linear gain cannot bring the
-  arcade Gen body within 1 LU of the Saturn body, offline and in Mednafen
-  1.32.1 with no cart and 4 MiB. Emulator and offline only.
+- Status `DONE`
+- Confidence `CONFIRMED` offline and in Mednafen 1.32.1 with no cart and
+  4 MiB. With +10.41 dB and a peak limiter, the arcade Gen body plays
+  within 0.1 LU of the Saturn body. A clip-free linear gain alone cannot
+  get within 1 LU. Emulator and offline only.
+
+The record has two parts. The first gate (linear gain) failed, and Colin
+chose the peak limiter on 2026-12-06 ([decision](#decision-2026-12-06)).
+The second gate (gain plus limiter) passed, and that level is now the
+builder default.
 
 ## Observation and hypothesis
 
@@ -38,8 +44,10 @@ takes an optional `gain_db` applied to the resampled PCM before encoding.
 The default (0) leaves the EXP-0006 payloads unchanged. A gain that would
 round any sample outside the 16-bit range raises `Clipping`, which
 replaced the encoder's silent clip for scaled output. The combined
-builder (the normal entry point) passes `--gen-gain DB` through. Its
-default is 0, so the default image is unchanged.
+builder (the normal entry point) passes `--gen-gain DB` through. In the
+first gate its default was 0. After the decision the default became
++10.41 dB with the limiter (below), and `--gen-gain 0` reproduces the
+EXP-0032 image.
 
 **Failure cases.** The INT-001 design-review failure case
 (`--layout prototype`) must still exit 1 and write nothing. The gain that
@@ -66,27 +74,34 @@ use the EXP-0028 launcher: SDL dummy video and audio, background app,
 
 ## Images
 
-[build_all.sh](build_all.sh) runs the combined builder four times.
+[build_all.sh](build_all.sh) runs the combined builder five times with the
+final defaults. Before the default changed, the same images came from
+defaults (control), `--gen-gain 10.41` (match), `--gen-gain 8.7`
+(candidate) and `--gen-gain 10.41 --gen-limiter` (limited), with the same
+hashes and errors.
 
 | Build | Arguments | Exit | Output |
 | --- | --- | ---: | --- |
-| control | defaults | 0 | Track 1 `183f12e66a3abb85eef63882820bf6575f8ee849e09b8581f6265d98901d4037`, the EXP-0032 default image byte for byte |
+| control | `--gen-gain 0` | 0 | Track 1 `183f12e66a3abb85eef63882820bf6575f8ee849e09b8581f6265d98901d4037`, the EXP-0032 default image byte for byte |
 | prototype | `--layout prototype` | 1 | none. `Conflict: 0.BIN: rose and animation both claim 0x0600ba00..0x0600ba37, 0x0600ba40..0x0600bab3` |
-| match | `--gen-gain 10.41` | 1 | none. `Clipping: gain +10.41 dB would clip 9 samples (peak +1.65 dBFS)` |
-| candidate | `--gen-gain 8.7` | 0 | Track 1 `ce5f40d0dd57fb9621769af7f5cfea48a98af13d3a95baade070abb303ba8549` |
+| match | `--gen-gain 10.41 --no-gen-limiter` | 1 | none. `Clipping: gain +10.41 dB would clip 9 samples (peak +1.65 dBFS)` |
+| candidate | `--gen-gain 8.7 --no-gen-limiter` | 0 | Track 1 `ce5f40d0dd57fb9621769af7f5cfea48a98af13d3a95baade070abb303ba8549` |
+| limited (default) | none | 0 | Track 1 `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136` |
 
-Both images are 481,282,704 bytes, and Track 2 and the CUE are stock. The
+Each image is 481,282,704 bytes, and Track 2 and the CUE are stock. The
 independent catalog of each reports 204,627 sectors with no sync, mode or
-address errors. Between control and candidate only the 3,396 sectors of
-the two arcade extents differ (`S3D0` LBA 201081, 240 sectors; `S3D1` LBA
-201321, 3,156 sectors). Sizes and LBAs are unchanged.
+address errors. Between control and either candidate only the 3,396
+sectors of the two arcade extents differ (`S3D0` LBA 201081, 240 sectors;
+`S3D1` LBA 201321, 3,156 sectors). Sizes and LBAs are unchanged.
 
-| File | Control SHA-256 | Candidate SHA-256 |
-| --- | --- | --- |
-| `S3D0.MUS` (491,520 bytes) | `e8a7e03d251c101d8384d1ba30e6548186e6fcbe14be987538a68762d3820fb9` | `16de822cbeae213362bc92bb1e30636f2c74fe4cbce97af73079612532a84260` |
-| `S3D1.MUS` (6,463,488 bytes) | `e4b2160697c2c61d1e14c1f68104156350ad6cd6b1b7290c9807a682c70b5e5a` | `ea500c77214a06765f9d1884490b84c123890711885b8f06f72d0af309e1bec2` |
+| File | Control SHA-256 | Candidate (+8.7 dB) SHA-256 | Limited (default) SHA-256 |
+| --- | --- | --- | --- |
+| `S3D0.MUS` (491,520 bytes) | `e8a7e03d251c101d8384d1ba30e6548186e6fcbe14be987538a68762d3820fb9` | `16de822cbeae213362bc92bb1e30636f2c74fe4cbce97af73079612532a84260` | `4ddc24720f3ed15d5290dacb36fa31fdfc41e25c67f0059ddc2004748879ae8c` |
+| `S3D1.MUS` (6,463,488 bytes) | `e4b2160697c2c61d1e14c1f68104156350ad6cd6b1b7290c9807a682c70b5e5a` | `ea500c77214a06765f9d1884490b84c123890711885b8f06f72d0af309e1bec2` | `0a218c5ac7c2f7fba66f6b854cc66d686b3dd07abfde2c3aa498ce6dc25aa4d2` |
 
-## Offline result
+## First gate: linear gain (failed)
+
+### Offline result
 
 [offline_gate.py](offline_gate.py) on the stock, control and candidate
 catalogs with gain 8.7 (`local/evidence/EXP-0033/offline-gate.txt`):
@@ -118,7 +133,7 @@ catalogs with gain 8.7 (`local/evidence/EXP-0033/offline-gate.txt`):
 
 The offline gate fails on level alone.
 
-## Mednafen captures
+### Mednafen captures
 
 **Route.** [gen_route.sh](gen_route.sh) is the EXP-0032
 `capture_route.sh` schedule for course `0x78` (boot idle 609, roster idle
@@ -147,6 +162,15 @@ and with it both streams show the same mixer gain. The mix loudness of
 one body loop is printed for information only. The rounds' sound effects
 differ (below).
 
+**Loop rule.** The first version of the script also required the
+EXP-0032 excerpt rule: 90 % of the 2 s excerpts at 5 s steps, and the seam
+excerpt, within 10 ms. The unchanged stock arcade stream (control) failed
+that rule, so it cannot judge "unchanged". The loop now passes when the
+period equals the body length within 0.03 s, the intro-to-body gap is
+within 10 ms, and the repeat scores at least half the body onset. The
+excerpt rule is still printed, for information. All reports below are from
+the final script. The rule was changed after the control result.
+
 | Run | Long round frames | Intro → body gap | Period (file) | In-game gain | Music LKFS | Arcade − Saturn |
 | --- | --- | ---: | --- | ---: | ---: | ---: |
 | candidate, Saturn, no cart | 5251–13651 | -1.7 ms | 51.9644 s (51.9680) | -1.67 dB | -14.25 | |
@@ -163,7 +187,7 @@ differ (below).
   stretches) gives -1.69 LU.
 - **No clipping: PASS.** Recording peaks are -0.95 to -1.06 dBFS, and no
   sample is at the 16-bit limit.
-- **Loops and handoff unchanged.** The candidate's arcade period and
+- **Loops and handoff unchanged: PASS** under the final rule. The candidate's arcade period and
   intro-to-body gap equal the control's, and EXP-0021 measured 50.4924–
   50.4925 s on the stock arcade stream. Both streams run about 3.6 ms
   short of their file length, which is the emulator's clock. The Saturn
@@ -196,14 +220,14 @@ Recordings are under `local/evidence/EXP-0033/runs/` (48 kHz stereo).
 | `candidate-arcade-extram4/run.wav` | 43,819,156 | `c87b4f4732635ea3e4755629e468c7326e1b437df93bdac826e7fabad9dcb398` |
 | `control-arcade-none/run.wav` | 43,835,204 | `5cc549c80a2360c6f23415b945207bfb072bf20f682efb07bb3bd0b009a4f2df` |
 
-Reports: `level-none.txt` (`d54bc9a4…bdba`), `level-extram4.txt`
-(`13ac4549…bd9cc`), `level-control-none.txt`,
-`level-none-guard1.5.txt`, `offline-gate.txt` (`f30aaf23…3e23`), and the
-three `keyons-*.txt` comparisons.
+Reports: `level-none.txt` (`eee0881d…a38c`), `level-extram4.txt`
+(`670dbc6f…5b7f`), `level-control-none.txt` (`90545cd5…2a1e`),
+`level-none-guard1.5.txt` (`ff91f4f7…4246`), `offline-gate.txt`
+(`f30aaf23…3e23`), and the three `keyons-*.txt` comparisons.
 
-## Conclusion and uncertainty
+### First-gate conclusion
 
-The design needs revision. A linear build-time gain cannot match the
+The design needed revision. A linear build-time gain cannot match the
 arcade Gen music to the Saturn arrangement within ±1 LU without clipping.
 The arcade body is 10.41 LU quieter offline and 10.38 LU quieter in
 Mednafen. The game's mixer applies the same gain to both streams, so the
@@ -213,10 +237,7 @@ matching gain clips 9 samples. Everything else in the gate passes: no
 clipping, unchanged sizes, LBAs, loop period and handoff, and changes
 confined to the two arcade extents.
 
-The builder default stays at 0 dB, so the default image is unchanged
-(`183f12e6…4037`). `--gen-gain 8.7` builds the measured candidate.
-
-**Decision needed (Colin).** Pick one:
+The options put to Colin were:
 
 1. **Allow a short peak limiter** on the arcade PCM so the full +10.41 dB
    fits. It would act only at the five places listed above (under 0.2 ms
@@ -228,11 +249,118 @@ The builder default stays at 0 dB, so the default image is unchanged
    The measured candidate already passes every other check.
 3. **Keep the stock level** (the arcade theme stays about 10 LU quieter).
 
+## Decision (2026-12-06)
+
+Colin chose option 1, the peak limiter.
+
+## Second gate: gain and peak limiter (passed)
+
+**Limiter.** `limit()` in [EXP-0006 build_cue.py](../EXP-0006/build_cue.py)
+works on each part after the gain. For every stereo frame, the needed gain
+is `min(1, ceiling / peak of both channels)`, with the ceiling at
+-0.1 dBFS (32,390), so no sample can reach the 16-bit limit. It takes the
+minimum need over ±64 samples (2 ms at 32 kHz), then smooths with a
+129-tap Hann window. A smoothed value is an average of minima whose
+windows all contain that frame, so it never exceeds the frame's need.
+Gain reduction starts and ends gradually, and reaches at most 128 samples
+(4 ms) either side of an over. Both channels share the gain. The body is
+padded as a loop, the intro at its edges. Frames with no over nearby keep
+the plain scaled value. `--gen-limiter` (now the default) enables it.
+Synthetic tests check the ceiling, the reach, linked stereo, a smooth
+ramp, loop wrap, and no change without overs.
+
+### Offline result
+
+`offline_gate.py ... limited-files.json 10.41 --limited`
+(`offline-gate-limited.txt`, `93d6e3c9…6bd6`): **GATE PASS**.
+
+| Stream | Seconds | LKFS | RMS dBFS | Sample peak | True peak | At 16-bit limit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Arcade `S3D0` intro, limited | 3.840 | -12.05 | -14.29 | -0.10 | +0.16 | 0 |
+| Arcade `S3D1` body, limited | 50.496 | -12.59 | -15.02 | -0.10 | 0.00 | 0 |
+
+- **Level: PASS.** Body -0.00 LU, intro -0.25 LU against Saturn (FFmpeg
+  `ebur128`: -12.6 and -12.0 LUFS against -12.6 and -11.8).
+- **No clipping: PASS.** Sample peaks are -0.10 dBFS. The true peaks
+  (+0.16, 0.00 dBFS) are no higher than the Saturn `S121` body's (+0.09).
+- **Loops and handoff unchanged: PASS.** Sizes and LBAs are the
+  control's. Every frame outside the limiter's reach is the control's times
+  the gain to rounding. Every departure lies inside that reach and moves
+  towards zero (`S3D0` 233 frames, `S3D1` 1,198 frames). The intro-to-body
+  and wrap steps are the control's times the gain.
+- **Only the arcade extents changed: PASS** (3,396 sectors).
+
+The limiter acted in seven places. The ceiling is 0.1 dB under full scale,
+so two places that did not clip at +10.41 dB were also limited.
+
+| Part | Region | Length | Scaled peak → limited |
+| --- | --- | ---: | --- |
+| `S3D0` | 0.7157–0.7230 s | 7.4 ms | +0.06 → -0.10 dBFS |
+| `S3D1` | 21.2072–21.2122 s | 5.0 ms | -0.10 → -0.10 dBFS |
+| `S3D1` | 39.2159–39.2224 s | 6.4 ms | -0.07 → -0.10 dBFS |
+| `S3D1` | 39.9968–40.0042 s | 7.3 ms | +0.06 → -0.10 dBFS |
+| `S3D1` | 40.1089–40.1164 s | 7.5 ms | +0.36 → -0.10 dBFS |
+| `S3D1` | 41.8790–41.8857 s | 6.6 ms | -0.07 → -0.10 dBFS |
+| `S3D1` | 46.7232–46.7308 s | 7.7 ms | +1.65 → -0.10 dBFS |
+
+### Mednafen captures
+
+The same route and script on the limited image, `limited-{saturn,arcade}-
+{none,extram4}`. Each read course `78`, stage `00 11`, Cammy against Gen,
+one cue `12` request, and the expected names.
+
+| Run | Long round frames | Intro → body gap | Period (file) | In-game gain | Music LKFS | Arcade − Saturn |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| limited, Saturn, no cart | 5255–13655 | -1.6 ms | 51.9643 s (51.9680) | -1.65 dB | -14.24 | |
+| limited, Saturn, 4 MiB | 5251–13651 | -1.7 ms | 51.9644 s (51.9680) | -1.67 dB | -14.25 | |
+| limited, Arcade, no cart | 5252–13652 | -2.8 ms | 50.4925 s (50.4960) | -1.57 dB | -14.16 | **+0.08 LU** |
+| limited, Arcade, 4 MiB | 5252–13652 | -2.8 ms | 50.4925 s (50.4960) | -1.57 dB | -14.16 | **+0.09 LU** |
+
+- **Level: PASS** with each cart (`level-limited-none.txt` `6521705d…5d5c`,
+  `level-limited-extram4.txt` `36225a97…2d6f`). With a 1.5 s guard (5 s of
+  stretches) it is +0.09 LU (`1ad55055…d998`).
+- **No clipping: PASS.** Recording peaks are -0.99 to -1.07 dBFS, and no
+  sample is at the limit.
+- **Loops: PASS.** The arcade period and handoff equal the control's
+  (50.4924 s, -2.6 ms) to 0.1 ms and 0.2 ms. On the EXP-0032 excerpt rule
+  the arcade runs place 18/20 (control 13/20), for information.
+- **Determinism.** The two limited Arcade recordings are byte-identical
+  (`fe1cb420…369a`). The 4 MiB Saturn recording is byte-identical to the
+  first gate's two Saturn recordings. The limited no-cart Saturn run
+  entered the long round four frames later, at 5255. Run-to-run drift of a
+  few frames therefore happens on either path. It is not specific to the
+  Arcade stream.
+
+| Recording | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `limited-saturn-none/run.wav` | 43,828,784 | `1a9c3401936f7a501d6d7a74ed94359b92ed372e2491ff69e7790ea97cbf78ec` |
+| `limited-saturn-extram4/run.wav` | 43,815,944 | `04ca2b542b471228d822baff3f328dcf950eb098beac47304caa440b1671a31b` |
+| `limited-arcade-none/run.wav` | 43,819,156 | `fe1cb42031c25c5dbb7538aa815e0bcceba540b4dfd13df30f1293e3e907369a` |
+| `limited-arcade-extram4/run.wav` | 43,819,156 | `fe1cb42031c25c5dbb7538aa815e0bcceba540b4dfd13df30f1293e3e907369a` |
+
+## Conclusion and uncertainty
+
+BGM-003 passes in Mednafen and offline. With +10.41 dB and a 2 ms
+look-ahead peak limiter at -0.1 dBFS, the arcade Gen body is within
+0.1 LU of the Saturn body offline (-0.00 LU) and in game (+0.08 LU with no
+cart, +0.09 LU with 4 MiB). No sample clips. The loop period and the
+intro-to-body handoff are unchanged, and only the two arcade files'
+samples change. The limiter touches seven spans of 5–8 ms, with at most
+1.75 dB of reduction. This level is now the combined builder's default
+(Track 1 `7671b4fd…c8136`).
+
 Uncertainty: emulator and offline only. Hardware loudness through the
 Saturn's analog stage is untested (HW-002). The loudness tolerance was
-chosen after the first stream measurement. Sound effects and voices were
-not compared key-on for key-on, because the Arcade-path runs drift by a
-few frames. Pause and round transitions were not rerun.
+chosen after the first stream measurement, and the capture loop rule was
+changed after the control failed the EXP-0032 excerpt rule. Neither
+change affects the limited result, which is within 0.1 LU and matches the
+control's loop timing. The limiter was not judged by ear. Sound effects
+and voices were not compared key-on for key-on, because runs drift by a
+few frames. The gain only changes the two arcade extents, so the sound
+effect path cannot be affected. Pause and round transitions were not
+rerun. The program bytes and stream lengths equal the EXP-0032 image, so
+EXP-0021's checks carry over by construction, not by test. The intro is
+0.25 LU quieter than the Saturn intro, within tolerance.
 
 ## Reproduction
 
@@ -243,22 +371,28 @@ EXP-0025 portrait restored as in `local_agent_guidance.md`):
 exp=research/experiments/EXP-0033
 ev=local/evidence/EXP-0033
 py() { ./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 python -B "$@"; }
-bash "$exp/build_all.sh"     # control, prototype (exit 1), match (exit 1), candidate
-for v in control candidate; do
+bash "$exp/build_all.sh"   # control, prototype (1), match (1), candidate, limited
+for v in control candidate limited; do
   ./invenv.sh python -B ../night_warriors_deluxe/tools/disc/iso9660.py \
     "build/EXP-0033/$v/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
     --check > "$ev/$v-files.json"
 done
 py -m research.experiments.EXP-0033.offline_gate local/evidence/EXP-0003/track1-files.json \
   "$ev/control-files.json" "$ev/candidate-files.json" 8.7     # exits 1
+py -m research.experiments.EXP-0033.offline_gate local/evidence/EXP-0003/track1-files.json \
+  "$ev/control-files.json" "$ev/limited-files.json" 10.41 --limited
 bash "$exp/runs.sh" candidate-saturn-none candidate-arcade-none \
   candidate-saturn-extram4 candidate-arcade-extram4           # two at a time
 bash "$exp/runs.sh" control-arcade-none
+bash "$exp/runs.sh" limited-saturn-none limited-saturn-extram4 \
+  limited-arcade-none limited-arcade-extram4
 r="$ev/runs"
-for cart in none extram4; do
-  py -m research.experiments.EXP-0033.capture_level "$ev/candidate-files.json" \
-    "$r/candidate-saturn-$cart.log" "$r/candidate-saturn-$cart" \
-    "$r/candidate-arcade-$cart.log" "$r/candidate-arcade-$cart"   # exits 1
+for image in candidate limited; do   # candidate exits 1, limited exits 0
+  for cart in none extram4; do
+    py -m research.experiments.EXP-0033.capture_level "$ev/$image-files.json" \
+      "$r/$image-saturn-$cart.log" "$r/$image-saturn-$cart" \
+      "$r/$image-arcade-$cart.log" "$r/$image-arcade-$cart"
+  done
 done
 py -m research.experiments.EXP-0033.capture_level "$ev/control-files.json" \
   "$r/candidate-saturn-none.log" "$r/candidate-saturn-none" \

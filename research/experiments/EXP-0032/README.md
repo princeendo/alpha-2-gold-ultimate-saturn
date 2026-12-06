@@ -362,6 +362,10 @@ recordings. Neither ran an emulator.
 
 ## Reproduction
 
+Since [EXP-0033](../EXP-0033/README.md) the builder defaults to the BGM-003
+arcade Gen level (`--gen-gain 10.41` with the peak limiter). Add
+`--gen-gain 0` to every image build below to reproduce this record's images.
+
 From the repository root in Bash, with the EXP-0030 builder inputs.
 
 ```sh

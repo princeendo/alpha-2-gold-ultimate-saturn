@@ -341,6 +341,10 @@ Nothing here was run on a Saturn. The physical check belongs to HW-002.
 
 ## Reproduction
 
+Since [EXP-0033](../EXP-0033/README.md) the builder defaults to the BGM-003
+arcade Gen level (`--gen-gain 10.41` with the peak limiter). Add
+`--gen-gain 0` to every image build below to reproduce this record's images.
+
 From the repository root in Bash. Restore the EXP-0025 portrait from the
 2026-12-05 archive first (member
 `local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin`, as in

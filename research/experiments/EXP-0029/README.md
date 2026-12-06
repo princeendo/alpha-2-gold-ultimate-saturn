@@ -303,6 +303,10 @@ physical check is HW-002 and is Colin's to record.
 
 ## Reproduction
 
+Since [EXP-0033](../EXP-0033/README.md) the builder defaults to the BGM-003
+arcade Gen level (`--gen-gain 10.41` with the peak limiter). Add
+`--gen-gain 0` to every image build below to reproduce this record's images.
+
 From the repository root in Bash, with the EXP-0003, EXP-0005, and
 EXP-0025 inputs named in [EXP-0027](../EXP-0027/README.md#inputs-and-tools).
 

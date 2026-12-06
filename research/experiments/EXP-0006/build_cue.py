@@ -45,10 +45,37 @@ class Clipping(ValueError):
     pass
 
 
-def apply_gain(parts, gain_db):
-    """Scale each part by gain_db; raise Clipping if a rounded sample overflows."""
+# Peak limiter (BGM-003, EXP-0033): ceiling -0.1 dBFS, linked stereo, gain
+# reduction held for 2 ms either side of each over and smoothed over the
+# same span, so it starts and ends gradually and never exceeds the needed gain.
+CEILING = 32767 * 10 ** (-0.1 / 20)
+HOLD = 64  # samples at 32 kHz
+
+
+def limit(part, wrap):
+    """Limit a stereo part to CEILING; wrap=True treats it as a loop."""
+    need = np.minimum(1.0, CEILING / np.maximum(np.abs(part).max(axis=1), 1e-9))
+    if need.min() >= 1.0:
+        return part, need
+    span = 2 * HOLD + 1
+    padded = np.pad(need, 2 * HOLD, mode="wrap" if wrap else "edge")
+    held = np.lib.stride_tricks.sliding_window_view(padded, span).min(axis=1)
+    window = np.hanning(span + 2)[1:-1]
+    gain = np.convolve(held, window / window.sum(), mode="valid")
+    return part * gain[:, None], gain
+
+
+def apply_gain(parts, gain_db, limiter=False, loops=None):
+    """Scale each part by gain_db.
+
+    Without the limiter, raise Clipping if a rounded sample overflows. With
+    it, limit each part to CEILING; ``loops`` marks the parts that repeat.
+    """
     scale = 10 ** (gain_db / 20)
     parts = [part * scale for part in parts]
+    if limiter:
+        loops = loops or [False] * len(parts)
+        return [limit(part, wrap)[0] for part, wrap in zip(parts, loops, strict=True)]
     over = sum(
         int(((np.rint(part) > 32767) | (np.rint(part) < -32768)).sum())
         for part in parts
@@ -62,12 +89,14 @@ def apply_gain(parts, gain_db):
     return parts
 
 
-def render(wav, gain_db=0.0):
+def render(wav, gain_db=0.0, limiter=False):
     """Encode the intro and body payloads.
 
     ``gain_db`` (BGM-003, EXP-0033) scales the resampled PCM before
-    encoding. The default 0.0 reproduces the EXP-0006 payloads. A gain that
-    would put any rounded sample outside the 16-bit range raises Clipping.
+    encoding. The default 0.0 reproduces the EXP-0006 payloads. Without
+    ``limiter``, a gain that would put any rounded sample outside the 16-bit
+    range raises Clipping. With it, peaks above CEILING are limited, the
+    body as a loop.
     """
     if identify_source(wav, "isolated cue").sha256 != WAV_HASH:
         raise ValueError("WAV differs from the pinned EXP-0005 recording")
@@ -96,7 +125,7 @@ def render(wav, gain_db=0.0):
     weight = ((1 - np.cos(np.linspace(0, np.pi, blend))) / 2)[:, None]
     body[-blend:] += weight * (audio[source_cut - blend : source_cut] - body[-blend:])
     if gain_db:
-        intro, body = apply_gain((intro, body), gain_db)
+        intro, body = apply_gain((intro, body), gain_db, limiter, [False, True])
     return encode(intro), encode(body)
 
 

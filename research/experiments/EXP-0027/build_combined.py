@@ -25,7 +25,7 @@ selector at 0x0600BD00. Every other address is the prototype's.
 
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
-                         [--gen-gain DB]
+                         [--gen-gain DB] [--[no-]gen-limiter]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
 Cammy roster cells used by EXP-0025. ``--unlock default`` offers Cammy
@@ -37,8 +37,11 @@ overlays (EXP-0031), which EXP-0030 reached with 4 MiB.
 ``--cammy-music theme`` keeps the stock rule, her theme in every fight, and
 with ``--unlock default`` reproduces the EXP-0029 image.
 ``--gen-gain DB`` (BGM-003, EXP-0033) scales the arcade Gen PCM by DB
-decibels before encoding. The default 0 reproduces the EXP-0032 image. A
-gain that would clip any sample stops the build before output.
+decibels before encoding. The default, 10.41 dB, matches the arcade body's
+loudness to the Saturn body. ``--gen-limiter`` (the default) limits the few
+peaks the gain pushes past -0.1 dBFS. With ``--no-gen-limiter`` a gain that
+would clip any sample stops the build before output. ``--gen-gain 0``
+reproduces the EXP-0032 image.
 """
 
 import argparse
@@ -89,6 +92,11 @@ UNLOCKS = ("default", "earned")
 # Cammy's Arcade music: the stage's cue with the EXP-0031 stage race fix
 # (CAM-004), or the stock theme rule.
 CAMMY_MUSIC = ("stage", "theme")
+
+# Arcade Gen level (BGM-003, EXP-0033): the gain that matches the Saturn
+# body's BS.1770 loudness, with the peak limiter for the peaks it clips.
+GEN_GAIN = 10.41
+GEN_LIMITER = True
 
 
 @dataclass
@@ -213,12 +221,14 @@ def animation(files: dict[str, bytes], probe: int, wrapper: int) -> Component:
     return Component("animation", {PROGRAM: program}, blocks)
 
 
-def music(files: dict[str, bytes], wav: Path, gain_db: float = 0.0) -> Component:
+def music(
+    files: dict[str, bytes], wav: Path, gain_db: float = 0.0, limiter: bool = False
+) -> Component:
     selector = import_module("research.experiments.EXP-0021.build_selector")
     pair = import_module("research.experiments.EXP-0007.build_pair")
     program, option, _ = selector.patch_program(files[PROGRAM], files["OPTION.Z"])
     code, _ = selector.assemble_selector(files["OPTION.Z"])
-    payloads = pair.arcade.render(wav, gain_db)
+    payloads = pair.arcade.render(wav, gain_db, limiter)
     templates = [name.decode() for name in pair.LAST_MUSIC]
     names = [name.decode().split(";")[0] for name in pair.NEW_MUSIC]
     return Component(
@@ -283,13 +293,14 @@ def build_components(
     layout: str,
     unlock: str = UNLOCKS[0],
     cammy_music: str = CAMMY_MUSIC[0],
-    gen_gain: float = 0.0,
+    gen_gain: float = GEN_GAIN,
+    gen_limiter: bool = GEN_LIMITER,
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
         rose(files),
         animation(files, probe, wrapper),
-        music(files, wav, gen_gain),
+        music(files, wav, gen_gain, gen_limiter),
         cammy(files, portrait, unlock, cammy_music),
     ]
 
@@ -365,7 +376,10 @@ def main() -> None:
     parser.add_argument("--layout", choices=sorted(LAYOUTS), default="combined")
     parser.add_argument("--unlock", choices=UNLOCKS, default=UNLOCKS[0])
     parser.add_argument("--cammy-music", choices=CAMMY_MUSIC, default=CAMMY_MUSIC[0])
-    parser.add_argument("--gen-gain", type=float, default=0.0, metavar="DB")
+    parser.add_argument("--gen-gain", type=float, default=GEN_GAIN, metavar="DB")
+    parser.add_argument(
+        "--gen-limiter", action=argparse.BooleanOptionalAction, default=GEN_LIMITER
+    )
     args = parser.parse_args()
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
@@ -381,6 +395,7 @@ def main() -> None:
         args.unlock,
         args.cammy_music,
         args.gen_gain,
+        args.gen_limiter,
     )
     for component in components:
         for address, length in component.blocks:
