@@ -919,6 +919,7 @@ claim that every stage was looped (only `S07` was), and EXP-0031's
 placement of `OPENING.Z` (it loads on the Arcade clear path too). The
 verifier's onset rule cannot show that music started at the request,
 because a mid-body position also passes. The onsets match the stock Bison
-runs instead. Open: the EXP-0031 review's items 4 and 5 (Cammy as P2,
-routine-space writes) were moved out of the gate by EXP-0032 but were
-gate conditions in that review.
+runs instead. The EXP-0031 review's items 4 and 5 (Cammy as P2,
+routine-space writes) were gate conditions in that review, but EXP-0032
+moved them out. Colin kept them outside CAM-004 on 2026-12-06; they stay
+in the known unknowns.

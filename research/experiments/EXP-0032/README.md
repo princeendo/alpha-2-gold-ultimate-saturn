@@ -296,10 +296,9 @@ Uncertainty:
   (gate review). The Arcade Gen fight clears the 0.08 margin by 0.015.
 - Versus and Training with Cammy as P2, and the `0.BIN` routine space
   under title, attract and two-player states, are still open from the
-  EXP-0031 gate review (`docs/known_unknowns.md`). The CAM-004 finish
-  criteria in `TASKS.md` do not list them, but that review said the gate
-  was not met until they were settled. See the
-  [gate review](#gate-review-2026-12-06).
+  EXP-0031 gate review (`docs/known_unknowns.md`). That review made them
+  gate conditions; Colin kept them outside CAM-004 on 2026-12-06 (see the
+  [gate review](#gate-review-2026-12-06)).
 - `OPENING.Z` still holds the unpatched race window, and every route here
   loads it after the last fight. Whether it needs the fix is a separate
   decision.
@@ -351,12 +350,14 @@ recordings. Neither ran an emulator.
 
 **Open.**
 
-1. Scope. The EXP-0031 review said the gate was not met until its items
-   4 (Cammy as P2) and 5 (routine-space writes under title, attract and
-   two-player states) were settled. This record moved them out of the
-   gate. The routine and hook bytes are intact in every `stage-c20-none`
-   save state through the title (`clear-s155.mc0`), but no write watch has
-   run, and no replay sends P2 input.
+1. Scope, decided. The EXP-0031 review said the gate was not met until
+   its items 4 (Cammy as P2) and 5 (routine-space writes under title,
+   attract and two-player states) were settled. This record moved them out
+   of the gate, and Colin kept them outside CAM-004 on 2026-12-06. They
+   stay open in `docs/known_unknowns.md`. The routine and hook bytes are
+   intact in every `stage-c20-none` save state through the title
+   (`clear-s155.mc0`), but no write watch has run, and no replay sends P2
+   input.
 2. `OPENING.Z` window execution on the clear path (known unknowns).
 
 ## Reproduction
