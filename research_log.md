@@ -858,7 +858,7 @@ can fault is a known unknown.
 
 `CAM-004`. This closes the gaps the EXP-0031 gate review found, on the
 unchanged default image (Track 1 `183f12e6…4037`, rebuilt byte for byte).
-The `theme` image (`0742fa98…a5f0`) is the control. The INT-001 failure
+The `theme` image (`0742fa98…7da5`) is the control. The INT-001 failure
 case still exits 1 with the Rose/animation conflict.
 
 The first exploratory routes showed that the "frame-stepped" EXP-0030
@@ -878,7 +878,8 @@ identified offline among the image's 46 stream pairs as the pair named in
 RAM. That covered every stage `01`–`08` and `0A`–`11` with each cart.
 Stage `06`'s stream ran through a 140 s held round into its body and
 looped at 65.5315 s against a 65.5360 s file. With no cart, the `theme`
-round started the same 402 bank samples in the same order, including her
+round started the same 389 bank samples in the same order (402 before the
+gate review corrected the key-on clock), including her
 voices. Bison's cues were the same on both images, and Gen Music gave
 `S3D` on Arcade and `S12` on Saturn.
 
@@ -893,3 +894,31 @@ byte-identical. The `theme` and Bison pairs were not, because
 the same hash, was deleted by mistake while cleaning up. The builder
 reproduces it. `pytest` passed 60 with 1 skipped. The new verifier tests
 pass with NumPy and SciPy (3).
+
+## 2026-12-06 — EXP-0032 gate review — key-on clock corrected
+
+Two read-only reviews of `1250729` tried to disprove the CAM-004 result:
+one from the builder's claims, file sizes and address arithmetic, one from
+the replays, timing and recordings. Both supported the four finish
+criteria with no cart and 4 MiB. The cart was applied in every run, and
+identical recordings across carts are determinism.
+
+The review found that the key-on window was 21.13 s early. The trace
+prints the SCSP sample counter, which Mednafen zeroes on the SMPC clock
+change early in boot (`SOUND_Reset(false)` in `smpc.cpp`), so it is not
+on the recording's power-on clock. `verify_capture.py` now measures the
+offset per run by correlating decoded bank samples with the recording
+(21.1276 s in all four long rounds), and `compare_keyons.py` compares two
+rounds. The no-cart default and `theme` rounds start the same 389 bank
+samples in the same order (402 before), including Cammy's 12 voices. All
+14 captures still pass. Only the four long-round reports changed; the
+first ones are kept in `accept/v1/`.
+
+The review also corrected the `theme` hash abbreviation, a `TASKS.md`
+claim that every stage was looped (only `S07` was), and EXP-0031's
+placement of `OPENING.Z` (it loads on the Arcade clear path too). The
+verifier's onset rule cannot show that music started at the request,
+because a mid-body position also passes. The onsets match the stock Bison
+runs instead. Open: the EXP-0031 review's items 4 and 5 (Cammy as P2,
+routine-space writes) were moved out of the gate by EXP-0032 but were
+gate conditions in that review.

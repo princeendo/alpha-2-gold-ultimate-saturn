@@ -32,6 +32,15 @@ key-on trace in mednafen.log.
 Times: the recording and the agent frame counter both start at power-on,
 and the emulator only runs while frames are stepped, so seconds = frame *
 (recording length / last logged frame).
+
+The key-on trace prints the SCSP sample counter, which Mednafen zeroes on
+the SMPC clock change (SOUND_Reset in smpc.cpp), early in boot. Key-ons
+after the last restart are placed on the recording by a measured offset:
+up to 16 bank samples keyed after the restart are decoded at their traced
+pitch, each is correlated with the recording, and the offset that best
+lines them all up is taken. It must lead every offset more than 1 s away
+by OFFSET_MARGIN, or the run fails. (Set after five acceptance runs gave
+21.1275-21.1279 s with margins 0.148-0.368.)
 """
 
 import ast
@@ -43,6 +52,7 @@ from importlib import import_module
 from pathlib import Path
 
 import numpy as np
+from scipy import signal
 from scipy.io import wavfile
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -54,6 +64,10 @@ RATE = stream.ANALYSIS_RATE
 NAME = re.compile(r"S([0-9A-F]{2})0\.MUS;1")
 EXCERPTS = (0.5, 2.5, 4.5, 6.5, 8.5, 10.5)
 SPAN = 2.0
+KEYON_RATE = 44100
+OFFSET_REFERENCES = 16
+OFFSET_SPAN = 0.25
+OFFSET_MARGIN = 0.1
 
 
 def frames_in(log_text: str) -> list[int]:
@@ -216,6 +230,116 @@ def check_loop(audio, pair, request: float, end: float) -> list[str]:
     return [*report, f"loop {'FAIL ' + ', '.join(failures) if failures else 'PASS'}"]
 
 
+def keyon_events(trace: str) -> list[dict[str, str]]:
+    return [
+        dict(f.split("=", 1) for f in line.split()[1:])
+        for line in trace.splitlines()
+        if line.startswith("GOLD_SCSP_KEYON ")
+    ]
+
+
+def after_restart(events: list[dict[str, str]]) -> int:
+    """Index of the first key-on after the trace counter last went backwards."""
+    samples = [int(e["sample"]) for e in events]
+    return max(
+        (i for i in range(1, len(samples)) if samples[i] < samples[i - 1]), default=0
+    )
+
+
+def keyon_pcm(event: dict[str, str], name: str, banks: dict[str, bytes]):
+    """The traced sample's bytes from its bank, and its playback rate in Hz."""
+    bank, offset = name.split(",")[0].split("+")
+    regs = bytes.fromhex(event["regs"])
+    eight_bit = bool(int.from_bytes(regs[0:2], "big") & 0x10)
+    pitch = int.from_bytes(regs[16:18], "big")
+    octave = (pitch >> 11) & 0xF
+    octave -= 16 if octave >= 8 else 0
+    hertz = KEYON_RATE * 2**octave * (1 + (pitch & 0x3FF) / 1024)
+    start = int(offset, 16)
+    data = banks[bank][start : start + int(event["bytes"])]
+    pcm = np.frombuffer(data, dtype=np.int8 if eight_bit else ">i2").astype(float)
+    return pcm, hertz
+
+
+def counter_offset(mono: np.ndarray, references) -> tuple[float, float, float]:
+    """Offset that places (counter seconds, reference) pairs on the recording.
+
+    Each reference's correlation curve over counter + offset, pooled over
+    +-2 analysis samples, is averaged; the peak is then refined on the
+    unpooled average. Returns the best offset, its pooled score and the best
+    pooled score more than 1 s away from it.
+    """
+    count = min(round((len(mono) / RATE - t - 1) * RATE) for t, _ in references)
+    if count <= RATE:
+        raise ValueError("recording too short for the key-on references")
+    pooled, exact = np.zeros(count), np.zeros(count)
+    for at, reference in references:
+        lo = round(at * RATE)
+        scores = stream.correlation(mono[lo : lo + count + len(reference)], reference)
+        scores = scores[:count]
+        exact += scores
+        pooled += np.maximum.reduce([np.roll(scores, k) for k in range(-2, 3)])
+    pooled /= len(references)
+    index = int(pooled.argmax())
+    away = np.abs(np.arange(count) - index) > RATE
+    lo = max(index - 2, 0)
+    best = lo + int(exact[lo : index + 3].argmax())
+    return best / RATE, float(pooled[index]), float(pooled[away].max())
+
+
+def offset_references(events, banks, names: dict[str, str]):
+    """Up to OFFSET_REFERENCES decoded bank samples, evenly spread."""
+    found = []
+    for event in events:
+        if not 4000 <= int(event["bytes"]) < 65534:
+            continue
+        name = names.setdefault(event["sha256"], match_keyons.source(event, banks))
+        if name == "not in any SET":
+            continue
+        pcm, hertz = keyon_pcm(event, name, banks)
+        reference = signal.resample_poly(pcm, RATE, round(hertz))
+        if len(reference) >= OFFSET_SPAN * RATE:
+            found.append(
+                (
+                    int(event["sample"]) / KEYON_RATE,
+                    reference[: round(OFFSET_SPAN * RATE)],
+                )
+            )
+    step = max(1, len(found) // OFFSET_REFERENCES)
+    return found[::step][:OFFSET_REFERENCES]
+
+
+def round_keyons(audio, trace: str, banks, first: float, end: float):
+    """Bank key-ons inside first..end s of the recording, and a clock report.
+
+    Returns (report lines, clock ok, [(seconds, counter, slot, source,
+    bytes)], stream key-on count).
+    """
+    events = keyon_events(trace)
+    restart = after_restart(events)
+    names: dict[str, str] = {}
+    offset, score, other = counter_offset(
+        audio.sum(axis=1), offset_references(events[restart:], banks, names)
+    )
+    clock_ok = score - other >= OFFSET_MARGIN
+    report = [
+        f"key-on clock: counter restarted before key-on {restart + 1} of "
+        f"{len(events)}; recording = counter + {offset:.4f}s (score {score:.3f}, "
+        f"best elsewhere {other:.3f}) {'PASS' if clock_ok else 'FAIL'}"
+    ]
+    found, music = [], 0
+    for event in events[restart:]:
+        at = int(event["sample"]) / KEYON_RATE + offset
+        if not first <= at <= end:
+            continue
+        name = names.setdefault(event["sha256"], match_keyons.source(event, banks))
+        if name == "not in any SET" and int(event["bytes"]) >= 65534:
+            music += 1
+            continue
+        found.append((at, int(event["sample"]), event["slot"], name, event["bytes"]))
+    return report, clock_ok, found, music
+
+
 def main() -> None:
     catalog, log, run = (Path(a) for a in sys.argv[1:4])
     text = log.read_text()
@@ -266,20 +390,17 @@ def main() -> None:
             print(" ", line)
             ok &= not line.startswith("loop FAIL")
         banks = match_keyons.disc_banks(catalog)
-        counts = collections.Counter()
-        music = 0
-        for line in (run / "mednafen.log").read_text(errors="replace").splitlines():
-            if not line.startswith("GOLD_SCSP_KEYON "):
-                continue
-            event = dict(f.split("=", 1) for f in line.split()[1:])
-            at = int(event["sample"]) / 44100
-            if not first * per_frame <= at <= end * per_frame:
-                continue
-            source = match_keyons.source(event, banks)
-            if source == "not in any SET" and int(event["bytes"]) >= 65534:
-                music += 1
-                continue
-            counts[f"{source} {event['bytes']}"] += 1
+        report, clock_ok, found, music = round_keyons(
+            audio,
+            (run / "mednafen.log").read_text(errors="replace"),
+            banks,
+            first * per_frame,
+            end * per_frame,
+        )
+        for line in report:
+            print(" ", line)
+        ok &= clock_ok
+        counts = collections.Counter(f"{name} {size}" for *_, name, size in found)
         print(
             f"  key-ons in the long round: {sum(counts.values())} bank samples "
             f"({len(counts)} distinct), {music} stream-buffer key-ons"

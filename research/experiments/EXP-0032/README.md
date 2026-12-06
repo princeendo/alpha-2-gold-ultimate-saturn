@@ -25,7 +25,7 @@ images.
 
 No code under test changes. The candidate is the default build (Track 1
 `183f12e6…4037`, the EXP-0031 image). The control is `--cammy-music theme`
-(Track 1 `0742fa98…a5f0`, the EXP-0029 image).
+(Track 1 `0742fa98…7da5`, the EXP-0029 image).
 
 **Stages to cover.** The stage lookup at `0x0604B452` is the identity for
 fighter IDs `00..11`, so each opponent's ID is its stage. Cammy's 16 rows at
@@ -82,7 +82,11 @@ recording, the route log and the SCSP key-on trace:
    within 10 ms of its prediction. At least 90% of the 2-second body
    excerpts at 5-second steps, in both passes, must also peak within 10 ms.
 3. Key-ons that start inside the long round are attributed to SET banks by
-   their exact sample bytes (EXP-0025 `match_keyons.py`).
+   their exact sample bytes (EXP-0025 `match_keyons.py`). Since the gate
+   review, the trace's sample counter is placed on the recording by an
+   offset measured from decoded bank samples (it restarts at the SMPC clock
+   change in boot), and [compare_keyons.py](compare_keyons.py) compares
+   two rounds' sequences.
 
 The fight rule was set after two exploratory captures (`stage-none-long`,
 `theme-none-long`, below). A first version searched excerpts one at a time
@@ -126,6 +130,24 @@ design-review failure case still stops the builder before output: with
 `--layout prototype` it exited 1 with `Conflict: 0.BIN: rose and animation
 both claim 0x0600ba00..0x0600ba37, 0x0600ba40..0x0600bab3`, and
 `build/EXP-0032/prototype` was not created.
+
+**Layout of the tested image.** No linker map exists. The builder's
+duplicate-claim check (`EXP-0027/build_combined.py` `merge()`) found no
+overlap, and the gate review re-ran its components in memory. This
+updates the `0.BIN` table in [EXP-0027](../EXP-0027/README.md) for the
+default image:
+
+| Range | Bytes | Owner |
+| --- | ---: | --- |
+| `0x0600BC80..0x0600BCA9` | 42 | Cammy stage-cue routine (EXP-0030) |
+| `0x0601F8CC..0x0601F8DB` | 16 | Stage-cue hook (EXP-0030; `0x0601F8D0` keeps its stock `00`) |
+| `0x06014D70`, `SELECT.Z` `0x06068FCE` | 2 + 2 | Unlock branches removed (EXP-0029) |
+| ten `ST*.Z` windows | 126 each | Interrupt mask (EXP-0031, offsets in its README) |
+
+The EXP-0027 claims are otherwise unchanged. Unclaimed `FF` in
+`0x0600BC74..BCFF` is now `BC74..BC7F` and `BCAA..BCFF`. Default and
+`theme` differ in 12 sectors: the two `0.BIN` sectors holding the
+EXP-0030 routine and hook, and the ten windows. The unlock is in both.
 
 ## Results
 
@@ -181,16 +203,29 @@ capture (course `0x60`, stage `0D`, `S0E`) gave 51.5804 s against
 
 ### Sound effects and voices
 
+*Corrected by the [gate review](#gate-review-2026-12-06).* The key-on
+trace counts SCSP samples from the last SMPC clock change in boot, not from
+power-on, so the first verifier placed every key-on 21.13 s early. Its
+window missed the round's first 21 s and took 21 s after it. The verifier
+now measures the offset per run (21.1276 s in all four long rounds, score
+0.377–0.460 against ≤ 0.097 elsewhere), and `compare_keyons.py` compares
+the sequences. The first figures (402 key-ons, 35 distinct; 4 MiB `theme`
+391, 34) are kept in `accept/v1/`.
+
 Inside the long round, the no-cart default and `theme` runs started the
-same 402 bank samples, 35 distinct, in the same order on the same SCSP
-slots. Start times differed by at most 87 samples (2 ms). The samples
-include Cammy's Spiral Arrow voice `PL1E0.SET+0x6cf8` (6 times), her Cannon
-Spike voice `+0x53d0` (5), three other `PL1E0` samples, opponent Sodom's (`06`)
-`PL060.SET` samples, and the common bank `PLCOM.SET`. With 4 MiB the
-`theme` control's fight went differently (391 key-ons, 34 distinct), but
-it has the same Cammy voices (`+0x6cf8` 8 times, `+0x53d0` 5 times). Every
-key-on in these windows came from a SET bank. The music stream started no
-key-on inside the round.
+same 389 bank samples, 27 distinct, in the same order on the same SCSP
+slots (`keyons-c20-none.txt`: `SAME`). Start times differed by −87 to +96
+trace samples (≤ 2.2 ms). The samples include Cammy's Spiral Arrow voice
+`PL1E0.SET+0x6cf8` (7 times), her Cannon Spike voice `+0x53d0` (5), three
+other `PL1E0` samples, opponent Sodom's (`06`) `PL060.SET` samples, and the
+common bank `PLCOM.SET`. At the measured offset her 12 voice key-ons fall
+0–0.6 s after the 12 special inputs of `long_round.py`; with no shift
+they do not. With 4 MiB the `theme` control's fight went differently
+(390 key-ons, 26 distinct; `keyons-c20-extram4.txt`: `DIFFERENT`), but it
+has the same Cammy voices (`+0x6cf8` 10 times, `+0x53d0` 6 times). The
+4 MiB default round is byte-identical to the no-cart one. Every key-on in
+these windows came from a SET bank. The music stream started no key-on
+inside the round.
 
 ### Stock-fighter control
 
@@ -251,13 +286,78 @@ Uncertainty:
 - The sound-effect comparison covers one matched round per cart. The
   4 MiB control round went differently, so its key-ons were compared for
   Cammy's voices only.
+- The 4 MiB runs repeat the no-cart results. Nothing on these routes
+  reads the cart, and the default-image recordings are byte-identical.
 - The verifier's pass rule was set after two exploratory captures (see
-  [Design](#design)).
+  [Design](#design)), and its key-on clock margin after five acceptance
+  runs. The onset rule does not show that the music started at the
+  request: a request placed mid-body in `S07` also passes, because the
+  body repeats. The onsets match the stock Bison runs per stream instead
+  (gate review). The Arcade Gen fight clears the 0.08 margin by 0.015.
 - Versus and Training with Cammy as P2, and the `0.BIN` routine space
   under title, attract and two-player states, are still open from the
-  gate review (`docs/known_unknowns.md`). They are outside this gate.
-- `OPENING.Z` still holds the unpatched race window. Whether it needs
-  the fix is a separate decision.
+  EXP-0031 gate review (`docs/known_unknowns.md`). The CAM-004 finish
+  criteria in `TASKS.md` do not list them, but that review said the gate
+  was not met until they were settled. See the
+  [gate review](#gate-review-2026-12-06).
+- `OPENING.Z` still holds the unpatched race window, and every route here
+  loads it after the last fight. Whether it needs the fix is a separate
+  decision.
+
+## Gate review (2026-12-06)
+
+Two read-only reviews of `1250729` tested this record against the CAM-004
+finish criteria. One tried to disprove memory and resource ownership from
+the builder's claims, file sizes and address arithmetic. The other tried
+to disprove the user-visible result from the replays, timing and
+recordings. Neither ran an emulator.
+
+**Supported.**
+
+- The images are the claimed ones. Track 1 hashes match EXP-0031 and
+  EXP-0029. Default and `theme` differ only in the 12 sectors listed under
+  [Builds](#builds-and-failure-case). Every default-image request returned
+  through `PR 0x0601F8D2`, every `theme` request through `0x0601F8B2`.
+  All 62 `manifest.tsv` entries matched.
+- Ownership. The merged claims do not overlap and equal the extracted
+  files. Nothing outside points or branches into the EXP-0030 routine or
+  the windows, other than the four `ST0D` table words EXP-0031 discloses.
+  The hook's caller saves PR. The disc directory is consistent, and the
+  appended files total 3,703 sectors, equal to the track growth. The disc
+  has 46 complete stream pairs. No CAM-004 byte touches cartridge RAM.
+- The cart setting was applied (`Cart:` lines in each `mednafen.log`,
+  `ss.cart` in each profile, 4 MiB states larger by the cart RAM).
+  Identical recordings across carts are determinism, not mislabelling.
+  The crossed Bison pairs share save frames (5123 and 5126).
+- G1. The verifier output reproduced byte for byte. The theme cue scored
+  ≤ 0.043 on default-image fights, with no clipping and no dropouts in the
+  held round. The `S07` recording repeats every 65.531 s without the
+  reference decode.
+- G2. The course rows in `0.BIN` give the 16 stages, and the logs cover
+  all 16 with each cart. Cammy has no secret challengers (CAM-003).
+- G3 and G4 as in [Results](#results).
+
+**Refuted or overstated in the first version.** These are corrected above.
+
+- The key-on window was 21.13 s early (see
+  [Sound effects and voices](#sound-effects-and-voices)): 402 key-ons
+  became 389, still the same order.
+- "At most 87 samples" was −87 to +104 on the first window; it is −87 to
+  +96 on the corrected one.
+- The `theme` hash was abbreviated `…a5f0` (the CUE hash); it ends `…7da5`.
+- `TASKS.md` said every stage was checked through a loop; only `S07` was.
+- EXP-0031 put `OPENING.Z` on the opening or attract path; it also loads
+  on the Arcade clear path.
+
+**Open.**
+
+1. Scope. The EXP-0031 review said the gate was not met until its items
+   4 (Cammy as P2) and 5 (routine-space writes under title, attract and
+   two-player states) were settled. This record moved them out of the
+   gate. The routine and hook bytes are intact in every `stage-c20-none`
+   save state through the title (`clear-s155.mc0`), but no write watch has
+   run, and no replay sends P2 input.
+2. `OPENING.Z` window execution on the clear path (known unknowns).
 
 ## Reproduction
 
@@ -293,10 +393,12 @@ prints `0604F3E5` (course) and `0604F476` (opponents). Set
 ## Retained evidence
 
 Under `local/evidence/EXP-0032/` (3.8 GiB), with the images under
-`build/EXP-0032/`. `manifest.tsv` (6,461 bytes, SHA-256
-`a8b8e40f0edf1a1f98964bb115387eca37ab3d1a95968f0233b80d4b7198997e`)
+`build/EXP-0032/`. `manifest.tsv` (8,472 bytes, SHA-256
+`2e96d0fc7a0d7109ac3c0ec021c004d3554ac5ae37880cd5843e2ae9c654b00d`)
 lists the size and SHA-256 of every log, report, recording and key-on
-trace below. `search/` holds the exploratory select-only runs, `search2/`
+trace below. `accept/v1/` keeps the first verifier's reports and the first
+manifest (`manifest-v1.tsv`, 6,461 bytes, `a8b8e40f…997e`), before the
+gate review corrected the key-on clock. `search/` holds the exploratory select-only runs, `search2/`
 the halted-start checks, and `search3/` the boot-idle course map.
 
 | File | Bytes | SHA-256 |
@@ -329,16 +431,18 @@ the halted-start checks, and `search3/` the boot-idle course map.
 | `accept/bison-stage-none.verify.txt` | 1606 | `58eca16659ca113f11af2e7d2d598155db7b93ecb72de6e1fb33ea08199739f1` |
 | `accept/bison-theme-extram4.verify.txt` | 1606 | `58eca16659ca113f11af2e7d2d598155db7b93ecb72de6e1fb33ea08199739f1` |
 | `accept/bison-theme-none.verify.txt` | 1606 | `879a629637e11754907900f873f6064a55e4358bc21c34a966e90ba17d8b15a0` |
-| `accept/stage-c20-extram4.verify.txt` | 3016 | `21587206f84c2a88e626296b2af314cd021ce99c28ac8fe66b65985c2131546e` |
-| `accept/stage-c20-none.verify.txt` | 3016 | `21587206f84c2a88e626296b2af314cd021ce99c28ac8fe66b65985c2131546e` |
+| `accept/stage-c20-extram4.verify.txt` | 2896 | `65bac14dafbf5cc3c21b705b93a6ed89db17fb1bbf82975c36393ea729fd0598` |
+| `accept/stage-c20-none.verify.txt` | 2896 | `65bac14dafbf5cc3c21b705b93a6ed89db17fb1bbf82975c36393ea729fd0598` |
 | `accept/stage-c40-extram4.verify.txt` | 1455 | `b7c4ae72af33088a8ac0559190a2059597cdf28f7b35905059b3d8e3a8114e63` |
 | `accept/stage-c40-none.verify.txt` | 1455 | `b7c4ae72af33088a8ac0559190a2059597cdf28f7b35905059b3d8e3a8114e63` |
 | `accept/stage-c50-extram4.verify.txt` | 1455 | `6ea82f4ce71839263d7c68d44a1097cd6f95983cbff8fbf42947a2adbd984e32` |
 | `accept/stage-c50-none.verify.txt` | 1455 | `6ea82f4ce71839263d7c68d44a1097cd6f95983cbff8fbf42947a2adbd984e32` |
 | `accept/stage-c78-extram4.verify.txt` | 1455 | `64f3240f7439a529f8b355551a0197fa28361e43035602fd06da97f1056aabcb` |
 | `accept/stage-c78-none.verify.txt` | 1455 | `64f3240f7439a529f8b355551a0197fa28361e43035602fd06da97f1056aabcb` |
-| `accept/theme-c20-extram4.verify.txt` | 2981 | `89b3e8c0d5741e9fc5bbf9d26628dfd5f53a6ce4292a77b8bd7b5305a888a0ff` |
-| `accept/theme-c20-none.verify.txt` | 3013 | `d9d4b0c52845058b2650a5eb78c748de8de9270dbe87acae874f15271a4ca7a9` |
+| `accept/theme-c20-extram4.verify.txt` | 2861 | `5df530fed40aa998bfd223598fe0a9e605b3b8d0463345da41521367e36dd739` |
+| `accept/theme-c20-none.verify.txt` | 2893 | `690fbe6eff00f9f93abd7aff963a1914324be054038654bbb8c4a30d97cb8360` |
+| `accept/keyons-c20-none.txt` | 390 | `25cb030f74a5e9ff68bdc8ec0a5c7737c3911aab360f4c8d1b459666e7dc7236` |
+| `accept/keyons-c20-extram4.txt` | 360 | `df4e2ea7a22faec54c7157c3cf48845a20a18516098a6b3e01e83c4eb826126f` |
 | `accept/compare-bison-extram4.txt` | 289 | `956870bc1ecb84df4c7e5ee86d011fe71e696d82791ce181eaa341cb7e3c101b` |
 | `accept/compare-bison-none.txt` | 289 | `956870bc1ecb84df4c7e5ee86d011fe71e696d82791ce181eaa341cb7e3c101b` |
 | `stage-none-long.log` | 35277 | `a57aa71b3af8c752203b12b8e402e0399bb2b1b232b8f41295bedfa01f0d60e7` |

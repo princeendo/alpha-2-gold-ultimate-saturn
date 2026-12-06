@@ -281,6 +281,11 @@ the user-visible result from the logs. Neither ran an emulator.
   (preceded by `893E`; window SHA-256 `40bdb2fd…25df4`), which
   `build_race.patch_window` accepts. The build does not patch it. It is
   probably on the opening or attract path, outside the gate.
+  *Correction (EXP-0032 gate review):* it is also on the Arcade clear path.
+  All 14 EXP-0032 routes load it at `0x06068000` after the last fight, in
+  main state `(1,7,1,0)` before the title (for example
+  `accept/stage-c20-none.log`: frame 45520, `PR 0601E5EC`). Whether its
+  window runs there is not shown; no exception was logged.
 - "VBlank-IN … always with R15 `0x06008788`," and the counts 282 and 688.
   See the corrected trace paragraph.
 - "Frame for frame." `compare_state.py` samples every 15 frames.
