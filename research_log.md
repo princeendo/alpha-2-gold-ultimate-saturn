@@ -853,3 +853,43 @@ users outside `0.BIN` and `ST*.Z`: `OPENING.Z` holds an eleventh copy of
 the race window at file offset `0x6702`, unpatched. Whether that path
 can fault is a known unknown.
 
+
+## 2026-12-06 — EXP-0032 — Hear Cammy's Arcade stage music (CAM-004 done)
+
+`CAM-004`. This closes the gaps the EXP-0031 gate review found, on the
+unchanged default image (Track 1 `183f12e6…4037`, rebuilt byte for byte).
+The `theme` image (`0742fa98…a5f0`) is the control. The INT-001 failure
+case still exits 1 with the Rose/animation conflict.
+
+The first exploratory routes showed that the "frame-stepped" EXP-0030
+schedule was not repeatable. About 2 s of host time ran before the first
+pad step paused the emulator, and one roster idle drew courses `0x18`,
+`0x60` and `0x50` in different runs. Writing `pause` into the agent command
+file before launch halts the emulator at frame 1. After that the roster
+idle no longer moves the course, and the first boot idle chooses it
+(600 → `0x50`, 601 → `0x20`, 605 → `0x40`, 609 → `0x78`). Those four
+courses cover all 16 stages Cammy can draw.
+
+Fourteen routes ran on the key-on trace build with `-soundrecord`, which
+the EXP-0028 launcher now offers as an opt-in. They were four Cammy
+courses with each cart, the matched `theme` long round with each cart,
+and M. Bison on both images with each cart. Each Cammy fight was
+identified offline among the image's 46 stream pairs as the pair named in
+RAM. That covered every stage `01`–`08` and `0A`–`11` with each cart.
+Stage `06`'s stream ran through a 140 s held round into its body and
+looped at 65.5315 s against a 65.5360 s file. With no cart, the `theme`
+round started the same 402 bank samples in the same order, including her
+voices. Bison's cues were the same on both images, and Gen Music gave
+`S3D` on Arcade and `S12` on Saturn.
+
+A first verifier searched each excerpt on its own with a 0.40 floor.
+Noise peaks won, and the quiet Arcade Gen stream scored 0.15. It was
+replaced by scoring six excerpts at one onset, with a rank-and-margin
+rule, before the acceptance runs. That change is recorded in the README.
+The no-cart and 4 MiB recordings of the four default-image courses were
+byte-identical. The `theme` and Bison pairs were not, because
+`observe.py` checkpoint saves let the emulator run briefly unhalted.
+`build/EXP-0031/default`, an untracked copy of the EXP-0031 image with
+the same hash, was deleted by mistake while cleaning up. The builder
+reproduces it. `pytest` passed 60 with 1 skipped. The new verifier tests
+pass with NumPy and SciPy (3).

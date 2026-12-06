@@ -2,6 +2,8 @@
 # EXP-0025 launch.sh with a second pad: the agent build, muted, off-screen,
 # live keys from a FIFO. Port 2 uses the EXP-0008 bindings plus Start (44),
 # B (16) and C (17), so Versus can be driven from both pads.
+# Opt-in (EXP-0032): GOLD_SOUNDRECORD=PATH adds -soundrecord PATH. Unset, the
+# command line is unchanged.
 set -euo pipefail
 
 if [[ $# != 2 ]]; then
@@ -37,5 +39,6 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_MAC_BACKGROUND_APP=1 \
     -ss.input.port2.gamepad.down 'keyboard 0x0 81' \
     -ss.input.port2.gamepad.left 'keyboard 0x0 80' \
     -ss.input.port2.gamepad.right 'keyboard 0x0 79' \
+    ${GOLD_SOUNDRECORD:+-soundrecord "$GOLD_SOUNDRECORD"} \
     -autosave 0 "$cue" > "$run/mednafen.log" 2>&1 &
 printf '%s\n' "$!" > "$run/mednafen.pid"

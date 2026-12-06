@@ -1,8 +1,8 @@
 # EXP-0031 — Close the stage-overlay object-list race
 
 - Task `CAM-004`
-- Status `DONE` for the race fix; the CAM-004 gate is still open (see the
-  [gate review](#gate-review-2026-12-06))
+- Status `DONE` for the race fix. The [gate review](#gate-review-2026-12-06)
+  left the CAM-004 gate open, and [EXP-0032](../EXP-0032/README.md) closed it
 - Confidence `CONFIRMED` in Mednafen 1.32.1 for the race fix and for the
   cue each logged fight requested, with no cart, 1 MiB and 4 MiB. Audible
   playback was not captured.
