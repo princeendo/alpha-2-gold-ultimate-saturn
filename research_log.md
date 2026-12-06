@@ -923,3 +923,38 @@ runs instead. The EXP-0031 review's items 4 and 5 (Cammy as P2,
 routine-space writes) were gate conditions in that review, but EXP-0032
 moved them out. Colin kept them outside CAM-004 on 2026-12-06; they stay
 in the known unknowns.
+
+## 2026-12-06 — EXP-0033 — Arcade Gen music level (BGM-003)
+
+`BGM-003`. BS.1770 loudness of one loop body puts the arcade Gen
+arrangement 10.41 LU below the Saturn one (-23.00 against -12.59 LKFS).
+FFmpeg `ebur128` agrees. The tolerance is ±1 LU. The combined builder
+gained `--gen-gain DB`, which scales the arcade PCM before encoding and
+refuses a gain that would clip. The default 0 reproduces the EXP-0032
+image (`183f12e6…4037`). The design-review failure case
+(`--layout prototype`) and the matching gain (`--gen-gain 10.41`, 9
+clipped samples) both exit 1 and write nothing. The +8.7 dB candidate
+(Track 1 `ce5f40d0…8549`) changes only the two arcade extents, keeps
+their sizes and LBAs, and has no sample at the limit. It is still
+1.71 LU short offline.
+
+Matched Mednafen captures (course `0x78`, Cammy against Gen, a 140 s
+held round) put it 1.70 LU short with no cart and 1.58 LU with 4 MiB. The
+stock control is 10.38 LU short. A least-squares fit first suggested
+that the mixer played the arcade stream about 3.5 dB lower. It was a
+correlation bias: a power ratio over music-only stretches between
+key-ons gives the same mixer gain for both streams (-1.53 to -1.67 dB).
+The EXP-0032 single-excerpt loop probe is ambiguous on the arcade body,
+because repeated bars score higher under fight sound. It placed the
+control worse than the candidate. A joint twelve-excerpt search gives
+period 50.4924–50.4925 s and the same handoff for control and candidate.
+Arcade-path runs entered the long round at frames 5252–5257, so their
+sound effects could not be compared key-on for key-on. The Saturn-path
+recordings were byte-identical across carts.
+
+The gate fails on level alone, and the design needs revision. BGM-003
+is blocked on Colin's choice: a short peak limiter at five places
+(under 0.2 ms each, up to 1.65 dB), a ±2 LU tolerance with +8.7 dB, or
+the stock level. `pytest` passed 70 tests. Ruff passed on the changed
+files.
+[EXP-0033](research/experiments/EXP-0033/README.md).

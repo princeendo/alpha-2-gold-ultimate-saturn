@@ -2,19 +2,19 @@
 
 ## Start here
 
-**Next step · BGM-003, then HW-002.** HW-001 is done. Colin ran the
-[sheet](research/experiments/EXP-0028/sheet.md) on a Saturn on 2026-12-04
-([results](research/experiments/EXP-0028/README.md#physical-results-2026-12-04)).
-CAM-005 is done in Mednafen: the builder's default image offers Cammy from
-a cold boot ([EXP-0029](research/experiments/EXP-0029/README.md)). CAM-004
-is done in Mednafen: on the same image her Arcade fights play their stage's
-stock music, identified offline on every stage her courses draw and checked
-through one loop on stage `06`, with no cart and 4 MiB
-([EXP-0032](research/experiments/EXP-0032/README.md)). BGM-003 covers the
-quieter Arcade Gen level. HW-002 rechecks all three on the next image.
+**Next step · Colin's BGM-003 level decision, then HW-002.** HW-001 is done.
+CAM-005 and CAM-004 are done in Mednafen on the builder's default image
+([EXP-0029](research/experiments/EXP-0029/README.md),
+[EXP-0032](research/experiments/EXP-0032/README.md)). BGM-003 measured the
+arcade Gen arrangement at 10.4 LU below the Saturn one, offline and in
+game. The largest gain that does not clip leaves it 1.7 LU short of the
+±1 LU tolerance ([EXP-0033](research/experiments/EXP-0033/README.md)).
+BGM-003 needs one decision from Colin: a short peak limiter, a ±2 LU
+tolerance, or the stock level. HW-002 then rechecks everything on the
+next image.
 
 ```text
-/goal Complete BGM-003 against the current committed ledger: measure one loop body of the decoded Arcade and Saturn Gen streams and matched Mednafen captures, choose a tolerance, scale the Arcade PCM at build time if needed, verify loops, transitions and clipping offline, then commit and push.
+/goal Complete BGM-003 with Colin's level decision from EXP-0033: build the chosen arcade Gen level through the combined builder, rerun the EXP-0033 offline gate and matched Mednafen captures with no cart and 4 MiB, make it the builder default if it passes, then commit and push.
 ```
 
 Use the task ID with either command. For a plan, identify the first
@@ -55,11 +55,12 @@ checkpoints.
 
 ### BGM-003 · Match the Arcade Gen music level to the Saturn arrangement
 
-**READY** · Physical difference from HW-001.
+**BLOCKED** · Colin's decision on the level method (EXP-0033).
 
-- **Observation:** on hardware, the arcade arrangement of Gen's theme sounded "a little quieter than Saturn" with both carts. Its level has not been measured.
-- **Start** by measuring the loudness of one loop body in the decoded `S3D0`/`S3D1` and `S120`/`S121` streams, and in matched Mednafen captures. See [EXP-0005](research/experiments/EXP-0005/README.md) and [EXP-0021](research/experiments/EXP-0021/README.md). Decide whether to scale the arcade PCM at build time, and with what tolerance.
-- **Finish** when the two choices are within the stated tolerance offline and in a Mednafen capture, with no clipping and with loops and transitions unchanged. The physical check belongs to HW-002.
+- **Observation:** on hardware, the arcade arrangement of Gen's theme sounded "a little quieter than Saturn" with both carts.
+- **Measured** in [EXP-0033](research/experiments/EXP-0033/README.md): the arcade body is 10.41 LU quieter than the Saturn body offline (BS.1770, one loop body) and 10.38 LU in a matched Mednafen capture. The mixer applies the same gain to both streams. The tolerance is ±1 LU. The combined builder's `--gen-gain DB` scales the arcade PCM and refuses a gain that clips. Its default is 0, so the default image is unchanged. The largest clip-free gain (+8.7 dB built) leaves -1.71 LU offline and -1.70/-1.58 LU in Mednafen with no cart and 4 MiB. Everything else in the gate passed. The matching gain (+10.41 dB) clips 9 samples in five places.
+- **Decide:** (1) a short peak limiter at those five places so +10.41 dB fits, (2) accept ±2 LU with +8.7 dB, or (3) keep the stock level.
+- **Finish** when the chosen level is within its tolerance offline and in a Mednafen capture, with no clipping and with loops and transitions unchanged, on the builder's default image. The physical check belongs to HW-002.
 
 ### HW-002 · Recheck the HW-001 differences on hardware
 

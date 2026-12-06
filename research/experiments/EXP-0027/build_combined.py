@@ -25,6 +25,7 @@ selector at 0x0600BD00. Every other address is the prototype's.
 
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
+                         [--gen-gain DB]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
 Cammy roster cells used by EXP-0025. ``--unlock default`` offers Cammy
@@ -35,6 +36,9 @@ EXP-0030) and masks interrupts across the object-list race in ten stage
 overlays (EXP-0031), which EXP-0030 reached with 4 MiB.
 ``--cammy-music theme`` keeps the stock rule, her theme in every fight, and
 with ``--unlock default`` reproduces the EXP-0029 image.
+``--gen-gain DB`` (BGM-003, EXP-0033) scales the arcade Gen PCM by DB
+decibels before encoding. The default 0 reproduces the EXP-0032 image. A
+gain that would clip any sample stops the build before output.
 """
 
 import argparse
@@ -209,12 +213,12 @@ def animation(files: dict[str, bytes], probe: int, wrapper: int) -> Component:
     return Component("animation", {PROGRAM: program}, blocks)
 
 
-def music(files: dict[str, bytes], wav: Path) -> Component:
+def music(files: dict[str, bytes], wav: Path, gain_db: float = 0.0) -> Component:
     selector = import_module("research.experiments.EXP-0021.build_selector")
     pair = import_module("research.experiments.EXP-0007.build_pair")
     program, option, _ = selector.patch_program(files[PROGRAM], files["OPTION.Z"])
     code, _ = selector.assemble_selector(files["OPTION.Z"])
-    payloads = pair.arcade.render(wav)
+    payloads = pair.arcade.render(wav, gain_db)
     templates = [name.decode() for name in pair.LAST_MUSIC]
     names = [name.decode().split(";")[0] for name in pair.NEW_MUSIC]
     return Component(
@@ -279,12 +283,13 @@ def build_components(
     layout: str,
     unlock: str = UNLOCKS[0],
     cammy_music: str = CAMMY_MUSIC[0],
+    gen_gain: float = 0.0,
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
         rose(files),
         animation(files, probe, wrapper),
-        music(files, wav),
+        music(files, wav, gen_gain),
         cammy(files, portrait, unlock, cammy_music),
     ]
 
@@ -360,6 +365,7 @@ def main() -> None:
     parser.add_argument("--layout", choices=sorted(LAYOUTS), default="combined")
     parser.add_argument("--unlock", choices=UNLOCKS, default=UNLOCKS[0])
     parser.add_argument("--cammy-music", choices=CAMMY_MUSIC, default=CAMMY_MUSIC[0])
+    parser.add_argument("--gen-gain", type=float, default=0.0, metavar="DB")
     args = parser.parse_args()
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
@@ -368,7 +374,13 @@ def main() -> None:
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
     components = build_components(
-        files, args.wav, args.portrait, args.layout, args.unlock, args.cammy_music
+        files,
+        args.wav,
+        args.portrait,
+        args.layout,
+        args.unlock,
+        args.cammy_music,
+        args.gen_gain,
     )
     for component in components:
         for address, length in component.blocks:

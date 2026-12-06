@@ -41,7 +41,34 @@ def encode(samples):
     )
 
 
-def render(wav):
+class Clipping(ValueError):
+    pass
+
+
+def apply_gain(parts, gain_db):
+    """Scale each part by gain_db; raise Clipping if a rounded sample overflows."""
+    scale = 10 ** (gain_db / 20)
+    parts = [part * scale for part in parts]
+    over = sum(
+        int(((np.rint(part) > 32767) | (np.rint(part) < -32768)).sum())
+        for part in parts
+    )
+    if over:
+        peak = max(np.abs(part).max() for part in parts)
+        raise Clipping(
+            f"gain {gain_db:+.2f} dB would clip {over} samples "
+            f"(peak {20 * np.log10(peak / 32768):+.2f} dBFS)"
+        )
+    return parts
+
+
+def render(wav, gain_db=0.0):
+    """Encode the intro and body payloads.
+
+    ``gain_db`` (BGM-003, EXP-0033) scales the resampled PCM before
+    encoding. The default 0.0 reproduces the EXP-0006 payloads. A gain that
+    would put any rounded sample outside the 16-bit range raises Clipping.
+    """
     if identify_source(wav, "isolated cue").sha256 != WAV_HASH:
         raise ValueError("WAV differs from the pinned EXP-0005 recording")
     rate, samples = wavfile.read(wav)
@@ -68,6 +95,8 @@ def render(wav):
     blend = 320
     weight = ((1 - np.cos(np.linspace(0, np.pi, blend))) / 2)[:, None]
     body[-blend:] += weight * (audio[source_cut - blend : source_cut] - body[-blend:])
+    if gain_db:
+        intro, body = apply_gain((intro, body), gain_db)
     return encode(intro), encode(body)
 
 
