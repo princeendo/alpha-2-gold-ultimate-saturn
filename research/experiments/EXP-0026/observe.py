@@ -21,6 +21,10 @@ order before the loop:
 ``watch A[-B]`` also log writes (``bp write``) to work-RAM bus range A..B
 ``read A[-B]``  also log reads (``bp read``) of that range
 ``poke A HEX``  write HEX to work-RAM-high offset A after loading (trials)
+``music``       also log the stage music request (``0x0601F8F2``, R5 = cue)
+                and, when a match with new fighters goes live, print the
+                stage word ``0x0604F3C4`` and the stream names at
+                ``0x06062AD8`` and ``0x06062AEC`` (CAM-004)
 """
 
 import sys
@@ -50,6 +54,7 @@ WATCH = (
     "0602FA68",  # Credits setup substate.
     "0602FB98",  # Last ending substate.
 )
+MUSIC = ("0601F8F2",)  # Stage music request: jsr 0x060193D6, R4 = 1, R5 = cue.
 
 
 def parse_state(text: str) -> tuple[int, ...]:
@@ -74,6 +79,7 @@ def main() -> None:
     actions: dict[tuple[int, ...], str] = {}
     stop = None
     ranges: dict[str, list[str]] = {"watch": [], "read": []}
+    watch = WATCH
     for step in sys.argv[4:]:
         word, _, rest = step.partition(" ")
         if word == "load":
@@ -89,13 +95,15 @@ def main() -> None:
         elif word == "poke":
             offset, data = rest.split()
             agent.write("workramh", int(offset, 16), bytes.fromhex(data))
+        elif word == "music":
+            watch = WATCH + MUSIC
         elif word in ("watch", "read"):
             first, _, last = rest.partition("-")
             ranges[word].append(f"{first}-{last or first}")
         else:
             raise SystemExit(__doc__)
     agent.clear_events()
-    agent.command("bpmode log", "bp pc " + " ".join(f"{pc}-{pc}" for pc in WATCH))
+    agent.command("bpmode log", "bp pc " + " ".join(f"{pc}-{pc}" for pc in watch))
     agent.command("bp write " + " ".join(ranges["watch"]))
     agent.command("bp read " + " ".join(ranges["read"]))
     seen_events = 0
@@ -130,7 +138,7 @@ def main() -> None:
                 note,
                 flush=True,
             )
-            if pc not in WATCH:  # A data watchpoint: keep the whole record.
+            if pc not in watch:  # A data watchpoint: keep the whole record.
                 print("data", line[:160], flush=True)
             if pc in EXCEPTIONS:
                 agent.screenshot(run / f"{label}-exception.png")
@@ -145,6 +153,11 @@ def main() -> None:
             if main_state == ACTIVE and state["ids"] != fighters:
                 fighters = state["ids"]
                 name = f"{label}-vs{fighters[1]:02x}"
+                if watch is not WATCH:
+                    stage = agent.read("workramh", 0x4F3C4, 2).hex()
+                    names = [name_at(agent, a) for a in (0x06062AD8, 0x06062AEC)]
+                    ids = " ".join(f"{i:02x}" for i in fighters)
+                    print("music", ids, "stage", stage, "names", *names, flush=True)
             elif previous is None or main_state[:2] != previous[:2]:
                 name = f"{label}-s{changes:03d}"
             if name:

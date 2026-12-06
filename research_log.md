@@ -761,3 +761,39 @@ EXP-0021 evidence that BGM-003 starts from, `build/EXP-0027/wav_replay.dylib`
 for the paced replays, the HW-001 sheet PDF, and everything the 2026-12-03
 cleanup kept. `./invenv.sh pytest -q -p no:cacheprovider` passed 51 tests
 afterwards.
+
+## 2026-12-06 — EXP-0030 — Cammy's Arcade stage music (CAM-004)
+
+`CAM-004`. The stock stage music request chooses Cammy's theme by fighter
+ID in every mode (D-043), which explains the HW-001 observation; the
+control image reproduced it in Mednafen (all fights `S3C0`/`S3C1`). A
+58-byte `0.BIN` edit, `--cammy-music stage`, uses the stage word in
+Arcade only. The design-review failure case (the Rose/animation collision
+under `--layout prototype`) still stops the builder before output. Mode
+gates and six Cammy routes played each stage's cue with no cart and
+4 MiB; Bison's cues and the Gen choice were unchanged.
+
+The gate failed. One 4 MiB route with Gen Music on Arcade faulted
+within three frames of the music request for the fight after Gen
+(Dhalsim's stage). A checkpoint reproduces it.
+Write watches and a handler trace found a stock race in `ST07.Z` (D-044):
+the main-loop routine updates the dispatcher list in two steps with
+interrupts open, and in the overrunning request frame the VBlank-IN
+dispatcher cleared the count between them. Timing sweeps from the
+checkpoint: cue `08` faulted at 18 of 24 offsets, her theme at 0 of 24,
+and Bison's matching checkpoint with cue `08` at 0 of 24. Why only her
+4 MiB state reaches the window is open.
+
+Rejected for now: the edit cannot be the default while a reproducible
+4 MiB fault follows it. The builder default went back to `theme`
+(Track 1 `0742fa98…7da5`, the EXP-0029 image), and `stage` stays opt-in
+(`e07da2e7…462f`). CAM-004 is blocked on Colin's decision between fixing
+the stock race and keeping her theme.
+
+Process notes: a queued sweep waited on `grep`, which this shell aliases
+to `ugrep --ignore-files`, so it skipped the ignored `local/` logs and
+stalled; a restart then ran on the same run directories, so the 48-offset
+Bison sweep was discarded and rerun under new names. The EXP-0025
+portrait input was restored from the 2026-12-05 archive to rebuild both
+images. `pytest` passed 51 tests; ruff passed on the changed files (the
+committed EXP-0028 and EXP-0029 scripts carry older lint findings).

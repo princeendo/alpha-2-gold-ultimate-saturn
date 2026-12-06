@@ -7,7 +7,8 @@ checks the original bytes it replaces:
 - ``animation``: EXP-0017 4 MiB staging probe and EXP-0019 mirror wrapper.
 - ``music``: EXP-0021 Gen Music option and the two arcade cue files.
 - ``cammy``: EXP-0025 Arcade selection and WINNER screen, the EXP-0026
-  clear routines, and the EXP-0029 default unlock.
+  clear routines, the EXP-0029 default unlock, and the EXP-0030 Arcade
+  stage music.
 
 The patched files are merged only if no two components write the same
 byte. A component owns every byte it changes and every byte of each code
@@ -23,12 +24,17 @@ merge. The default ``combined`` layout moves the probe and wrapper to
 selector at 0x0600BD00. Every other address is the prototype's.
 
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
-                         [--unlock RULE]
+                         [--unlock RULE] [--cammy-music RULE]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
 Cammy roster cells used by EXP-0025. ``--unlock default`` offers Cammy
 from a cold boot (CAM-005). ``--unlock earned`` keeps the stock score-entry
-unlock and reproduces the EXP-0027 image.
+unlock and reproduces the EXP-0027 image. ``--cammy-music theme`` (the
+default) keeps the stock rule, her theme in every fight, and with
+``--unlock default`` reproduces the EXP-0029 image. ``--cammy-music stage``
+gives her Arcade fights their stage's stock music (CAM-004, EXP-0030). It
+is opt-in: with 4 MiB it reaches a stock race in the stage overlays and
+faults after an Arcade Gen fight (EXP-0030).
 """
 
 import argparse
@@ -69,6 +75,10 @@ LAYOUTS = {
 
 # Cammy unlock rules: offered from a cold boot, or after the stock unlock.
 UNLOCKS = ("default", "earned")
+
+# Cammy's Arcade music: the stock theme rule, or the stage's cue (CAM-004,
+# opt-in until the EXP-0030 fault is resolved).
+CAMMY_MUSIC = ("theme", "stage")
 
 
 @dataclass
@@ -209,10 +219,13 @@ def music(files: dict[str, bytes], wav: Path) -> Component:
     )
 
 
-def cammy(files: dict[str, bytes], portrait: Path, unlock: str) -> Component:
+def cammy(
+    files: dict[str, bytes], portrait: Path, unlock: str, rule: str = CAMMY_MUSIC[0]
+) -> Component:
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     clear = import_module("research.experiments.EXP-0026.build_clear")
     opened = import_module("research.experiments.EXP-0029.build_unlock")
+    staged = import_module("research.experiments.EXP-0030.build_music")
     arcade.check_frame_offset(files[arcade.CLDEMOW])
     layout_path = Path(arcade.__file__).with_name("cammy_portrait_layout.json")
     cells = arcade.portrait_cells(
@@ -232,12 +245,19 @@ def cammy(files: dict[str, bytes], portrait: Path, unlock: str) -> Component:
         patched[arcade.SELECT] = opened.patch_select(patched[arcade.SELECT])
     elif unlock != "earned":
         raise ValueError(f"unknown unlock rule {unlock!r}")
+    extra = []
+    if rule == "stage":
+        patched[PROGRAM] = staged.patch_program(patched[PROGRAM])
+        extra = [(staged.BRANCH, len(staged.HOOK)), (staged.CAVE, len(staged.CODE))]
+    elif rule != "theme":
+        raise ValueError(f"unknown Cammy music rule {rule!r}")
     blocks = [
         (arcade.CAVE, len(victory)),
         (clear.CLEAR_CAVE, len(clear.CLEAR_CODE)),
         (clear.GUARD, len(clear.GUARD_CODE)),
         (clear.DEMO_GUARD, len(clear.DEMO_GUARD_CODE)),
         (clear.CREDITS_SETUP, len(clear.CREDITS_SETUP_CODE)),
+        *extra,
     ]
     return Component(
         "cammy", patched, blocks, [(arcade.CAMMY_PACK, pack, "CDMWUS12.PAK;1")]
@@ -250,13 +270,14 @@ def build_components(
     portrait: Path,
     layout: str,
     unlock: str = UNLOCKS[0],
+    cammy_music: str = CAMMY_MUSIC[0],
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
         rose(files),
         animation(files, probe, wrapper),
         music(files, wav),
-        cammy(files, portrait, unlock),
+        cammy(files, portrait, unlock, cammy_music),
     ]
 
 
@@ -330,6 +351,7 @@ def main() -> None:
     parser.add_argument("portrait", type=Path)
     parser.add_argument("--layout", choices=sorted(LAYOUTS), default="combined")
     parser.add_argument("--unlock", choices=UNLOCKS, default=UNLOCKS[0])
+    parser.add_argument("--cammy-music", choices=CAMMY_MUSIC, default=CAMMY_MUSIC[0])
     args = parser.parse_args()
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
@@ -338,7 +360,7 @@ def main() -> None:
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
     components = build_components(
-        files, args.wav, args.portrait, args.layout, args.unlock
+        files, args.wav, args.portrait, args.layout, args.unlock, args.cammy_music
     )
     for component in components:
         for address, length in component.blocks:
