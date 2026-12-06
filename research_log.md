@@ -984,3 +984,16 @@ the long round, so the drift is not specific to the Arcade path. The
 EXP-0027 to EXP-0032 reproduction sections now say to add `--gen-gain 0`.
 `pytest` passed 73 tests. BGM-003 is done; HW-002 is ready.
 [EXP-0033](research/experiments/EXP-0033/README.md#second-gate-gain-and-peak-limiter-passed).
+
+## 2026-12-06 — EXP-0033 — BGM-003 gate review
+
+Two read-only reviews of `23bd72c` found nothing that refutes the level,
+clipping or ownership claims. Only sectors 201081–204476 (the two arcade
+extents) differ from control, with valid EDC/ECC. The music claims do not
+depend on the gain. An independent decoder and FFmpeg confirm -12.6
+against -12.6 LUFS. The capture levels and recording hashes reproduce.
+The limiter ceiling in the README was corrected to 32,391.9. Pause and
+round-two transitions, sound effects after a soundtrack switch, the loop
+seam in capture, and the limiter by ear were not tested. Colin moved them
+to HW-002 rather than reopening BGM-003.
+[EXP-0033](research/experiments/EXP-0033/README.md#gate-review-2026-12-06).

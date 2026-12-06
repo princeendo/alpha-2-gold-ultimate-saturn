@@ -90,7 +90,9 @@ hashes and errors.
 
 Each image is 481,282,704 bytes, and Track 2 and the CUE are stock. The
 independent catalog of each reports 204,627 sectors with no sync, mode or
-address errors. Between control and either candidate only the 3,396
+address errors. That catalog does not check EDC/ECC. The builder checks
+them as it writes each sector, and the [gate review](#gate-review-2026-12-06)
+rechecked the changed sectors. Between control and either candidate only the 3,396
 sectors of the two arcade extents differ (`S3D0` LBA 201081, 240 sectors;
 `S3D1` LBA 201321, 3,156 sectors). Sizes and LBAs are unchanged.
 
@@ -258,7 +260,7 @@ Colin chose option 1, the peak limiter.
 **Limiter.** `limit()` in [EXP-0006 build_cue.py](../EXP-0006/build_cue.py)
 works on each part after the gain. For every stereo frame, the needed gain
 is `min(1, ceiling / peak of both channels)`, with the ceiling at
--0.1 dBFS (32,390), so no sample can reach the 16-bit limit. It takes the
+-0.1 dBFS (32,391.9), so no sample can reach the 16-bit limit. It takes the
 minimum need over ±64 samples (2 ms at 32 kHz), then smooths with a
 129-tap Hann window. A smoothed value is an average of minima whose
 windows all contain that frame, so it never exceeds the frame's need.
@@ -361,6 +363,59 @@ effect path cannot be affected. Pause and round transitions were not
 rerun. The program bytes and stream lengths equal the EXP-0032 image, so
 EXP-0021's checks carry over by construction, not by test. The intro is
 0.25 LU quieter than the Saturn intro, within tolerance.
+
+## Gate review (2026-12-06)
+
+Two read-only reviews of `23bd72c` tested this record against the
+BGM-003 finish criteria. One tried to disprove memory and resource
+ownership from the builder's claims, file sizes and sector arithmetic.
+The other tried to disprove the user-visible result from the recordings
+and decoded streams. Neither ran an emulator.
+
+**Supported.**
+
+- Images. A rebuild from `23bd72c` with no arguments gives Track 1
+  `7671b4fd…c8136`, and `--gen-gain 0` gives the EXP-0032 image. Both
+  failure builds exit 1 and write nothing.
+- Ownership. There is no linker map. The builder's claim map
+  (`merge()`/`claims()` in EXP-0027 `build_combined.py`) stands in for
+  it, and the music component's claims (`0.BIN`, `OPTION.Z`, the
+  selector cave) do not depend on the gain. A byte compare of control and
+  default Track 1 differs only from byte 472,942,530 to 480,929,904,
+  sectors 201081–204476, the two arcade extents. Sync and headers are
+  unchanged, and EDC and P/Q ECC are valid in all 3,396 changed sectors.
+  `0.BIN` and `OPTION.Z` hash the same. `.MUS` has no header, and
+  `limit()` keeps the array length, so the sound RAM stream buffer
+  (`0x78000..0x80000`, EXP-0009) is fed the same amount.
+- Level. An independent decoder and FFmpeg `ebur128` give the limited body
+  -12.6 against -12.6 LUFS and the intro -12.0 against -11.8. All nine
+  recording hashes match, and `capture_level` reproduces its report. A
+  check without the key-on trace (10th-percentile block power against the
+  decoded stream) gives the same mixer gain on both soundtracks.
+- The cart setting was applied (`Cart: None` and `Cart: 4MiB Extended
+  RAM` in the logs, different state sizes). Identical recordings across
+  carts are determinism, so the no-cart and 4 MiB levels are one
+  measurement, not two.
+- No clipping, and loop period, handoff and intro onset as recorded above.
+
+**Corrected.** The limiter ceiling is 32,391.9, not 32,390. Seven limited
+samples lie between the two, and none reaches 32,767.
+
+**Open, moved to HW-002 (Colin, 2026-12-06).**
+
+- Transitions. Pause and the round-two cut were not rerun. Their timing
+  cannot change, but the arcade stream now meets those cuts about 10.4 dB
+  louder, and a click there is untested.
+- Sound effects and voices after a soundtrack switch were not compared,
+  and no run used a two-player or deterministic replay. Whether the louder
+  arcade music masks effects was not measured.
+- The limiter was not heard. The worst span (`S3D1` 46.72 s) is a 1.75 dB
+  gain dip whose residual is -17 dB against the music for about 8 ms. The
+  other six are 31–73 dB down.
+- The capture never places the loop seam (+0.35 s on every arcade run,
+  control included). The wrap is shown offline.
+- No cart other than none and 4 MiB was run. The cart does not affect the
+  stream audio.
 
 ## Reproduction
 
