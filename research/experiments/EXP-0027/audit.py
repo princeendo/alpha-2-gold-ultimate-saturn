@@ -11,9 +11,11 @@ usage: audit.py TRACK1 CATALOG WAV PORTRAIT [UNLOCK [CAMMY_MUSIC]]
    component claims the byte. Each claimed byte must equal that
    component's patch, after moving the animation blocks for the
    ``combined`` layout.
+4. With ``stage``, checks that each EXP-0031 stage overlay on the image is
+   the stock overlay with its race window masked.
 
 UNLOCK is the image's ``--unlock`` rule (``default`` or ``earned``), and
-CAMMY_MUSIC its ``--cammy-music`` rule (``theme`` or ``stage``). The
+CAMMY_MUSIC its ``--cammy-music`` rule (``stage`` or ``theme``). The
 prototype comparison in step 2 always uses ``earned`` and ``theme``.
 """
 
@@ -48,9 +50,10 @@ def main() -> None:
     unlock = sys.argv[5] if len(sys.argv) > 5 else build.UNLOCKS[0]
     music = sys.argv[6] if len(sys.argv) > 6 else build.CAMMY_MUSIC[0]
     rules = {"prototype": ("earned", "theme"), "combined": (unlock, music)}
-    directory_audit.PATCHED = {
-        f"{name};1" for name in (build.PROGRAM, "OPTION.Z", *build.CAMMY_FILES)
-    }
+    patched = (build.PROGRAM, "OPTION.Z", *build.CAMMY_FILES)
+    if music == "stage":
+        patched += build.STAGE_FILES
+    directory_audit.PATCHED = {f"{name};1" for name in patched}
     sys.argv = [sys.argv[0], str(track), str(catalog_path)]
     directory_audit.main()
 
@@ -85,6 +88,15 @@ def main() -> None:
         counts[name] = counts.get(name, 0) + 1
     changed = sum(a != b for a, b in zip(stock, final, strict=True))
     print(f"0.BIN {changed} bytes differ from stock; claimed bytes {counts}")
+    if music == "stage":
+        race = import_module("research.experiments.EXP-0031.build_race")
+        for name in build.STAGE_FILES:
+            image = image_file(track, catalog, name)
+            if image != race.patch_overlay(name, files[name]):
+                raise SystemExit(f"{name} is not the EXP-0031 overlay")
+            changed = sum(a != b for a, b in zip(files[name], image, strict=True))
+            digest = hashlib.sha256(image).hexdigest()
+            print(f"{name} race window masked, {changed} bytes changed, {digest}")
 
 
 if __name__ == "__main__":

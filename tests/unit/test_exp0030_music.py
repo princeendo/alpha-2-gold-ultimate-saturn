@@ -79,5 +79,5 @@ def test_routine_is_outside_every_other_combined_block() -> None:
         assert end <= start or start + length <= music.CAVE
 
 
-def test_builder_offers_both_music_rules_and_defaults_to_theme() -> None:
-    assert combined.CAMMY_MUSIC == ("theme", "stage")
+def test_builder_offers_both_music_rules_and_defaults_to_stage() -> None:
+    assert combined.CAMMY_MUSIC == ("stage", "theme")

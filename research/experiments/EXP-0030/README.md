@@ -1,7 +1,7 @@
 # EXP-0030 — Stage music for Cammy's Arcade fights
 
 - Task `CAM-004`
-- Status `REJECTED` (gate failed with 4 MiB; CAM-004 stays open)
+- Status `REJECTED` (gate failed with 4 MiB; [EXP-0031](../EXP-0031/README.md) fixed the race and passed it)
 - Confidence `CONFIRMED` for the music rule and the fault mechanism, Mednafen only
 
 ## Observation and hypothesis
@@ -316,6 +316,11 @@ store), and then rerun this sweep and the routes. The alternative is to
 keep her theme in Arcade (`--cammy-music theme`), which leaves the HW-001
 difference. Until then the builder default is `theme`, so HW-002 and
 other work build the verified EXP-0029 image.
+
+**Follow-up (2026-12-06).** Colin chose to patch the race.
+[EXP-0031](../EXP-0031/README.md) masks interrupts across it in ten stage
+overlays. `--cammy-music stage` now applies both edits and is the default
+again, and the gate passes.
 
 Evidence tier: Mednafen 1.32.1 agent build only, no cart and 4 MiB.
 Nothing here was run on a Saturn. The physical check belongs to HW-002.

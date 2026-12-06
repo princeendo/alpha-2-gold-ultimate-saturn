@@ -797,3 +797,29 @@ Bison sweep was discarded and rerun under new names. The EXP-0025
 portrait input was restored from the 2026-12-05 archive to rebuild both
 images. `pytest` passed 51 tests; ruff passed on the changed files (the
 committed EXP-0028 and EXP-0029 scripts carry older lint findings).
+
+## 2026-12-06 — EXP-0031 — Close the stage-overlay race (CAM-004)
+
+`CAM-004`. Colin chose to patch the EXP-0030 race rather than keep
+Cammy's theme. A scan of the stage overlays found the D-044 routine in ten
+of them, not five, with the same 126-byte window in each (`ST0E` and
+`ST12` reorder later instructions). `build_race.py` rewrites each window in
+place: it saves SR and masks interrupts at the start, replaces two
+recomputations of the same index with single shifts to make room, and
+restores SR after the list store. `--cammy-music stage` applies it with
+the EXP-0030 `0.BIN` edit; `0.BIN` is unchanged and the overlays keep
+their sizes and LBAs.
+
+From the EXP-0030 checkpoint, which loads `ST07.Z` from disc at the
+transition, the cue `08` sweep passed all 24 offsets (18 faulted before).
+The first two sweep emulators stopped answering together for 30 s after
+three offsets each; the rest were rerun. An SR trace showed both steps
+masked, and a state comparison with cue `3C` matched the unfixed image at
+all 300 samples. Cold-boot routes then passed with no cart, 1 MiB and
+4 MiB, including the course that faulted, and both mode gates passed.
+Five emulators ran at once at the end without agent timeouts.
+
+The builder default is `stage` again, and the default build equals the
+tested image (Track 1 `183f12e6…4037`). CAM-004 is done in Mednafen;
+HW-002 holds the physical check. `pytest` passed 60 tests and ruff passed
+on the changed files.

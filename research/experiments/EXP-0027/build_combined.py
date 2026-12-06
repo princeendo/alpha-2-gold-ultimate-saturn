@@ -29,12 +29,12 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
 Cammy roster cells used by EXP-0025. ``--unlock default`` offers Cammy
 from a cold boot (CAM-005). ``--unlock earned`` keeps the stock score-entry
-unlock and reproduces the EXP-0027 image. ``--cammy-music theme`` (the
-default) keeps the stock rule, her theme in every fight, and with
-``--unlock default`` reproduces the EXP-0029 image. ``--cammy-music stage``
-gives her Arcade fights their stage's stock music (CAM-004, EXP-0030). It
-is opt-in: with 4 MiB it reaches a stock race in the stage overlays and
-faults after an Arcade Gen fight (EXP-0030).
+unlock and reproduces the EXP-0027 image. ``--cammy-music stage`` (the
+default) gives her Arcade fights their stage's stock music (CAM-004,
+EXP-0030) and masks interrupts across the object-list race in ten stage
+overlays (EXP-0031), which EXP-0030 reached with 4 MiB.
+``--cammy-music theme`` keeps the stock rule, her theme in every fight, and
+with ``--unlock default`` reproduces the EXP-0029 image.
 """
 
 import argparse
@@ -53,6 +53,11 @@ PROGRAM_BASE = 0x06008000
 USER = 2048
 
 CAMMY_FILES = ("SELECT.Z", "PL1E0.Z", "PL1E1.Z")
+# Stage overlays whose object-list race EXP-0031 closes (EXP-0031 STAGES).
+STAGE_FILES = (
+    "ST01.Z", "ST04.Z", "ST05.Z", "ST07.Z", "ST0C.Z",
+    "ST0D.Z", "ST0E.Z", "ST0F.Z", "ST10.Z", "ST12.Z",
+)  # fmt: skip
 WANTED = {
     PROGRAM,
     "OPTION.Z",  # music
@@ -65,6 +70,7 @@ WANTED = {
     *CAMMY_FILES,
     "CDMWUS0A.PAK",
     "CLDEMOW.Z",
+    *STAGE_FILES,
 }
 
 # Probe and wrapper start addresses for the animation component.
@@ -76,9 +82,9 @@ LAYOUTS = {
 # Cammy unlock rules: offered from a cold boot, or after the stock unlock.
 UNLOCKS = ("default", "earned")
 
-# Cammy's Arcade music: the stock theme rule, or the stage's cue (CAM-004,
-# opt-in until the EXP-0030 fault is resolved).
-CAMMY_MUSIC = ("theme", "stage")
+# Cammy's Arcade music: the stage's cue with the EXP-0031 stage race fix
+# (CAM-004), or the stock theme rule.
+CAMMY_MUSIC = ("stage", "theme")
 
 
 @dataclass
@@ -226,6 +232,7 @@ def cammy(
     clear = import_module("research.experiments.EXP-0026.build_clear")
     opened = import_module("research.experiments.EXP-0029.build_unlock")
     staged = import_module("research.experiments.EXP-0030.build_music")
+    race = import_module("research.experiments.EXP-0031.build_race")
     arcade.check_frame_offset(files[arcade.CLDEMOW])
     layout_path = Path(arcade.__file__).with_name("cammy_portrait_layout.json")
     cells = arcade.portrait_cells(
@@ -248,6 +255,7 @@ def cammy(
     extra = []
     if rule == "stage":
         patched[PROGRAM] = staged.patch_program(patched[PROGRAM])
+        patched.update(race.patch_stages(files))
         extra = [(staged.BRANCH, len(staged.HOOK)), (staged.CAVE, len(staged.CODE))]
     elif rule != "theme":
         raise ValueError(f"unknown Cammy music rule {rule!r}")

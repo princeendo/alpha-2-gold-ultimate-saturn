@@ -1,6 +1,6 @@
 """Log VBlank-IN handler and stage-hook entries with R15 and SR.
 
-usage: nest_trace.py RUN-DIR CHECKPOINT FRAMES [POKE-OFFSET HEX]
+usage: nest_trace.py RUN-DIR CHECKPOINT FRAMES [POKE-OFFSET HEX] [--pc PC...]
 
 Restores CHECKPOINT.mc0 in a launch.sh run, optionally writes HEX at
 work-RAM-high POKE-OFFSET, then wins each round as EXP-0026 ``observe.py
@@ -10,7 +10,9 @@ win`` does while logging (``bpmode log``) the VBlank-IN handler entry
 ``0x06066BF8`` and list store ``0x06066C70``, the stage music request
 ``0x0601F8F2`` and the four SH-2 exception entries. Each hit prints the
 frame, PC, R15, SR and PR. A handler entry on a lower R15 before the
-previous hook has finished is a nested handler.
+previous hook has finished is a nested handler. ``--pc`` replaces the
+logged PCs (EXP-0031 uses it for the moved instructions of the fixed
+overlay); the exception entries are always added.
 """
 
 import sys
@@ -36,16 +38,22 @@ PCS = (
 
 
 def main() -> None:
-    run = Path(sys.argv[1]).resolve()
-    budget = int(sys.argv[3])
+    args = sys.argv[1:]
+    pcs = PCS
+    if "--pc" in args:
+        at = args.index("--pc")
+        pcs = (*args[at + 1 :], *PCS[-4:])
+        args = args[:at]
+    run = Path(args[0]).resolve()
+    budget = int(args[2])
     pad = fight.Pad(run)
     agent = pad.agent
     agent.run()
-    agent.command(f"loadstate {run / (sys.argv[2] + '.mc0')}", "pause")
-    if len(sys.argv) > 5:
-        agent.write("workramh", int(sys.argv[4], 16), bytes.fromhex(sys.argv[5]))
+    agent.command(f"loadstate {run / (args[1] + '.mc0')}", "pause")
+    if len(args) > 4:
+        agent.write("workramh", int(args[3], 16), bytes.fromhex(args[4]))
     agent.clear_events()
-    agent.command("bpmode log", "bp pc " + " ".join(f"{p}-{p}" for p in PCS))
+    agent.command("bpmode log", "bp pc " + " ".join(f"{p}-{p}" for p in pcs))
     done = set()
     start = fight.snapshot(agent)["frame"]
     seen = 0
