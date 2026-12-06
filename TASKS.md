@@ -30,9 +30,13 @@ The pinned base is *Street Fighter Collection* (USA), Disc 2,
 `T-1222H V1.000`. The [no-op build](research/experiments/EXP-0002/README.md)
 reproduces the stock CUE and tracks. The following results have emulator
 evidence. The combined image also has the 2026-12-04 physical run
-(HW-001). Other builds have not been tested on hardware. Evidence for EXP-0001 through EXP-0024
-and the experiment images are in the 2026-12-03 homelab archive. Use
-`local_agent_guidance.md` to restore them before reusing their checkpoints.
+(HW-001). Other builds have not been tested on hardware. Evidence for
+EXP-0001 through EXP-0024 is in the 2026-12-03 homelab archive, and
+evidence for EXP-0025 through EXP-0029 is in the 2026-12-05 archive. The
+experiment images through EXP-0029 are in those archives too, including
+the HW-001 image. Only EXP-0021 and EXP-0030 evidence remains in the
+checkout. Use `local_agent_guidance.md` to restore the rest before
+reusing their checkpoints.
 
 | Feature | Verified scope | Evidence |
 | --- | --- | --- |

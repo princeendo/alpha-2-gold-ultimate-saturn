@@ -713,3 +713,51 @@ Training offer Cammy as Arcade does, and Survival and Akuma keep the stock
 table. No image changed. TASKS.md, D-042, the known unknowns, and the
 EXP-0029 record now show the rule as decided.
 [EXP-0029](research/experiments/EXP-0029/README.md#gate-review-follow-up-2026-12-05).
+
+## 2026-12-05 — Checkout cleanup
+
+The Mac had 17 GiB free (96% full). Colin approved a second homelab pass.
+Archived the evidence and images of the finished CAM-002, CAM-003,
+INT-001, HW-001, and CAM-005 experiments from `743fe00` to
+`Alpha2GoldUltimate-Saturn-2026-12-05-cleanup` on the homelab. Removed
+local copies already in the 2026-12-03 archive. The Mac now has 33 GiB
+free, and `local/` plus `build/` went from 15.5 GiB to 2.2 GiB.
+`local_agent_guidance.md` has the archive path and the restore command.
+
+| Bundle | Entries | File bytes | Tar SHA-256 |
+| --- | ---: | ---: | --- |
+| `research-evidence.tar.zst` | 29,083 | 7,715,042,622 | `d4cd6646…ed27` |
+| `experiment-builds.tar.zst` | 26 | 2,931,313,212 | `2ff5d206…2a8e` |
+
+`research-evidence` holds `local/evidence/` for EXP-0025 through
+EXP-0029. `experiment-builds` holds `build/EXP-0026`,
+`build/EXP-0027/image` and `repro`, `build/EXP-0028/image` (the image
+Colin ran on hardware for HW-001), and `build/EXP-0029`. Four of these
+images are identical (Track 1 `775037cc…c494`): EXP-0027 `image` and
+`repro`, EXP-0028 `image`, and EXP-0029 `earned`. Each keeps its own path
+so restores work unchanged. The archive `SHA256SUMS` has SHA-256
+`87f7825f…125e`.
+
+The method repeats the 2026-12-03 cleanup with the same
+`verify_archive.py` (SHA-256 `448499cd…25d8`). Bundles were packed with
+bsdtar 3.5.3 (`--no-xattrs --no-mac-metadata`) and Zstandard 1.5.7
+(`-T0 -9`) and streamed to the server. As `filebrowser` on the homelab,
+`sha256sum -c` passed and the verifier matched every path, size, SHA-256,
+and symlink target against the checkout manifests. Before deletion, a
+source recheck found no changes. A restore of `local/evidence/EXP-0028`
+and `build/EXP-0028/image` matched with `diff -r` and `cmp`. The 59 empty
+`keys.fifo` pipes were removed first; the launch scripts recreate them.
+The `profile/firmware` symlinks were archived as links, without firmware.
+
+These were already in the 2026-12-03 archive. Their SHA-256 hashes were
+checked against its manifests before removal:
+`local/evidence/EXP-0014`, `EXP-0017` (except `mednafen-cart`, which
+stays for the EXP-0027 scripts), `EXP-0019`, and `build/EXP-0025`. The
+rebuilt `build/EXP-0014/control`, `EXP-0019/control`, and
+`EXP-0021/control` images match archived members byte for byte.
+
+The checkout keeps all EXP-0030 evidence and images for CAM-004, the
+EXP-0021 evidence that BGM-003 starts from, `build/EXP-0027/wav_replay.dylib`
+for the paced replays, the HW-001 sheet PDF, and everything the 2026-12-03
+cleanup kept. `./invenv.sh pytest -q -p no:cacheprovider` passed 51 tests
+afterwards.
