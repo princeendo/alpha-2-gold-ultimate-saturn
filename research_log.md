@@ -705,3 +705,11 @@ known site. Still open: Colin's confirmation of the other-mode rule, a
 save with the Versus bits set, the `0x0600CC00` base literals in some
 fighter files, and P2 selection.
 [EXP-0029](research/experiments/EXP-0029/README.md#gate-review-follow-up-2026-12-05).
+
+## 2026-12-05 — CAM-005 other-mode rule accepted
+
+Colin accepted the EXP-0029 mode rule for the default unlock: Versus and
+Training offer Cammy as Arcade does, and Survival and Akuma keep the stock
+table. No image changed. TASKS.md, D-042, the known unknowns, and the
+EXP-0029 record now show the rule as decided.
+[EXP-0029](research/experiments/EXP-0029/README.md#gate-review-follow-up-2026-12-05).

@@ -60,6 +60,7 @@ its writer, and its save and load keep their stock behaviour.
   Cammy and Training offers her on the M. Bison cell, as stock does once
   the unlock is earned. Arcade offers her through the EXP-0025 gate.
   Survival and Akuma keep the stock table, as they do with the unlock set.
+  Colin accepted this rule on 2026-12-05.
 - The `0x0600CC39` rule still needs the earned byte. Entering `CAM` after
   a Bison clear still sets it.
 
@@ -254,12 +255,11 @@ clear (`0x0600E952`), and, in the save runs, the backup load wrote it.
 The `--poke` writes come from the debugger and are not logged. The runs
 went two at a time.
 
+Colin accepted the other-mode rule (Versus and Training follow Arcade;
+Survival and Akuma keep the stock table) on 2026-12-05.
+
 Still open after the follow-up:
 
-- The other-mode rule (Versus and Training follow Arcade; Survival and
-  Akuma keep the stock table) is this experiment's reading of Colin's
-  "unlocked by default". The task left the choice to the agent, but
-  Colin has not confirmed it.
 - The save used has bits 0 and 1 of saved bytes `0x2A` and `0x2B` clear,
   so the OR into the Versus flags added nothing. A save with those bits
   set was not tested. The candidate and the earned control behave the
