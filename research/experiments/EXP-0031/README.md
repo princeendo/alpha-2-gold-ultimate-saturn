@@ -1,8 +1,11 @@
 # EXP-0031 — Close the stage-overlay object-list race
 
 - Task `CAM-004`
-- Status `DONE`
-- Confidence `CONFIRMED` in Mednafen 1.32.1 with no cart, 1 MiB and 4 MiB
+- Status `DONE` for the race fix; the CAM-004 gate is still open (see the
+  [gate review](#gate-review-2026-12-06))
+- Confidence `CONFIRMED` in Mednafen 1.32.1 for the race fix and for the
+  cue each logged fight requested, with no cart, 1 MiB and 4 MiB. Audible
+  playback was not captured.
 
 ## Observation and hypothesis
 
@@ -44,8 +47,11 @@ the store are the same in all ten.
 No branch outside a window targets its inside, and no long word points
 into one. In `ST0D`, four words of a repeating 32-byte data table decode
 as `bra` into its window. They lie 3.5 KiB past the routine in a table,
-not code. The only other users of the count are `0.BIN` setup
-(`0x060271D0`, which clears it) and the dispatcher itself.
+not code. Among `0.BIN` and the `ST*.Z` overlays, the only other users of
+the count are `0.BIN` setup (`0x060271D0`, which clears it) and the
+dispatcher itself. The scan did not cover the other Track 1 files. The
+gate review found an eleventh copy of the window, unpatched, in
+`OPENING.Z` (see the [gate review](#gate-review-2026-12-06)).
 
 ## Controlled change and prediction
 
@@ -145,10 +151,18 @@ the game. Offsets 3–11 and 15–23 were rerun as `c` and `d`.
 
 **Trace.** `nest_trace.py --pc` for 3,600 frames on the fixed image
 (`nest-fixed`) logged every ST07 increment (`0x06066C00`) and list store
-(`0x06066C6C`) with SR `0x000000F0` or `0x000001F0` (mask 15), 282 of
-each, and the restore right after each store. VBlank-IN entered 688 times
-after the overlay loaded, always with R15 `0x06008788` (the idle main
-loop). No exception was taken.
+(`0x06066C6C`) with SR `0x000000F0` or `0x000001F0` (mask 15) and the
+restore right after each store: 455 of each from the first ST07 window at
+frame 2566, 284 from the stage music request at frame 2986. VBlank-IN
+(`0x0600F308`) entered 1,112 times from frame 2566. 1,111 entries had R15
+`0x06008788` (the idle main loop). The other, at frame 2986, had R15
+`0x06009F50`: it was taken inside the ST07 routine right after the SR
+restore at `0x06066C6E`, between two objects. That is the request frame
+overrunning into the window, with VBlank-IN held off until the store was
+done. No exception was taken. (The first version of this record gave 282
+increments and 688 entries, "always" with the idle R15. Those counts do
+not reproduce from the log, and the idle-R15 claim was wrong. Recounted
+2026-12-06 in the [gate review](#gate-review-2026-12-06).)
 
 **Behaviour.** With cue `3C` written to the table, where neither image
 faults, `compare_state.py` printed identical lines on the EXP-0030 and
@@ -160,8 +174,9 @@ not of constant memory.
 ## Acceptance runs
 
 All from cold boots of the candidate, with the EXP-0030 tools. Up to five
-emulators ran at once. Each line is one fight's stage word and the music
-it streamed (`SCC0.MUS`/`SCC1.MUS`, named by the cue `CC`). `3D*` is the
+emulators ran at once. Each line is one fight's stage word and the stream
+names in the music buffers at `0x06062AD8`/`0x06062AEC` when the round went
+live (`SCC0.MUS`/`SCC1.MUS`, named by the cue `CC`). `3D*` is the
 Arcade Gen selection (`S3D0`/`S3D1`) with Gen Music on Arcade.
 
 | Run | Cart, Gen Music, course | Fights (stage → streams) | End |
@@ -196,12 +211,15 @@ The default build is byte for byte the tested candidate (Track 1
 
 The race fix works in Mednafen. From the checkpoint that faulted in 18 of
 24 timing offsets, the fixed overlay passed all 24. The two steps ran
-masked, and the stage objects matched stock frame for frame where neither
-image faults. From cold boots, every Cammy Arcade fight played its
-stage's music with no cart, 1 MiB and 4 MiB. The course that faulted now
-reaches the title, Versus and Training keep her theme, the Gen choice
-applies on Gen's stage, and Bison's music is unchanged. This closes the
-CAM-004 gate that EXP-0030 left open.
+masked, and the stage objects matched stock at every 15-frame sample where
+neither image faults. From cold boots, every logged Cammy Arcade fight
+requested its stage's cue and had its stage's stream names in the music
+buffers, with no cart, 1 MiB and 4 MiB. The course that faulted now
+reaches the title, Versus and Training request her theme, the Gen choice
+applies on Gen's stage, and Bison's requests follow the stock table. The
+first version of this record said this closed the CAM-004 gate. The
+[gate review](#gate-review-2026-12-06) found that it does not: the music
+was not captured, and not every stage was covered with each cart.
 
 Uncertainty:
 
@@ -215,6 +233,95 @@ Uncertainty:
 - Bison's Gen-Arcade route drew course `0x58` this time, without Gen. His
   Gen-Arcade fight on this `0.BIN` is covered by EXP-0030, and the overlays
   do not touch music.
+
+## Gate review (2026-12-06)
+
+Two read-only reviews of `ed4e6e1` tested this record against the CAM-004
+gate ("each Cammy fight plays the stock music for its stage, with no cart
+and 4 MiB in Mednafen; stock fighters' music unchanged; the Gen Music choice
+still applies on Gen's stage; build on the default image"). One review
+checked memory and file ownership from the built image. The other checked
+the user-visible result from the logs. Neither ran an emulator.
+
+**Supported.**
+
+- The default build is the tested image. `build/EXP-0031/image` and
+  `build/EXP-0031/default` have the same Track 1 hash (`183f12e6…4037`).
+- In all 66 logged fights of the eight routes, the buffers held the
+  stage's stream names. In the 58 with a logged request (each route's first
+  fight starts before the breakpoint is set), R5 was the stage table's cue
+  and PR was `0x0601F8D2`. The cue table is the stock `01 02 … 14 3C`.
+- With Gen Music on Arcade, stage `11` requested `12` and the buffers held
+  `S3D0`/`S3D1`, with no cart and 4 MiB. With Saturn, they held
+  `S120`/`S121`.
+- The race fix holds. `sweep-cue08.log` (EXP-0030) faulted at D = 0–8 and
+  15–23. The `a`–`d` runs here cover D = 0–23 with no fault, all from the
+  checkpoint `9df96e34…c48d`. Here "pass" means no exception within 240
+  frames of the request (`EXP-0030/race_sweep.py:57`).
+- In each of the ten overlays, the image file equals `patch_overlay` applied
+  to the stock file, has the same length, and differs only inside its
+  window. The windows' sectors match `sector-diff.txt`, and their EDC
+  recomputes.
+- An independent disassembly found the window code correct: the branch
+  and literal-pool targets, SR save and restore on every exit, mask 15, and
+  r0 dead at entry. The shifts are exact because the loop guard makes the
+  count at least 1. The `0.BIN` hook's branches and literals also check
+  out. Neither edit refers to cartridge RAM.
+- The matched course-`0x70` 4 MiB routes have the same gaps between
+  requests before and after the fix: 8144→11153→14044 in EXP-0030 and
+  8145→11154→14045 here.
+- `pytest`: 60 passed.
+
+**Refuted or overstated in the first version.** These are corrected above.
+
+- "The only other users of the count are `0.BIN` setup and the dispatcher."
+  `OPENING.Z` (223,220 bytes, SHA-256 `a152dcfa…`) has literals
+  `0x06063EAC` at file offsets `0x270` and `0x67C4`, and `0x06063EB0` at
+  `0x67D8`. It has an eleventh copy of the race window at `0x6702`
+  (preceded by `893E`; window SHA-256 `40bdb2fd…25df4`), which
+  `build_race.patch_window` accepts. The build does not patch it. It is
+  probably on the opening or attract path, outside the gate.
+- "VBlank-IN … always with R15 `0x06008788`," and the counts 282 and 688.
+  See the corrected trace paragraph.
+- "Frame for frame." `compare_state.py` samples every 15 frames.
+
+**Open.** The gate is not met until these are settled.
+
+1. **Playback was not captured.** No WAV or PCM file exists under
+   `local/evidence/EXP-0030` or `EXP-0031`. The launcher runs
+   `-sound.volume 0` with no capture (`EXP-0028/launch.sh:28`). The evidence
+   is the request breakpoint and the RAM name buffers
+   (`EXP-0026/observe.py:155-160`). Rounds end by RAM pokes about 1.5 s after
+   they go live, so loops and the `SCC0`→`SCC1` handoff never ran. Nothing
+   tested whether sound effects and voices survive the change of soundtrack
+   (AGENTS.md, Feature Acceptance).
+2. **Not every stage was covered with each cart.** On this image the Cammy
+   routes reached stages `02`–`08` and `0A`–`11`, but never `01`, which her
+   courses can draw. The no-cart routes also missed `0D` and `0F`, and the
+   4 MiB routes missed `04` and `0D`. EXP-0030 reached `01` with no cart
+   (`route-cammy-none-gen-idle120`, `S020`/`S021`), but on the unfixed
+   `ST01`.
+3. **Stock fighters have no matched control.** "Unchanged" rests on the
+   stock table and Bison in Arcade only. EXP-0030's only stock-rule control
+   drew a different course. Versus and Training with stock fighters were not
+   run on this image.
+4. **The mode gates are narrow.** Versus was P1 Cammy against P2 Ryu, with P2
+   pressing menu buttons only. Cammy as P2 was not run. Training has no
+   expected cue (`EXP-0030/mode_music.py:94-103`), so its check passes
+   whatever it logs. It logged `3C`.
+5. **Ownership of the `0.BIN` routine space is not proven.**
+   `0x0600BC80..0x0600BCA9` lies in the `FF` run that may be uninitialised
+   storage (`docs/known_unknowns.md`). Static checks found no other
+   reference to it, but no write watch has covered title, attract and
+   two-player states.
+
+Smaller points: no linker map exists. The builder's duplicate-claim check
+(`EXP-0027/build_combined.py`, `merge()`) stands in for one, and the
+EXP-0027 program layout table does not list `0x0601F8CC..0x0601F8DB` or
+`0x0600BC80..0x0600BCA9`. `build_combined.py` applies `patch_stages` to the
+stock overlay files, so it would drop any earlier edit to an `ST*.Z` file.
+There is none today. Whether the slave SH-2 or DMA touches the count is
+not known; the mask covers only master-CPU interrupts.
 
 ## Reproduction
 

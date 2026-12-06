@@ -823,3 +823,33 @@ The builder default is `stage` again, and the default build equals the
 tested image (Track 1 `183f12e6…4037`). CAM-004 is done in Mednafen;
 HW-002 holds the physical check. `pytest` passed 60 tests and ruff passed
 on the changed files.
+
+## 2026-12-06 — EXP-0031 gate review — CAM-004 reopened
+
+`CAM-004`. Two read-only reviews tested `ed4e6e1` against the CAM-004
+gate. One checked memory and file ownership from the built image; the
+other checked the user-visible result from the logs. No emulator ran.
+
+The code holds up. The ten overlay windows differ from stock only inside
+the window, the SH-2 branch and literal arithmetic and the SR save and
+restore are correct, the sweep results reproduce (EXP-0030 18 faults,
+EXP-0031 none over D = 0–23 from the same checkpoint), every logged
+request was its stage's cue, and the default build is the tested image.
+
+The gate is not met, so CAM-004 is `READY` again. There is no audio
+capture: the evidence is request breakpoints and RAM name buffers, and
+rounds were ended about 1.5 s after going live, so no loop ran and sound
+effects and voices were not checked. On the default image no route
+reached stage `01`; the no-cart routes missed `0D` and `0F`, and the 4 MiB
+routes missed `04` and `0D`. Stock fighters have no matched control.
+
+Four statements in the EXP-0031 record were wrong or overstated and are
+corrected there. The trace counts were 455/1,112 from the first ST07
+window (284/692 from the request), not 282/688. One VBlank-IN entry at
+the request frame had R15 `0x06009F50`, taken right after the SR restore
+inside the routine; it was not "always" the idle stack. The state
+comparison samples every 15 frames, not every frame. The count has
+users outside `0.BIN` and `ST*.Z`: `OPENING.Z` holds an eleventh copy of
+the race window at file offset `0x6702`, unpatched. Whether that path
+can fault is a known unknown.
+
