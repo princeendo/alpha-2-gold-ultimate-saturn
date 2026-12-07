@@ -180,8 +180,9 @@ the first title capture (4 of 18) for both carts. In each case
 still withheld, because the emulator ran below the 0.75 speed the
 deadline assumes. The host's one-minute load average was 42 to 231 at the
 time, from other sessions' capture jobs (12 cores). No image fault is
-implied. A run gated on a load average below 14 for two minutes is
-queued; until it completes, Rose with 4 MiB (the combined case with the
+implied. A load-gated rerun (load average below 14 for two minutes) was
+started and stopped unrun at session end with the load still at 231. The
+first rerun is under `fault/load2`. Until the rerun succeeds, Rose with 4 MiB (the combined case with the
 mirror Zangief) and the reselect to Rose versus Ryu on this hash rest on
 EXP-0027 and on the HW-002 report.
 
@@ -251,8 +252,8 @@ needs revision:
 **Smallest decision needed (Colin):** is the release scope the builder's
 default image, Track 1 `7671b4fd…c8136`, with the nine
 [known exceptions](#known-exceptions) published as exceptions? A yes lets
-QA-001 close once the queued 4 MiB Rose and reselect rerun completes on a
-quiet host. Naming any exception as release-blocking instead turns it
+QA-001 close once the 4 MiB Rose and reselect rerun (the Reproduction
+loop) passes on a quiet host. Naming any exception as release-blocking instead turns it
 into its own bounded task before QA-001 can close. Physical sign-off of
 the release remains Colin's; this record adds no physical result.
 

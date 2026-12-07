@@ -1049,6 +1049,6 @@ Rose by wrapping Up from Ryu, so they stopped one row short at the CAMMY
 row and selected Gen. One extra Up press per pad fixes this
 (`schedule.py --extra-up`, opt-in). The paced Rose captures then missed
 their host-time deadline because other sessions held the load average at
-42–231, so Rose with 4 MiB and the reselect are queued behind a load
-gate. QA-001 is blocked on Colin's release-scope decision.
+42–231, so Rose with 4 MiB and the reselect still need a rerun on a quiet
+host. QA-001 is blocked on Colin's release-scope decision.
 [EXP-0035](research/experiments/EXP-0035/README.md).
