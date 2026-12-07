@@ -1049,6 +1049,9 @@ Rose by wrapping Up from Ryu, so they stopped one row short at the CAMMY
 row and selected Gen. One extra Up press per pad fixes this
 (`schedule.py --extra-up`, opt-in). The paced Rose captures then missed
 their host-time deadline because other sessions held the load average at
-42–231, so Rose with 4 MiB and the reselect still need a rerun on a quiet
-host. QA-001 is blocked on Colin's release-scope decision.
+42–231, so the Rose checks were rerun once the load average stayed below 14.
+With 4 MiB and no cart, in both orders and through the reselect to Rose
+versus Ryu, every fight's key-ons equal EXP-0027. The 4 MiB P2 trace is
+again one Lariat key-on short, as in EXP-0027. QA-001 is blocked only on
+Colin's release-scope decision.
 [EXP-0035](research/experiments/EXP-0035/README.md).

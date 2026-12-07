@@ -149,9 +149,9 @@ list, not in the image: EXP-0034's routes pick fighters by byte.
 Up ×3 for the CAMMY row), stage word `0008` (`S091.MUS`), the SCSP
 key-on trace build, and fast-forward pace 3.21 for the fights.
 
-**No cart, both orders (completed).** From the first attempt
-(`fault/load/rose-none.log` `ab674354…967e`), where the P1 and P2 traces
-fired all 94 of their keys:
+**No cart, both orders.** The first attempt
+(`fault/load/rose-none.log` `ab674354…967e`) fired all 94 keys of the P1
+and P2 traces, and the rerun below gave the same figures:
 
 | Order | Call, projectile | Pitch | Pan | Call r | BGM L/R | EXP-0027 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -173,18 +173,50 @@ equal EXP-0027 in slot, start, length, sample hash and all 32 registers,
 within 56 (P1) and 90 (P2) samples of time. Traces: `none-p1-trace.LfUGwz`
 `ed5c0abb…bf67`, `none-p2-trace.K322BM` `047b6a8c…9776`.
 
-**Pending: 4 MiB and the reselect.** The same attempt's reselect fired
-124 of 158 keys and its 4 MiB roster 12 of 18, and a rerun stopped at
-the first title capture (4 of 18) for both carts. In each case
-`capture.sh` stopped the emulator at its host-time deadline with keys
-still withheld, because the emulator ran below the 0.75 speed the
-deadline assumes. The host's one-minute load average was 42 to 231 at the
-time, from other sessions' capture jobs (12 cores). No image fault is
-implied. A load-gated rerun (load average below 14 for two minutes) was
-started and stopped unrun at session end with the load still at 231. The
-first rerun is under `fault/load2`. Until the rerun succeeds, Rose with 4 MiB (the combined case with the
-mirror Zangief) and the reselect to Rose versus Ryu on this hash rest on
-EXP-0027 and on the HW-002 report.
+**Both carts with the reselect (load-gated rerun).** The first attempts
+missed their host-time deadline (`capture.sh` stopped the emulator with
+keys still withheld) while other sessions held the one-minute load average
+at 42–240 on 12 cores: the no-cart reselect fired 124 of 158 keys, the
+4 MiB roster 12 of 18, and a rerun 4 of 18 at the title (`fault/load`,
+`fault/load2`). No image fault is implied. The rerun that counts waited
+until the load average stayed below 14 for two minutes (it started at
+22:10:50 with a load of 6.49) and fired every key in every capture (94
+per fight trace, 158 per reselect).
+
+| Trace | Rose samples | Call r | Key-ons (EXP-0027) | Alignment with EXP-0027 |
+| --- | --- | --- | --- | --- |
+| None, Rose P1 | Mirror `0x4CF54`/`0x45AF6`, pan `15` | 0.817, 0.568 | 75 (73) | 55 fight key-ons equal, ≤56 samples |
+| None, Rose P2 | Mirror `0x642B8`/`0x5CE5A`, pan `07` | 0.824, 0.604 | 75 (73) | 55 equal, ≤90 samples |
+| 4 MiB, Rose P1 | Mirror, as no cart | 0.817, 0.568 | 75 (73) | 55 equal, ≤56 samples |
+| 4 MiB, Rose P2 (mirror Zangief, cart archive) | Mirror, projectiles 0.256 s after each call | 0.519, 0.705 | 74 (72) | 54 equal, ≤13 samples |
+| None, reselect to Rose vs Ryu | Mirror, then stock mixed `0x4CA68` (`69D1`) and `0x462DE` (`6800`) | | 117 (114) | 28 Ryu-fight key-ons equal, ≤31 samples |
+| 4 MiB, reselect | As no cart | | 117 (114) | 28 equal, ≤11 samples |
+
+The 4 MiB P2 trace again has one key-on fewer than the others. Its fight
+equals the EXP-0027 4 MiB P2 trace (one of Zangief's two Lariat streams
+short), so the timing-dependent Lariat count (exception 3) reproduces
+rather than changes. Every non-equal block is selection audio: the two
+extra Up-press cursor key-ons (`fef447c3…`, panned to the pressing pad's
+side) and the next three selection sounds in rotated SCSP slots. In each
+reselect, the second selection adds one more: P2's third Down press back
+to Ryu, then the same five selection sounds at the same times (within 3
+samples) in rotated slots. check_mix passed for all four fight traces
+(`align-*.txt`; `rose-none.log` `d74772e9…91f6`, `rose-extram4.log`
+`e40e4bd8…0ebe`).
+
+| Log | SHA-256 |
+| --- | --- |
+| `rose/none-p1-trace.r4t5R9/mednafen.log` | `9a57005b876962541f405103643daa204a3b24d0e3fd8f82ca352d7eca74b1c8` |
+| `rose/none-p2-trace.V1qn8Y/mednafen.log` | `29d4e8b637cd87d40c50a13eb79fba46f94a296f82935ed4338fbf60174c6612` |
+| `rose/none-reselect.1BSI7a/mednafen.log` | `81b1abf87a2d1fd3538ed45b95b84d0088a4ddf2c7df64a89f8b14d1bcbba1f2` |
+| `rose/extram4-p1-trace.pJO0Ir/mednafen.log` | `9c2548c97ee2d20c5aab3d96a8a62db383f43221a41be710f30fa16ccbfbf692` |
+| `rose/extram4-p2-trace.cYy7mP/mednafen.log` | `a9e87676e5ebd1d07d23de9def126489fb863663eb4a5576c55ffcd3e410fefd` |
+| `rose/extram4-reselect.PWOinl/mednafen.log` | `7c247ddf15de7a68b490aad99d16d017a10156aa366ce571ce4d1b7273515fc0` |
+
+The EXP-0027 controls are `none-reselect.KmcpAI` `0dfdfe35…339e`,
+`extram4-p1-trace.4tf404` `c9eb758e…0bdd`, `extram4-p2-trace.1ojJpW`
+`369c4a50…9c6b` and `extram4-reselect.HoC2lF` `de33a09c…229b`, restored
+from the 2026-12-05 archive with their manifest hashes.
 
 ## Coverage table
 
@@ -199,7 +231,7 @@ level; HW-002 ran this exact hash.
 | --- | --- | --- | --- | --- | --- | --- |
 | Gen Music | Options SATURN (cold default) and ARCADE; Gen's stage in Versus and Arcade | Ryu vs Gen both slots; nine non-music events matched (EXP-0021); effects key-on for key-on with the theme image (EXP-0032) | Intro, loop, pause, round two, Quit; level +0.00/+0.26 LU after resume and in round two (EXP-0034) | Stock save loads; the choice is session-only and a cold boot returns SATURN (EXP-0021) | None, 4 MiB (EXP-0021, 0027, 0033, 0034) | Pass: level, pause, round two, loop by ear (case G). HW-001 both settings |
 | Zangief jab (4 MiB) | Versus | P1 Zangief vs P2 Rose, standing jab whiff | Round start; same-session mirror reselect (EXP-0017) | Not applicable | 4 MiB six poses, 1 MiB and none five, on this hash (this record) | Pass (H4) by eye; pose count not judged or captured |
-| Rose Soul Spark | Versus | Light Soul Spark, Rose P1 and P2 against Zangief; overlapping Lariat and BGM | Reselect to Rose vs Ryu restores stock samples | Not applicable | None: both orders on this hash (fight key-ons equal EXP-0027). 4 MiB and reselect: EXP-0027 only (rerun pending) | Pass (H5, H6) by ear; samples not captured |
+| Rose Soul Spark | Versus | Light Soul Spark, Rose P1 and P2 against Zangief; overlapping Lariat and BGM | Reselect to Rose vs Ryu restores stock samples | Not applicable | None and 4 MiB, both orders and the reselect, on this hash (fight key-ons equal EXP-0027) | Pass (H5, H6) by ear; samples not captured |
 | Cammy default unlock | Arcade and Training (Bison cell, Start twice), Versus row; Survival and Akuma stock | Cammy P1 (all modes), P2 and mirror in Versus (this record) | Quit from each mode; Arcade clears and continue (EXP-0029) | Empty backup and a stock-disc save (EXP-0029) | None, 1 MiB (selection gate), 4 MiB | Pass from a cold boot in Arcade, Versus, Training (C1–C3); backup state not recorded |
 | Cammy Arcade | Arcade | Her full course, continue, game over; stock Bison route regressed | Every fight, credits, ranking, title (EXP-0026, 0027, 0032) | Not tested with an existing ranking | None, 4 MiB | HW-001: clear with 4 MiB (earned unlock) |
 | Cammy stage music | Arcade (stage stream); Versus and Training (her theme) | All 16 stages her courses draw; a fight after an Arcade Gen fight | One stream through intro, body and loop seam; the others identified over about 15 s each (EXP-0032) | Not applicable | None, 4 MiB | Pass over three fights (C2); opponents and cart not recorded |
@@ -232,30 +264,31 @@ and the records above.
 
 ## Gate result
 
-**Not passed; QA-001 stays open.** The finish criterion is a coverage
-table for *the selected* release scope, and the start criterion, a scope
-named by Colin, is not met. This record supplies the table for the only
-candidate the ledger supports, and nothing in it shows that the design
-needs revision:
+**Not passed; QA-001 stays open on one decision.** The finish criterion
+is a coverage table for *the selected* release scope, and the start
+criterion, a scope named by Colin, is not met. This record supplies the
+table for the only candidate the ledger supports, and nothing in it shows
+that the design needs revision:
 
 - The normal entry point reproduces the HW-002 image byte for byte, and
   the design-review failure case still refuses to build.
-- Every new emulator check on this hash passed with no cart and 4 MiB:
-  Cammy as P2, the Cammy mirror, the round transition and Quit, and the
-  jab with 4 MiB, 1 MiB and no cart (pose masks equal to the EXP-0019
-  controls). Rose with no cart matches EXP-0027 key-on for key-on through
-  the fight in both orders.
-- The two faults were in the test harness, not the image: stock key
-  replays select the wrong fighters past the CAMMY row, and paced replays
-  miss their host-time deadline on an overloaded host.
+- Every emulator check on this hash passed with no cart and 4 MiB:
+  - Cammy as P2 and in the mirror, through round two and Quit.
+  - The jab with 4 MiB, 1 MiB and no cart, with pose masks equal to the
+    EXP-0019 controls.
+  - Rose in both orders and the reselect to Rose versus Ryu, equal to
+    EXP-0027 key-on for key-on through every fight.
+- The faults were in the test harness, not the image: stock key replays
+  select the wrong fighters past the CAMMY row, and paced replays miss
+  their host-time deadline on an overloaded host.
 
 **Smallest decision needed (Colin):** is the release scope the builder's
 default image, Track 1 `7671b4fd…c8136`, with the nine
-[known exceptions](#known-exceptions) published as exceptions? A yes lets
-QA-001 close once the 4 MiB Rose and reselect rerun (the Reproduction
-loop) passes on a quiet host. Naming any exception as release-blocking instead turns it
-into its own bounded task before QA-001 can close. Physical sign-off of
-the release remains Colin's; this record adds no physical result.
+[known exceptions](#known-exceptions) published as exceptions? A yes
+closes QA-001 with this table, and REL-001 can start from this hash.
+Naming any exception as release-blocking instead turns it into its own
+bounded task before QA-001 can close. Physical sign-off of the release
+remains Colin's; this record adds no physical result.
 
 ## Reproduction
 
@@ -275,7 +308,7 @@ done
 for cart in extram4 extram1 none; do
   bash "$exp/feature_checks.sh" "$cue" "$ev/anim" anim "$cart" > "$ev/anim-$cart.log" 2>&1
 done
-for cart in none extram4; do   # needs a quiet host; see the Rose section
+for cart in none extram4; do   # needs a quiet host (load average below ~14)
   bash "$exp/feature_checks.sh" "$cue" "$ev/rose" rose "$cart" > "$ev/rose-$cart.log" 2>&1
 done
 for cart in extram4:ac5xuE extram1:7u8Ian none:NxuT58; do   # restored controls
@@ -284,8 +317,9 @@ for cart in extram4:ac5xuE extram1:7u8Ian none:NxuT58; do   # restored controls
     "$ev"/anim/matched-"${cart%%:*}".*/run.mov
 done
 c=local/evidence/EXP-0027/rose   # restored traces
-./invenv.sh python -B "$exp/align_traces.py" "$c/none-p1-trace.56wwDb/mednafen.log" \
-  "$ev"/rose/none-p1-trace.*/mednafen.log
-./invenv.sh python -B "$exp/align_traces.py" "$c/none-p2-trace.Ky60Qf/mednafen.log" \
-  "$ev"/rose/none-p2-trace.*/mednafen.log
+for t in none-p1-trace:56wwDb none-p2-trace:Ky60Qf extram4-p1-trace:4tf404 \
+         extram4-p2-trace:1ojJpW none-reselect:KmcpAI extram4-reselect:HoC2lF; do
+  ./invenv.sh python -B "$exp/align_traces.py" "$c/${t%%:*}.${t##*:}/mednafen.log" \
+    "$ev"/rose/"${t%%:*}".*/mednafen.log > "$ev/align-${t%%:*}.txt"
+done
 ```
