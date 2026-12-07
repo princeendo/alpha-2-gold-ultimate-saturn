@@ -1097,3 +1097,19 @@ the instructions, the coverage and the limits. REL-001 is done. Other
 patchers are untested, nothing is published, and the physical sign-off
 of the package is Colin's.
 [EXP-0036](research/experiments/EXP-0036/README.md).
+
+## 2026-12-07 — REL-002 — An optional SSP patch
+
+Colin asked whether an SSP patch would work here, then asked for the task
+("Add the task"). The release image edits five files at their stock
+positions and sizes and adds six files to the root directory (EXP-0027),
+the same shape Cyberbots shipped with `make_ssp --add-new` (Cyberbots
+REL-004, EXP-0086). The open-source `saturn-patcher-egui` ignores `._NEW`
+entries, so only the official patcher could apply it. Cyberbots withdrew
+its `.ssp` because the official patcher 1.91 merged its 62 tracks into a
+single BIN of about 99 minutes (Cyberbots EXP-0087). This disc has two
+tracks, so a merged image would be about 490 MB, which fits a CD. Whether
+Track 2 stays CD audio after that rebuild, and whether the result boots,
+is unknown. The patch would be about the size of the xdelta, since
+`S3D1.MUS` alone is 6.4 MB stored whole. REL-002 is `READY`; nothing has
+been built.

@@ -2,8 +2,7 @@
 
 ## Start here
 
-**Next step · Colin's sign-off of the release package.** REL-001 is done
-and no task is `READY`. On 2026-12-07 the 0.1.0 xdelta package turned a
+**Next step · Colin's sign-off of the release package.** REL-001 is done. On 2026-12-07 the 0.1.0 xdelta package turned a
 fresh copy of the pinned source into the release image, Track 1
 `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136`
 with the stock Track 2 and CUE
@@ -12,8 +11,9 @@ with the stock Track 2 and CUE
 (`8ef518eb…2548`), and the [release guide](release/README.md) has its
 instructions. Nothing is published or tagged. Three things are Colin's:
 the physical check of a disc made from the package, the version label
-(`0.1.0` from `pyproject.toml`), and publishing. To continue development
-instead, plan one of the candidates below.
+(`0.1.0` from `pyproject.toml`), and publishing. REL-002, an optional `.ssp`
+patch, is `READY`; its Windows test needs Colin's machine. To continue
+development instead, plan one of the candidates below.
 
 ```text
 /plan <candidate>
@@ -58,7 +58,9 @@ checkpoints.
 
 ## Open tasks
 
-None. See [Start here](#start-here) for the release package's remaining steps.
+| ID | Status | Depends on | Acceptance criteria |
+| --- | --- | --- | --- |
+| REL-002 | READY | REL-001 | Offer an optional Sega Saturn Patcher (`.ssp`) patch next to the xdelta, which stays the main patch. Copy Cyberbots' `tools/disc/make_ssp.py` and its `iso9660` module (MIT, `bac6fde`, its `--add-new` mode) with a provenance record and synthetic tests. Build an `.ssp` from the pinned Track 1 to `7671b4fd…c8136`: `._DFR` entries for the five changed files, `._NEW` entries for the six added files (`AR090.SET`, `AZ100.SET`, `AZ200.SET`, `CDMWUS1E.PAK`, `S3D0.MUS`, `S3D1.MUS`). It must build twice byte for byte and pass `rebuild_check` against the build. Then, on Windows with the official patcher (Cyberbots EXP-0087 used 1.91), apply it to a disposable copy of the source and record the output's tracks, sizes and hashes. Ship it only if the result keeps Track 2 as CD audio, fits a 74-minute disc, keeps the disc header MD5 `ee7d1c9a…ec`, and cold-boots in Mednafen to pass the EXP-0029 selection gate with no cart and 4 MiB, with Gen's stage music checked in both settings. Otherwise record why, as Cyberbots did, and stay xdelta-only. `saturn-patcher-egui` cannot add files, so the release notes must name the official patcher as the only one that works. Colin requested the task on 2026-12-07. |
 
 ## Candidates for a later plan
 
