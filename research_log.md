@@ -1030,3 +1030,25 @@ stages are not recorded, and the H4 pose count and H5 mirror samples
 remain unconfirmed by capture. No difference was reported, so no task
 was opened. HW-002 is done; QA-001 waits on Colin's release scope.
 [EXP-0034](research/experiments/EXP-0034/README.md#physical-results-2026-12-06).
+
+## 2026-12-06 — EXP-0035 — QA-001 release-candidate coverage
+
+The combined builder with no options rebuilt the HW-002 image byte for
+byte (Track 1 `7671b4fd…c8136`, same catalog), and `--layout prototype`
+still exits 1 with the Rose/animation conflict and writes nothing. Cammy
+as P2 against Ryu and a Cammy mirror reached live rounds with her theme
+(cue `3C`), round two and Quit with no cart and 4 MiB. The two logs were
+identical except for the cart line. The jab measured 6/6/6 poses with
+4 MiB and 5/5/5 with 1 MiB and no cart. The pose masks equal the EXP-0019
+control movies, which were restored from the 2026-12-03 archive. Rose
+with no cart matched the restored EXP-0027 traces key-on for key-on
+through the fight in both orders.
+
+Two harness faults were recorded. The stock key replays reach Zangief and
+Rose by wrapping Up from Ryu, so they stopped one row short at the CAMMY
+row and selected Gen. One extra Up press per pad fixes this
+(`schedule.py --extra-up`, opt-in). The paced Rose captures then missed
+their host-time deadline because other sessions held the load average at
+42–231, so Rose with 4 MiB and the reselect are queued behind a load
+gate. QA-001 is blocked on Colin's release-scope decision.
+[EXP-0035](research/experiments/EXP-0035/README.md).

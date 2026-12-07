@@ -2,15 +2,21 @@
 
 ## Start here
 
-**Next step · choose the release scope (QA-001).** HW-002 is done:
-Colin reported on 2026-12-06 that every case on the
-[HW-002 sheet](research/experiments/EXP-0034/sheet.md) passed on hardware
-for the builder's default image (Track 1 `7671b4fd…c8136`), which has the
-default Cammy unlock, her stage music and the matched arcade Gen level
-([EXP-0034](research/experiments/EXP-0034/README.md#physical-results-2026-12-06)).
-No scan or recording came back, so the H4 pose count and the H5 mirror
-samples are still unconfirmed by capture. QA-001 starts when Colin names
-the features and coverage intended for the release.
+**Next step · Colin decides the QA-001 release scope.**
+[EXP-0035](research/experiments/EXP-0035/README.md) rebuilt the builder's
+default image through the normal entry point. It equals the HW-002 image
+byte for byte (Track 1 `7671b4fd…c8136`), and `--layout prototype` still
+exits 1. It drafts the
+[coverage table](research/experiments/EXP-0035/README.md#coverage-table)
+and [known exceptions](research/experiments/EXP-0035/README.md#known-exceptions)
+for that image. New Mednafen checks on this hash passed with no cart and
+4 MiB: Cammy as P2 and in a mirror, and the jab with 4 MiB, 1 MiB and no
+cart (pose masks equal to EXP-0019). Rose with no cart matches EXP-0027
+through the fight in both orders. Rose with 4 MiB and the reselect still
+need a rerun on a quiet host: paced replays missed their deadline with
+the load average at 42–231 from other sessions. The smallest decision:
+is that image, with the listed exceptions, the release scope? Physical
+sign-off stays with Colin.
 
 ```text
 /plan QA-001
@@ -56,7 +62,7 @@ checkpoints.
 
 ### QA-001 · Verify the selected release scope
 
-**BACKLOG** · Requires selected release features and their verified builds. Reuse HW-001 and HW-002 results for matching build hashes and cases.
+**BLOCKED** · Waits on Colin naming the release scope. [EXP-0035](research/experiments/EXP-0035/README.md#gate-result) proposes the builder's default image (Track 1 `7671b4fd…c8136`, the HW-002 image) with nine listed exceptions, and its coverage table is drafted. Unblock check: Colin's answer, then the queued `feature_checks.sh rose` rerun for 4 MiB and the reselect on a host with a load average below 14. Reuse HW-001 and HW-002 results for matching build hashes and cases.
 
 - **Start** by naming the features and coverage intended for this release. Use the [enhancement plan](docs/enhancement_plan.md#release-evidence) and [open questions](docs/known_unknowns.md) to identify uncovered cases. Give each newly selected cue, matchup, or QoL change its own bounded task.
 - **Finish** with a coverage table for the release build, including settings, modes, fighter order, event, old saves, transitions, and cart configuration as applicable. Record emulator and physical results separately, exercise no cart and 4 MiB, and list known exceptions.

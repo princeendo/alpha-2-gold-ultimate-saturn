@@ -8,13 +8,15 @@ def main() -> None:
     parser.add_argument("replay", choices=("roster", "spark", "control"))
     parser.add_argument("pair", choices=("mirror", "p1-mixed", "p2-mixed"))
     parser.add_argument("--side", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--extra-up", type=int, default=0,
+                        help="extra Up presses per pad (1 on images with the CAMMY Versus row)")
     args = parser.parse_args()
     taps: list[tuple[int, int, int]] = [(2000, 64, 120)]
     if args.replay == "roster":
         p1, p2 = {"mirror": (9, 9), "p1-mixed": (9, 2), "p2-mixed": (2, 9)}[args.pair]
         taps[0] = (2200, 64, 140)
         taps.append((3200, 43, 120))
-        for count, key in ((p1, 26), (p2, 82)):
+        for count, key in ((p1 + args.extra_up, 26), (p2 + args.extra_up, 82)):
             taps.extend((3750 + i * 270, key, 95) for i in range(count))
         taps.extend(
             [

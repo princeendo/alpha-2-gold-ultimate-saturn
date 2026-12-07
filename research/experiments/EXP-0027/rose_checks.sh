@@ -13,6 +13,8 @@
 # fast-forward pace GOLD_ROSE_FF_PACE (default 3.21), which puts the first
 # Soul Spark call 17.46 s after the last FIGHT voice key-on (841a1a4d),
 # as in the EXP-0014 P1 control trace; title and roster keep the default.
+# GOLD_VERSUS_EXTRA_UP=1 (EXP-0035) adds one Up press per pad for images
+# whose Versus list has the CAMMY row (EXP-0029 default unlock).
 set -euo pipefail
 if [[ $# != 3 ]]; then
     printf 'usage: %s CUE EVIDENCE-DIR CART\n' "$0" >&2
@@ -65,7 +67,7 @@ trace() {  # LABEL KEYS: traced capture that also reads the music names
 }
 
 for side in 1 2; do
-    ./invenv.sh python -B "$base/schedule.py" roster "p$side-mixed" > "$evidence/roster-p$side.keys"
+    ./invenv.sh python -B "$base/schedule.py" roster "p$side-mixed" --extra-up "${GOLD_VERSUS_EXTRA_UP:-0}" > "$evidence/roster-p$side.keys"
     ./invenv.sh python -B research/experiments/EXP-0010/lifecycle.py \
         "$evidence/roster-p$side.keys" "$side" > "$evidence/$cart-p$side.keys"
     driver=$(trace "$cart-p$side-trace" "$evidence/$cart-p$side.keys")
