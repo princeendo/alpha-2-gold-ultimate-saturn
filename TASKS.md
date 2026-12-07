@@ -80,6 +80,7 @@ retains the remaining EX candidates in priority order.
 
 | ID | Status | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
+| EMU-002 | DONE | EMU-001 | Bounded Windows stock Mednafen launcher, private profile and provenance manifest, synthetic checks and reusable guide; initialization observed, gameplay not asserted. [EXP-0038](research/experiments/EXP-0038/README.md). |
 | ENV-001 | DONE | | Project guides, ignore rules, reproducible tooling, and synthetic tests are in place. |
 | SRC-001 | DONE | ENV-001 | Catalog the Saturn Gold image components with sizes and SHA-256 hashes. Identify the region, product code, revision, and track layout. Select one patch base. |
 | SRC-002 | DONE | ENV-001 | Identify the exact arcade music reference and document its provenance and relationship to the Saturn title. |

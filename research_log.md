@@ -1145,3 +1145,10 @@ tracks. A wrong `--expect` exits 2 and writes nothing. The new
 `BLOCKED` on the official patcher run on Colin's Windows machine.
 [EXP-0037](research/experiments/EXP-0037/README.md).
 
+
+## 2026-12-07 — EMU-002
+
+Windows stock Mednafen initialized the pinned disc through an isolated,
+muted bounded launcher. The initial redirected log was empty because the GUI
+build writes beside its executable; a private runtime copy retained its log.
+A live process is not a gameplay assertion. See [EXP-0038](research/experiments/EXP-0038/README.md).

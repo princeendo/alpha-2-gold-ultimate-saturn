@@ -75,3 +75,5 @@ and documentation.
 - [Research log](research_log.md), [confirmed findings](docs/discoveries.md),
   and [open questions](docs/known_unknowns.md)
 - [Source catalog and tool provenance](references/README.md)
+
+- [Mednafen smoke harness](docs/mednafen_harness.md) — isolated launches and reusable setup
