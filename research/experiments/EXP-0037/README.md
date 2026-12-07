@@ -1,12 +1,51 @@
 # EXP-0037 — REL-002 optional SSP patch
 
 - Task `REL-002`
-- Status `IN_PROGRESS`: the Mac stages are done; the official-patcher run
-  needs Colin's Windows machine ([Windows run](#windows-run-not-yet-run))
+- Status `IN_PROGRESS`: the Windows patcher and static inspection passed;
+  runtime checks of its rebuilt image remain ([Windows run](#windows-run-2026-12-07))
 - Confidence `CONFIRMED` that the `.ssp`'s entries fully describe the
   release Track 1 (byte comparison on the host, an external `bspatch`, two
-  identical builds). `UNKNOWN` how any patcher lays the image out: no
-  patcher has applied this `.ssp`.
+  identical builds). `UNKNOWN` whether the official patcher's moved-file
+  layout works at runtime.
+
+## Windows run (2026-12-07)
+
+On Windows, the official Sega Saturn Patcher 1.91 archive from
+[SegaXtreme](https://segaxtreme.net/resources/sega-saturn-patcher.73/)
+matched Cyberbots' recorded SHA-256
+`23dd668fa2a06761f421b8e2a7eb108a4320a1b04a6fad9f789ade351c89fa50`.
+The CLI identified itself as `1.9.7872.1316`; .NET Desktop 5.0.17 was
+installed. The source CUE and tracks and the SSP matched the input hashes
+in the input table below. Separate copies of the source were used for the documented control
+and patched commands below; both exited 0 and printed `Finished.`. Both
+source copies retained their original hashes.
+
+For the inspector baseline, xdelta3 3.2.2 on Windows applied the recorded
+release zip to the stock track, producing the expected release Track 1 hash
+`7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136`.
+The Windows xdelta archive SHA-256 was
+`d48f7651d86b78fdca397057b46601f89131f37219675df736db70af44ec3379`.
+
+The inspector exited 0 for the patched output: 449 files matched by name,
+size and SHA-256, with all 449 moved; two tracks, Track 2 AUDIO with all
+8,309,616 post-pregap bytes matching stock; 46.32 minutes; and disc-header
+MD5 `ee7d1c9a5dd5dfbbfe3bcc1bede79fec`. The single output BIN is
+489,947,472 bytes, SHA-256
+`44daa7f7f5f0d75f8b26e4e67be3e0cf8f1d033e79c18b120ed629841d00d611`.
+The control retained the audio and header, was 45.50 minutes, and the
+inspector exited 1 as expected because it lacks six added files and has
+the 15 original versions. Logs and JSON reports are under
+`local/evidence/EXP-0037/`; the inspector was run with `./invenv.sh` via
+Git Bash. Its arguments were the output CUE, `build/EXP-0036/release`, the
+stock Track 2 and `--json` pointing at the corresponding evidence file.
+
+This establishes the static gate only. The selection and Gen routes depend
+on a Mac-specific instrumented Mednafen and input harness, unavailable on
+this Windows setup. Stock Windows Mednafen 1.32.1 was downloaded but no
+runtime observation was made. Test the actual rebuilt CUE with no cart and
+4 MiB before declaring the SSP usable; specifically check the Cammy
+selection gate and Gen stage in both music settings. A physical Saturn run
+is separate.
 
 ## Question and controls
 
@@ -28,8 +67,9 @@ This experiment splits the question in two:
    built position and the built PVD and root directory copied, equals the
    release Track 1. Two builds are identical. An independent `bspatch`
    reproduces every changed file.
-2. **Windows (not yet run).** Does the official patcher's output fit a CD,
-   keep Track 2 as audio, keep the disc header and boot?
+2. **Windows.** Does the official patcher's output fit a CD, keep Track 2
+   as audio and keep the disc header? Does it boot? The static checks passed;
+   the runtime checks remain.
 
 Controls: the source manifest in [references/README.md](../../../references/README.md),
 the release build from [EXP-0036](../EXP-0036/README.md), and for the
@@ -175,9 +215,9 @@ Under `local/evidence/EXP-0037/`:
 | `inspect-control-release.json` | `a600dc57094af4c8725da053f9b34310af6d119ee6de7c204edc2f99d80b4fce` |
 | `inspect-control-stock.json` | `d9beb2fde98fe8b7f74a7645c08bfcf430d4d3eb14044bc578d19c1f2c6ffe33` |
 
-## Windows run (not yet run)
+## Windows procedure
 
-This needs the official Sega Saturn Patcher and the .NET 5 Desktop
+This procedure needs the official Sega Saturn Patcher and the .NET 5 Desktop
 Runtime on Windows. Cyberbots EXP-0087 used version 1.91 from the
 SegaXtreme resource page (archive SHA-256 `23dd668f…fa50`). Record the
 version actually used.
@@ -233,12 +273,10 @@ The `.ssp` is a complete, reproducible description of the release Track 1:
 15 bsdiff entries and 6 whole files. It is no smaller than the xdelta.
 Whether it is usable is still unknown:
 
-- No patcher has applied it. `saturn-patcher-egui` cannot (it ignores
-  `._NEW`), and the official patcher's handling of this disc's audio
-  track, its 449-entry root directory and the volume size that already
-  counts Track 2 is untested.
+- The official patcher applied it and passed the static inspection above.
+  `saturn-patcher-egui` cannot apply it because it ignores `._NEW`.
 - `rebuild_check` writes each file at its release LBA. The official
-  patcher rebuilds the image from `driveOrder.txt`, so its LBAs may
+  patcher rebuilds the image from `driveOrder.txt`, and all 449 file LBAs
   differ. The game opens files by name through the root directory
   (EXP-0027), but a moved file has not been booted.
 - `driveOrder.txt` gives XA mode 0 for every entry, as in MSHvSF's and

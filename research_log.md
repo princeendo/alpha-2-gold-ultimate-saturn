@@ -4,6 +4,16 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — REL-002 Windows patcher check
+
+The official Sega Saturn Patcher rebuilt the SSP and a no-patch control on
+Windows. The patched disc passed inspection against the independently
+reconstructed release: all 449 file hashes, audio, disc header and length
+passed. All files moved, so runtime behavior is still unverified. The
+existing automated selection and audio harness is Mac-specific; REL-002
+remains blocked on the Mednafen checks. Commands, identities and results
+are recorded in [EXP-0037](research/experiments/EXP-0037/README.md#windows-run-2026-12-07).
+
 ## 2026-11-29 — SESSION-0001 — Repository setup
 
 Task `ENV-001` established the documentation, source catalog, task ledger,

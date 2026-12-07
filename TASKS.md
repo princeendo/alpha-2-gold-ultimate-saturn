@@ -12,10 +12,9 @@ with the stock Track 2 and CUE
 instructions. Nothing is published or tagged. Three things are Colin's:
 the physical check of a disc made from the package, the version label
 (`0.1.0` from `pyproject.toml`), and publishing. REL-002, an optional `.ssp`
-patch, is `BLOCKED` on its Windows run: the `.ssp` is built and checked
-on the Mac ([EXP-0037](research/experiments/EXP-0037/README.md)), and the
-official patcher needs Colin's Windows machine
-([steps](research/experiments/EXP-0037/README.md#windows-run-not-yet-run)).
+patch, is `BLOCKED` on runtime checks: the Windows patcher rebuilt it and
+the disc passed static inspection, but its moved-file layout has not been
+tested in Mednafen ([EXP-0037](research/experiments/EXP-0037/README.md#windows-run-2026-12-07)).
 To continue development instead, plan one of the candidates below.
 
 ```text
@@ -63,7 +62,7 @@ checkpoints.
 
 | ID | Status | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
-| REL-002 | BLOCKED | REL-001 | Offer an optional Sega Saturn Patcher (`.ssp`) patch next to the xdelta, which stays the main patch. **Done on the Mac** ([EXP-0037](research/experiments/EXP-0037/README.md)): Cyberbots' `make_ssp` (MIT, `bac6fde`), `iso9660` and `sector` modules are copied with provenance, and `make_ssp` now accepts a longer track and a PVD volume-size change. The `.ssp` (`1e498125…2764`, 7,003,510 bytes) holds 15 `._DFR` entries and 6 `._NEW` files, builds twice byte for byte, and passes `rebuild_check` against Track 1 `7671b4fd…c8136`; `/usr/bin/bspatch` reproduces every changed file. **Blocked on** the official patcher run on Colin's Windows machine: a no-patch control and the patched rebuild of disposable copies, inspected with `inspect_output.py`. Ship it only if the patched output keeps Track 2 as CD audio with the stock bytes, fits a 74-minute disc, keeps the disc header MD5 `ee7d1c9a…ec`, holds every release file with its release hash, and cold-boots in Mednafen to pass the EXP-0029 selection gate with no cart and 4 MiB, with Gen's stage music checked in both settings. Otherwise record why, as Cyberbots did, and stay xdelta-only. `saturn-patcher-egui` cannot add files, so release notes must name the official patcher as the only one that works. Colin requested the task on 2026-12-07. |
+| REL-002 | BLOCKED | REL-001 | Offer an optional SSP next to the xdelta. The official Windows patcher rebuilt the reproducible SSP (`1e498125…2764`); all 449 release files match, the audio and header are intact, and the disc fits a 74-minute CD. All files moved. The remaining ship gate is the EXP-0029 selection check with no cart and 4 MiB and Gen music in both settings on the rebuilt image. See [EXP-0037](research/experiments/EXP-0037/README.md#windows-run-2026-12-07). `saturn-patcher-egui` cannot add files; name the official patcher if shipped. |
 
 ## Candidates for a later plan
 
