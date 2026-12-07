@@ -1018,3 +1018,15 @@ fighters the arcade Gen stream measured +0.00 LU after a resume and
 wait, a dropped Quit, a stale roster check, a Bash 3.2 quote parse) were
 fixed and rerun; none was in the image. HW-002 now waits on Colin's run.
 [EXP-0034](research/experiments/EXP-0034/README.md).
+
+## 2026-12-06 — EXP-0034 — HW-002 physical result
+
+Colin reported that every case on the HW-002 sheet passed on hardware
+with the default image: Cammy from a cold boot, her Arcade stage music,
+her theme in Versus and Training, the Gen level through pause and round
+two, and H4–H6. The report was one line. No scan, setup table or
+recording came back, so the console, cartridge, backup state and C2
+stages are not recorded, and the H4 pose count and H5 mirror samples
+remain unconfirmed by capture. No difference was reported, so no task
+was opened. HW-002 is done; QA-001 waits on Colin's release scope.
+[EXP-0034](research/experiments/EXP-0034/README.md#physical-results-2026-12-06).

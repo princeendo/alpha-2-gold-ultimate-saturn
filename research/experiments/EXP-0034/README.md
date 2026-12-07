@@ -1,10 +1,12 @@
 # EXP-0034 — HW-002 test sheet routes
 
 - Task `HW-002`
-- Status `READY` (sheet prepared; the physical run is Colin's)
+- Status `DONE` (physical run reported by Colin on 2026-12-06: all cases
+  passed)
 - Confidence `CONFIRMED` in Mednafen 1.32.1 for the sheet's menu routes on
-  the builder's default image, with no cart and 4 MiB. No physical result
-  yet.
+  the builder's default image, with no cart and 4 MiB. Physical:
+  `REPORTED`, a one-line pass from the tester with no scan, setup table
+  or recording returned (see [Physical results](#physical-results-2026-12-06)).
 
 ## Question and controls
 
@@ -139,7 +141,7 @@ under its `fault-*` name and rerun from a cold boot.
 Every HW-002 case can be reached on the default image with the pad and
 stock menus, with no cart and with 4 MiB, and each reaches the condition
 its source experiment tested. The [sheet](sheet.md) and its PDF are the
-handoff. Physical results are pending and are Colin's to record.
+handoff. Colin reported every case passed on hardware (below).
 
 - The sheet asks for a recording. HW-001 had none, so the H4 pose count,
   the H5 mirror samples and now the Gen level checks are judged better
@@ -152,6 +154,43 @@ handoff. Physical results are pending and are Colin's to record.
   sheet names fighters there instead of presses.
 - Emulator evidence: Mednafen 1.32.1 only. The 1 MiB cart is not on the
   sheet. EXP-0029 covered it in emulation.
+
+## Physical results (2026-12-06)
+
+On 2026-12-06 Colin reported in the session: "All tests passed on
+HW-002." No completed sheet, setup table, recording or per-case notes
+came back, and none was found in the usual download folders. Evidence
+tier: physical Saturn, tester summary only. These results are kept
+separate from the Mednafen results above.
+
+| Setup item | Tester entry |
+| --- | --- |
+| Tester, date | Colin, 2026-12-06 |
+| Console, BIOS or mod | Not reported (HW-001 used an NTSC-J Saturn, no mod) |
+| Boot method | Not reported. The image was on the Satiator card as `SFA2G-HW-002` |
+| 4 MiB cartridge | Not reported (HW-001 used an Action Replay 1M/4M) |
+| Video and audio path | Not reported (HW-001 used a RAD2X cable) |
+| Backup RAM | Not reported |
+| Recording | None returned |
+
+| Case | Reported result | Reading |
+| --- | --- | --- |
+| C1 cold boot, GEN MUSIC = SATURN | pass | |
+| C2 Cammy in Arcade from a cold boot | pass | CAM-005 holds on hardware. |
+| C2 three fights, stage music | pass | CAM-004: her fights played their stage music (HW-001 heard her theme on every stage). Opponents and stages not reported. |
+| C3 Cammy in Versus and Training, her theme | pass | |
+| G Saturn and Arcade Gen level, pause, round two | pass | BGM-003: the HW-001 "a little quieter" difference is gone by ear. |
+| G Arcade 44 s, 50–51 s, 54 s loop, effects | pass | No audible limiter artefact or seam was reported. |
+| H4 jab poses | pass | Without a recording or per-case note, the six-against-five pose count is still not confirmed frame by frame. |
+| H5 Soul Spark, both orders, Lariat | pass | By ear only; the mirror samples are not confirmed by capture. |
+| H6 Rose vs Ryu reselect | pass | |
+| C4 Cammy after a power cycle (optional) | not stated | "All tests" is read as the required cases. |
+
+The report has no difference from the sheet's expected results, so no
+task is opened. Both cartridge columns are read as passed, as the sheet
+asks for each case with no cart and 4 MiB; the tester did not say so
+case by case. A returned scan, setup table or recording can be added
+here later without changing the result.
 
 ## Reproduction
 
