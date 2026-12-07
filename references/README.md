@@ -59,6 +59,15 @@ Alpha 2 Gold.
 - The `tools` and `tests` package markers
 - `setup_venv.sh`, `invenv.sh`, `LICENSE`, and `pyproject.toml`
 
+`REL-001` adapted three more files from the same revision (MIT):
+`tools/disc/make_patch.py`, `tools/release/make_zips.py`, and
+`tools/release/check_zips.py`, with their tests. Each module's docstring
+lists its changes: this disc's defaults, hashing through `hash_source`, a
+direct read of the raw sector instead of the sibling ISO 9660 reader,
+`--expect` in place of `--reference`, one record and one zip, and a
+round-trip check of every component. [EXP-0036](../research/experiments/EXP-0036/README.md)
+validates them on this image.
+
 The reference repo's disc layouts, game offsets, and emulator findings are
 leads for investigation. Verify each proposed behavior on the selected Alpha 2
 Gold source.
