@@ -1,8 +1,8 @@
 # EXP-0038 — Windows Mednafen smoke harness
 
-Task: EMU-002  
-Status: DONE  
-Confidence: SUPPORTED for process and initialization only
+- Task: EMU-002
+- Status: DONE
+- Confidence: SUPPORTED for process and initialization only
 
 ## Observation and hypothesis
 
