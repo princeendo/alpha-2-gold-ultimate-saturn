@@ -1055,3 +1055,12 @@ versus Ryu, every fight's key-ons equal EXP-0027. The 4 MiB P2 trace is
 again one Lariat key-on short, as in EXP-0027. QA-001 is blocked only on
 Colin's release-scope decision.
 [EXP-0035](research/experiments/EXP-0035/README.md).
+
+## 2026-12-06 — EXP-0035 — QA-001 release scope
+
+Colin chose the release scope: the builder's default image, Track 1
+`7671b4fd…c8136` (the HW-002 image), with the nine EXP-0035 known
+exceptions published as exceptions. No exception blocks release. QA-001
+is done, and REL-001 is ready to build the xdelta package to that hash.
+The open questions that QA-001 owned now carry the release-exception
+tag. [EXP-0035](research/experiments/EXP-0035/README.md#gate-result).

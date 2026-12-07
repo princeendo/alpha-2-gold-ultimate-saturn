@@ -1,8 +1,8 @@
 # EXP-0035 — QA-001 release-candidate coverage
 
 - Task `QA-001`
-- Status `IN_PROGRESS` (the gate waits on Colin's release-scope decision;
-  see [Gate result](#gate-result))
+- Status `DONE` (Colin chose the release scope on 2026-12-06; see
+  [Gate result](#gate-result))
 - Confidence `CONFIRMED` in Mednafen 1.32.1 for the rebuild, the failure
   case and the route and feature checks below. Physical results are
   copied from HW-001 and HW-002 and are `REPORTED` (by eye and ear, no
@@ -264,11 +264,10 @@ and the records above.
 
 ## Gate result
 
-**Not passed; QA-001 stays open on one decision.** The finish criterion
-is a coverage table for *the selected* release scope, and the start
-criterion, a scope named by Colin, is not met. This record supplies the
-table for the only candidate the ledger supports, and nothing in it shows
-that the design needs revision:
+**Passed on 2026-12-06.** The finish criterion is a coverage table for
+the selected release scope. This record supplied the table for the only
+candidate the ledger supports, and nothing in it shows that the design
+needs revision:
 
 - The normal entry point reproduces the HW-002 image byte for byte, and
   the design-review failure case still refuses to build.
@@ -282,13 +281,13 @@ that the design needs revision:
   select the wrong fighters past the CAMMY row, and paced replays miss
   their host-time deadline on an overloaded host.
 
-**Smallest decision needed (Colin):** is the release scope the builder's
-default image, Track 1 `7671b4fd…c8136`, with the nine
-[known exceptions](#known-exceptions) published as exceptions? A yes
-closes QA-001 with this table, and REL-001 can start from this hash.
-Naming any exception as release-blocking instead turns it into its own
-bounded task before QA-001 can close. Physical sign-off of the release
-remains Colin's; this record adds no physical result.
+**Decision (Colin, 2026-12-06).** Asked whether the release scope is the
+builder's default image, Track 1 `7671b4fd…c8136`, with the nine
+[known exceptions](#known-exceptions) published as exceptions, or whether
+any exception should block release, Colin answered "Yes, that scope".
+QA-001 is done with this table. REL-001 starts from this hash. Physical
+sign-off of the release package stays with Colin; this record adds no
+physical result.
 
 ## Reproduction
 

@@ -2,23 +2,18 @@
 
 ## Start here
 
-**Next step · Colin decides the QA-001 release scope.**
-[EXP-0035](research/experiments/EXP-0035/README.md) rebuilt the builder's
-default image through the normal entry point. It equals the HW-002 image
-byte for byte (Track 1 `7671b4fd…c8136`), and `--layout prototype` still
-exits 1. It drafts the
-[coverage table](research/experiments/EXP-0035/README.md#coverage-table)
-and [known exceptions](research/experiments/EXP-0035/README.md#known-exceptions)
-for that image. New Mednafen checks on this hash passed with no cart and
-4 MiB: Cammy as P2 and in a mirror, and the jab with 4 MiB, 1 MiB and no
-cart (pose masks equal to EXP-0019), and Rose in both orders and the
-reselect to Rose versus Ryu (equal to EXP-0027 through every fight, run
-once the host was quiet). The smallest decision:
-is that image, with the listed exceptions, the release scope? Physical
-sign-off stays with Colin.
+**Next step · round-trip the release patch (REL-001).** QA-001 is done.
+On 2026-12-06 Colin chose the release scope: the builder's default image,
+Track 1 `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136`
+(the HW-002 image), with the nine
+[known exceptions](research/experiments/EXP-0035/README.md#known-exceptions)
+published as exceptions.
+[EXP-0035](research/experiments/EXP-0035/README.md#coverage-table) holds
+its coverage table. REL-001 builds the xdelta package from the pinned
+source to that hash and checks the round trip on a fresh copy.
 
 ```text
-/plan QA-001
+/plan REL-001
 ```
 
 Use the task ID with either command. For a plan, identify the first
@@ -59,16 +54,9 @@ checkpoints.
 
 ## Open tasks
 
-### QA-001 · Verify the selected release scope
-
-**BLOCKED** · Waits on Colin naming the release scope. [EXP-0035](research/experiments/EXP-0035/README.md#gate-result) proposes the builder's default image (Track 1 `7671b4fd…c8136`, the HW-002 image) with nine listed exceptions, and its coverage table is drafted. Unblock check: Colin's answer; every emulator check on that hash has passed. Reuse HW-001 and HW-002 results for matching build hashes and cases.
-
-- **Start** by naming the features and coverage intended for this release. Use the [enhancement plan](docs/enhancement_plan.md#release-evidence) and [open questions](docs/known_unknowns.md) to identify uncovered cases. Give each newly selected cue, matchup, or QoL change its own bounded task.
-- **Finish** with a coverage table for the release build, including settings, modes, fighter order, event, old saves, transitions, and cart configuration as applicable. Record emulator and physical results separately, exercise no cart and 4 MiB, and list known exceptions.
-
 ### REL-001 · Round-trip the release patch
 
-**BACKLOG** · Requires QA-001.
+**READY** · QA-001 is done. The release target is Track 1 `7671b4fd…c8136` with the stock Track 2 and CUE ([EXP-0035](research/experiments/EXP-0035/README.md#release-candidate-and-failure-case)).
 
 - **Start** with the [release guide](release/README.md), source manifest, and QA-verified build hashes.
 - **Finish** when a fresh copy of the pinned source patched with the documented xdelta package matches every intended output hash. Record patcher versions, components to retain, additional input identities if needed, compatibility, and application instructions.
@@ -111,6 +99,7 @@ retains the remaining EX candidates in priority order.
 | CAM-004 | DONE | CAM-003, HW-001 | [EXP-0030](research/experiments/EXP-0030/README.md) uses the stage word for Cammy's Arcade request, and [EXP-0031](research/experiments/EXP-0031/README.md) masks the stock object-list race it exposed in ten stage overlays (Colin's decision, 2026-12-06). [EXP-0032](research/experiments/EXP-0032/README.md) closes the gate review's gaps on the default image with no cart and 4 MiB: recordings verified offline against the decoded streams for all 16 stages her courses draw (including `01`), one loop with its seam, matched sound effects and voices against the `theme` image, a matched M. Bison route with the same cues on both images, and Gen Music on Gen's stage. Mednafen only; the physical check belongs to HW-002. Whether `OPENING.Z` needs the race fix is a separate decision. A [gate review](research/experiments/EXP-0032/README.md#gate-review-2026-12-06) of `1250729` supported the criteria and corrected the key-on clock (389 matched key-ons, not 402). Colin kept the EXP-0031 review's P2 and routine-space items outside CAM-004 (2026-12-06); they stay in the known unknowns. |
 | CAM-005 | DONE | CAM-003, HW-001 | [EXP-0029](research/experiments/EXP-0029/README.md) finds the readers of the unlock byte `0x0600CC3A` and removes the two branches that decide selection (`SELECT.Z` `0x06068FCE` and `0.BIN` `0x06014D70`, four bytes). From a cold boot with the byte clear, with no cart and with 4 MiB, Arcade and Training select Cammy from the M. Bison cell and Versus lists her. Survival and Akuma keep the stock table. Stock cells are unchanged, and her clears, continue, and a stock Bison clear pass in Mednafen. `--unlock earned` reproduces the EXP-0027 image. A gate review follow-up made the selection gate assert its result, and passed it with 1 MiB and when booting with a stock-disc save ([follow-up](research/experiments/EXP-0029/README.md#gate-review-follow-up-2026-12-05)). Colin accepted the other-mode rule on 2026-12-05. The physical check belongs to HW-002. |
 | HW-002 | DONE | CAM-004, CAM-005, BGM-003 | [EXP-0034](research/experiments/EXP-0034/README.md) prepared the sheet for the builder's default image (Track 1 `7671b4fd…c8136`), checked every route in Mednafen with no cart and 4 MiB, and copied the image to the Satiator card as `SFA2G-HW-002`. On 2026-12-06 Colin reported that all cases passed: Cammy from a cold boot, her Arcade stage music, the Gen level with the BGM-003 carry-over checks, and H4–H6. The report was one line, with no scan, setup table or recording, so the console and cart were not recorded for this run, and the H4 pose count and H5 mirror samples remain unconfirmed by capture. No difference was reported, so no task was opened. |
+| QA-001 | DONE | HW-002 | [EXP-0035](research/experiments/EXP-0035/README.md) rebuilds the builder's default image through the normal entry point, byte for byte equal to the HW-002 image (Track 1 `7671b4fd…c8136`), and `--layout prototype` still exits 1. On that hash, with no cart and 4 MiB in Mednafen, the following pass: Cammy as P2 and in a mirror, the jab with 4 MiB, 1 MiB and no cart (pose masks equal to EXP-0019), and Rose in both orders plus the reselect (key-ons equal to EXP-0027 through every fight). The coverage table keeps emulator and physical (HW-001, HW-002) results apart and lists nine known exceptions. On 2026-12-06 Colin chose this image, with those exceptions, as the release scope. Physical sign-off of the release package stays with Colin. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |
 
 Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
