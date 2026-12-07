@@ -2,17 +2,17 @@
 
 ## Start here
 
-**Next step · HW-002.** HW-001 is done. CAM-005, CAM-004 and BGM-003 are
-done in Mednafen on the builder's default image (Track 1 `7671b4fd…c8136`):
-Cammy from a cold boot ([EXP-0029](research/experiments/EXP-0029/README.md)),
-her stage music ([EXP-0032](research/experiments/EXP-0032/README.md)), and
-the arcade Gen arrangement within 0.1 LU of the Saturn one
-([EXP-0033](research/experiments/EXP-0033/README.md)). HW-002 rechecks all
-three on hardware with that image. Its sheet and the hardware run itself
-are Colin's.
+**Next step · Colin's HW-002 run.** CAM-005, CAM-004 and BGM-003 are
+done in Mednafen on the builder's default image (Track 1 `7671b4fd…c8136`).
+The [HW-002 sheet](research/experiments/EXP-0034/sheet.md) is ready, and
+every route on it was checked in Mednafen with no cart and 4 MiB
+([EXP-0034](research/experiments/EXP-0034/README.md)). The image is on the
+Satiator card as `SFA2G-HW-002`. Print the sheet with
+`uv run research/experiments/EXP-0034/sheet_pdf.py`, run it with each
+cartridge, and record the session with sound if possible.
 
 ```text
-/goal Prepare HW-002 against the current committed ledger: build the default image, verify its hashes against EXP-0033, write a short sheet covering Cammy from a cold boot, her stage music, the Gen Music levels with the BGM-003 carry-over (pause, round-two cut, effects over the arcade theme, limiter spans) and an H1-H6 regression pass, check each route in Mednafen, then commit and push. Leave the physical run to Colin.
+/goal Record Colin's HW-002 results against the current committed ledger: read the returned sheet and any recordings, record them in EXP-0034 separately from the emulator results, compare each case with the sheet's expected result, open a task for each difference, then commit and push.
 ```
 
 Use the task ID with either command. For a plan, identify the first
@@ -53,9 +53,9 @@ checkpoints.
 
 ### HW-002 · Recheck the HW-001 differences on hardware
 
-**READY** · The builder's default image (Track 1 `7671b4fd…c8136`) has the EXP-0029 unlock, the EXP-0031/EXP-0032 stage music, and the EXP-0033 Gen level.
+**BLOCKED** · Colin's physical run. The [sheet](research/experiments/EXP-0034/sheet.md) is ready for the builder's default image (Track 1 `7671b4fd…c8136`), which has the EXP-0029 unlock, the EXP-0031/EXP-0032 stage music, and the EXP-0033 Gen level. [EXP-0034](research/experiments/EXP-0034/README.md) checked every sheet route in Mednafen with no cart and 4 MiB, and copied the image to the Satiator card as `SFA2G-HW-002`.
 
-- **Start** with a short sheet for the new image. It should cover Cammy from a cold boot in Arcade, Versus, and Training (no clear or initials), her stage music against two or three opponents, the Gen Music levels, and an H1–H6 regression pass. A capture with sound would also settle the H4 pose count and the H5 mirror samples. The HW-001 checks were by eye and ear with no recording, so those two items remain unconfirmed.
+- **Sheet** (done in EXP-0034): a short sheet for the new image. It should cover Cammy from a cold boot in Arcade, Versus, and Training (no clear or initials), her stage music against two or three opponents, the Gen Music levels, and an H1–H6 regression pass. A capture with sound would also settle the H4 pose count and the H5 mirror samples. The HW-001 checks were by eye and ear with no recording, so those two items remain unconfirmed.
 - **BGM-003 carry-over** (gate review, 2026-12-06): on Gen's stage with Arcade Gen Music, check by ear and in the capture the pause and the round-two cut, that sound effects and voices stay clear over the louder arcade theme against Saturn Gen Music, and the limiter spans at 40.0, 40.1 and 46.7 s into the arcade body. Also listen through one loop seam. See [EXP-0033](research/experiments/EXP-0033/README.md#gate-review-2026-12-06).
 - **Finish** when the tester records the console, boot method, build, and no-cart and 4 MiB results for each case.
 

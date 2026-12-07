@@ -997,3 +997,24 @@ round-two transitions, sound effects after a soundtrack switch, the loop
 seam in capture, and the limiter by ear were not tested. Colin moved them
 to HW-002 rather than reopening BGM-003.
 [EXP-0033](research/experiments/EXP-0033/README.md#gate-review-2026-12-06).
+
+## 2026-12-06 — EXP-0034 — HW-002 sheet and route checks
+
+The [HW-002 sheet](research/experiments/EXP-0034/sheet.md) covers Cammy
+from a cold boot in Arcade, Versus and Training, her stage music over
+three Arcade fights, the Gen Music levels with the BGM-003 carry-over,
+and an H4–H6 regression. It asks for a recording. The default image
+rebuilt to the EXP-0033 hashes and is on the Satiator card as
+`SFA2G-HW-002`, checked after a remount. Every sheet route passed in
+Mednafen with no cart and 4 MiB: the EXP-0029 selection gate, the
+unchanged EXP-0028 H1–H6 routes (same reads and loads), the sheet's own
+Arcade, Versus and Training steps, Gen through a pause and round two,
+and the EXP-0032 course `0x20` with Arcade Gen Music (`RESULT PASS`,
+stage `01` heard right after the Gen fight with 4 MiB). Two HW-001
+instructions changed. The Versus list now ends GEN, CAMMY, so Gen is Up
+twice from Ryu. Training's Start menu has QUIT without B. With idle
+fighters the arcade Gen stream measured +0.00 LU after a resume and
++0.26 LU in round two against Saturn. Four script faults (a 30 s agent
+wait, a dropped Quit, a stale roster check, a Bash 3.2 quote parse) were
+fixed and rerun; none was in the image. HW-002 now waits on Colin's run.
+[EXP-0034](research/experiments/EXP-0034/README.md).
