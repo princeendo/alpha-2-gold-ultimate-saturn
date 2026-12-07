@@ -125,7 +125,8 @@ unchanged. Achievements are untested.
 You supply the untouched image under `local/disc_images/saturn_gold_us/`
 and the three local builder inputs listed in
 [EXP-0035](../research/experiments/EXP-0035/README.md#inputs-and-tools).
-xdelta3 must be on the path.
+xdelta3 must be on the path; see the [patching tools guide](../docs/patching_tools.md)
+for Windows setup and synthetic verification.
 
 ```bash
 bash research/experiments/EXP-0036/release.sh

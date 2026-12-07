@@ -1152,3 +1152,13 @@ Windows stock Mednafen initialized the pinned disc through an isolated,
 muted bounded launcher. The initial redirected log was empty because the GUI
 build writes beside its executable; a private runtime copy retained its log.
 A live process is not a gameplay assertion. See [EXP-0038](research/experiments/EXP-0038/README.md).
+
+## 2026-12-07 — Windows patching tool availability
+
+The existing xdelta3 3.2.2 Windows archive matched EXP-0037's hash but its
+executable was not on PATH. Installed bsdiff-win 4.3 locally and added both
+executable directories to the Windows user PATH. With both present, 28 focused
+synthetic tests passed without skips, including the independent `bspatch`
+check against the project's BSDIFF40 output. Sources, hashes, setup and
+reproduction are in [the patching tools guide](docs/patching_tools.md). This
+adds no SSP runtime evidence; REL-002 remains blocked on its game checks.

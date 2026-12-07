@@ -77,3 +77,4 @@ and documentation.
 - [Source catalog and tool provenance](references/README.md)
 
 - [Mednafen smoke harness](docs/mednafen_harness.md) — isolated launches and reusable setup
+- [External patching tools](docs/patching_tools.md) — installation and verification
