@@ -35,9 +35,10 @@ compare against stock Saturn Gold before choosing changes.
 
 ## Patch Files
 
-The [release guide](release/README.md) records the planned patch format and
-verification requirements. It will identify the exact source revision and
-provide application instructions when a patch is available.
+The [release guide](release/README.md) describes the 0.1.0 xdelta patch: the
+exact source image and hashes, how to apply it, what was tested, and its
+known limits. The patch has passed its round trip but is not published
+yet. Patch files stay out of the repository.
 
 ## Development
 

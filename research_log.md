@@ -1064,3 +1064,36 @@ exceptions published as exceptions. No exception blocks release. QA-001
 is done, and REL-001 is ready to build the xdelta package to that hash.
 The open questions that QA-001 owned now carry the release-exception
 tag. [EXP-0035](research/experiments/EXP-0035/README.md#gate-result).
+
+## 2026-12-07 — EXP-0036 — REL-001 release patch round trip
+
+The combined builder with no options rebuilt the release image (Track 1
+`7671b4fd…c8136`), and `--layout prototype` still exits 1 with the
+Rose/animation conflict and writes nothing. `tools.disc.make_patch`,
+adapted from Night Warriors Deluxe at `876cd71`, made the Track 1 patch
+(8,316,849 bytes, `df25ab05…d35f`): two encodes were identical, the
+decode equalled the build, and every one of its 29 VCDIFF windows carries
+an Adler-32 checksum with no secondary compression. `make_zips` packed it
+with a `README.txt` into a reproducible zip (8,044,289 bytes,
+`8ef518eb…2548`). `check_zips` applied that zip to a fresh extraction of
+the original ZIP (`0f8b03f4…5979`): Track 1, Track 2 and the CUE matched
+the record and the build byte for byte, and the fresh copy was unchanged.
+
+The patch's own failure case was defined here, since REL-001 had no design
+review: xdelta3 3.2.2 exited 1 on the patched track, a source with one
+byte changed, Track 2, and a patch with one byte inverted. In the
+one-byte and damaged-patch cases it left an incomplete output of 14 and
+28 whole windows, so the guide and the package `README.txt` require the
+SHA-256 check. One harness fault: the first `faults` run deleted its own
+one-byte source and was rerun with a separate output name.
+
+The patched copy then passed the EXP-0029 selection gate from a cold boot
+in Mednafen with no cart and 4 MiB (`all checks passed`, 33 checks
+each), on the quiet profile. Its no-cart log equals the EXP-0034 log for
+the directly built image; the 4 MiB log differs only in the first Arcade
+opponent, which follows selection timing. `pytest` passed 89 tests (16 new, synthetic); ruff and
+mypy passed on the new files. The release guide now gives the hashes,
+the instructions, the coverage and the limits. REL-001 is done. Other
+patchers are untested, nothing is published, and the physical sign-off
+of the package is Colin's.
+[EXP-0036](research/experiments/EXP-0036/README.md).

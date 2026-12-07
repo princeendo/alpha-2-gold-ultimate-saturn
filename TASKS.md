@@ -2,18 +2,21 @@
 
 ## Start here
 
-**Next step · round-trip the release patch (REL-001).** QA-001 is done.
-On 2026-12-06 Colin chose the release scope: the builder's default image,
-Track 1 `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136`
-(the HW-002 image), with the nine
-[known exceptions](research/experiments/EXP-0035/README.md#known-exceptions)
-published as exceptions.
-[EXP-0035](research/experiments/EXP-0035/README.md#coverage-table) holds
-its coverage table. REL-001 builds the xdelta package from the pinned
-source to that hash and checks the round trip on a fresh copy.
+**Next step · Colin's sign-off of the release package.** REL-001 is done
+and no task is `READY`. On 2026-12-07 the 0.1.0 xdelta package turned a
+fresh copy of the pinned source into the release image, Track 1
+`7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136`
+with the stock Track 2 and CUE
+([EXP-0036](research/experiments/EXP-0036/README.md)). The package is
+`build/release/v0.1.0/alpha_2_gold_ultimate_0.1.0_xdelta.zip`
+(`8ef518eb…2548`), and the [release guide](release/README.md) has its
+instructions. Nothing is published or tagged. Three things are Colin's:
+the physical check of a disc made from the package, the version label
+(`0.1.0` from `pyproject.toml`), and publishing. To continue development
+instead, plan one of the candidates below.
 
 ```text
-/plan REL-001
+/plan <candidate>
 ```
 
 Use the task ID with either command. For a plan, identify the first
@@ -50,16 +53,12 @@ checkpoints.
 | Default unlock | The builder's default image offers Cammy from a cold boot with the unlock byte clear: Arcade and Training on the M. Bison cell (Start twice), and a CAMMY row in the Versus list. Survival and Akuma keep the stock table. Stock cells and the first Start press are unchanged. Her clears, continue, and a stock Bison clear pass with no unlock write. The selection gate also passes with 1 MiB and when booting with a stock-disc save. No cart, 1 MiB and 4 MiB in Mednafen; a hardware pass was reported in HW-002. | [EXP-0029](research/experiments/EXP-0029/README.md) |
 | Hardware run | On an NTSC-J Saturn with a Satiator, the combined image passed H1–H6 with no cart and 4 MiB: Gen Music in both settings, Rose's Soul Spark in both orders, and reselect. The checks were by eye and ear, with no recording. The jab pose count was not judged. With 4 MiB, the stock `CAM` unlock and a Cammy Arcade clear worked. The unlock was lost at power off, and her fights played her music on every stage. Mednafen reaches every sheet route with no cart and 4 MiB. On 2026-12-06 Colin reported that the default image passed every HW-002 case: Cammy from a cold boot in Arcade, Versus and Training, her Arcade stage music over three fights, the Gen level through pause and round two, and H4–H6. No scan, setup table or recording came back. | [EXP-0028](research/experiments/EXP-0028/README.md#physical-results-2026-12-04) · [EXP-0034](research/experiments/EXP-0034/README.md#physical-results-2026-12-06) |
 | Cammy stage music | On the builder's default image, Cammy's Arcade fights play their stage's stock music with no cart and 4 MiB: recordings of all 16 stages her courses draw, each identified offline among the image's 46 stream pairs, and one stream through intro, body and loop seam at the body length. Her sound effects and voices match the `theme` image key-on for key-on in a matched round. Versus and Training keep her theme. A stock fighter's matched route gives the same cues on both images, and the Gen choice applies on Gen's stage. Interrupts are masked across a stock object-list race in ten stage overlays. Mednafen; a hardware pass over three fights was reported in HW-002. | [EXP-0032](research/experiments/EXP-0032/README.md) · [EXP-0031](research/experiments/EXP-0031/README.md) · [EXP-0030](research/experiments/EXP-0030/README.md) |
+| Release patch | The 0.1.0 xdelta package (`8ef518eb…2548`, patch `df25ab05…d35f`) applied to a fresh extraction of the original ZIP gives Track 1 `7671b4fd…c8136` with the stock Track 2 and CUE, equal to the direct build. xdelta3 3.2.2 is the only patcher tested; it refuses the patched track, a one-byte-changed source, Track 2 and a damaged patch. The patched copy passes the cold-boot selection gate in Mednafen with no cart and 4 MiB. Not published; no console has run a disc made from the package. | [EXP-0036](research/experiments/EXP-0036/README.md) · [Release guide](release/README.md) |
 | EX comparison | Stock Versus already supports reselection and a win/loss tally. Training already supports recording and replay. Same-pair rematch ranked first among the QoL candidates. | [EXP-0022](research/experiments/EXP-0022/README.md#prototype-order) |
 
 ## Open tasks
 
-### REL-001 · Round-trip the release patch
-
-**READY** · QA-001 is done. The release target is Track 1 `7671b4fd…c8136` with the stock Track 2 and CUE ([EXP-0035](research/experiments/EXP-0035/README.md#release-candidate-and-failure-case)).
-
-- **Start** with the [release guide](release/README.md), source manifest, and QA-verified build hashes.
-- **Finish** when a fresh copy of the pinned source patched with the documented xdelta package matches every intended output hash. Record patcher versions, components to retain, additional input identities if needed, compatibility, and application instructions.
+None. See [Start here](#start-here) for the release package's remaining steps.
 
 ## Candidates for a later plan
 
@@ -100,6 +99,7 @@ retains the remaining EX candidates in priority order.
 | CAM-005 | DONE | CAM-003, HW-001 | [EXP-0029](research/experiments/EXP-0029/README.md) finds the readers of the unlock byte `0x0600CC3A` and removes the two branches that decide selection (`SELECT.Z` `0x06068FCE` and `0.BIN` `0x06014D70`, four bytes). From a cold boot with the byte clear, with no cart and with 4 MiB, Arcade and Training select Cammy from the M. Bison cell and Versus lists her. Survival and Akuma keep the stock table. Stock cells are unchanged, and her clears, continue, and a stock Bison clear pass in Mednafen. `--unlock earned` reproduces the EXP-0027 image. A gate review follow-up made the selection gate assert its result, and passed it with 1 MiB and when booting with a stock-disc save ([follow-up](research/experiments/EXP-0029/README.md#gate-review-follow-up-2026-12-05)). Colin accepted the other-mode rule on 2026-12-05. The physical check belongs to HW-002. |
 | HW-002 | DONE | CAM-004, CAM-005, BGM-003 | [EXP-0034](research/experiments/EXP-0034/README.md) prepared the sheet for the builder's default image (Track 1 `7671b4fd…c8136`), checked every route in Mednafen with no cart and 4 MiB, and copied the image to the Satiator card as `SFA2G-HW-002`. On 2026-12-06 Colin reported that all cases passed: Cammy from a cold boot, her Arcade stage music, the Gen level with the BGM-003 carry-over checks, and H4–H6. The report was one line, with no scan, setup table or recording, so the console and cart were not recorded for this run, and the H4 pose count and H5 mirror samples remain unconfirmed by capture. No difference was reported, so no task was opened. |
 | QA-001 | DONE | HW-002 | [EXP-0035](research/experiments/EXP-0035/README.md) rebuilds the builder's default image through the normal entry point, byte for byte equal to the HW-002 image (Track 1 `7671b4fd…c8136`), and `--layout prototype` still exits 1. On that hash, with no cart and 4 MiB in Mednafen, the following pass: Cammy as P2 and in a mirror, the jab with 4 MiB, 1 MiB and no cart (pose masks equal to EXP-0019), and Rose in both orders plus the reselect (key-ons equal to EXP-0027 through every fight). The coverage table keeps emulator and physical (HW-001, HW-002) results apart and lists nine known exceptions. On 2026-12-06 Colin chose this image, with those exceptions, as the release scope. Physical sign-off of the release package stays with Colin. |
+| REL-001 | DONE | QA-001 | [EXP-0036](research/experiments/EXP-0036/README.md) rebuilds the release image through the normal entry point (Track 1 `7671b4fd…c8136`; `--layout prototype` still exits 1), makes the xdelta patch (`df25ab05…d35f`, plain VCDIFF, deterministic) and the reproducible 0.1.0 zip (`8ef518eb…2548`), and applies the zip to a fresh extraction of the original ZIP: Track 1, Track 2 and the CUE match every intended hash and the build byte for byte. xdelta3 3.2.2 exits 1 on four wrong inputs and can leave an incomplete output, so the instructions require the SHA-256 check. The patched copy passes the EXP-0029 selection gate in Mednafen with no cart and 4 MiB. The [release guide](release/README.md) records the patcher version, the components to keep (Track 2 and the CUE), the instructions and the coverage; no additional input is needed. Other patchers are untested. Publishing and the physical sign-off stay with Colin. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |
 
 Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
