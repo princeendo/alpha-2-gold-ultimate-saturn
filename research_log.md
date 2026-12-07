@@ -1113,3 +1113,25 @@ Track 2 stays CD audio after that rebuild, and whether the result boots,
 is unknown. The patch would be about the size of the xdelta, since
 `S3D1.MUS` alone is 6.4 MB stored whole. REL-002 is `READY`; nothing has
 been built.
+
+## 2026-12-07 — EXP-0037 — REL-002 SSP built and checked on the Mac
+
+Colin: "Start REL-002". Copied Cyberbots' `iso9660`, `sector` and
+`make_ssp` (MIT, `bac6fde`). The copied `make_ssp` refused this disc by
+design: the release Track 1 is 3,703 sectors longer than the source and its
+PVD volume size changes, and Cyberbots required equal lengths. The adapted
+tool compares the source as if extended with blank sectors and allows a
+PVD change in bytes 80–87 only. The REL-002 row had counted five changed
+files from the EXP-0027 audit; the tool found 15, because the EXP-0031
+race fix changed ten stage overlays after that audit.
+
+The `.ssp` (`1e498125…2764`, 7,003,510 bytes) builds identically twice and
+`rebuild_check` reproduces the release Track 1. `/usr/bin/bspatch`
+reproduced all 15 changed files and the 6 `._NEW` members have their
+hashes. The copied EDC/ECC code matched every stored sector of both
+tracks. A wrong `--expect` exits 2 and writes nothing. The new
+`inspect_output.py` passes the release build and fails the stock image.
+109 tests pass (20 new). No patcher has applied the `.ssp`; REL-002 is
+`BLOCKED` on the official patcher run on Colin's Windows machine.
+[EXP-0037](research/experiments/EXP-0037/README.md).
+

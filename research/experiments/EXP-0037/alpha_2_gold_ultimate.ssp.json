@@ -1,0 +1,184 @@
+{
+ "tool": "tools.disc.make_ssp",
+ "expect": "7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136",
+ "ra_md5": "ee7d1c9a5dd5dfbbfe3bcc1bede79fec",
+ "ssp_version": "1.3.7760.32512",
+ "patch": "alpha_2_gold_ultimate.ssp",
+ "patch_size": 7003510,
+ "patch_sha256": "1e4981252db6d6dcf97d368e44f1b0ee81049a1b4af5e316ef2a3093fe552764",
+ "component": "Street Fighter Collection (USA) (Disc 2) (Track 1).bin",
+ "source_size": 472573248,
+ "source_sha256": "75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9",
+ "target_size": 481282704,
+ "target_sha256": "7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136",
+ "deterministic": true,
+ "round_trip": true,
+ "round_trip_kind": "rebuild_check: source extended with blank sectors, ._DFR applied, ._NEW written at the built positions, the built PVD and root directory copied (the entries are complete; no patcher's layout is tested)",
+ "drive_order_entries": 449,
+ "new_files": [
+  {
+   "name": "AR090.SET",
+   "lsn": 200774,
+   "size": 114688,
+   "target_sha256": "0fea39a19164912d0bf34a69899621ee6a976907d26a63544b21219cdc02a8d8",
+   "new_stored_size": 86480
+  },
+  {
+   "name": "AZ100.SET",
+   "lsn": 200830,
+   "size": 104448,
+   "target_sha256": "bf6455a42a804834a611cb722599033208b3673ce8d56740a3d6f78f675ace4d",
+   "new_stored_size": 77870
+  },
+  {
+   "name": "AZ200.SET",
+   "lsn": 200881,
+   "size": 104448,
+   "target_sha256": "2759a63285371e2d0b6551a82c7476b1fc42850953b3f62f25f56863010e0bd6",
+   "new_stored_size": 77870
+  },
+  {
+   "name": "CDMWUS1E.PAK",
+   "lsn": 200932,
+   "size": 305152,
+   "target_sha256": "f6b50b19d57fd4eb93cad26c605e8dbf0c72e00c8d59118f764fcdf17a55128c",
+   "new_stored_size": 50669
+  },
+  {
+   "name": "S3D0.MUS",
+   "lsn": 201081,
+   "size": 491520,
+   "target_sha256": "4ddc24720f3ed15d5290dacb36fa31fdfc41e25c67f0059ddc2004748879ae8c",
+   "new_stored_size": 474955
+  },
+  {
+   "name": "S3D1.MUS",
+   "lsn": 201321,
+   "size": 6463488,
+   "target_sha256": "0a218c5ac7c2f7fba66f6b854cc66d686b3dd07abfde2c3aa498ce6dc25aa4d2",
+   "new_stored_size": 6226105
+  }
+ ],
+ "files": [
+  {
+   "name": "0.BIN",
+   "lsn": 30,
+   "size": 291368,
+   "source_md5": "3e4e6e73df4868824b246679e47be8de",
+   "target_sha256": "58415866a17c4f74b468955ba9b4c5fcb88ca1c5652531cb7aa7472308e728b4",
+   "dfr_stored_size": 1554
+  },
+  {
+   "name": "SELECT.Z",
+   "lsn": 1930,
+   "size": 152232,
+   "source_md5": "e5dc914174ac0b004af7e1268b5108e7",
+   "target_sha256": "32733960c0472c4b7383d5fa7f1db5abfbb0080855d88da1e4124f165b1242f6",
+   "dfr_stored_size": 217
+  },
+  {
+   "name": "OPTION.Z",
+   "lsn": 3235,
+   "size": 4932,
+   "source_md5": "090ecc6b797d823802c0b02e798226f1",
+   "target_sha256": "a7c32650f042bd3da74131d76eed4e74a33cb47f7a9e62ce32331a2db4302251",
+   "dfr_stored_size": 151
+  },
+  {
+   "name": "PL1E0.Z",
+   "lsn": 10521,
+   "size": 83803,
+   "source_md5": "a2cba255e50ca2c1b3640458a651dfb0",
+   "target_sha256": "f8ce5abfb427e40cabacde861c6723b21a7524e07274d9957cb5e482b812203c",
+   "dfr_stored_size": 167
+  },
+  {
+   "name": "PL1E1.Z",
+   "lsn": 10562,
+   "size": 83803,
+   "source_md5": "53e0ab8d343b05eeaca845c48f2a1987",
+   "target_sha256": "8d0628024cdb529a0939b3f2541199e1c419403271414dfc78ed97b12ab49b1a",
+   "dfr_stored_size": 165
+  },
+  {
+   "name": "ST01.Z",
+   "lsn": 14334,
+   "size": 10848,
+   "source_md5": "17022ecf77bc62f3ec7e8b9f8701f3e4",
+   "target_sha256": "d0e05dde233236ac80e804af920e91b9a60aa11353fa2601aa4a58a97974dac9",
+   "dfr_stored_size": 176
+  },
+  {
+   "name": "ST04.Z",
+   "lsn": 14348,
+   "size": 12422,
+   "source_md5": "b32de5329576c35a17a759105eef3f17",
+   "target_sha256": "c3bf12521ea962fffaf6bfe65c1710729e2145c3e1ab196f1c7e160e500890a1",
+   "dfr_stored_size": 180
+  },
+  {
+   "name": "ST05.Z",
+   "lsn": 14355,
+   "size": 4754,
+   "source_md5": "df212df9bc0110cf1ab34b4b93278cbf",
+   "target_sha256": "92e105dcbf21dee4bf10bc7ec74cca854f23acbb9f25fd56122dd7d823e4f7d9",
+   "dfr_stored_size": 177
+  },
+  {
+   "name": "ST07.Z",
+   "lsn": 14362,
+   "size": 9602,
+   "source_md5": "0623401cecdf53bbc93a6a592f2e31b5",
+   "target_sha256": "78aab4716df329e924460f905a9ea3405801bf90bd92b67579ebcd699a78e7c2",
+   "dfr_stored_size": 175
+  },
+  {
+   "name": "ST0C.Z",
+   "lsn": 14379,
+   "size": 8582,
+   "source_md5": "e4a0881a70853b9f17c3c06abf236a09",
+   "target_sha256": "e6f863e03f4e943e221e6a02250f6eac09239e3c18c8db663664c1bfbd71edb5",
+   "dfr_stored_size": 173
+  },
+  {
+   "name": "ST0D.Z",
+   "lsn": 14384,
+   "size": 7896,
+   "source_md5": "0a5a8fb02459f7e213f36d018c6826fa",
+   "target_sha256": "6fb51b39780d44f1e9a8bd6c2656e5c4f2cfb026de0e96bc448bc9ce6b800b33",
+   "dfr_stored_size": 177
+  },
+  {
+   "name": "ST0E.Z",
+   "lsn": 14388,
+   "size": 28504,
+   "source_md5": "c31cc7fb5f3208565075b7d2e39d98b9",
+   "target_sha256": "1fadce1aef2a4a8bf62f786d8416815844dcd18760c50c27ccc688326c0b7de2",
+   "dfr_stored_size": 182
+  },
+  {
+   "name": "ST0F.Z",
+   "lsn": 14402,
+   "size": 15396,
+   "source_md5": "a80ef81f7cd6cf62ede8dda8afb86252",
+   "target_sha256": "6cb5ec2a730ab9d45370d86121e5e81f6fa86158b87c521c817acd6a4e580615",
+   "dfr_stored_size": 179
+  },
+  {
+   "name": "ST10.Z",
+   "lsn": 14410,
+   "size": 15910,
+   "source_md5": "660c5f6b9f969fc92132e4671faef281",
+   "target_sha256": "563b20ba554750df705d4f1ad421bb4d492e07d96f265424b718d4fc29c54752",
+   "dfr_stored_size": 179
+  },
+  {
+   "name": "ST12.Z",
+   "lsn": 14423,
+   "size": 19958,
+   "source_md5": "dabc2f850ea5879fdd373fe52cda0fd4",
+   "target_sha256": "cfffde1351c67e08d77a336a31347aa7508c385465588b9ada0e217c4b7146cc",
+   "dfr_stored_size": 180
+  }
+ ]
+}

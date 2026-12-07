@@ -1,0 +1,258 @@
+# EXP-0037 — REL-002 optional SSP patch
+
+- Task `REL-002`
+- Status `IN_PROGRESS`: the Mac stages are done; the official-patcher run
+  needs Colin's Windows machine ([Windows run](#windows-run-not-yet-run))
+- Confidence `CONFIRMED` that the `.ssp`'s entries fully describe the
+  release Track 1 (byte comparison on the host, an external `bspatch`, two
+  identical builds). `UNKNOWN` how any patcher lays the image out: no
+  patcher has applied this `.ssp`.
+
+## Question and controls
+
+REL-002 asks whether an optional Sega Saturn Patcher (`.ssp`) patch can
+turn the pinned source into a disc equivalent to the 0.1.0 release image
+(Track 1 `7671b4fd…c8136`). The xdelta stays the main patch.
+
+The release image changes files in place and adds six root files after the
+stock data, so only the official patcher can apply such an `.ssp`. The
+open-source `saturn-patcher-egui` ignores `._NEW` entries. Cyberbots
+EXP-0087 found that the official patcher 1.91 writes `._NEW` files
+correctly but rebuilt Cyberbots' 62-track disc as one 99-minute BIN. This
+disc has two tracks.
+
+This experiment splits the question in two:
+
+1. **Mac (done).** Is the `.ssp` complete and reproducible? Prediction:
+   the source, with every `._DFR` applied, every `._NEW` written at its
+   built position and the built PVD and root directory copied, equals the
+   release Track 1. Two builds are identical. An independent `bspatch`
+   reproduces every changed file.
+2. **Windows (not yet run).** Does the official patcher's output fit a CD,
+   keep Track 2 as audio, keep the disc header and boot?
+
+Controls: the source manifest in [references/README.md](../../../references/README.md),
+the release build from [EXP-0036](../EXP-0036/README.md), and for the
+inspector, the release build itself (must pass) and the stock image (must
+fail).
+
+## Inputs and tools
+
+| Input | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Stock Track 1 | 472,573,248 | `75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9` |
+| Stock Track 2 | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
+| Stock CUE | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
+| Release Track 1 (`build/EXP-0036/release`) | 481,282,704 | `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136` |
+
+- Python 3.13.13 through `./invenv.sh`, macOS 26.7.3. `/usr/bin/bspatch`
+  (`8a7500df…d90b`), the macOS system copy.
+- Copied from `cyberbots_saturn_en_translation` at `bac6fde` (MIT), with
+  provenance in each docstring and the
+  [source catalog](../../../references/README.md#tool-provenance):
+  `tools/disc/iso9660.py`, `tools/disc/sector.py` and
+  `tests/unit/test_iso9660.py` unchanged, and `tools/disc/make_ssp.py`
+  adapted. The sibling repository was only read.
+- New: [check_entries.py](check_entries.py), which checks the `.ssp` with
+  the external `bspatch` and `zipfile`, and
+  [inspect_output.py](inspect_output.py), which reads a patcher's output
+  image for the Windows stage. `tests/unit/test_make_ssp.py` and
+  `tests/unit/test_exp0037_inspect.py` are synthetic.
+
+### What changed in `make_ssp`
+
+Cyberbots' tool required the source and built tracks to have equal
+lengths and an unchanged PVD. The release image breaks both rules
+(EXP-0027 `append_files`): Track 1 grows by 3,703 sectors, and the PVD's
+volume space size goes from 204,607 to 208,310. The adapted tool compares
+the source as if it were extended with blank Mode 1 sectors, accepts a PVD
+that differs only in bytes 80–87, and requires every other differing
+sector to belong to a changed file, an added file or the root directory.
+Synthetic tests cover the growth, a PVD change outside the volume size, a
+non-blank padding sector, a moved source entry, a shorter track and a
+wrong source.
+
+## Procedure
+
+```sh
+ev=local/evidence/EXP-0037
+src="local/disc_images/saturn_gold_us/Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
+t2="local/disc_images/saturn_gold_us/Street Fighter Collection (USA) (Disc 2) (Track 2).bin"
+rel="build/EXP-0036/release"
+# 1. The copied EDC/ECC code against every stored sector.
+./invenv.sh python -B -m tools.disc.sector "$src" > $ev/sector-verify-source.json
+./invenv.sh python -B -m tools.disc.sector "$rel/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
+  > $ev/sector-verify-built.json
+# 2. Build twice into separate folders and compare.
+for n in 1 2; do
+  out=build/EXP-0037/ssp; [[ $n = 2 ]] && out=build/EXP-0037/ssp-2
+  ./invenv.sh python -B -m tools.disc.make_ssp --built-dir "$rel" \
+    --expect 7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136 \
+    --stem alpha_2_gold_ultimate --out-dir "$out" --release-version 0.1.0 \
+    --description "Gen arcade music, 4 MiB Zangief jab, Rose's Soul Spark, Cammy" \
+    > $ev/make_ssp-$n.log 2>&1
+done
+cmp build/EXP-0037/ssp/alpha_2_gold_ultimate.ssp build/EXP-0037/ssp-2/alpha_2_gold_ultimate.ssp
+cmp build/EXP-0037/ssp/alpha_2_gold_ultimate.ssp.json build/EXP-0037/ssp-2/alpha_2_gold_ultimate.ssp.json
+# 3. Independent entry check.
+./invenv.sh python -B -m research.experiments.EXP-0037.check_entries \
+  build/EXP-0037/ssp/alpha_2_gold_ultimate.ssp build/EXP-0037/ssp/alpha_2_gold_ultimate.ssp.json \
+  "$src" --bspatch /usr/bin/bspatch > $ev/check_entries.json
+# 4. Failure case: a wrong expected hash.
+./invenv.sh python -B -m tools.disc.make_ssp --built-dir "$rel" --expect "$(printf '0%.0s' {1..64})" \
+  --stem wrong --out-dir build/EXP-0037/wrong --release-version 0.1.0 > $ev/fault-expect.log 2>&1
+# 5. Inspector controls.
+./invenv.sh python -B -m research.experiments.EXP-0037.inspect_output \
+  "$rel/Street Fighter Collection (USA) (Disc 2).cue" "$rel" "$t2" --json $ev/inspect-control-release.json
+./invenv.sh python -B -m research.experiments.EXP-0037.inspect_output \
+  "local/disc_images/saturn_gold_us/Street Fighter Collection (USA) (Disc 2).cue" "$rel" "$t2" \
+  --json $ev/inspect-control-stock.json
+```
+
+`make_ssp` checks the source hashes against the manifest, the release hash,
+the unchanged disc header and that only Track 1 differs. It builds the
+`.ssp` twice in memory and requires equal bytes, then runs `rebuild_check`
+and deletes the rebuilt track.
+
+## Observed result and evidence
+
+**EDC/ECC.** `tools.disc.sector` reproduced every stored EDC/ECC: 0 invalid
+of 200,924 source sectors and 0 of 204,627 release sectors. The copied
+code therefore generates the same sectors as the builder that made the
+release image.
+
+**The patch.** `alpha_2_gold_ultimate.ssp`, 7,003,510 bytes, SHA-256
+`1e4981252db6d6dcf97d368e44f1b0ee81049a1b4af5e316ef2a3093fe552764`,
+26 members. Both builds, in separate folders, are byte for byte equal, and
+so are their records. `rebuild_check` returned true: the rebuilt track
+equals the release Track 1. The record is
+[alpha_2_gold_ultimate.ssp.json](alpha_2_gold_ultimate.ssp.json).
+
+| Entry kind | Files | Stored bytes |
+| --- | --- | ---: |
+| `._DFR` (bsdiff) | `0.BIN`, `SELECT.Z`, `OPTION.Z`, `PL1E0.Z`, `PL1E1.Z`, and the ten stage overlays `ST01`, `ST04`, `ST05`, `ST07`, `ST0C`–`ST0F`, `ST10`, `ST12` (`.Z`) | 4,032 |
+| `._NEW` (whole file) | `AR090.SET`, `AZ100.SET`, `AZ200.SET`, `CDMWUS1E.PAK`, `S3D0.MUS`, `S3D1.MUS` | 6,993,949 |
+
+The ten `ST*.Z` files are the EXP-0031 race fix, which postdates the
+EXP-0027 audit's count of five changed files. `S3D1.MUS` (the arcade Gen
+stream) is 89% of the patch. The xdelta is 8,316,849 bytes, so the `.ssp`
+is no smaller in any way that matters.
+
+**Independent check.** `/usr/bin/bspatch` applied each of the 15 `._DFR`
+entries to the original file read from the source, and every output had
+the record's SHA-256. All six `._NEW` members have their recorded SHA-256.
+`zipfile.testzip` found no CRC error, `changes.md5` lists exactly the 15
+`._DFR` files with their original MD5s, and `driveOrder.txt` has 449
+numbered lines, one per entry of the release image (443 stock and 6
+added). `version.txt` is `1.3.7760.32512`.
+
+**Failure case.** With a wrong `--expect`, `make_ssp` exited 2 with `built
+track 1 is not the expected image` and wrote no folder.
+
+**Inspector controls.** On the release build, `inspect_output` exited 0:
+two tracks (204,627 data sectors, 3,533 audio sectors after INDEX 01),
+46.32 minutes, disc header MD5 `ee7d1c9a…ec`, all 449 files equal by name,
+size and hash, none moved, and Track 2 equal to the stock audio. On the
+stock image it exited 1 and named the six missing files and the changed
+ones.
+
+`pytest` passed 109 tests (20 new, synthetic). Ruff and mypy passed on the
+new files.
+
+## Evidence files
+
+Under `local/evidence/EXP-0037/`:
+
+| File | SHA-256 |
+| --- | --- |
+| `sector-verify-source.json` | `cf84a2b65210f81e7ff78fdcdeb4d62dcf910bf0638d15fa1bd57a0b860c2901` |
+| `sector-verify-built.json` | `664baca6c75c0005c981e1ecfd6e95ec5a60686816f56880f7b9767b45c3cb36` |
+| `make_ssp-1.log` | `493ca2caf5f06035bbafff887e1ee107ac97f89c9c87a5011e45466d62e943a1` |
+| `make_ssp-2.log` | `140a7a4741b3be05215e505382d1a0e8168763ef3489140c21ceba36e26be837` |
+| `compare.log` | `70eb5598564974b94844730d3706ebe8447847c39ebb1d79f08266c66ed4f701` |
+| `check_entries.json` | `ea1e3f56c836b1b7934b2962eb1ca997f156526b3f02ad24d20b01e2009e708f` |
+| `fault-expect.log` | `c6a2a6a73607be3ba14b35f9303ddd1ee13220e6949ba4172c78a2bce7eb1f01` |
+| `inspect-control-release.json` | `a600dc57094af4c8725da053f9b34310af6d119ee6de7c204edc2f99d80b4fce` |
+| `inspect-control-stock.json` | `d9beb2fde98fe8b7f74a7645c08bfcf430d4d3eb14044bc578d19c1f2c6ffe33` |
+
+## Windows run (not yet run)
+
+This needs the official Sega Saturn Patcher and the .NET 5 Desktop
+Runtime on Windows. Cyberbots EXP-0087 used version 1.91 from the
+SegaXtreme resource page (archive SHA-256 `23dd668f…fa50`). Record the
+version actually used.
+
+1. Copy to the Windows machine: `build/EXP-0037/ssp/alpha_2_gold_ultimate.ssp`
+   and the untouched stock CUE and both tracks. Check all four with
+   `Get-FileHash -Algorithm SHA256` against the hashes above.
+2. **Control: no patch.** Rebuild a copy of the stock image without
+   `-patch`, to separate the patcher's own layout from this patch
+   (the follow-up Cyberbots EXP-0087 proposed but did not run). If the CLI
+   refuses to run without `-patch`, record that and skip this step.
+
+   ```powershell
+   & "<patcher>\CLR\CLR.exe" -image "control\source\Street Fighter Collection (USA) (Disc 2).cue" `
+     -o "control\out\Street Fighter Collection (USA) (Disc 2)"
+   ```
+
+3. **Patched.** On a separate copy:
+
+   ```powershell
+   & "<patcher>\CLR\CLR.exe" -image "patched\source\Street Fighter Collection (USA) (Disc 2).cue" `
+     -patch "alpha_2_gold_ultimate.ssp" `
+     -o "patched\out\Street Fighter Collection (USA) (Disc 2)"
+   ```
+
+   Save the console output of both runs. Check that the source copies'
+   hashes did not change.
+4. Copy both `out` folders to the Mac under
+   `local/evidence/EXP-0037/windows/{control,patched}/` and run, for each:
+
+   ```sh
+   ./invenv.sh python -B -m research.experiments.EXP-0037.inspect_output \
+     "local/evidence/EXP-0037/windows/patched/<output>.cue" build/EXP-0036/release "$t2" \
+     --json local/evidence/EXP-0037/inspect-windows-patched.json
+   ```
+
+   For the control, the six missing files and the changed ones are
+   expected; what matters is its layout (track count, length, audio).
+5. If the patched output passes the inspector, cold-boot it in Mednafen
+   with no cart and 4 MiB through the EXP-0029 selection gate
+   (`select_gate.sh … --expect cammy`), and run EXP-0033 `gen_route.sh`
+   on Gen's stage with the SATURN and ARCADE settings.
+
+**Ship gate.** The `.ssp` joins the release only if the patched output has
+Track 2 as AUDIO with the stock audio bytes, fits a 74-minute disc, keeps
+the disc header MD5 `ee7d1c9a…ec`, holds every release file with its
+release hash, and passes step 5. Otherwise REL-002 records why and the
+release stays xdelta-only.
+
+## Conclusion and uncertainty
+
+The `.ssp` is a complete, reproducible description of the release Track 1:
+15 bsdiff entries and 6 whole files. It is no smaller than the xdelta.
+Whether it is usable is still unknown:
+
+- No patcher has applied it. `saturn-patcher-egui` cannot (it ignores
+  `._NEW`), and the official patcher's handling of this disc's audio
+  track, its 449-entry root directory and the volume size that already
+  counts Track 2 is untested.
+- `rebuild_check` writes each file at its release LBA. The official
+  patcher rebuilds the image from `driveOrder.txt`, so its LBAs may
+  differ. The game opens files by name through the root directory
+  (EXP-0027), but a moved file has not been booted.
+- `driveOrder.txt` gives XA mode 0 for every entry, as in MSHvSF's and
+  Cyberbots' patches. Whether this disc needs another value is unknown.
+- The `readme.txt` says to apply it to an untouched Redump image. The
+  source is Redump's, but only this exact BIN/CUE set has been checked.
+
+## Reproduction
+
+Run [Procedure](#procedure) from the repository root, with the stock image
+under `local/disc_images/saturn_gold_us/` and the release build in
+`build/EXP-0036/release` (`bash research/experiments/EXP-0036/release.sh`
+rebuilds it). Then run the tests:
+
+```sh
+./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 pytest -q -p no:cacheprovider
+```

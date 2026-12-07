@@ -68,6 +68,18 @@ direct read of the raw sector instead of the sibling ISO 9660 reader,
 round-trip check of every component. [EXP-0036](../research/experiments/EXP-0036/README.md)
 validates them on this image.
 
+`REL-002` copied three files from `cyberbots_saturn_en_translation` at
+`bac6fde0744b67e64c580d4f05dc9c7c66a97d9c` (MIT), which came there from
+the MSHvSF and XvSF repositories. `tools/disc/iso9660.py`,
+`tools/disc/sector.py` and `tests/unit/test_iso9660.py` are unchanged
+apart from a provenance note. `tools/disc/make_ssp.py` is adapted: only
+its `--add-new` path remains, the built track may be longer than the
+source, the PVD may change in its volume size only, and the shared checks
+come from this repository's `make_patch`. Its docstring lists the changes,
+and `tests/unit/test_make_ssp.py` keeps the bsdiff tests and adds image
+tests. [EXP-0037](../research/experiments/EXP-0037/README.md) validates
+them on this image.
+
 The reference repo's disc layouts, game offsets, and emulator findings are
 leads for investigation. Verify each proposed behavior on the selected Alpha 2
 Gold source.
