@@ -95,4 +95,12 @@ RIVAL_LITERAL = 0x0601EABC  # EXP-0026 value GUARD, to become challenger_guard.
 RIVAL_ENTRY = 0x0604B5CE  # RIVALS (0x0604B5B0) + CAMMY; read only by RIVAL_CHECK.
 RIVAL_ENTRY_STOCK = 0x09
 DHALSIM = 0x0F  # Cammy's rival.
+
+# CAM-013 (EXP-0045): course rows. The selector 0x060232C0 copies row
+# COURSES + 0x80 * ID + offset (offset G+0x61, 16 rows of 8 opponent IDs).
+COURSES = 0x0604A3EF
+COURSE_ROW = 8
+COURSE_ROWS = 16
+CAMMY_COURSES = COURSES + 0x80 * CAMMY  # 0x0604B2EF, stock bytes.
+COURSE_SUBSTITUTE = RIVAL_ENTRY_STOCK  # Rose: her stock rival, in none of her rows.
 RIVAL_SCENE_LITERAL = 0x06024440  # Stock value BASE_MAP, to become DEMO_GUARD_CODE.

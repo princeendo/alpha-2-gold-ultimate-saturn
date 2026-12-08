@@ -18,8 +18,25 @@ BASE = build.PROGRAM_BASE
 DEMO_CAVE_LENGTH = 214
 DEMO_CAVE2_LENGTH = 78
 # Single-site changes of the demo patch (CAM-009): rival entry byte and two
-# literals. They lie outside the free run, so they are not spans.
-DEMO_SITES = ((0x0604B5CE, 1), (0x06024440, 4), (0x0601EABC, 4))
+# literals; CAM-013: the ten course bytes where Rose replaces Dhalsim in
+# Cammy's rows (0x0604B2EF + row offset + position). They lie outside the
+# free run, so they are not spans.
+COURSE_SITES = tuple(
+    (0x0604B2EF + offset + position, 1)
+    for offset, position in (
+        (0x00, 1),
+        (0x08, 5),
+        (0x18, 3),
+        (0x20, 3),
+        (0x28, 5),
+        (0x38, 1),
+        (0x40, 4),
+        (0x50, 0),
+        (0x58, 5),
+        (0x68, 4),
+    )
+)
+DEMO_SITES = ((0x0604B5CE, 1), (0x06024440, 4), (0x0601EABC, 4), *COURSE_SITES)
 # Other claimed 0.BIN blocks outside the free run: EXP-0030's branch hook.
 OUTSIDE_SITES = (*DEMO_SITES, (staged.BRANCH, len(staged.HOOK)))
 STOCK = bytes([0xFF]) * 64 + bytes(range(64))

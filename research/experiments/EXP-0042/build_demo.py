@@ -37,6 +37,7 @@ arcade = import_module("research.experiments.EXP-0025.build_arcade")
 clear = import_module("research.experiments.EXP-0026.build_clear")
 c = import_module("research.experiments.EXP-0042.constants")
 dd = import_module("research.experiments.EXP-0042.demo_data")
+course = import_module("research.experiments.EXP-0042.course")
 
 sys.path.insert(0, str(arcade.ROOT.parent / "night_warriors_deluxe/tools/sh2"))
 Assembler = import_module("asm").Assembler
@@ -277,7 +278,8 @@ GUARD_CODE = guard_code()
 
 def patch_program(program: bytes, demo: dd.DemoAddresses) -> bytes:
     """EXP-0026's 0.BIN, then the caves, the guard, four hooks, seven
-    literals and the rival entry."""
+    literals, the rival entry, and Rose in place of Dhalsim on Cammy's
+    course rows (CAM-013)."""
     patched = bytearray(clear.patch_program(program))
     base = arcade.PROGRAM_BASE
 
@@ -306,6 +308,8 @@ def patch_program(program: bytes, demo: dd.DemoAddresses) -> bytes:
     swap(c.FRAMES_LITERAL, c.FRAMES, labels["frames_lookup"])
     rival = bytes([c.RIVAL_ENTRY_STOCK]), bytes([c.DHALSIM])
     arcade.replace(patched, base, c.RIVAL_ENTRY, *rival)
+    for address, old, new in course.course_patch(patched):
+        arcade.replace(patched, base, address, bytes([old]), bytes([new]))
     swap(c.RIVAL_SCENE_LITERAL, c.BASE_MAP, c.DEMO_GUARD_CODE)
     swap(c.RIVAL_LITERAL, c.GUARD, labels["challenger_guard"])
     return bytes(patched)
