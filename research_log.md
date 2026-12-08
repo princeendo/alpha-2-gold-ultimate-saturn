@@ -1340,3 +1340,12 @@ exchanges need five records against four slots. That decision is Colin's
 and blocks CAM-008. The INT-001 design-review failure case still exits 1.
 No disc byte changed. [EXP-0041](research/experiments/EXP-0041/README.md).
 
+
+## 2026-12-07 — CAM-008 slot decision
+
+Colin allowed a code change so Cammy's pre-fight scenes can use more than
+the four stock record slots, keeping the supplied Bison and Dhalsim
+wording (five records each at 32 characters, EXP-0041). CAM-008 is
+unblocked. Recorded in [the scripts](docs/cammy_arcade_scripts.md#decisions-2026-12-07)
+and the ledger. No binary changes or emulator runs.
+

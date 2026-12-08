@@ -2,18 +2,23 @@
 
 Colin supplied these texts on 2026-12-07 for CAM-006 to CAM-010. They are
 the source wording. Nothing here is in an image yet. Line breaks follow
-the supplied text; the stock line length and line count are not measured
-for the pre-fight scenes (CAM-007).
+the supplied text. A pre-fight record shows at most three lines of 32
+characters ([EXP-0041](../research/experiments/EXP-0041/README.md)).
 
 ## Decisions (2026-12-07)
 
 - The mid-boss and Shin Akuma use the stock trigger conditions unchanged.
   Cammy's mid-boss is Dhalsim.
-- The Shin Akuma scene uses the generic exchange that stock fighters see
-  ("who are you" / "I am power made flesh"). Its exact stock text and
-  location are not yet found.
+- The Shin Akuma scene uses the generic exchange that stock fighters see.
+  EXP-0041 found its stock text in every fighter overlay at record-list
+  +`0x80`: "Who are you?!" / "I am power made fleash!" / "Fell how weak
+  you truly are!".
 - Pre-fight lines may be rewrapped to the stock line length. The wording
   is kept.
+- A code change may give Cammy's pre-fight scenes more records than the
+  four stock slots, so the Bison and Dhalsim exchanges keep their wording
+  (five records each at 32 characters, EXP-0041). Colin chose this over
+  shortened wording on 2026-12-07.
 - The ending text may be edited as needed. Agreed fixes: "Psycho" for
   "Pyscho", and "exceeded expectations" for "succeeded expectations".
 - Ending panels: panel 1 (jolt) carries the scream and the first
