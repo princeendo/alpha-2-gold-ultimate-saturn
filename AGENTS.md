@@ -44,6 +44,9 @@ the [research protocol](docs/research_protocol.md).
    emulator binaries, and generated patches out of Git. Track scripts, factual
    metadata, and synthetic fixtures. Follow the [release guide](release/README.md)
    when preparing distributable patch assets.
+9. Render HTML visualizations as local files only. Do not publish them as
+   Claude artifacts or upload them to any other service. Follow the
+   [visualization guide](docs/visualizations.md).
 
 ## Feature Acceptance
 

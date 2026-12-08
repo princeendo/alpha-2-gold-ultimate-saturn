@@ -83,3 +83,6 @@ __pycache__/
 .coverage
 htmlcov/
 dist/
+
+# Local agent skills copied from private sources
+/.claude/skills/visual-explainer/

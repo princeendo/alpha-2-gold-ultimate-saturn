@@ -1527,3 +1527,11 @@ verified; a later investigation may reopen it, starting with whether any
 course table or AI routine covers `1E`. The `1E`-in-P2 branch of
 `challenger_guard` stays open for a human P2, including a challenger joining
 an Arcade run as Cammy. See known_unknowns (`CAM-009` follow-up).
+
+Tooling (2026-12-08): the `visual-explainer` skill (v0.20.0) is now in
+`.claude/skills/visual-explainer/` for richer local HTML visualizations. The
+folder is ignored by Git; its `PROVENANCE.md` has the source, revision,
+license and hashes. AGENTS.md rule 9 and
+[docs/visualizations.md](docs/visualizations.md) require local files only,
+with no Claude artifacts. The renderer was not run: `node` does not start on
+this Mac (Homebrew `libllhttp` mismatch). No game finding depends on it.
