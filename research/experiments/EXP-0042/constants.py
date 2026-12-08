@@ -1,0 +1,61 @@
+"""Fixed addresses and decisions for CAM-008 (Cammy's Bison pre-final demo).
+
+Bus addresses in 0.BIN (loaded at 0x06008000) of the release image unless
+noted. The values come from the CAM-008 plan's decisions table and the
+EXP-0041 decode of the stock demo.
+"""
+
+PROGRAM = 0x06008000
+RELEASE_TRACK1_PREFIX = "7671b4fd"  # v0.1.0 default image, Track 1 SHA-256
+
+# Fighter and stock demo state.
+CAMMY = 0x1E
+BASE_MAP = 0x060234DE  # Stock scene routine (final and rival calls).
+RECORD_PTR = 0x06063C7C  # Demo record pointer (advances by 4 a message).
+SPEAKER_PTR = 0x06063C80  # Demo speaker pointer (advances by 1 a message).
+FINAL_RETURN = 0x060247F4  # PR after the setup's final scene call.
+RIVAL_RETURN = 0x060247AC  # PR after the setup's rival scene call.
+FINAL_RESUME = 0x0602480A
+
+# Per-ID tables read by the demo path.
+NAMES = 0x06046064  # BDMUS pack name pointers.
+XFERS = 0x060458D8  # BDMUS transfer list pointers.
+LAYOUTS = 0x0604B6B0  # Portrait layout record pointers.
+SCENES = 0x0604B472  # Final scene index bytes.
+
+# Demo data and the Cammy pack.
+DEMO_DATA = 0x06070000  # Chunk-2 offset 0x3000 of a 0x4000 portrait chunk.
+CAMMY_XFER = 0x06045678  # ID 0A's stock transfer list.
+CAMMY_XFER_LIST = (
+    (0x1820, 0x25E77000),
+    (0x4000, 0x0606D000),
+    (0x900, 0x06073100),
+    (0x20C0, 0x86071000),  # Bit 31 marks the last chunk.
+)
+CAMMY_PACK = "BDMUS1E.PAK"
+CAMMY_PACK_TEMPLATE = "BDMUS1D.PAK;1"  # Directory record to copy.
+FINAL_INDEX = 0x09  # Rose's final scene; her final opponent is Bison.
+SPEAKERS = bytes.fromhex("0100010001FF")  # Bison, Cammy, Bison, Cammy, Bison.
+
+# Free space and hooks.
+DEMO_CAVE = (0x0600BE34, 0x0600BF10)  # 220 FF bytes after the Gen Music code.
+GUARD = 0x0600BF10
+
+LOADER_HOOK = 0x0600E2E2
+LOADER_ORIGINAL = bytes.fromhex("906AD33C05ECD03A655CD23B45082F52055E64F2343C6442")
+LOADER_REPLACEMENT = bytes.fromhex("906AD33C430B05ECD23C" + "0009" * 7)
+LOADER_LITERAL = 0x0600E3D8  # Stock value NAMES, to become PACK_LOOKUP.
+XFER_LITERAL = 0x0600E3D4  # Stock value XFERS.
+
+PORTRAIT_HOOK = 0x06024582
+PORTRAIT_ORIGINAL = bytes.fromhex("4208012E")
+PORTRAIT_REPLACEMENT = bytes.fromhex("400B4208")
+PORTRAIT_LITERAL = 0x060245F4  # Stock value LAYOUTS, to become PORTRAIT_LOOKUP.
+
+SCENE_LITERAL = 0x060248C8  # Stock value BASE_MAP, to become CAMMY_SCENE.
+
+DEMO_GUARD_CODE = 0x0600B990  # EXP-0026 guard, replaced in place.
+GUARD_LITERAL = 0x0601EC3C  # Points at DEMO_GUARD_CODE in the default image.
+
+CAMMY_DEMO_CHOICES = ("final", "skip")
+CAMMY_DEMO_DEFAULT = "final"

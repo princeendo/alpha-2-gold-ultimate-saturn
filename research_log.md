@@ -1349,3 +1349,26 @@ wording (five records each at 32 characters, EXP-0041). CAM-008 is
 unblocked. Recorded in [the scripts](docs/cammy_arcade_scripts.md#decisions-2026-12-07)
 and the ledger. No binary changes or emulator runs.
 
+
+## 2026-12-07 — EXP-0042 — CAM-008 stand-in gate failed (Part 1)
+
+Wrote the CAM-008 data builder (`constants.py`, `demo_data.py`, unit
+tests), then replayed Cammy's final on the v0.1.0 default image
+(`7671b4fd…`) from a fresh `clear-vs03` checkpoint, using only RAM data
+pokes and with Rose's `BDMUS09.PAK` standing in for Cammy's. The control
+replay skipped the demo and went live against Bison as expected. The
+stand-in loaded `BDMUS09.PAK`, ran the demo setup and drew message 1 from
+`DEMO_DATA` (speaker `01`, record `0x06070020`, the supplied three lines).
+In the same frame it took a CPU address error (vector 9, `0x06036EC4`,
+`PR=0x060112CC`). No demo frame was displayed.
+
+Two watchpoint repeats and a static read found the cause. The portrait
+object adds a per-ID halfword from `0x0604EDF4` (30 entries) to the layout
+pointer and parses a second layout record there. For `1E` the table reads
+`0x0603`, past its end, and `0x06070198 + 0x603` is odd. Nothing else wrote
+into the blob. The plan's four lookups are not enough: a fifth one
+(`0x0604EDF4`, literal `0x06032038`) and a copy of the second record
+(Rose's layout + `0x70`) are needed. That is the decision before Task 2.
+The smallest next check is the same stand-in with only that addition.
+CAM-008 stays open and Task 2 did not start. No disc byte changed.
+[EXP-0042](research/experiments/EXP-0042/README.md).
