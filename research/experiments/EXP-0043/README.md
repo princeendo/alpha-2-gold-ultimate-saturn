@@ -192,6 +192,13 @@ literal `0x06024440` = `0600B990`, literal `0x0601EABC` = `0600BCBC`
   Rose variant in `gate.sh`). The control's rival-fight checkpoint
   (`bison-rival/after-vs03.mc0`) comes from `midboss.sh rival`, which is also
   run D.2.
+- **C, longer trace (fix round 1).** `gate-c`'s 12,000-frame retry trace
+  stopped on the map after `NEXTUS0F.PAK` (frame 13,721), before Cammy's
+  course fight against Dhalsim. `gate-c-long` repeats only that trace with a
+  20,000-frame budget: `launch.sh` (no cart), then `demo_trace.py retry
+  reselect-s001 20000 win` from a copy of `gate-c/reselect-s001.mc0`. Its
+  first twelve `NEXTUS`/`rival-check`/`STAGE` hits equal `gate-c`'s (frame
+  numbers differ because the emulator restarted).
 - **D rival-check count.** `observe.py` does not log `0x0602431C`, so
   `midboss.sh count` traces `demo_trace.py count fight1-active 60000 win`
   (no poke) from the `cammy_checks.sh` run's `fight1-active.mc0` to the end
@@ -223,9 +230,10 @@ Runs: A `gate-a`, B `gate-b`, C `gate-c` and `gate-c-bison`, D
 | A, final (`after-vs03`) | The five CAM-008 Bison draws, Bison's portrait, both boxes | `rival-check` hit, `G+8B=08`; `BDMUS1E.PAK`; m01–m05 at `0607123C`..`0607128C`, speakers `01 00 01 00 01`, flags `03 02 02 01 02`, lines equal to CAM-008's (diff of speaker, flag, text). 176 box sprites. `cmp.py` against EXP-0042 `gate-a/final`: 0 differing pixels in all four regions of all five shots | PASS |
 | A, to the title | Title | `title`: live `(1E, 0A)`, `ENDING0A.PAK`, `CONGRA.PAK`, `OPENING.BIN`, title `(2,1,0,0)` at 66,481 | PASS |
 | B (4 MiB), Steps 1.1–1.5 | Same draws as A; shots compared with `cmp.py` | `Cart: 4MiB Extended RAM`; route `01 0F 08 0E 04 0B 03 0A`, checkpoint `clear-vs01`. Rival: `G+8B=1D`, `BDMUS1E.PAK`, the same five records, speakers, flags and lines as A; 176 box sprites. Live `(1E, 0F)`. After route `0F 08 0E 04 0B 03 0A`. Final from `after-vs03`: the same draws as A, 176 box sprites; `cmp.py` final A/B gives stage-animation counts only (`cmp-a-vs-b-final.log`, same pattern as EXP-0042's A/B). Rival A/B `cmp.py` counts are 1,552–5,913 per region because the stages differ; `portrait_mask.py` (5,026 portrait pixels) gives 0 differing pixels in all five rival shots; Dhalsim checked by eye (`rival-m03`). Title at 66,725 | PASS |
-| C, Cammy (`gate-c`, from `gate-a/after-vs0f`) | What stock does (the Bison control) | Lost (`CDMLUS0F.PAK`), continue at `(1,3,1,6)`, reselected `1E`. At the reselect checkpoint `G+1C=01`, human `D3=01`. The next pre-fight: `rival-check` hit, which left `G+84=00 G+8B=00 G+A9=00`; opponent `0E` (the course entry), no `BDMUS` load, no demo. The trace then won `0E`, `07`, `10`, `04` (a `rival-check` before each, none chosen) and stopped at the budget on the map before the course `0F` | — |
+| C, Cammy (`gate-c`, from `gate-a/after-vs0f`) | What stock does (the Bison control) | Lost (`CDMLUS0F.PAK`), continue at `(1,3,1,6)`, reselected `1E`. At the reselect checkpoint `G+1C=01`, human `D3=01`. The next pre-fight: `rival-check` hit, which left `G+84=00 G+8B=00 G+A9=00`; opponent `0E` (the course entry), no `BDMUS` load, no demo. The trace then won `0E`, `07`, `10`, `04` (a `rival-check` before each, none chosen). After `04`, `NEXTUS0F.PAK` at 13,721: Dhalsim, whom she lost to, is the next course opponent. The trace stopped at its budget on the map before that fight | — |
+| C, Cammy, longer trace (`gate-c-long`, from `gate-c/reselect-s001`) | See the course `0F` fight | Same path to `04`. Before the course `0F` fight: `rival-check` (12,394) chose nothing (`G+84`/`G+8B`/`G+A9` stayed `00`), `STAGE0F.PAK`, `PL0F0.SET`, no `BDMUS` load, no demo-setup or draw; the fight went live against `0F` and both rounds were won. Then `03`, then the final: `rival-check` set `G+8B=08`, `BDMUS1E.PAK`, the five Bison draws (equal to A's `final.log` under `x()`), `demo-end` at 20,249; `G+1C=01` and `D3=01` throughout. No exception | — |
 | C, Bison control (`gate-c-bison`, from `bison-rival/after-vs03`) | — | Lost (`CDMLUS03.PAK`), continue, reselected `0A`. `G+1C=01`, `D3=01`. The next pre-fight: `shin-check` and `rival-check` hit, no rival; opponent `00`, the course's next entry, which is Bison's final (`G+54=7`): `BDMUS0A.PAK` and his stock final demo, equal to EXP-0041 `final.log` under `x()` | — |
-| C, comparison | Cammy matches the control | Neither rival demo replays and the rival is not fought again; both continue with the course. After a continue the rival check runs but chooses nothing (`+0x1C` and `+0xD3` are now non-zero, two of its conditions). The demo Bison saw is his final's, not the rival's | PASS |
+| C, comparison | Cammy matches the control | For both, the rival scene is not replayed after the continue: the rival check runs but chooses nothing (`+0x1C` and `+0xD3` are now non-zero, two of its conditions) and the course resumes. Bison's next course entry was his final, so the demo he saw is his final's, not the rival's. Cammy's course still holds Dhalsim (`NEXTUS0F` at 13,721 in `gate-c`); in `gate-c-long` that course fight played with no scene and no `BDMUS` load, and her final demo still played. Bison's course has no `03` entry, so the control has no matching course fight to compare | PASS |
 | D.1, `cammy_checks.sh` none cammy | Title; stock route, no `0F` inserted; `BDMUS1E.PAK` once, before the final; rival check before each fight | Route `06 11 01 0F 08 0E 03 0A` (Gen's `13` aside, as printed by `arcade_run.py`), 17 `round … win` lines (one extra from Gen's switch), `BDMUS1E.PAK` once (25,370) before `ENDING0A.PAK`, `CONGRA.PAK`, `OPENING.BIN`, title `(2,1,0,0)` at 39,560, then 6,000 attract frames. `count` (no poke, from its `fight1-active`): 7 `rival-check` hits, one per fight transition, each `PR 0601EA14`, none chose a rival (`G+8B` stayed `00` until the final's `08`); `E4` stayed `00`; `BDMUS1E.PAK` once, then the five final draws | PASS |
 | D.2, `cammy_checks.sh` none bison, then rival from `clear-vs09` | Draws equal EXP-0041 `bison-shin/rival.log` under `x()` | Route `02 0E 07 10 04 0F 09 14 00` (Shin Akuma `14`), `BDMUS0A.PAK` twice, title at 45,080, no `BDMUS1E`. Rival trace: `shin-check` (`PR 0600BCDA`, from `challenger_guard`) then `rival-check` (`PR 0601EA14`), stock order; opponent `03`, `G+8B=1F`, `BDMUS0A.PAK`, four draws. `diff` of the `x()` output against EXP-0041 `rival.log`: identical | PASS |
 
@@ -254,9 +262,11 @@ Dhalsim bit clear), Cammy's rival check picks Dhalsim, sets `+0x8B` = `1D`,
 loads `BDMUS1E.PAK` and shows the five Dhalsim records with her portrait,
 Dhalsim's and both boxes; the fight goes live and the route goes on to the
 final, whose demo is unchanged from CAM-008. Without the poke she gets no
-Dhalsim scene. After a loss and continue on Dhalsim, the game drops the rival
-and goes on with the course, as it does for stock Bison. Stock Bison's rival
-scene is unchanged from EXP-0041.
+Dhalsim scene. After a loss and continue on Dhalsim, the rival scene is not
+replayed, as for stock Bison: the rival check chooses nothing and the course
+resumes. Dhalsim then returns as Cammy's ordinary course opponent (his natural
+slot); in the longer trace that fight had no scene, and her Bison final demo
+still played. Stock Bison's rival scene is unchanged from EXP-0041.
 
 Not covered: P2 as the human (`arcade_run.py` selects from P1 only), 1 MiB
 and other cartridges, Shin Akuma (still skipped for Cammy), what sets
@@ -282,6 +292,11 @@ bash $m cont "$PWD/$ev/gate-a" "$PWD/$ev/gate-c" after-vs0f cammy               
 bash $m rival "$PWD/$ev/bison-none-clear" "$PWD/$ev/bison-rival" clear-vs09      # D.2 trace
 bash $m count "$PWD/$ev/cammy-none-clear" "$PWD/$ev/cammy-none-count"            # D.1 count
 bash $m cont "$PWD/$ev/bison-rival" "$PWD/$ev/gate-c-bison" after-vs03 bison    # C control
+# C, longer trace (fix round 1):
+run="$PWD/$ev/gate-c-long"; mkdir -p "$run"; cp $ev/gate-c/reselect-s001.mc0 "$run/"
+bash research/experiments/EXP-0025/launch.sh "$run" "$PWD/$cue"; sleep 5
+./invenv.sh python -B research/experiments/EXP-0041/demo_trace.py "$run" retry reselect-s001 20000 win > "$run/retry.log" 2>&1
+kill "$(cat "$run/mednafen.pid")" "$(cat "$run/fifo-holder.pid")"
 # Checks:
 x() { grep -v '^data' "$1" | grep ' draw ' | sed -E 's/.*draw //; s/ PR [0-9A-F]+//; s/^R4 [0-9A-F]+ R5 [0-9A-F]+ //'; }
 y() { grep -v '^data' "$1" | grep ' draw ' | sed -E 's/.*(m0[0-9] speaker=..) record=[0-9A-F]+ (flag=.*)/\1 \2/'; }
@@ -290,6 +305,7 @@ diff <(x $ev/gate-a/final.log) <(x $ev/gate-b/final.log)
 diff <(y local/evidence/EXP-0042/gate-a/final.log) <(y $ev/gate-a/final.log)
 diff <(x local/evidence/EXP-0041/bison-shin/rival.log) <(x $ev/bison-rival/rival.log)
 diff <(x local/evidence/EXP-0041/bison-shin/final.log) <(x $ev/gate-c-bison/retry.log)
+diff <(x $ev/gate-a/final.log) <(x $ev/gate-c-long/retry.log)
 for r in gate-a/rival gate-a/final gate-b/rival gate-b/final; do
   ./invenv.sh python -B research/experiments/EXP-0042/vdp1_list.py $ev/$r-m01-vdp1vram.bin | grep 'colr 67D0 size'
 done
@@ -383,6 +399,51 @@ checkpoint and route; the driver logs both (`driver.log`).
 | `cmp-a-vs-b-final.log` | 243 | `66b48e5aab9db799280d1c0b8cd7d8ec6b51c86c5302a22655677d0a5a3b7bc4` |
 | `cmp-cam008-vs-a-final.log` | 215 | `7af0fb9bb84c0fa09958f456d7c9aecc3ef2363d2ec4738462d2854cffa93438` |
 | `mask-a-vs-b-rival.log` | 53 | `c0e0c489fa2b0725065a979e68c9f02e186faee203d2c38b209bc42bbee2a0a7` |
+| `gate-a/after-vs03.mc0` | 2343792 | `ddbfaa3f9615ae76afc1160fddc9a74b0523f7356eff7771603686a243068748` |
+| `gate-b/clear-vs01.mc0` | 2319719 | `6a19d699e620deeb1e576362dcd9fc748a3f6a24dcde89bf8888165c06a426d6` |
+| `gate-b/after-vs03.mc0` | 2297468 | `a8cc654aa1add55a26bb426dc181366ab77b7e5c3f9da26890019f5ba17cbfea` |
+| `gate-b/driver.log` | 81604 | `a4facc1d1f18536c66a8cf379acfbbd225317e786602870b1eecd57f64cc401b` |
+| `gate-c/driver.log` | 1999 | `d5d6fa6998fdf720c3345269c534ee30fb01ff22e2b23e999e54d79e4b28e8b1` |
+| `gate-c-bison/driver.log` | 2041 | `f4394354d9c4016d1ce8b775184107cf3d1b47b8364c83db3db01123cfb03138` |
+| `bison-rival/driver.log` | 1478 | `0a06d3f5fd63019c1d7e7a7b346c8def4f57a3f1bf52adec545f888f58558d03` |
+| `cammy-none-count/driver.log` | 1304 | `3d1f5bfd0cc788687c7ef8117af01efc1da636d8b6cd29fd3c38b68af1d16ce4` |
+| `gate-c-bison/mednafen.log` | 3857 | `13a3a84e93890503cb8fe42e5ab186d398d538f071a72ddf6c36b9f8ef580a19` |
+| `bison-rival/mednafen.log` | 3689 | `31230cb203e0bfe3731a3ba4c551fc234d7eb0990af0e4eb953f18ed4fdab69c` |
+| `cammy-none-count/mednafen.log` | 3729 | `baf61eddb1c03b4f250cdf4bbd8beb330db22fa77c70b2111944fba223b23c9f` |
+| `cammy-none-count/fight1-active.mc0` | 2340953 | `58dc9d709f1cb9fc4ce49d178409921fadfb8d6389be6374ee86673f6b8beeb3` |
+| `cammy-none-count/count-m01.png` | 20244 | `e3228b8283a7267a01f2a2835c466bd8e54a2fc053146ddb1b1bfaa72dcd4481` |
+| `cammy-none-count/count-m02.png` | 21151 | `d1ac31b259d3fbc88d243ca8cbd6748ff716fd1cd8e018c0e6f6c571f9e43e96` |
+| `cammy-none-count/count-m03.png` | 21271 | `46cbee2da4c7d607150f1f47923ae1d1e0a7a3539a6d74c291d2547b3d347978` |
+| `cammy-none-count/count-m04.png` | 20350 | `2a5418a3fcec0554366f4d3ddbd28e5f1fa47e4914e1fc9048f41d0d1f2908bb` |
+| `cammy-none-count/count-m05.png` | 21181 | `a5c42399ed7e77d925e65014cfa4b411354fb3fab3f672fd4c0d2ff1f04eddbb` |
+| `gate-c-long/reselect-s001.mc0` | 2456400 | `bc45b1e3a75e2016b2503aa69fdeb131d1e3aba569edeedf808631690fc3717b` |
+| `gate-c-long/driver.log` | 855 | `2906b0c6d07a23b2c7518dd4bd239b6ab3a0aa7e15abfe840f15033518afe212` |
+| `gate-c-long/mednafen.log` | 3689 | `40951a71d0a8be05b1f525a4378831a6392cbeea1bdbb118d3c436d69f3ae3bc` |
+| `gate-c-long/retry.log` | 7102 | `8a1d60f161593bea1798c08f01c8b365f7b983992f2f6c90149750e90e1b4bef` |
+| `gate-c-long/retry-m01.png` | 20235 | `0cb76693309f232fe3a11a11bded2a786dc176c8b983bbfea8d949c0ed07b367` |
+| `gate-c-long/retry-m02.png` | 21064 | `3a5fe8ed1ed5105bfbf90ac2e8768c357de9b15da5a9976c8b5f030ba198bb81` |
+| `gate-c-long/retry-m03.png` | 21243 | `38c12aa072116c0415f358e11011ef218d69595a9b23c1e1c6184c6561adb627` |
+| `gate-c-long/retry-m04.png` | 20455 | `8e29a51f3a143b304a00fcfe3ffe33aec5fd57886073bf3f321e3a6a5c29f5e4` |
+| `gate-c-long/retry-m05.png` | 21302 | `764499dd47722b4df3a4bc2e512d09f62e9c0efa59389bfc95675727a81d57a6` |
+
+`cammy-none-count/fight1-active.mc0` and `gate-c-long/reselect-s001.mc0`
+are byte copies of `cammy-none-clear/fight1-active.mc0` and
+`gate-c/reselect-s001.mc0` (`cmp`). The five `gate-c-long/retry-m0K.png`
+shots have the same hashes as EXP-0042's `gate-a/final-m0K.png` below.
+
+External comparison references (hashes recomputed 2026-12-08; each equals
+the row in the cited README's evidence table):
+
+| File | Bytes | SHA-256 | Hashed in |
+| --- | ---: | --- | --- |
+| `local/evidence/EXP-0041/bison-shin/rival.log` | 3300 | `207a4ac9f0d1bc72a6dfe87df5e20bb93e6b2b74f8b5682df49a21455b4e5c3a` | [EXP-0041](../EXP-0041/README.md) Evidence |
+| `local/evidence/EXP-0041/bison-shin/final.log` | 3291 | `882c4ff254592f8569df2a26f254ed9d3bdeff0c1218cf57f98f52c74dd3eec0` | [EXP-0041](../EXP-0041/README.md) Evidence |
+| `local/evidence/EXP-0042/gate-a/final.log` | 3431 | `209f5b2ca4596904191337cb9613c2153d41e7d774d967f1a968c449f940b905` | [EXP-0042](../EXP-0042/README.md) Part 3 Evidence |
+| `local/evidence/EXP-0042/gate-a/final-m01.png` | 20235 | `0cb76693309f232fe3a11a11bded2a786dc176c8b983bbfea8d949c0ed07b367` | EXP-0042 Part 3 Evidence |
+| `local/evidence/EXP-0042/gate-a/final-m02.png` | 21064 | `3a5fe8ed1ed5105bfbf90ac2e8768c357de9b15da5a9976c8b5f030ba198bb81` | EXP-0042 Part 3 Evidence |
+| `local/evidence/EXP-0042/gate-a/final-m03.png` | 21243 | `38c12aa072116c0415f358e11011ef218d69595a9b23c1e1c6184c6561adb627` | EXP-0042 Part 3 Evidence |
+| `local/evidence/EXP-0042/gate-a/final-m04.png` | 20455 | `8e29a51f3a143b304a00fcfe3ffe33aec5fd57886073bf3f321e3a6a5c29f5e4` | EXP-0042 Part 3 Evidence |
+| `local/evidence/EXP-0042/gate-a/final-m05.png` | 21302 | `764499dd47722b4df3a4bc2e512d09f62e9c0efa59389bfc95675727a81d57a6` | EXP-0042 Part 3 Evidence |
 
 ## Conclusion
 
