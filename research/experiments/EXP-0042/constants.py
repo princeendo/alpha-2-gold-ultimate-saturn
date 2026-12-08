@@ -24,6 +24,8 @@ LAYOUTS = 0x0604B6B0  # Portrait layout record pointers.
 SCENES = 0x0604B472  # Final scene index bytes.
 OFFSETS = 0x0604EDF4  # Halfword offset from the layout to the second record.
 OFFSETS_LITERAL = 0x06032038  # Its only literal (read at 0x06031FB4..BC).
+FRAMES = 0x0604ECC0  # 4 halfwords per ID: portrait record offsets (k = 0..3).
+FRAMES_LITERAL = 0x06031F2C  # Its only literal (read at 0x06031EBC..CC).
 
 # Demo data and the Cammy pack.
 DEMO_DATA = 0x06070000  # Chunk-2 offset 0x3000 of a 0x4000 portrait chunk.

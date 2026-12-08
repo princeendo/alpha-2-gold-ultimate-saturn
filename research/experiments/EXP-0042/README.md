@@ -2,7 +2,7 @@
 
 Task: CAM-008
 Status: IN_PROGRESS
-Confidence: SUPPORTED (Part 1 and Part 1b gate failures and their causes; the missing boxes are unexplained)
+Confidence: SUPPORTED (Part 1c: the stand-in gate passes with six redirected per-ID lookups; the box-drop mechanism is inferred, not traced)
 
 Evidence tier: static disassembly of the v0.1.0 default image, plus
 Mednafen runs from a Cammy checkpoint on that image with no cart. Part 1
@@ -306,6 +306,168 @@ explained. The smallest next checks: (1) the same stand-in plus a
 `+0x44` records. (2) For the boxes, a write watch on the box commands'
 work-RAM slots and on VDP1 command memory during one frame.
 
+## Part 1c — every per-ID table, one redirect run (2026-12-07)
+
+The controller ruled that the remaining lookups be found in one scan, not
+one run at a time, and then redirected together in one stand-in run,
+`standin3`. The table list below is the main result.
+
+### Scan method
+
+- **Dynamic.** `observe.py` logged every read of the human ID byte
+  (`0x0604F626`, slot `0x0604F584 + 0xA2`), the opponent ID byte
+  (`0x0604FA26`) and the scene type byte `G+0x8B` (`0x0604F40F`) for
+  4,300 frames from `clear-vs03`. One run used the Part 1b pokes
+  (`idreads.log`) and one used none (`idreads-control.log`). The reading
+  PCs that appear only in the stand-in are the demo's: `0x0600E2E6`,
+  `0x0602457A`, `0x060246D8`, `0x06024774`, `0x060247F2`, `0x06031E46`
+  (×5), `0x06031E4C` (×5), `0x06031E98` (×5) and `0x06031FB6` (×2). The
+  PCs that appear only in the control are later timeline frames:
+  `0x0600B992`, `0x060C1BCC`, `0x06020F0A`/`12` and `0x0600B9C8`.
+  `standin3` ran with the same three watchpoints still armed (log mode,
+  left over from the control session). It logged the same nine demo PCs
+  at the same counts, plus one read of P2's ID at `0x060A599A` in the
+  `vs03` win pose (frame 9,562), before the demo loads.
+- **Static.** Every user of the literals `0x00A2`, `0x008B`, `0x0604F584`,
+  `0x0604F984` and `0x0604F39F` was listed in `0x0600E2B4..0x0600E440`
+  (pack loader), `0x06011000..0x06013600` (object draw, handler 8,
+  interpreter), `0x0601B000..0x0601C300` (message draw, frame setter,
+  spawner), `0x06022C00..0x06024B00` (demo state functions and helpers)
+  and `0x06031C00..0x06032100` (portrait and box objects). The scan
+  followed IDs passed in registers and the objects the demo spawns:
+  - The demo state table `0x0604B694` holds `0x060244CA` (music),
+    `0x06024528` (setup), `0x06024906`, `0x06024954` and `0x06024974`
+    (message and wait), and `0x060249FC` (end).
+  - The setup spawns two type-`0x7F` portrait objects
+    (`0x060246A0`/`0x060246B8`). The type table `0x060425B4` holds their
+    logic `0x06031D38` at index `0x7F` (states `0x0604EDC0`/`0x0604EDD0`).
+  - Each portrait spawns one type-`0x9A` box object at `0x06031D4C`.
+    Index `0x9A` of the same table holds the box logic `0x06031F3C`
+    (states `0x0604EE30`).
+  - Both kinds draw through handler 8 (`0x06011642`) and the layout
+    interpreter `0x06012BAC`, with frames set by `0x0601BA04`.
+
+  The other slot reads in those ranges are fight-engine routines
+  (`0x0601B714..0x0601B7BE`, `0x0601BF2E..`) or other scenes'
+  routines (`0x06022F70..0x0602442C`). No demo-only PC reached them.
+
+### Tables indexed by the human's ID
+
+The human slot is `0x0604F584 + 0x400*(G+0x1B − 1)`. Every table below is
+read with that slot's `+0xA2` byte. "1E reads" is the stock image's value
+at index `1E`.
+
+| # | Table | Entry | Entries | Literal (at) | Reader | `09` Rose | `0A` Bison | `1E` reads | Selects | Redirect |
+| --- | --- | --- | ---: | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `0x06046064` | u32 | 30 | `0x0600E3D8` | `0x0600E2E6`, pack loader `0x0600E2B4` | `0x06042280` `BDMUS09.PAK` | `0x0604228C` `BDMUS0A.PAK` | `0x00014000` (past the end) | BDMUS pack name | Part 1 |
+| 2 | `0x060458D8` | u32 | 30 | `0x0600E3D4` | same | `0x06045658` | `0x06045678` | `0x00011100` (past the end) | its transfer list (4 chunks) | Part 1 |
+| 3 | `0x0604B6B0` | u32 | 30 | `0x060245F4` | `0x0602457A`, setup `0x06024528`; stored to `0x0605E064` | `0x06071F84` | `0x06072110` | `0x00004B1C` (past the end) | base of the portrait layout block, for handler 8 | Part 1 (copy in `DEMO_DATA`) |
+| 4 | `0x0604B472` | byte | 30 | `0x06023508` (in `0x060234DE`) | ID passed in r4 from `0x060247F2` (final) and `0x060247AA` (rival) | `09` | `0A` | `1E` (past the 30 entries) | speaker string index: `0x0604B5D0 + 5*i` (final), `0x0604B62F + 5*i` (rival) | Part 1 (byte poke `1E` → `09`, scene `09` speakers replaced) |
+| 5 | `0x0604EDF4` | s16 | 30 | `0x06032038` | `0x06031FB4..BC`, box state 0 (`0x06031F50`) | `0x0070` | `0x00CC` | `0x0603` (first word of `0x0604EE30`) | box record offset from the layout base; stored to `0x0604EDE0 + 12*side` for both boxes | Part 1b |
+| 6 | `0x0604ECC0` | 4 × s16 (k = 0..3) | 32 | `0x06031F2C` | `0x06031EBC..CC`, portrait state `0x06031E18` (ID read at `0x06031E46`) | `0000 001C 0044 0044` | `0000 0028 0054 00A0` | `0000 002C 0058 002C` (entries `1E` and `1F` repeat ID `00`'s) | portrait record offsets from the layout base: k = 0 own portrait, 1 final opponent, 2 rival, 3 `+0x8B` ≥ `0x2A`; stored to `0x0604ECA8 + 12*side + 4` | **Part 1c** |
+
+Table 6 is the only new one. It is read in a 32-entry table, but its `1E`
+entry holds Ryu's offsets, which do not fit Rose's layout block (or the
+copy in `DEMO_DATA`). Both portrait objects read the *human's* entry.
+The side's k depends on the current speaker byte (`[0x06063C80]`) and
+`+0x8B` (`0x06031E4C`, `0x06031E98`). The human's turns use k = 0. In a
+final, the opponent's turns use k = 1. So Bison's portrait is a record in
+the human's own layout block (Rose `+0x1C`, 29 cells), not data indexed by
+the opponent.
+
+### Other indices the demo reads
+
+- **Scene type `G+0x8B`** (`0x0604F40F`). At `0x060246D8` and
+  `0x06024774` it selects the colour block in `[0x06063C78]`: `0x060737C0`
+  (≥ `0x2A`), `0x06073580` (≥ 21), else `0x06073340`. It also selects the
+  speaker base: fixed `0x0604B68E`, or `0x0604B62F`/`0x0604B5D0` + 5 ×
+  table 4. At `0x06031E4C`/`0x06031E98` it selects k in table 6.
+- **Colour index**, slot `+0xCC` (P1) and `+0x4CC` (P2), at
+  `0x06024812..0x0602486A`. Times `0x60`, it is added to `0x06073100`
+  (the pack's chunk 3, 0x900 bytes) and to the colour block. This is the
+  colour button, not the ID.
+- **Stage word `G+0x40`** at `0x060244CA`: stage `0x12` requests music cue
+  `0x1F`, any other stage `0x1E`.
+- **Opponent ID** (`0x0604FA26`): no table indexed by it is read in the
+  demo. The box objects also read the human's slot (side bit
+  `0x0604F39F`, `0x06031F8E`), so both boxes use the human's table-5
+  entry.
+
+### Change and prediction (`standin3`)
+
+The same pokes as `standin2`, plus:
+
+- [demo_data.py](demo_data.py) appends extra mode-6 layout records
+  (`portraits`) after the box record. `DemoData.portraits` gives their
+  addresses. `decode_layout` now ends the runs when they reach the cell
+  count. Rose's `+0x44` rival record runs straight into her box record
+  with no `FFFF`.
+- [standin.py](standin.py) asserts the stock literal `0x06031F2C` =
+  `0x0604ECC0` and Rose's entry `0000 001C 0044 0044`. It decodes her
+  `+0x1C` and `+0x44` records from chunk 4 and carries copies in the blob,
+  at `0x0607029C` and `0x060702E0`. It appends four halfwords after the
+  Part 1b halfword (and a pad): `0000 0104 0148 0148`. These are the
+  copies' offsets from the copied layout (`0x06070198`), so they select
+  the same records Rose's entry selects in her own block. It then pokes
+  `0x06031F2C` ← `0x06070248` (the halfwords at `0x06070338` minus
+  `8*0x1E`).
+
+These are data pokes only, as before. The speakers caveat stands: scene
+`09`'s speaker string is replaced in place, so a real Rose final in the
+same session would read Bison's five turns.
+
+Prediction: all five messages as in `standin2`; Rose on her turns; Bison
+lower right on `01` turns; both box frames; live against `0A`.
+
+### Observed (`standin3`, from `clear-vs03`, 12,000-frame budget)
+
+| Gate item | Observed |
+| --- | --- |
+| Five draws, exact text, speakers `01 00 01 00 01` | PASS: m01–m05 from `0x06070020 + 20k`, every line equal to `TURNS`, then `demo-end` at frame 12,819 |
+| `pack` R4 = `BDMUS09.PAK` | PASS |
+| Rose's portrait stable across her turns (x<80, y 16..112) | PASS: m02 = m03 = m04 (same hash). m01 has none, as in stock (first shown on the human's first line). m05 differs by 363 px, at x 7..79, y 42..103. A 4× crop shows the same pose, so the difference is the animated stage behind the mesh box |
+| Bison's portrait lower right on `01` turns | PASS: drawn in m01, m03, m05 (and kept on m02, m04). The region differs by 182–430 px between shots: the animated stage figure at x 272..284 and the lower box's text |
+| Both box frames drawn | PASS: 176 sprites, CMDSRCA `0x8D70..0x8DB0`, colour `0x67D0`, at y 48..96 and 144..192. That is the stock shape (EXP-0041 `final-m01`: 176 at `0x8F60..`, colour `0x67D0`) |
+| Live against `0A` | PASS. The same session continued with `observe.py` (no load) went live at frame 12,974 (`standin3-after`). `standin3-fight` won both rounds and loaded `ENDING0A.PAK` |
+| No exception | PASS, through the demo, the final and into the ending |
+
+### Why the boxes were missing in Part 1b
+
+The scan explains them. Between `standin2` and `standin3` the only
+behavioural change is the table-6 redirect. The blob grew by the two
+appended records and the tail moved, but no other value read by the demo
+changed. With that redirect the boxes return.
+
+The likely mechanism comes from the VDP1 lists:
+
+- Every drawn record ends with one `CMDSRCA 0x1000`, size `0x0101`
+  command. The interpreter's normal exit calls `0x06010AB0` at
+  `0x060134CC`.
+- Stock `final-m01` and `standin3-m01` both have 5 such commands.
+  `standin2-m01` and `probe-m03` have 2.
+- In Part 1b the opponent portrait read Ryu's offset `0x2C`. That points
+  at a record whose op `0xFFC0` takes the early return
+  (`0x06012C2A` → `0x060134E0`), which skips that call.
+
+How a skipped end command drops the box commands later in the same list
+was not traced. It no longer matters for the stand-in.
+
+### Conclusion (Part 1c)
+
+The gate passes with data pokes only. The demo needs exactly six lookups
+indexed by the human's ID (the table above), and no table indexed by the
+opponent. Bison's portrait and the box frames both come from the human's
+layout block (tables 3, 5 and 6). For Cammy's real data (Task 2 onward)
+this means:
+
+- Her layout block needs her own portrait, a final-opponent (Bison)
+  portrait record and the box record.
+- Tables 5 and 6 need `1E` values. Like tables 1–3, they have no room in
+  place: `0x0604EE30` follows table 5 and `0x0604EDC0` follows table 6.
+
+Not covered: P2 as the human, 4 MiB, a stock fighter's demo after these
+pokes, and the rival and Shin Akuma scenes (k = 2, 3).
+
 ## Reproduction
 
 From the repository root in Bash.
@@ -362,6 +524,34 @@ python3 -I $d $bin --base 0x06008000 --start 0x0601310C --end 0x06013340
 python3 -I $d $bin --base 0x06008000 --start 0x06031E18 --end 0x06031ED8
 ```
 
+Part 1c (same run directory; one `launch.sh` for the whole group):
+
+```sh
+bash research/experiments/EXP-0025/launch.sh "$run" "$PWD/build/EXP-0036/release/Street Fighter Collection (USA) (Disc 2).cue"
+read -r -a w < "$run/pokes2.txt"; steps=("load clear-vs03")
+for ((i=0;i<${#w[@]};i+=3)); do steps+=("poke ${w[i+1]} ${w[i+2]}"); done
+o="./invenv.sh python -B research/experiments/EXP-0026/observe.py"
+$o "$run" idreads 4300 "${steps[@]}" "read 0604F626" "read 0604FA26" "read 0604F40F" win > "$run/idreads.log"
+$o "$run" idreads-control 4300 "load clear-vs03" "read 0604F626" "read 0604FA26" "read 0604F40F" win > "$run/idreads-control.log"
+./invenv.sh python -B research/experiments/EXP-0042/standin.py build/EXP-0042/default-files > "$run/pokes3.txt"
+$t standin3 clear-vs03 12000 win $(cat "$run/pokes3.txt") > "$run/standin3.log"
+$o "$run" standin3-after 3000 'until 1.2.2.1' win > "$run/standin3-after.log"
+$o "$run" standin3-fight 1500 win > "$run/standin3-fight.log"
+kill "$(cat "$run/mednafen.pid")" "$(cat "$run/fifo-holder.pid")"
+./invenv.sh python -B research/experiments/EXP-0042/portrait_diff.py "$run"/standin3-m0{1,2,3,4,5}.png
+./invenv.sh python -B research/experiments/EXP-0042/vdp1_list.py "$run/standin3-m01-vdp1vram.bin"
+for r in 0x0600E2B4:0x0600E440 0x06011000:0x06013600 0x0601B000:0x0601C300 0x06022C00:0x06024B00 0x06031C00:0x06032100; do
+  python3 -I $d $bin --base 0x06008000 --start ${r%:*} --end ${r#*:} |
+    grep -E "! 0x(00A2|008B|0604F626|0604FA26|0604F40F|0604F584|0604F984|0604F39F)\b"
+done
+python3 -I $d $bin --base 0x06008000 --start 0x06031D38 --end 0x06031F3C
+python3 -I $d $bin --base 0x06008000 --start 0x06024528 --end 0x06024A90
+```
+
+The PC sets were compared by aggregating the `data` lines' `PC=` field per
+log (stand-in minus control). `standin3` inherited the three read
+watchpoints from the control session (log mode only).
+
 The probe runs were made with `probe_objects.py` growing between them:
 the `win` writes were added after a first run without them hit the budget,
 then `pc=`, then the per-R11 summary. The committed version reproduces
@@ -404,3 +594,17 @@ all of them.
 | `probepc.log` | 1,784 | `379e33dff192119bfd3f2c60fbee84d3fd197d75bfa47c6054015cfd6d4f3e2b` |
 | `probeclip.log` | 1,822 | `37e62601c07e572a54988b64442131ac10bd0caf232ce319c5ee8ac44f082bb7` |
 | `probebox.log` | 2,385 | `113354a482591b44d859cdcf50b6654ae784568db9da724d10ef07c8dac35cb0` |
+| `idreads.log` | 2,145,614 | `577dacb206a942fddc20435aadde90a6a1de27e69a8acbd0e58eda9b1c30b048` |
+| `idreads-control.log` | 2,078,957 | `2093f8e26849f0c0e7ce545928066ec9fc7e50fae08a34140cbde4ea677d7dac` |
+| `pokes3.txt` | 1,884 | `7d074036d3ab405a7fe513242d0dc20142f1fe7769dbb77577cf7ebcdadda3c9` |
+| `standin3.log` | 1,769,541 | `89405c162dd7f4920cfe0df0c81a0d72a129d74c80cec3ecc7a65f77c522b4b4` |
+| `standin3-m01.png` | 20,274 | `f9ac3daa8b07330b5b0129cb3ede3f5a6f0795eeb8deae490de4b304d3fc9203` |
+| `standin3-m02.png` | 20,628 | `73086fc8fdb589273f8d0f8c501590f4bf1d341d41895a6ae9cff98812438caf` |
+| `standin3-m03.png` | 20,913 | `3e3deb29df66781933728a5bd041e75cd3c443ceabbd54fae1d700e28514e03a` |
+| `standin3-m04.png` | 20,003 | `d48e9d36deb3be2715abfd55f84a22f980057407d45a6d736e27b1789521282a` |
+| `standin3-m05.png` | 20,882 | `90a3264455748338311553cf0f059e6607448b4f7ca9bc81e668bc23ca3a3f8f` |
+| `standin3-m01-vdp1vram.bin` | 524,288 | `0262a36cd51aae325f36f390a29d50ea4e8f1a16fbfcab596fe7821818cfb815` |
+| `standin3-m01-vdp2vram.bin` | 524,288 | `a2263e13a31144897248a69e04672c18d2761bf2c32bf761bb358bd207298444` |
+| `standin3-after.log` | 383 | `e9941fe6624dac43c637f0045ff338616a759063efb660b4e93f3d0f630260ac` |
+| `standin3-after-vs0a.mc0` | 2,428,642 | `fa8bdd4a900ce7946cf53e3845d9e2781b6be402167a05fefe134fb22111cec0` |
+| `standin3-fight.log` | 2,098 | `49c2d10a42f21e8da06aee4c250e32ce717087da68290e18f25f5791ebde7cd4` |

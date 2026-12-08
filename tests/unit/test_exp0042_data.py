@@ -166,3 +166,36 @@ def test_block_limits() -> None:
     wrong_mode = data.CellBlock(0x1D06, BLOCK.cells, BLOCK.first, BLOCK.rows)
     with pytest.raises(ValueError):
         data.encode_block(wrong_mode, ADDRESS)
+
+
+FINAL = data.Layout(
+    count=6,
+    runs=((0x1C, 1, 2), (0x25, 0, 2)),
+    first=(0, 0, 2),
+    rows=((-48, 2),),
+)
+
+
+def test_decode_record_without_terminator() -> None:
+    # Rose's +0x44 shape: the runs reach the count and the next record follows
+    # at once, with no FFFF.
+    base = 0x06071FC8
+    memory = bytearray(0x40)
+    memory[0:0x14] = bytes.fromhex("0006 0006 06071FE0 001c 0001 0002 0025 0000 0002")
+    memory[0x14:0x1C] = bytes.fromhex("0058 1D00 06072100")
+    memory[0x18 : 0x18 + 10] = bytes.fromhex("0000 0000 0002 ffd0 0402")
+    assert data.decode_layout(bytes(memory), base, base) == FINAL
+
+
+def test_blob_carries_portrait_records() -> None:
+    rival = data.Layout(3, ((0x39, 0, 2),), (8, 0, 2), ())
+    d = data.demo_data(ADDRESS, SAMPLE, block=BLOCK, portraits=(FINAL, rival))
+    plain = data.demo_data(ADDRESS, SAMPLE, block=BLOCK)
+    assert plain.portraits == ()
+    assert d.blob[: len(plain.blob)] == plain.blob
+    final_at, rival_at = d.portraits
+    assert final_at == ADDRESS + len(plain.blob)
+    assert final_at % 4 == 0 and rival_at % 4 == 0 and rival_at > final_at
+    assert data.decode_layout(d.blob, ADDRESS, final_at) == FINAL
+    assert data.decode_layout(d.blob, ADDRESS, rival_at) == rival
+    assert len(d.blob) % 4 == 0

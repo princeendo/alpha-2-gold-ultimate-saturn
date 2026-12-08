@@ -1401,3 +1401,30 @@ live against Bison and was won. The visuals failed:
 CAM-008 stays open. The next checks are the `0x0604ECC0` redirect with
 Rose's portrait records, and a watch on the box commands' path to VDP1.
 [EXP-0042](research/experiments/EXP-0042/README.md#part-1b--the-fifth-lookup-2026-12-07).
+
+## 2026-12-07 — EXP-0042 — CAM-008 Part 1c: all per-ID tables found, stand-in gate passes
+
+Following the controller's ruling, the remaining lookups were found in one
+scan. The scan combined a read watch on the human ID, opponent ID and
+scene-type bytes (stand-in against control) with a static listing of
+every slot and ID literal in the demo's state functions, its portrait
+(`0x7F`) and box (`0x9A`) objects, handler 8 and the layout interpreter.
+The demo reads exactly six tables indexed by the human's ID: pack name,
+transfer list, layout block, scene index, box offset (`0x0604EDF4`) and
+portrait offsets (`0x0604ECC0`, four halfwords per ID, literal
+`0x06031F2C`). Only the last was new. It reads no table indexed by the
+opponent. Bison's portrait is the final-opponent record (k = 1) in the
+human's own layout block.
+
+`standin3` added only a `0x06031F2C` redirect to four halfwords that
+select copies of Rose's `+0x1C` and `+0x44` records carried in
+`DEMO_DATA`. The full gate passed: five draws with exact text and
+speakers, Rose stable on her turns, Bison lower right on his, both box
+frames (176 sprites, the stock shape), live against `0A`, and no
+exception through the ending. The box frames came back with that redirect
+alone. The VDP1 lists suggest why: the draw-nothing return of the bad
+opponent record skips the record-end command, leaving 2 such commands
+where stock and `standin3` have 5. How that dropped the boxes was not
+traced. Part 1b's "pose change" at m05 is the animated stage seen through
+the mesh box.
+[EXP-0042](research/experiments/EXP-0042/README.md#part-1c--every-per-id-table-one-redirect-run-2026-12-07).

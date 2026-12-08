@@ -13,11 +13,15 @@ position-dependent blob:
   next    strings in turn order, each NUL-terminated and padded to 4
   next    portrait layout record (4-aligned), then padding to 4
   next    optional second portrait record and its stream, then padding to 4
+  next    optional extra layout records (4-aligned), e.g. Part 1c's
+          final-opponent and rival portraits
 
 A layout record is a header (cell count, 0x0006, placement pointer), runs
 of (first cell, palette, count-1) words ended by FFFF, and a placement:
 (x, y, count-1) words for the first row, then (dx word, step byte 4,
-count-1 byte) per row until the cells add up to the count.
+count-1 byte) per row until the cells add up to the count. The runs end
+when they add up to the count; stock records usually follow them with FFFF,
+but Rose's rival record (+0x44) runs straight into the next record.
 
 The second record (EXP-0042 Part 1b) sits at the layout pointer plus the
 per-ID halfword 0x0604EDF4[ID]. The interpreter at 0x06012BAC reads it in
@@ -27,6 +31,11 @@ per cell (bits 14-15 flip, bits 0-13 the cell). The stream is a first
 (dx, dy, count-1) triple, then (dx, (dy << 6) | count-1) word pairs, read
 only until the cells are placed. Every stock ID has 88 cells in four rows
 of 22, op 0x1D00, consistent with the dialogue box frame.
+
+Part 1c adds the per-ID halfwords 0x0604ECC0[ID][k], the portrait record
+offsets from the layout pointer (k = 0 own portrait, 1 final opponent,
+2 rival, 3 the +0x8B >= 0x2A scenes). For the stand-in the extra records are
+copies of Rose's +0x1C and +0x44 records, appended as ``portraits``.
 """
 
 import struct
@@ -77,6 +86,7 @@ class DemoData:
     layout: int  # Portrait layout record address.
     second: int | None = None  # Second portrait record address.
     offset: int | None = None  # second - layout: the 0x0604EDF4 halfword.
+    portraits: tuple[int, ...] = ()  # Extra layout record addresses.
 
 
 def _s16(value: int) -> int:
@@ -97,11 +107,14 @@ def decode_layout(memory: bytes, base: int, address: int) -> Layout:
     if kind != 6:
         raise ValueError(f"{address:08X}: layout kind {kind:#x}, expected 6")
     placement = struct.unpack_from(">I", memory, address + 4 - base)[0]
-    runs, at = [], address + 8
-    while word(at) != 0xFFFF:
+    runs, at, total = [], address + 8, 0
+    while total < count:
+        if word(at) == 0xFFFF:
+            raise ValueError(f"{address:08X}: runs end before {count} cells")
         runs.append((word(at), word(at + 2), word(at + 4)))
+        total += runs[-1][2] + 1
         at += 6
-    if sum(run[2] + 1 for run in runs) != count:
+    if total != count:
         raise ValueError(f"{address:08X}: runs do not add up to {count}")
     first = (_s16(word(placement)), _s16(word(placement + 2)), word(placement + 4))
     cells, rows, at = first[2] + 1, [], placement + 6
@@ -180,7 +193,11 @@ def encode_block(block: CellBlock, address: int) -> bytes:
 
 
 def demo_data(
-    address: int, layout: Layout, turns=TURNS, block: CellBlock | None = None
+    address: int,
+    layout: Layout,
+    turns=TURNS,
+    block: CellBlock | None = None,
+    portraits: tuple[Layout, ...] = (),
 ) -> DemoData:
     """Lay out the records, speakers, text and portrait layout at ``address``."""
     for _, lines in turns:
@@ -214,6 +231,10 @@ def demo_data(
         if offset % 2 or not -0x8000 <= offset < 0x8000:
             raise ValueError(f"second record offset {offset:#x} is not a halfword")
         blob = _pad4(blob + encode_block(block, second))
+    extra = []
+    for record in portraits:
+        extra.append(address + len(blob))
+        blob = _pad4(blob + encode_layout(record, extra[-1]))
     if len(blob) > LIMIT:
         raise ValueError(f"blob is {len(blob):#x} bytes (max {LIMIT:#x})")
-    return DemoData(blob, address, speakers, layout_at, second, offset)
+    return DemoData(blob, address, speakers, layout_at, second, offset, tuple(extra))
