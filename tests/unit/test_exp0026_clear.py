@@ -1,9 +1,10 @@
 """Synthetic execution of the EXP-0026 post-clear and challenger routines."""
 
-import struct
 from importlib import import_module
 
 import pytest
+
+from tests.unit.sh2_cpu import Cpu
 
 build = import_module("research.experiments.EXP-0026.build_clear")
 
@@ -15,95 +16,19 @@ SHIN_CHECK = 0x060243A6
 STACK = 0x06001000
 
 
-def s8(value: int) -> int:
-    return value - 0x100 if value & 0x80 else value
+def make_cpu(code: bytes, base: int, bytes_at: dict[int, int]) -> Cpu:
+    cpu = Cpu(code, base, bytes_at)
+    cpu.r[14], cpu.r[15] = STATE_BASE, STACK
+    cpu.stubs[SHIN_CHECK] = clobber_r4  # Stand-in that clobbers r4 and returns.
+    return cpu
 
 
-class Cpu:
-    """Just enough SH-2 to run the two routines; calls out are recorded."""
-
-    def __init__(self, code: bytes, base: int, bytes_at: dict[int, int]) -> None:
-        self.code, self.base, self.bytes_at = code, base, bytes_at
-        self.r = [0] * 16
-        self.r[14], self.r[15] = STATE_BASE, STACK
-        self.pr, self.t = 0, False
-        self.stores: dict[int, int] = {}
-        self.stack: dict[int, int] = {}
-        self.calls: list[tuple[int, int]] = []
-
-    def word(self, address: int, fmt: str = ">H") -> int:
-        (value,) = struct.unpack_from(fmt, self.code, address - self.base)
-        return int(value)
-
-    def run(self, pc: int) -> int:
-        """Execute from pc until control leaves the routine; return the target."""
-        delayed: tuple[int, bool] | None = None  # (target, is a call)
-        for _ in range(64):
-            op = self.word(pc)
-            n, m, low = (op >> 8) & 15, (op >> 4) & 15, op & 0xFF
-            r, target, jump = self.r, None, None
-            if op >> 12 == 0xE:
-                r[n] = s8(low) & 0xFFFFFFFF
-            elif op & 0xF00F == 0x3002:
-                self.t = r[n] >= r[m]
-            elif op >> 8 in (0x89, 0x8B):  # bt, bf
-                taken = self.t == (op >> 8 == 0x89)
-                target = pc + 4 + 2 * s8(low) if taken else None
-            elif op >> 12 == 0x9:
-                r[n] = self.word(pc + 4 + 2 * low, ">h") & 0xFFFFFFFF
-            elif op >> 12 == 0xD:
-                r[n] = self.word(((pc + 4) & ~3) + 4 * low, ">I")
-            elif op & 0xF00F == 0x6000:
-                r[n] = s8(self.bytes_at[r[m]]) & 0xFFFFFFFF
-            elif op & 0xF00F == 0x000C:
-                r[n] = s8(self.bytes_at[r[0] + r[m]]) & 0xFFFFFFFF
-            elif op & 0xF0FF == 0x0023:
-                jump = ((pc + 4 + r[n]) & 0xFFFFFFFF, True)
-            elif op & 0xF0FF == 0x002A:
-                r[n] = self.pr
-            elif op >> 12 == 0x7:
-                r[n] = (r[n] + s8(low)) & 0xFFFFFFFF
-            elif op & 0xF00F == 0x6003:
-                r[n] = r[m]
-            elif op & 0xF00F == 0x2001:
-                self.stores[r[n]] = r[m] & 0xFFFF
-            elif op & 0xF00F == 0x0004:
-                self.stores[r[0] + r[n]] = r[m] & 0xFF
-            elif op & 0xF0FF == 0x4022:
-                r[n] -= 4
-                self.stack[r[n]] = self.pr
-            elif op & 0xF0FF == 0x4026:
-                self.pr = self.stack.pop(r[n])
-                r[n] += 4
-            elif op & 0xF0FF == 0x400B:
-                self.pr = pc + 4
-                jump = (r[n], True)
-            elif op & 0xF0FF == 0x402B:
-                jump = (r[n], True)
-            elif op == 0x000B:
-                jump = (self.pr, False)
-            elif op != 0x0009:
-                raise AssertionError(f"unexpected opcode {op:04X}")
-            if delayed is not None:  # This was the delay slot.
-                leave, call = delayed
-                delayed = None
-                if self.base <= leave < self.base + len(self.code):
-                    pc = leave
-                    continue
-                if call:
-                    self.calls.append((leave, r[4]))
-                if leave == SHIN_CHECK:  # Stand-in that clobbers r4 and returns.
-                    r[4] = 0xDEADBEEF
-                    pc = self.pr
-                    continue
-                return leave
-            delayed = jump
-            pc = target if target is not None else pc + 2
-        raise AssertionError("routine did not exit")
+def clobber_r4(cpu: Cpu) -> None:
+    cpu.r[4] = 0xDEADBEEF
 
 
 def run_ending(ending_id: int) -> tuple[int, int, dict[int, int], int]:
-    cpu = Cpu(build.CLEAR_CODE, build.CLEAR_CAVE, {})
+    cpu = make_cpu(build.CLEAR_CODE, build.CLEAR_CAVE, {})
     cpu.r[4], cpu.pr = ending_id, ENDING_RETURN
     exit_pc = cpu.run(build.CLEAR_CAVE)
     return exit_pc, cpu.pr, cpu.stores, cpu.r[4]
@@ -122,7 +47,7 @@ def test_higher_ids_load_the_stand_in_and_skip_the_script(ending_id: int) -> Non
 
 def run_guard(p1: int, p2: int) -> tuple[int, list[tuple[int, int]], int]:
     ids = {STATE_BASE + 0x2A2: p1, STATE_BASE + 0x6A2: p2}
-    cpu = Cpu(build.GUARD_CODE, build.GUARD, ids)
+    cpu = make_cpu(build.GUARD_CODE, build.GUARD, ids)
     cpu.r[3], cpu.r[4], cpu.pr = SHIN_CHECK, STATE_BASE, GUARD_RETURN
     exit_pc = cpu.run(build.GUARD)
     return exit_pc, cpu.calls, cpu.r[15]
@@ -143,7 +68,7 @@ def test_cammy_skips_both_challenger_checks(p1: int, p2: int) -> None:
 
 def run_demo(p1: int, p2: int, arg: int) -> tuple[int, dict[int, int], int]:
     ids = {STATE_BASE + 0x2A2: p1, STATE_BASE + 0x6A2: p2}
-    cpu = Cpu(build.DEMO_GUARD_CODE, build.DEMO_GUARD, ids)
+    cpu = make_cpu(build.DEMO_GUARD_CODE, build.DEMO_GUARD, ids)
     cpu.r[4], cpu.pr = arg, 0x0601EBEE
     exit_pc = cpu.run(build.DEMO_GUARD)
     return exit_pc, cpu.stores, cpu.r[4]
@@ -163,7 +88,7 @@ def test_cammy_finals_clear_the_demo_flag_and_leave(p1: int, p2: int) -> None:
 
 def run_credits(p1: int, p2: int) -> tuple[int, dict[int, int]]:
     ids = {STATE_BASE + 0x2A2: p1, STATE_BASE + 0x6A2: p2}
-    cpu = Cpu(build.CREDITS_SETUP_CODE, build.CREDITS_SETUP, ids)
+    cpu = make_cpu(build.CREDITS_SETUP_CODE, build.CREDITS_SETUP, ids)
     cpu.pr = 0x06020000  # The init routine's caller.
     exit_pc = cpu.run(build.CREDITS_SETUP)
     return exit_pc, cpu.stores
