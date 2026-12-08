@@ -4,6 +4,17 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — Ending picture format
+
+Colin chose the stock framed layout for Cammy's ending and asked whether
+our own images can be packed. A ten-frame trace of stock Bison's ending
+caught 71 VDP1 sprites of 16x16 pixels, and rendering them with the pack
+palette reproduced the panel's foreground. Static searches for the tile
+palette order failed until a write watchpoint led to run-length palette
+tables in `ENDING.Z`. EXP-0039's "thumbnails" in the pattern pages are
+16x16-character backdrops. See
+[EXP-0040](research/experiments/EXP-0040/README.md).
+
 ## 2026-12-07 — Stock ending survey for a Cammy ending
 
 Colin asked for a Cammy ending built from a transcript in a supplied
