@@ -13,8 +13,10 @@ instructions. Nothing is published or tagged. Three things are Colin's:
 the physical check of a disc made from the package, the version label
 (`0.1.0` from `pyproject.toml`), and publishing. REL-002, an optional `.ssp`
 patch, is `BLOCKED` on runtime checks: the Windows patcher rebuilt it and
-the disc passed static inspection, but its moved-file layout has not been
-tested in Mednafen ([EXP-0037](research/experiments/EXP-0037/README.md#windows-run-2026-12-07)).
+the disc passed static inspection, but its moved-file layout has not passed
+the selection and music checks in Mednafen. The rebuilt image reached
+the title sequence with no cart and 4 MiB, but gameplay and audio remain
+untested ([EXP-0037](research/experiments/EXP-0037/README.md#stock-mednafen-boot-observations-2026-12-07)).
 To continue development instead, plan one of the candidates below.
 
 ```text

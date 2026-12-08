@@ -10,6 +10,37 @@
 
 ## Windows run (2026-12-07)
 
+### Stock Mednafen boot observations (2026-12-07)
+
+The patched output was launched on Windows in stock Mednafen 1.32.1 using
+the isolated EXP-0038 harness, North American BIOS, enabled emulated sound,
+and `-sound.volume 0`. The 170-byte CUE SHA-256 was
+`c2353f7d19709fcfffe0042ba58327e3a6e3ea45a432da84e5ba11a6d0c30c3f`;
+the BIN and executable matched the hashes recorded below and in EXP-0038.
+The logs identify `T-1222H`, region `0x4`, and respectively no cart and
+4 MiB extended RAM. On the displayed emulator window the no-cart run
+reached the Alpha 2 Gold title and the Ryu–Ken attract sequence; the 4 MiB
+run reached the title sequence. These are visual observations, without
+saved frame captures. They do not establish the selection or audio gates.
+Attempts to advance with keyboard input did not reach the menus; the cause
+was not established. No audio capture or hardware test was made.
+
+From PowerShell at the repository root, the runs used:
+
+```powershell
+& 'C:\Program Files\Git\bin\bash.exe' ./invenv.sh python -m tools.mednafen_harness --mednafen local/tools/mednafen/stock/mednafen.exe --cue 'local/evidence/EXP-0037/windows/patched/out/Street Fighter Collection (USA) (Disc 2).cue' --bios local/evidence/EXP-0037/mednafen-profile/firmware/mpr-17933.bin --output local/evidence/EXP-0037/runtime-none --cart none --seconds 300
+& 'C:\Program Files\Git\bin\bash.exe' ./invenv.sh python -m tools.mednafen_harness --mednafen local/tools/mednafen/stock/mednafen.exe --cue 'local/evidence/EXP-0037/windows/patched/out/Street Fighter Collection (USA) (Disc 2).cue' --bios local/evidence/EXP-0037/mednafen-profile/firmware/mpr-17933.bin --output local/evidence/EXP-0037/runtime-extram4 --cart extram4 --seconds 75
+```
+
+The no-cart process was manually terminated after 88 seconds; the 4 MiB
+process was terminated by the harness timeout. Their private manifests
+record inputs, options, and outcomes. The respective `runtime/stdout.txt`
+SHA-256 hashes are `36a287e39b51bb92dca309dd71b44e7e012d6d4e9edd2d799645d2edf5681da2`
+and `381e7781c06d28fd54579532178fc1283730b424f12e6f7f7e112287e0915876`.
+Both `stderr.txt` files were empty. Reproduce with fresh output paths and
+observe the display. The next check is to establish working input on stock
+Windows Mednafen, then run the selection and matched Gen audio checks.
+
 On Windows, the official Sega Saturn Patcher 1.91 archive from
 [SegaXtreme](https://segaxtreme.net/resources/sega-saturn-patcher.73/)
 matched Cyberbots' recorded SHA-256
@@ -39,10 +70,10 @@ the 15 original versions. Logs and JSON reports are under
 Git Bash. Its arguments were the output CUE, `build/EXP-0036/release`, the
 stock Track 2 and `--json` pointing at the corresponding evidence file.
 
-This establishes the static gate only. The selection and Gen routes depend
+The static gate passed. The automated selection and Gen routes depend
 on a Mac-specific instrumented Mednafen and input harness, unavailable on
 this Windows setup. Stock Windows Mednafen 1.32.1 was downloaded but no
-runtime observation was made. Test the actual rebuilt CUE with no cart and
+runtime observation was made in that patcher run. Test the actual rebuilt CUE with no cart and
 4 MiB before declaring the SSP usable; specifically check the Cammy
 selection gate and Gen stage in both music settings. A physical Saturn run
 is separate.
@@ -278,7 +309,8 @@ Whether it is usable is still unknown:
 - `rebuild_check` writes each file at its release LBA. The official
   patcher rebuilds the image from `driveOrder.txt`, and all 449 file LBAs
   differ. The game opens files by name through the root directory
-  (EXP-0027), but a moved file has not been booted.
+  (EXP-0027). The rebuilt disc reaches its title sequence, but the selection
+  and audio paths remain untested.
 - `driveOrder.txt` gives XA mode 0 for every entry, as in MSHvSF's and
   Cyberbots' patches. Whether this disc needs another value is unknown.
 - The `readme.txt` says to apply it to an untouched Redump image. The

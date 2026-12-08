@@ -4,6 +4,14 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — REL-002 stock Mednafen boot
+
+The SSP-rebuilt image reached the title sequence with no cart and 4 MiB;
+the no-cart run also showed the Ryu–Ken attract sequence. Keyboard attempts
+did not reach the menus. Selection, music, and hardware remain untested;
+REL-002 remains blocked. Logs, identities, commands and limits are in
+[EXP-0037](research/experiments/EXP-0037/README.md#stock-mednafen-boot-observations-2026-12-07).
+
 ## 2026-12-07 — REL-002 Windows patcher check
 
 The official Sega Saturn Patcher rebuilt the SSP and a no-patch control on
