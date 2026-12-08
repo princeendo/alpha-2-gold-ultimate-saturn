@@ -22,6 +22,7 @@ in row-major order with the victory palettes 2/3/4 for the roster banks
 
 import itertools
 import struct
+from collections.abc import Mapping
 from importlib import import_module
 from pathlib import Path
 
@@ -199,16 +200,23 @@ def build_demo_pack(
     return chunk1 + chunk2 + chunk3 + chunk4
 
 
-def stock_inputs(files: Path) -> dict:
-    """One-off check against the extracted stock files (default image).
+def stock_inputs(files: Path | Mapping[str, bytes]) -> dict:
+    """One-off check against the stock files (default image).
+
+    ``files`` is a directory of extracted files or a name -> bytes mapping
+    (the combined builder's extracted disc files).
 
     Returns Cammy's palette, Rose's pack and Rose's own, final-opponent,
     rival, Shin Akuma and box records, and asserts the stock values the
     demo relies on.
     """
-    program = (files / "0.BIN").read_bytes()
-    rose = (files / "BDMUS09.PAK").read_bytes()
-    bison = (files / "BDMUS0A.PAK").read_bytes()
+
+    def read(name: str) -> bytes:
+        if isinstance(files, Mapping):
+            return files[name]
+        return (files / name).read_bytes()
+
+    program, rose, bison = read("0.BIN"), read("BDMUS09.PAK"), read("BDMUS0A.PAK")
 
     def at(address: int) -> int:
         return address - c.PROGRAM

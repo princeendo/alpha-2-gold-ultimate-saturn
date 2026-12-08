@@ -1,6 +1,7 @@
 """Synthetic checks for the INT-001 byte-ownership merge and layout."""
 
 from importlib import import_module
+from pathlib import Path
 
 import pytest
 
@@ -91,3 +92,10 @@ def test_combined_layout_is_disjoint_and_inside_the_free_run() -> None:
     assert blocks[-1][1] + blocks[-1][2] <= 0x0600C000
     probe, wrapper = build.LAYOUTS["combined"]
     assert probe % 4 == 0 and wrapper % 4 == 0
+
+
+def test_cammy_demo_rule_is_checked() -> None:
+    assert build.CAMMY_DEMO == ("final", "skip")
+    # The rule is checked before any file is read (the stub has no files).
+    with pytest.raises(ValueError, match="demo"):
+        build.cammy({}, Path("missing.bin"), "default", "stage", demo="bogus")

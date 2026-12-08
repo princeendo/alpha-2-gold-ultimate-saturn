@@ -24,6 +24,8 @@ record="release/${stem}_v$version.json"
 package="$rel/v$version/${stem}_${version}_xdelta.zip"
 mkdir -p "$ev"
 
+# The release keeps the EXP-0026 demo skip (--cammy-demo skip) so the v0.1.0
+# image reproduces byte for byte; an option given in "$@" comes after it.
 build() {
     local name=$1; shift
     rm -rf "${out:?}/$name"
@@ -31,7 +33,8 @@ build() {
         -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
         "$out/$name" local/evidence/EXP-0003/track1-files.json \
         local/evidence/EXP-0005/final-isolated/run.wav \
-        local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin "$@" \
+        local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
+        --cammy-demo skip "$@" \
         > "$ev/build-$name.log" 2>&1
     printf '%s exit %s output %s\n' "$name" "$?" \
         "$([[ -e $out/$name ]] && echo present || echo absent)"

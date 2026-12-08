@@ -25,6 +25,7 @@ selector at 0x0600BD00. Every other address is the prototype's.
 
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
+                         [--cammy-demo RULE]
                          [--gen-gain DB] [--[no-]gen-limiter]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
@@ -36,6 +37,9 @@ EXP-0030) and masks interrupts across the object-list race in ten stage
 overlays (EXP-0031), which EXP-0030 reached with 4 MiB.
 ``--cammy-music theme`` keeps the stock rule, her theme in every fight, and
 with ``--unlock default`` reproduces the EXP-0029 image.
+``--cammy-demo final`` (the default) shows Bison's dialogue before her
+Arcade final from her own BDMUS1E.PAK (CAM-008, EXP-0042). ``--cammy-demo
+skip`` keeps the EXP-0026 skip and reproduces the v0.1.0 release image.
 ``--gen-gain DB`` (BGM-003, EXP-0033) scales the arcade Gen PCM by DB
 decibels before encoding. The default, 10.41 dB, matches the arcade body's
 loudness to the Saturn body. ``--gen-limiter`` (the default) limits the few
@@ -76,6 +80,8 @@ WANTED = {
     "PL09_CHA.BIN",
     *CAMMY_FILES,
     "CDMWUS0A.PAK",
+    "BDMUS09.PAK",  # cammy demo (CAM-008): Rose's and Bison's packs
+    "BDMUS0A.PAK",
     "CLDEMOW.Z",
     *STAGE_FILES,
 }
@@ -92,6 +98,10 @@ UNLOCKS = ("default", "earned")
 # Cammy's Arcade music: the stage's cue with the EXP-0031 stage race fix
 # (CAM-004), or the stock theme rule.
 CAMMY_MUSIC = ("stage", "theme")
+
+# Cammy's pre-final demo (CAM-008, EXP-0042): Bison's dialogue before her
+# Arcade final, or the EXP-0026 skip (the v0.1.0 release image).
+CAMMY_DEMO = ("final", "skip")
 
 # Arcade Gen level (BGM-003, EXP-0033): the gain that matches the Saturn
 # body's BS.1770 loudness, with the peak limiter for the peaks it clips.
@@ -240,8 +250,14 @@ def music(
 
 
 def cammy(
-    files: dict[str, bytes], portrait: Path, unlock: str, rule: str = CAMMY_MUSIC[0]
+    files: dict[str, bytes],
+    portrait: Path,
+    unlock: str,
+    rule: str = CAMMY_MUSIC[0],
+    demo: str = CAMMY_DEMO[0],
 ) -> Component:
+    if demo not in CAMMY_DEMO:
+        raise ValueError(f"unknown Cammy demo rule {demo!r}")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     clear = import_module("research.experiments.EXP-0026.build_clear")
     opened = import_module("research.experiments.EXP-0029.build_unlock")
@@ -255,8 +271,39 @@ def cammy(
     pack, lines = arcade.build_pack(files[arcade.BISON_PACK], files[PROGRAM], cells)
     _, xfer = arcade.pack_transfers(files[PROGRAM])
     victory, _ = arcade.victory_cave(xfer)
+    program = clear.patch_program(files[PROGRAM])
+    extra_files = []
+    extra_blocks = []
+    if demo == "final":
+        pack_demo = import_module("research.experiments.EXP-0042.demo_pack")
+        build_demo = import_module("research.experiments.EXP-0042.build_demo")
+        consts = import_module("research.experiments.EXP-0042.constants")
+        cropped = pack_demo.crop(cells)
+        stock = pack_demo.stock_inputs(files)
+        block, addresses = pack_demo.layout_block(
+            consts.LAYOUT_BASE,
+            pack_demo.own_layout(cropped),
+            stock["final"],
+            stock["rival"],
+            stock["shin"],
+            stock["box"],
+        )
+        demo_pack = pack_demo.build_demo_pack(
+            stock["rose"],
+            b"".join(cell for *_, cell in cropped),
+            stock["palette96"],
+            block,
+        )
+        code, address, code2, address2 = build_demo.assemble_cave(addresses)
+        extra_blocks = [(address, len(code))]
+        if code2:
+            extra_blocks.append((address2, len(code2)))
+        extra_files = [(consts.CAMMY_PACK, demo_pack, consts.CAMMY_PACK_TEMPLATE)]
+        # The EXP-0042 patch starts from the stock program and includes
+        # EXP-0026's; the later patches touch other bytes (merge checks).
+        program = build_demo.patch_program(files[PROGRAM], addresses)
     patched = {
-        PROGRAM: clear.patch_program(files[PROGRAM]),
+        PROGRAM: program,
         arcade.SELECT: arcade.patch_select(files[arcade.SELECT]),
     }
     for name, base in arcade.OVERLAYS.items():
@@ -280,9 +327,13 @@ def cammy(
         (clear.DEMO_GUARD, len(clear.DEMO_GUARD_CODE)),
         (clear.CREDITS_SETUP, len(clear.CREDITS_SETUP_CODE)),
         *extra,
+        *extra_blocks,
     ]
     return Component(
-        "cammy", patched, blocks, [(arcade.CAMMY_PACK, pack, "CDMWUS12.PAK;1")]
+        "cammy",
+        patched,
+        blocks,
+        [(arcade.CAMMY_PACK, pack, "CDMWUS12.PAK;1"), *extra_files],
     )
 
 
@@ -293,6 +344,7 @@ def build_components(
     layout: str,
     unlock: str = UNLOCKS[0],
     cammy_music: str = CAMMY_MUSIC[0],
+    cammy_demo: str = CAMMY_DEMO[0],
     gen_gain: float = GEN_GAIN,
     gen_limiter: bool = GEN_LIMITER,
 ) -> list[Component]:
@@ -301,7 +353,7 @@ def build_components(
         rose(files),
         animation(files, probe, wrapper),
         music(files, wav, gen_gain, gen_limiter),
-        cammy(files, portrait, unlock, cammy_music),
+        cammy(files, portrait, unlock, cammy_music, cammy_demo),
     ]
 
 
@@ -376,6 +428,7 @@ def main() -> None:
     parser.add_argument("--layout", choices=sorted(LAYOUTS), default="combined")
     parser.add_argument("--unlock", choices=UNLOCKS, default=UNLOCKS[0])
     parser.add_argument("--cammy-music", choices=CAMMY_MUSIC, default=CAMMY_MUSIC[0])
+    parser.add_argument("--cammy-demo", choices=CAMMY_DEMO, default=CAMMY_DEMO[0])
     parser.add_argument("--gen-gain", type=float, default=GEN_GAIN, metavar="DB")
     parser.add_argument(
         "--gen-limiter", action=argparse.BooleanOptionalAction, default=GEN_LIMITER
@@ -394,6 +447,7 @@ def main() -> None:
         args.layout,
         args.unlock,
         args.cammy_music,
+        args.cammy_demo,
         args.gen_gain,
         args.gen_limiter,
     )
