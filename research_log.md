@@ -1409,7 +1409,8 @@ scan. The scan combined a read watch on the human ID, opponent ID and
 scene-type bytes (stand-in against control) with a static listing of
 every slot and ID literal in the demo's state functions, its portrait
 (`0x7F`) and box (`0x9A`) objects, handler 8 and the layout interpreter.
-The demo reads exactly six tables indexed by the human's ID: pack name,
+On the P1 final path (the only one run), the demo reads six tables
+indexed by the human's ID: pack name,
 transfer list, layout block, scene index, box offset (`0x0604EDF4`) and
 portrait offsets (`0x0604ECC0`, four halfwords per ID, literal
 `0x06031F2C`). Only the last was new. It reads no table indexed by the

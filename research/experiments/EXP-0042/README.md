@@ -262,12 +262,15 @@ traced.
   `0x0604ECB4`) gets k = 1 in a final when the speaker is not `00`
   (k = 2 when `+0x8B` ≥ 21, 3 when ≥ `0x2A`; `0x06031E40..0x06031EB6`).
   Both portraits are drawn through handler 8 from the *human's* layout
-  pointer. `0x0604ECC0` is four halfwords per ID (30 IDs, one literal at
-  `0x06031F2C`). Rose: `0000 001C 0044 0044`; Bison: `0000 0028 0054
+  pointer. `0x0604ECC0` is four halfwords per ID (one literal at
+  `0x06031F2C`; *correction from Part 1c: 32 entries, not 30*). Rose: `0000 001C 0044 0044`; Bison: `0000 0028 0054
   00A0`. Rose's `+0x1C` is a 29-cell mode-6 record, matching Bison's
   29-cell portrait, so the final opponent's portrait layout lives in the
-  human's own layout block and pack. Index `1E` reads past the table:
-  `0000 002C 0058 002C`. In a final the opponent therefore gets
+  human's own layout block and pack. Index `1E` reads
+  `0000 002C 0058 002C`. *(Correction from Part 1c: this is not past the
+  table. The table has 32 entries, and entries `1E` and `1F` repeat ID
+  `00`'s (Ryu's) offsets. These do not fit Rose's layout block or its
+  copy, so the effect described here is unchanged.)* In a final the opponent therefore gets
   layout + `0x2C`, which in the stand-in blob is placement data (count
   `0x0404`, op `0xFFC0`). That op takes the draw-nothing branch, so Bison is
   never drawn. The probe shows the opponent object parked at x = `0x170`
@@ -454,9 +457,10 @@ was not traced. It no longer matters for the stand-in.
 
 ### Conclusion (Part 1c)
 
-The gate passes with data pokes only. The demo needs exactly six lookups
-indexed by the human's ID (the table above), and no table indexed by the
-opponent. Bison's portrait and the box frames both come from the human's
+The gate passes with data pokes only. On the P1 final path that was run
+(plus the static scan of the listed ranges), the demo needs six lookups
+indexed by the human's ID (the table above) and no table indexed by the
+opponent. The rival, Shin Akuma and P2 paths were not run. Bison's portrait and the box frames both come from the human's
 layout block (tables 3, 5 and 6). For Cammy's real data (Task 2 onward)
 this means:
 
@@ -480,7 +484,11 @@ bash research/experiments/EXP-0025/launch.sh "$run" "$PWD/build/EXP-0036/release
 ./invenv.sh python -B research/experiments/EXP-0025/arcade_run.py "$run" select cammy > "$run/select.log" 2>&1
 ./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" clear 60000 'load fight1-active' win > "$run/observe.log" 2>&1
 # Stopped once clear-vs0a.mc0 was saved; clear-vs03 is the pre-final checkpoint.
-./invenv.sh python -B research/experiments/EXP-0042/standin.py build/EXP-0042/default-files > "$run/pokes.txt"
+# pokes.txt is an archived output of standin.py at commit 076f5b5 (Part 1).
+# standin.py at HEAD prints the Part 1c pokes instead. To regenerate it
+# (byte-identical, SHA-256 9cb7d5a1...d006fb, checked 2026-12-07):
+s1=$(mktemp -d); git archive 076f5b5 research/experiments/EXP-0042 | tar -x -C "$s1"
+./invenv.sh python -B "$s1/research/experiments/EXP-0042/standin.py" build/EXP-0042/default-files > "$run/pokes.txt"
 t="./invenv.sh python -B research/experiments/EXP-0041/demo_trace.py $run"
 $t control clear-vs03 12000 win | tee "$run/control.log"
 $t standin clear-vs03 12000 win $(cat "$run/pokes.txt") | tee "$run/standin.log"
@@ -505,7 +513,10 @@ Part 1b (same run directory and checkpoint; a fresh `launch.sh` before
 each group):
 
 ```sh
-./invenv.sh python -B research/experiments/EXP-0042/standin.py build/EXP-0042/default-files > "$run/pokes2.txt"
+# pokes2.txt is an archived output of standin.py at commit bfc981f (Part 1b).
+# To regenerate it (byte-identical, SHA-256 21274b93...ef55d6, checked 2026-12-07):
+s2=$(mktemp -d); git archive bfc981f research/experiments/EXP-0042 | tar -x -C "$s2"
+./invenv.sh python -B "$s2/research/experiments/EXP-0042/standin.py" build/EXP-0042/default-files > "$run/pokes2.txt"
 $t standin2 clear-vs03 12000 win $(cat "$run/pokes2.txt") | tee "$run/standin2.log"
 ./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" standin2-after 3000 'until 1.2.2.1' win > "$run/standin2-after.log"
 ./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" standin2-fight 1500 win > "$run/standin2-fight.log"
@@ -554,8 +565,17 @@ watchpoints from the control session (log mode only).
 
 The probe runs were made with `probe_objects.py` growing between them:
 the `win` writes were added after a first run without them hit the budget,
-then `pc=`, then the per-R11 summary. The committed version reproduces
-all of them.
+then `pc=`, then the per-R11 summary. Only the last state was committed
+(bfc981f; unchanged since). `probebox.log` is the only log made with it.
+`probe.log`, `rosebox.log`, `probepc.log` and `probeclip.log` came from
+earlier, uncommitted states. The committed version accepts the same
+arguments and adds the per-R11 lines, but it has not been rerun to
+confirm the other lines match.
+
+`pokes.txt` (076f5b5) and `pokes2.txt` (bfc981f) are archived
+`standin.py` outputs; their hashes are in the table below.
+`pokes2-rosebox.txt` was made by hand from `pokes2.txt` (last blob halfword
+`0038` → `1E5C`).
 
 ### Evidence (`local/evidence/EXP-0042/standin/`)
 

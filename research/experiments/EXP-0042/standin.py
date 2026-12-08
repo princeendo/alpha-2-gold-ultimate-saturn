@@ -41,6 +41,8 @@ ROSE_FRAMES = (0x0000, 0x001C, 0x0044, 0x0044)  # 0x0604ECC0[09].
 LAYOUT_CHUNK = 0x06071000  # Chunk 4 destination.
 OVERLAY = 0x060A2C00  # PLxx0.Z load address.
 CAMMY_LIST = 0x060A8040  # Cammy's P1 record list.
+# Stock list entries +0x70..+0x83 (final slots and the first Shin Akuma slot).
+STOCK_FINAL_ENTRIES = (0x060A7FB4, 0x060A7FC8, 0x060A7FDC, 0x060A7FF0, 0x060A8004)
 FINAL_SPEAKERS = 0x0604B5D0  # + 5 * scene index.
 STOCK_ROSE_SPEAKERS = bytes.fromhex("00010001FF00")  # Plus scene 0A's first byte.
 
@@ -107,6 +109,9 @@ def main() -> None:
     overlay = (files / f"PL{c.CAMMY:02X}0.Z").read_bytes()
     key = overlay.index(struct.pack(">I", 0x0600C1A4), 0, 0x400)
     check("Cammy list", struct.unpack_from(">I", overlay, key - 4)[0], CAMMY_LIST)
+    at = CAMMY_LIST + 0x70 - OVERLAY  # The overlay loads unchanged at OVERLAY.
+    entries = struct.unpack_from(f">{len(dd.TURNS)}I", overlay, at)
+    check("Cammy list +0x70 entries", entries, STOCK_FINAL_ENTRIES)
 
     demo = dd.demo_data(c.DEMO_DATA, rose, block=rose_block, portraits=portraits)
     copies = {0: demo.layout} | dict(zip(extra, demo.portraits, strict=True))
