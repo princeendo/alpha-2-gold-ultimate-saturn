@@ -271,7 +271,6 @@ def cammy(
     pack, lines = arcade.build_pack(files[arcade.BISON_PACK], files[PROGRAM], cells)
     _, xfer = arcade.pack_transfers(files[PROGRAM])
     victory, _ = arcade.victory_cave(xfer)
-    program = clear.patch_program(files[PROGRAM])
     extra_files = []
     extra_blocks = []
     if demo == "final":
@@ -302,6 +301,8 @@ def cammy(
         # The EXP-0042 patch starts from the stock program and includes
         # EXP-0026's; the later patches touch other bytes (merge checks).
         program = build_demo.patch_program(files[PROGRAM], addresses)
+    else:
+        program = clear.patch_program(files[PROGRAM])
     patched = {
         PROGRAM: program,
         arcade.SELECT: arcade.patch_select(files[arcade.SELECT]),

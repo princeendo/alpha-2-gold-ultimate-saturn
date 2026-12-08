@@ -77,6 +77,13 @@ one record per turn): 3, 2, 2, 1 and 2 lines.
 - Night Warriors Deluxe at `876cd71192cd0c6e6df979bf402169d14db3471d`
   (MIT), read-only: `tools/sh2/disasm.py` run in place with `python3 -I`,
   validated in EXP-0041. Unchanged.
+- Night Warriors Deluxe, same revision, read-only: `tools/sh2/asm.py`, the
+  assembler `build_demo.py` imports at module load (it adds
+  `../night_warriors_deluxe/tools/sh2` to `sys.path`; EXP-0025 does the same).
+  The default build and `tests/unit/test_exp0042_hooks.py` need this sibling
+  checkout at `../night_warriors_deluxe`; without it that test module skips
+  with a message, and the default builder (`--cammy-demo final`) fails at the
+  import. `--cammy-demo skip` (the release) does not import it. Unchanged.
 - Scripts here: [constants.py](constants.py), [demo_data.py](demo_data.py),
   [standin.py](standin.py); diagnostics [probe_objects.py](probe_objects.py),
   [vdp1_list.py](vdp1_list.py), [portrait_diff.py](portrait_diff.py); tests in
@@ -628,6 +635,12 @@ Not covered: P2 as the human (`arcade_run.py` selects from P1 only), other
 cartridges (1 MiB and others), the rival and Shin Akuma scenes for Cammy,
 audio, and a physical Saturn.
 
+Guard range: the new final-scene guard (`build_demo.guard_code`) tests for
+exactly ID `1E`, while EXP-0026's guard skipped the demo for every ID at or
+above `1E`. The narrowing changes nothing today, because no fighter ID above
+`1E` exists in the stock tables; an ID added later would get the stock demo
+path, not the skip.
+
 ### Commands (Part 3)
 
 From the repository root in Bash. The runs used the driver scripts in
@@ -643,6 +656,28 @@ The committed copies here are those scripts:
 gives output byte-identical to its run copy (`records.log`,
 `cmp-a-vs-b.log`, `cmp-a-vs-c.log` were made with the committed copies and
 checked against the run copies with `diff`).
+
+Build commands. Both need the pinned source disc, `../night_warriors_deluxe`
+for the first, and write the logs below (git-ignored). Track 1 SHA-256 of each
+output must be:
+
+- default image (`--cammy-demo final`, the builder's default), to
+  `build/EXP-0042/image`, log `local/evidence/EXP-0042/build-default.log`:
+  `100866a5e93322e13bb6f4eba0d2f4fd8b9ea16b07e287bd4cfe2aeda141b3fe`;
+- release image (`--cammy-demo skip`), `release.sh build` writes
+  `build/EXP-0036/release` and `local/evidence/EXP-0036/build-release.log`:
+  `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136`.
+
+```sh
+mkdir -p local/evidence/EXP-0042
+./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 python -B -m research.experiments.EXP-0027.build_combined \
+  local/disc_images/saturn_gold_us build/EXP-0042/image local/evidence/EXP-0003/track1-files.json \
+  local/evidence/EXP-0005/final-isolated/run.wav local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
+  > local/evidence/EXP-0042/build-default.log 2>&1
+bash research/experiments/EXP-0036/release.sh build
+```
+
+The gate and checks that follow start from the default image.
 
 ```sh
 cue="build/EXP-0042/image/Street Fighter Collection (USA) (Disc 2).cue"

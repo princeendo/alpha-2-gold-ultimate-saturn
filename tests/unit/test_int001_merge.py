@@ -8,6 +8,9 @@ import pytest
 build = import_module("research.experiments.EXP-0027.build_combined")
 
 BASE = build.PROGRAM_BASE
+# Length of the EXP-0042 cave (build_demo.assemble_cave); the NWD-guarded test
+# in test_exp0042_hooks.py checks it against the assembler.
+DEMO_CAVE_LENGTH = 214
 STOCK = bytes([0xFF]) * 64 + bytes(range(64))
 
 
@@ -60,6 +63,7 @@ def spans(layout: str) -> list[tuple[str, int, int]]:
             ("animation probe", probe, 56),
             ("animation wrapper", wrapper, 116),
             ("music", 0x0600BD00, 308),
+            ("cammy bison demo", 0x0600BE34, DEMO_CAVE_LENGTH),
             ("cammy guard", 0x0600BF10, 44),
             ("cammy victory", 0x0600BF40, 164),
             ("cammy clear", 0x0600BFE4, 28),

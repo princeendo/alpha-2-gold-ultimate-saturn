@@ -199,3 +199,54 @@ def test_pack_refuses_wrong_sizes() -> None:
         pack.build_demo_pack(bytes(10), bytes(30 * CELL), bytes(96), block)
     with pytest.raises(ValueError):
         pack.build_demo_pack(rose_pack(), bytes(29 * CELL), bytes(96), block)
+
+
+def synthetic_program(**words: tuple[int, int, int]) -> bytearray:
+    """A zeroed 0.BIN with Rose's chunk sizes and the given (address, size,
+    value) words, where size is 2 or 4 bytes."""
+    program = bytearray(0x50000)
+
+    def put(address: int, size: int, value: int) -> None:
+        offset = address - constants.PROGRAM
+        program[offset : offset + size] = value.to_bytes(size, "big")
+
+    for k, (_, size) in enumerate(pack.ROSE_CHUNKS):
+        put(pack.ROSE_XFER + 8 * k, 4, size)
+    put(pack.TABLE_LAYOUTS + 4 * pack.ROSE, 4, pack.ROSE_LAYOUT)
+    for k, value in enumerate(pack.ROSE_FRAMES):
+        put(constants.FRAMES + 8 * pack.ROSE + 2 * k, 2, value)
+    put(constants.OFFSETS + 2 * pack.ROSE, 2, pack.ROSE_BOX)
+    for k, (size, address) in enumerate(constants.CAMMY_XFER_LIST):
+        put(constants.CAMMY_XFER + 8 * k, 4, size)
+        put(constants.CAMMY_XFER + 8 * k + 4, 4, address)
+    for address, size, value in words.values():
+        put(address, size, value)
+    return program
+
+
+@pytest.mark.parametrize(
+    ("patch", "rose_size", "message"),
+    [
+        ({}, 0x8000, "BDMUS09.PAK size"),  # Everything else is right.
+        (
+            {"layout": (pack.TABLE_LAYOUTS + 4 * pack.ROSE, 4, 0x06071F88)},
+            0x8800,
+            "Rose layout pointer",
+        ),
+        (
+            {"bison": (constants.CAMMY_XFER + 8, 4, 0x3000)},
+            0x8800,
+            "Bison transfer list",
+        ),
+    ],
+)
+def test_stock_inputs_raise_value_error_on_a_wrong_stock_value(
+    patch, rose_size, message
+) -> None:
+    files = {
+        "0.BIN": bytes(synthetic_program(**patch)),
+        "BDMUS09.PAK": bytes(rose_size),
+        "BDMUS0A.PAK": bytes(0x8800),
+    }
+    with pytest.raises(ValueError, match=message):
+        pack.stock_inputs(files)

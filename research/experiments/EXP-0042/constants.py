@@ -6,7 +6,6 @@ EXP-0041 decode of the stock demo.
 """
 
 PROGRAM = 0x06008000
-RELEASE_TRACK1_PREFIX = "7671b4fd"  # v0.1.0 default image, Track 1 SHA-256
 
 # Fighter and stock demo state.
 CAMMY = 0x1E
@@ -34,6 +33,7 @@ DEMO_DATA = 0x06070000
 LAYOUT_BASE = 0x06071000  # Chunk 4 of Cammy's pack: layout block, then dialogue.
 LAYOUT_BLOCK_MAX = 0x20C0  # Size of chunk 4's transfer.
 CAMMY_XFER = 0x06045678  # ID 0A's stock transfer list.
+# Bison's stock list; demo_pack.stock_inputs checks it against 0.BIN.
 CAMMY_XFER_LIST = (
     (0x1820, 0x25E77000),
     (0x4000, 0x0606D000),
@@ -83,6 +83,3 @@ SCENE_LITERAL = 0x060248C8  # Stock value BASE_MAP, to become CAMMY_SCENE.
 
 DEMO_GUARD_CODE = 0x0600B990  # EXP-0026 guard, replaced in place.
 GUARD_LITERAL = 0x0601EC3C  # Points at DEMO_GUARD_CODE in the default image.
-
-CAMMY_DEMO_CHOICES = ("final", "skip")
-CAMMY_DEMO_DEFAULT = "final"

@@ -1,10 +1,19 @@
 """Synthetic execution of the EXP-0042 demo lookups, guard and 0.BIN hooks."""
 
 from importlib import import_module
+from pathlib import Path
 
 import pytest
 
-from tests.unit.sh2_cpu import Cpu, poke
+# build_demo imports the Night Warriors Deluxe assembler at module load.
+NWD_ASM = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
+if not NWD_ASM.exists():
+    pytest.skip(
+        f"needs the sibling Night Warriors Deluxe repo ({NWD_ASM} not found)",
+        allow_module_level=True,
+    )
+
+from tests.unit.sh2_cpu import Cpu, poke  # noqa: E402
 
 c = import_module("research.experiments.EXP-0042.constants")
 dd = import_module("research.experiments.EXP-0042.demo_data")
@@ -35,7 +44,8 @@ def xfer(fighter: int) -> int:
 
 
 def layout(fighter: int) -> int:
-    return 0x06071000 + 0x64 * fighter
+    # Distinct from DEMO.layout, so Cammy's layout never passes for a stock ID.
+    return 0x06072000 + 0x64 * fighter
 
 
 def offset(fighter: int) -> int:
@@ -316,3 +326,9 @@ def test_hooks_reach_their_lookups(fighter: int) -> None:
         cpu.r[1], cpu.r[0] = cpu.read(c.FRAMES_LITERAL, 4), 4 * fighter + k
         assert cpu.run(c.FRAMES_HOOK, stops={c.FRAMES_RETURN}) == c.FRAMES_RETURN
         assert cpu.r[0] == u32(CAMMY_FRAMES[k] if cammy else frame(fighter, k))
+
+
+def test_cave_length_matches_the_layout_test_constant() -> None:
+    code, address, _, _ = build.assemble_cave(DEMO)
+    layout_test = import_module("tests.unit.test_int001_merge")
+    assert (address, len(code)) == (0x0600BE34, layout_test.DEMO_CAVE_LENGTH)

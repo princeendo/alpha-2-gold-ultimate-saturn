@@ -201,14 +201,15 @@ def build_demo_pack(
 
 
 def stock_inputs(files: Path | Mapping[str, bytes]) -> dict:
-    """One-off check against the stock files (default image).
+    """Read the demo's inputs from the stock files, checking each stock value.
 
     ``files`` is a directory of extracted files or a name -> bytes mapping
     (the combined builder's extracted disc files).
 
     Returns Cammy's palette, Rose's pack and Rose's own, final-opponent,
-    rival, Shin Akuma and box records, and asserts the stock values the
-    demo relies on.
+    rival, Shin Akuma and box records. Runs on every default build, so a
+    stock value that differs raises ValueError (never an assert, which
+    ``python -O`` removes).
     """
 
     def read(name: str) -> bytes:
@@ -235,21 +236,32 @@ def stock_inputs(files: Path | Mapping[str, bytes]) -> dict:
             offset += len(_chunk(bytes(size)))
         return out
 
-    assert chunks(ROSE_XFER) == list(ROSE_CHUNKS), chunks(ROSE_XFER)
-    assert len(rose) == 0x8800
+    def expect(label: str, got: object, want: object) -> None:
+        if got != want:
+            raise ValueError(f"stock {label} is {got!r}, expected {want!r}")
+
+    expect("Rose chunk list", chunks(ROSE_XFER), list(ROSE_CHUNKS))
+    expect("BDMUS09.PAK size", len(rose), 0x8800)
     layout = u32(TABLE_LAYOUTS + 4 * ROSE)
-    assert layout == ROSE_LAYOUT, hex(layout)
+    expect("Rose layout pointer", hex(layout), hex(ROSE_LAYOUT))
     frames = tuple(u16(c.FRAMES + 8 * ROSE + 2 * k) for k in range(4))
-    assert frames == ROSE_FRAMES, frames
+    expect("Rose frame offsets", frames, ROSE_FRAMES)
     box = u16(c.OFFSETS + 2 * ROSE)
-    assert box == ROSE_BOX, hex(box)
+    expect("Rose box offset", hex(box), hex(ROSE_BOX))
+    # Cammy's pack borrows Bison's (ID 0A) transfer list, so its sizes and
+    # addresses must be the ones the pack layout above assumes.
+    bison_list = tuple(
+        (u32(c.CAMMY_XFER + 8 * k), u32(c.CAMMY_XFER + 8 * k + 4)) for k in range(4)
+    )
+    expect("Bison transfer list", bison_list, c.CAMMY_XFER_LIST)
 
     (o3, _), (o4, s4) = ROSE_CHUNKS[2], ROSE_CHUNKS[3]
     bison_o3 = chunks(c.CAMMY_XFER)[2][0]  # ID 0A's list is CAMMY_XFER.
-    assert (
+    if (
         rose[o3 + HUMAN_BLOCK : o3 + 2 * HUMAN_BLOCK]
-        == bison[bison_o3 : bison_o3 + HUMAN_BLOCK]
-    ), "Rose's final block is not Bison's own block"
+        != bison[bison_o3 : bison_o3 + HUMAN_BLOCK]
+    ):
+        raise ValueError("Rose's final block is not Bison's own block")
     memory = rose[o4 : o4 + s4]
     base = c.LAYOUT_BASE
     records = [dd.decode_layout(memory, base, layout + offset) for offset in frames]
