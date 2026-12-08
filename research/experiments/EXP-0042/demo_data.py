@@ -55,6 +55,22 @@ TURNS = (
     (0, ("!!",)),
     (1, ("But, you are a worthless defect!", "And now I will break you!")),
 )
+# Cammy's mid-boss exchange with Dhalsim (CAM-009): speaker (00 Cammy, 01
+# Dhalsim) and lines. The wording is docs/cammy_arcade_scripts.md's, rewrapped.
+DHALSIM_TURNS = (
+    (0, ("Target in range...", "Master of Yoga: Dhalsim...")),
+    (0, ("Standing by to measure his", "fighting data...  Commencing...")),
+    (1, ("Is she an assassin of Shadaloo?", "Her aura is disturbing...")),
+    (1, ("Her eyes...  They are not human.", "They are just like... a machine.")),
+    (
+        0,
+        (
+            "Your words...  Useless!",
+            "And now I will extract your",
+            "fighting data from you!",
+        ),
+    ),
+)
 SPEAKERS = bytes(speaker for speaker, _ in TURNS) + b"\xff"
 
 WIDTH, LINES, LIMIT = 32, 3, 0x1000
@@ -96,8 +112,10 @@ class DemoAddresses:
     layout: int  # Her own portrait record.
     frames: int  # Her 4 halfwords (table 6, k = 0..3).
     box_offset: int  # The s16 table 5 returns for her: box record - layout.
-    records: int  # Dialogue record array.
-    speakers: int  # Dialogue speaker string.
+    records: int  # Final dialogue record array.
+    speakers: int  # Final dialogue speaker string.
+    rival_records: int  # Rival (Dhalsim) dialogue record array.
+    rival_speakers: int  # Rival dialogue speaker string.
 
 
 def _s16(value: int) -> int:

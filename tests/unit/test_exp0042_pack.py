@@ -57,21 +57,22 @@ def test_missing_cells_are_blank_and_keep_the_run() -> None:
     assert out[2][3] != bytes(CELL)
 
 
-def test_own_layout_numbers_cells_from_96() -> None:
+def test_own_layout_numbers_cells_from_first_cell() -> None:
     cropped = pack.crop(roster(), (1, 0))
     layout = pack.own_layout(cropped)
     assert layout.count == 30
     assert layout.first == (0, 0, 4)
     assert layout.rows == ((-64, 4),) * 5
-    # Runs cover cells 96..125 in order and follow the palettes.
-    cell, palettes = 96, []
+    # Runs cover cells 1..30 in order and follow the palettes.
+    cell, palettes = 1, []
     for first, palette, extra in layout.runs:
         assert first == cell
         palettes += [palette] * (extra + 1)
         cell += extra + 1
-    assert cell == 126
+    assert cell == 31
     assert palettes == [p for _, _, p, _ in cropped]
     assert pack.own_layout(cropped, first_cell=1).runs[0][0] == 1
+    assert pack.own_layout(cropped).runs[0][0] == pack.FIRST_CELL == 1
 
 
 def test_every_button_colour_uses_the_roster_palette() -> None:
@@ -147,6 +148,54 @@ def test_layout_block() -> None:
     assert block[at : at + 6] == bytes.fromhex("0100010001FF")
 
 
+def strings(block, base, records, n):
+    out = []
+    for k in range(n):
+        record = u32(block, records + 4 * k)
+        out.append(
+            [
+                block[
+                    u32(block, record + 8 + 4 * j) - ADDRESS : block.index(
+                        b"\0", u32(block, record + 8 + 4 * j) - ADDRESS
+                    )
+                ].decode("ascii")
+                for j in range(block[record - ADDRESS])
+            ]
+        )
+    return out
+
+
+def test_layout_block_rival_dialogue() -> None:
+    block, a = build()
+    assert len(data.DHALSIM_TURNS) == 5
+    assert strings(block, ADDRESS, a.records, 5) == [list(t) for _, t in data.TURNS]
+    assert strings(block, ADDRESS, a.rival_records, 5) == [
+        list(t) for _, t in data.DHALSIM_TURNS
+    ]
+    at = a.rival_speakers - ADDRESS
+    assert block[at : at + 6] == bytes.fromhex("0000010100FF")
+    at = a.speakers - ADDRESS
+    assert block[at : at + 6] == bytes.fromhex("0100010001FF")
+    # The rival dialogue follows the final's strings, 4-aligned.
+    final_end = max(
+        u32(block, u32(block, a.records + 4 * k) + 8 + 4 * j)
+        for k in range(5)
+        for j in range(3)
+    )
+    assert a.rival_records % 4 == 0
+    assert a.rival_records > final_end
+    assert a.rival_records > a.frames
+    assert len(block) <= 0x20C0
+
+
+def test_layout_block_takes_other_rival_turns() -> None:
+    turns = ((1, ("a",)), (0, ("b", "c")))
+    block, a = pack.layout_block(
+        ADDRESS, own(), BISON, RIVAL, SHIN, BOX, rival_turns=turns
+    )
+    assert strings(block, ADDRESS, a.rival_records, 2) == [["a"], ["b", "c"]]
+
+
 def test_shin_reuses_the_rival_record_when_equal() -> None:
     block, a = build(shin=RIVAL)
     frames = struct.unpack_from(">4H", block, a.frames - ADDRESS)
@@ -161,36 +210,35 @@ def test_block_too_big_is_refused() -> None:
         pack.layout_block(ADDRESS, own(), BISON, RIVAL, SHIN, huge)
 
 
-ROSE_SIZES = (0x1820, 0x3000, 0x900, 0x20C0)
+BIRDIE_SIZES = (0x1820, 0x4000, 0x900, 0x20C0)
 
 
-def rose_pack() -> bytes:
+def birdie_pack() -> bytes:
     out = b""
-    for k, size in enumerate(ROSE_SIZES):
+    for k, size in enumerate(BIRDIE_SIZES):
         out += bytes([0x10 + k]) * size
         out += bytes(-size % 2048)
     return out
 
 
-def test_pack_chunks() -> None:
-    rose = rose_pack()
-    assert len(rose) == 0x8800
+def test_build_demo_pack_birdie() -> None:
+    birdie = birdie_pack()
+    assert len(birdie) == 0x9800
     cells = b"".join(bytes([0xA0 + k]) * CELL for k in range(30))
     palette = bytes(range(96))
     block, _ = build()
-    out = pack.build_demo_pack(rose, cells, palette, block)
+    out = pack.build_demo_pack(birdie, cells, palette, block)
     assert len(out) == 0x9800
-    assert out[:0x2000] == rose[:0x2000]  # Chunk 1: Rose's font.
+    assert out[:0x2000] == birdie[:0x2000]  # Chunk 1: Birdie's font.
     chunk2 = out[0x2000:0x6000]
-    assert chunk2[:0x3000] == rose[0x2000:0x5000]
-    assert chunk2[0x3000 : 0x3000 + 30 * CELL] == cells
-    assert chunk2[0x3000 + 30 * CELL :] == bytes(0x1000 - 30 * CELL)
+    assert chunk2[0x80:0xF80] == cells
+    assert chunk2[:0x80] == birdie[0x2000:0x2080]
+    assert chunk2[0xF80:] == birdie[0x2F80:0x6000]
     chunk3 = out[0x6000:0x7000]
     assert chunk3[:0x240] == pack.human_block(palette)
-    assert chunk3[0x240:0x900] == rose[0x5000 + 0x240 : 0x5000 + 0x900]
+    assert chunk3[0x240:0x900] == birdie[0x6240:0x6900]
     assert chunk3[0x900:] == bytes(0x700)
-    chunk4 = out[0x7000:]
-    assert chunk4 == block.ljust(0x2800, b"\0")
+    assert out[0x7000:] == block.ljust(0x2800, b"\0")
 
 
 def test_pack_refuses_wrong_sizes() -> None:
@@ -198,11 +246,61 @@ def test_pack_refuses_wrong_sizes() -> None:
     with pytest.raises(ValueError):
         pack.build_demo_pack(bytes(10), bytes(30 * CELL), bytes(96), block)
     with pytest.raises(ValueError):
-        pack.build_demo_pack(rose_pack(), bytes(29 * CELL), bytes(96), block)
+        pack.build_demo_pack(birdie_pack(), bytes(29 * CELL), bytes(96), block)
+    with pytest.raises(ValueError):
+        pack.build_demo_pack(birdie_pack()[:-1], bytes(30 * CELL), bytes(96), block)
+
+
+BIRDIE_CELLS = range(1, 0x1F)  # His own 30 cells.
+
+
+def synthetic_records() -> tuple[bytes, dict]:
+    """Birdie's chunk 4 as the stock_inputs check reads it: own, Bison, Dhalsim
+    and Shin Akuma records and the box, built from the decisions table."""
+    base = constants.LAYOUT_BASE
+    own_ = data.Layout(30, ((1, 0, 29),), (0, 0, 4), ((-64, 4),) * 5)
+    bison = data.Layout(29, ((0x1F, 1, 28),), (0, 0, 28), ())
+    dhalsim = data.Layout(30, ((0x3C, 0, 29),), (0, 0, 4), ((-64, 4),) * 5)
+    shin = data.Layout(30, ((0x5A, 0, 29),), (0, 0, 4), ((-64, 4),) * 5)
+    box = data.CellBlock(
+        0x1D00, tuple(0x78 + k % 5 for k in range(8)), (0, 0, 3), ((-48, 16, 3),)
+    )
+    layout = pack.BIRDIE_LAYOUT
+    blob = bytearray(0x20C0)
+    at = {}
+    for name, offset, record in (
+        ("own", 0, own_),
+        ("bison", 0x50, bison),
+        ("dhalsim", 0x78, dhalsim),
+        ("shin", 0xC4, shin),
+    ):
+        at[name] = layout + offset
+        encoded = data.encode_layout(record, at[name])
+        blob[at[name] - base : at[name] - base + len(encoded)] = encoded
+    at["box"] = layout + pack.BIRDIE_BOX
+    encoded = data.encode_block(box, at["box"])
+    blob[at["box"] - base : at["box"] - base + len(encoded)] = encoded
+    return bytes(blob), at
+
+
+def synthetic_birdie() -> bytes:
+    chunk4, _ = synthetic_records()
+    out = b""
+    for k, size in enumerate(BIRDIE_SIZES):
+        body = bytes([0x10 + k]) * size
+        if k == 2:
+            body = bytearray(body)
+            body[0x240:0x480] = bytes([0x5A]) * 0x240  # Block 1: Bison's.
+            body[0x480:0x6C0] = bytes([0x5B]) * 0x240  # Block 2: Dhalsim's.
+            body = bytes(body)
+        if k == 3:
+            body = chunk4
+        out += body + bytes(-size % 2048)
+    return out
 
 
 def synthetic_program(**words: tuple[int, int, int]) -> bytearray:
-    """A zeroed 0.BIN with Rose's chunk sizes and the given (address, size,
+    """A zeroed 0.BIN with Birdie's stock values and the given (address, size,
     value) words, where size is 2 or 4 bytes."""
     program = bytearray(0x50000)
 
@@ -210,43 +308,130 @@ def synthetic_program(**words: tuple[int, int, int]) -> bytearray:
         offset = address - constants.PROGRAM
         program[offset : offset + size] = value.to_bytes(size, "big")
 
-    for k, (_, size) in enumerate(pack.ROSE_CHUNKS):
-        put(pack.ROSE_XFER + 8 * k, 4, size)
-    put(pack.TABLE_LAYOUTS + 4 * pack.ROSE, 4, pack.ROSE_LAYOUT)
-    for k, value in enumerate(pack.ROSE_FRAMES):
-        put(constants.FRAMES + 8 * pack.ROSE + 2 * k, 2, value)
-    put(constants.OFFSETS + 2 * pack.ROSE, 2, pack.ROSE_BOX)
-    for k, (size, address) in enumerate(constants.CAMMY_XFER_LIST):
-        put(constants.CAMMY_XFER + 8 * k, 4, size)
-        put(constants.CAMMY_XFER + 8 * k + 4, 4, address)
+    for k, (size, _) in enumerate(constants.CAMMY_XFER_LIST):
+        put(pack.BIRDIE_XFER + 8 * k, 4, size)
+        put(pack.BIRDIE_XFER + 8 * k + 4, 4, constants.CAMMY_XFER_LIST[k][1])
+    put(pack.TABLE_LAYOUTS + 4 * pack.BIRDIE, 4, pack.BIRDIE_LAYOUT)
+    for k, value in enumerate(pack.BIRDIE_FRAMES):
+        put(constants.FRAMES + 8 * pack.BIRDIE + 2 * k, 2, value)
+    put(constants.OFFSETS + 2 * pack.BIRDIE, 2, pack.BIRDIE_BOX)
+    put(pack.RIVAL_TABLE + pack.BIRDIE, 1, 0x0F)
+    put(constants.SCENES + pack.BIRDIE, 1, 0x08)
     for address, size, value in words.values():
         put(address, size, value)
     return program
 
 
+def stock_files(program=None, birdie=None, bison=None, dhalsim=None):
+    return {
+        "0.BIN": bytes(program if program is not None else synthetic_program()),
+        "BDMUS08.PAK": birdie if birdie is not None else synthetic_birdie(),
+        "BDMUS0A.PAK": bison if bison is not None else stock_pack(0x5A),
+        "BDMUS0F.PAK": dhalsim if dhalsim is not None else stock_pack(0x5B),
+    }
+
+
+def stock_pack(fill: int) -> bytes:
+    """A pack whose chunk 3 block 0 is ``fill`` bytes."""
+    out = bytearray(0x9800)
+    out[0x6000:0x6240] = bytes([fill]) * 0x240
+    return bytes(out)
+
+
+def test_stock_inputs_from_birdie() -> None:
+    got = pack.stock_inputs(stock_files())
+    assert set(got) >= {"palette96", "birdie", "own", "final", "rival", "shin", "box"}
+    assert got["final"].runs[0][0] == 0x1F
+    assert got["rival"].runs[0][0] == 0x3C
+    assert got["shin"].runs[0][0] == 0x5A
+    assert got["own"].count == 30
+
+
+def corrupt(source: bytes, edits: dict[int, bytes]) -> bytes:
+    out = bytearray(source)
+    for at, value in edits.items():
+        out[at : at + len(value)] = value
+    return bytes(out)
+
+
+def own_cell_clash() -> bytes:
+    """Birdie's chunk 4 with the Dhalsim record moved onto cell 5."""
+    chunk4, at = synthetic_records()
+    base = constants.LAYOUT_BASE
+    layout = data.Layout(30, ((5, 0, 29),), (0, 0, 4), ((-64, 4),) * 5)
+    encoded = data.encode_layout(layout, at["dhalsim"])
+    out = bytearray(chunk4)
+    out[at["dhalsim"] - base : at["dhalsim"] - base + len(encoded)] = encoded
+    return corrupt(synthetic_birdie(), {0x7000: bytes(out)})
+
+
 @pytest.mark.parametrize(
-    ("patch", "rose_size", "message"),
+    ("files", "message"),
     [
-        ({}, 0x8000, "BDMUS09.PAK size"),  # Everything else is right.
         (
-            {"layout": (pack.TABLE_LAYOUTS + 4 * pack.ROSE, 4, 0x06071F88)},
-            0x8800,
-            "Rose layout pointer",
+            lambda: stock_files(birdie=bytes(0x9000)),
+            "BDMUS08.PAK size",
         ),
         (
-            {"bison": (constants.CAMMY_XFER + 8, 4, 0x3000)},
-            0x8800,
-            "Bison transfer list",
+            lambda: stock_files(
+                program=synthetic_program(
+                    layout=(pack.TABLE_LAYOUTS + 4 * pack.BIRDIE, 4, 0x06071D94)
+                )
+            ),
+            "Birdie layout pointer",
+        ),
+        (
+            lambda: stock_files(
+                program=synthetic_program(chunk=(pack.BIRDIE_XFER + 8, 4, 0x3000))
+            ),
+            "Birdie chunk list",
+        ),
+        (
+            lambda: stock_files(
+                program=synthetic_program(
+                    frame=(constants.FRAMES + 8 * pack.BIRDIE + 2, 2, 0x52)
+                )
+            ),
+            "Birdie frame offsets",
+        ),
+        (
+            lambda: stock_files(
+                program=synthetic_program(
+                    box=(constants.OFFSETS + 2 * pack.BIRDIE, 2, 0xF2)
+                )
+            ),
+            "Birdie box offset",
+        ),
+        (
+            lambda: stock_files(
+                program=synthetic_program(
+                    rival=(pack.RIVAL_TABLE + pack.BIRDIE, 1, 0x0E)
+                )
+            ),
+            "rival table entry",
+        ),
+        (
+            lambda: stock_files(
+                program=synthetic_program(
+                    scene=(constants.SCENES + pack.BIRDIE, 1, 0x09)
+                )
+            ),
+            "final scene index",
+        ),
+        (
+            lambda: stock_files(bison=stock_pack(0x00)),
+            "Bison's own block",
+        ),
+        (
+            lambda: stock_files(dhalsim=stock_pack(0x00)),
+            "Dhalsim's own block",
+        ),
+        (
+            lambda: stock_files(birdie=own_cell_clash()),
+            "cells 0x01..0x1E",
         ),
     ],
 )
-def test_stock_inputs_raise_value_error_on_a_wrong_stock_value(
-    patch, rose_size, message
-) -> None:
-    files = {
-        "0.BIN": bytes(synthetic_program(**patch)),
-        "BDMUS09.PAK": bytes(rose_size),
-        "BDMUS0A.PAK": bytes(0x8800),
-    }
+def test_stock_inputs_raise_value_error_on_a_wrong_stock_value(files, message) -> None:
     with pytest.raises(ValueError, match=message):
-        pack.stock_inputs(files)
+        pack.stock_inputs(files())

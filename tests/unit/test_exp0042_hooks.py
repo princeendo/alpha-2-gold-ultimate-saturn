@@ -27,6 +27,8 @@ DEMO = dd.DemoAddresses(
     box_offset=-0x0154,  # Negative, so the s16 load must sign-extend.
     records=0x06071400,
     speakers=0x06071414,
+    rival_records=0x06071500,
+    rival_speakers=0x06071514,
 )
 STOCK_IDS = range(c.CAMMY)
 LOADER_RETURN = c.LOADER_HOOK + 8  # PR after the hook's jsr.

@@ -288,7 +288,7 @@ def cammy(
             stock["box"],
         )
         demo_pack = pack_demo.build_demo_pack(
-            stock["rose"],
+            stock["birdie"],
             b"".join(cell for *_, cell in cropped),
             stock["palette96"],
             block,

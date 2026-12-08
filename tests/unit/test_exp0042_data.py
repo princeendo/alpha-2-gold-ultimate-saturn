@@ -46,6 +46,33 @@ def test_turns_keep_the_supplied_wording() -> None:
     assert data.SPEAKERS == bytes.fromhex("0100010001FF") == constants.SPEAKERS
 
 
+# The supplied Dhalsim exchange, one message per run of same-speaker turns.
+SUPPLIED_DHALSIM = (
+    "Target in range...  Master of Yoga: Dhalsim...  "
+    "Standing by to measure his fighting data...  Commencing...",
+    "Is she an assassin of Shadaloo?  Her aura is disturbing...  "
+    "Her eyes...  They are not human.   They are just like... a machine.",
+    "Your words...  Useless!  And now I will extract your fighting data from you!",
+)
+
+
+def test_dhalsim_turns_fit() -> None:
+    turns = data.DHALSIM_TURNS
+    assert bytes(speaker for speaker, _ in turns) == bytes.fromhex("0000010100")
+    for _, lines in turns:
+        assert 1 <= len(lines) <= 3
+        assert all(len(line) <= 32 for line in lines)
+    runs = []
+    for speaker, lines in turns:
+        if runs and runs[-1][0] == speaker:
+            runs[-1][1].extend(lines)
+        else:
+            runs.append((speaker, list(lines)))
+    assert len(runs) == len(SUPPLIED_DHALSIM)
+    for (_, lines), text in zip(runs, SUPPLIED_DHALSIM, strict=True):
+        assert " ".join(" ".join(lines).split()) == " ".join(text.split())
+
+
 def test_blob_layout() -> None:
     d = data.demo_data(ADDRESS, SAMPLE)
     blob = d.blob
