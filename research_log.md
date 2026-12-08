@@ -4,6 +4,14 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — Windows controller input investigation
+
+Explicitly mapping port 1 Start to Space did not visibly advance the SSP
+image, and the F1 help shortcut also showed no visible response to automated
+keypresses, even after focusing the display. The cause remains unproven;
+the selection and audio gates are still open. See
+[EXP-0037](research/experiments/EXP-0037/README.md#windows-input-investigation-2026-12-07).
+
 ## 2026-12-07 — REL-002 stock Mednafen boot
 
 The SSP-rebuilt image reached the title sequence with no cart and 4 MiB;

@@ -41,6 +41,35 @@ Both `stderr.txt` files were empty. Reproduce with fresh output paths and
 observe the display. The next check is to establish working input on stock
 Windows Mednafen, then run the selection and matched Gen audio checks.
 
+### Windows input investigation (2026-12-07)
+
+Hypothesis: the failed Start input was caused by relying on the default
+controller mapping. Prediction: explicitly mapping Saturn port 1 Start to
+Space would allow an automated Space press at the title to open the menu.
+For this isolated no-cart run, a private copy of the EXP-0038 harness inserted
+`-ss.input.port1.gamepad.start 'keyboard 0x0 44'` before the CUE argument;
+44 is the SDL2 Space scancode. The bundled Mednafen documentation describes
+the mapping format, and EXP-0028 uses the same mapping for port 2. The
+emulator accepted the option and reached the title sequence. The manifests
+and logs are under `local/evidence/EXP-0037/input-investigation/mapped-start/`.
+
+Automated Space presses did not visibly open the menu. F1, which the bundled
+documentation identifies as Mednafen's help shortcut independent of the
+gamepad mapping, also produced no visible help overlay, including after
+clicking the emulator display. These observations are inconclusive about
+the cause: focus, injection timing, and mapping are not independently
+validated. They do not prove that Windows Mednafen cannot be automated.
+The trial was stopped after 114 seconds; stdout SHA-256
+`a9d2af6bd3bc727463004734b8ca36854271d75aa4050bcc586c125b485401a5`,
+stderr empty. The copied harness has SHA-256
+`bdbd3ef24af7fc90d60f9563211c1c8ae74a0805f0b304c7eff03e3de2420a4f`.
+Its sole change was to add the two command arguments above to the standard
+harness command list; launch it using the preceding command with the copied
+script path, a fresh output path, `--cart none --seconds 240`. Its manifest
+records the exact emulator argument vector and input identities. The next
+controlled test should first establish a reliable held key and visible F1
+response, then test the mapped Start key at the title before scripting a route.
+
 On Windows, the official Sega Saturn Patcher 1.91 archive from
 [SegaXtreme](https://segaxtreme.net/resources/sega-saturn-patcher.73/)
 matched Cyberbots' recorded SHA-256

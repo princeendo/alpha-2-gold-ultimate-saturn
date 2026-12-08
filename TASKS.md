@@ -16,7 +16,9 @@ patch, is `BLOCKED` on runtime checks: the Windows patcher rebuilt it and
 the disc passed static inspection, but its moved-file layout has not passed
 the selection and music checks in Mednafen. The rebuilt image reached
 the title sequence with no cart and 4 MiB, but gameplay and audio remain
-untested ([EXP-0037](research/experiments/EXP-0037/README.md#stock-mednafen-boot-observations-2026-12-07)).
+untested. Explicit Start mapping and the F1 help shortcut showed no visible
+response to automated keypresses; the cause remains unproven
+([EXP-0037](research/experiments/EXP-0037/README.md#windows-input-investigation-2026-12-07)).
 To continue development instead, plan one of the candidates below.
 
 ```text
