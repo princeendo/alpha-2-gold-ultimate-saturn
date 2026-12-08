@@ -15,12 +15,13 @@ the physical check of a disc made from the package, the version label
 patch, is `BLOCKED` on runtime checks: the Windows patcher rebuilt it and
 the disc passed static inspection, but its moved-file layout has not passed
 the selection and music checks in Mednafen. The rebuilt image reached
-the title sequence with no cart and 4 MiB, but gameplay and audio remain
-untested. Explicit Start mapping and the F1 help shortcut showed no visible
-response to automated keypresses; the cause remains unproven
+the title sequence with no cart and 4 MiB. Explicit Start mapping and the F1
+help shortcut showed no visible response to automated keypresses; the cause remains unproven
 ([EXP-0037](research/experiments/EXP-0037/README.md#windows-input-investigation-2026-12-07)).
 The rebuilt image is on the Satiator card as `SFA2G-SSP-TEST`, with both
-copied files hash-verified; no hardware result has been reported.
+copied files hash-verified. Colin reports that Cammy selection and Gen music
+in both settings passed on hardware with no cart and 4 MiB. The specified
+Mednafen checks remain outstanding ([physical report](research/experiments/EXP-0037/README.md#physical-results-2026-12-07)).
 To continue development instead, plan one of the candidates below.
 
 ```text
@@ -68,7 +69,7 @@ checkpoints.
 
 | ID | Status | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
-| REL-002 | BLOCKED | REL-001 | Offer an optional SSP next to the xdelta. The official Windows patcher rebuilt the reproducible SSP (`1e498125…2764`); all 449 release files match, the audio and header are intact, and the disc fits a 74-minute CD. All files moved. The remaining ship gate is the EXP-0029 selection check with no cart and 4 MiB and Gen music in both settings on the rebuilt image. See [EXP-0037](research/experiments/EXP-0037/README.md#windows-run-2026-12-07). `saturn-patcher-egui` cannot add files; name the official patcher if shipped. |
+| REL-002 | BLOCKED | REL-001 | Offer an optional SSP next to the xdelta. The official Windows patcher rebuilt the reproducible SSP (`1e498125…2764`); all 449 release files match, the audio and header are intact, and the disc fits a 74-minute CD. All files moved. Colin reports Cammy selection and both Gen settings passed on hardware with no cart and 4 MiB; the specified Mednafen selection and Gen checks remain outstanding. See [EXP-0037](research/experiments/EXP-0037/README.md#physical-results-2026-12-07). `saturn-patcher-egui` cannot add files; name the official patcher if shipped. |
 
 ## Candidates for a later plan
 

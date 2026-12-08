@@ -5,10 +5,22 @@
   runtime checks of its rebuilt image remain ([Windows run](#windows-run-2026-12-07))
 - Confidence `CONFIRMED` that the `.ssp`'s entries fully describe the
   release Track 1 (byte comparison on the host, an external `bspatch`, two
-  identical builds). `UNKNOWN` whether the official patcher's moved-file
-  layout works at runtime.
+  identical builds). The rebuilt image also passed the reported hardware
+  checks below; its Mednafen selection and audio gates remain unverified.
 
 ## Windows run (2026-12-07)
+
+### Physical results (2026-12-07)
+
+Colin reported that the `SFA2G-SSP-TEST` image worked with zero errors
+on hardware with no cartridge and with 4 MiB. When asked specifically,
+he confirmed that Cammy selection and Gen stage music in both Saturn and
+Arcade settings passed in both configurations. The exact selection modes,
+console model, 4 MiB cartridge model, recordings and other individual cases
+were not reported. The card was prepared for the Satiator as documented
+below; the actual boot method was not separately reported. This report is
+physical evidence, not a Mednafen result, and does not complete the stated
+Mednafen ship gate.
 
 ### Satiator card preparation (2026-12-07)
 
@@ -19,9 +31,8 @@ and `c2353f7d19709fcfffe0042ba58327e3a6e3ea45a432da84e5ba11a6d0c30c3f`.
 Windows reported the exFAT volume dirty and its health as a warning; a
 read-only `chkdsk F:` reported no filesystem problems while also printing
 `Access is denied.` No repair was run. Windows' Eject command was issued;
-the volume became inaccessible and the reader reported no media. No
-hardware result is asserted. Selection and both Gen music choices are the
-remaining runtime checks.
+the volume became inaccessible and the reader reported no media. The later
+physical results are recorded above.
 
 ### Stock Mednafen boot observations (2026-12-07)
 
@@ -115,10 +126,9 @@ stock Track 2 and `--json` pointing at the corresponding evidence file.
 The static gate passed. The automated selection and Gen routes depend
 on a Mac-specific instrumented Mednafen and input harness, unavailable on
 this Windows setup. Stock Windows Mednafen 1.32.1 was downloaded but no
-runtime observation was made in that patcher run. Test the actual rebuilt CUE with no cart and
-4 MiB before declaring the SSP usable; specifically check the Cammy
-selection gate and Gen stage in both music settings. A physical Saturn run
-is separate.
+runtime observation was made in that patcher run. The rebuilt image has since
+passed the reported physical selection and music checks above; the specified
+Mednafen selection and Gen checks are still outstanding.
 
 ## Question and controls
 
@@ -351,8 +361,8 @@ Whether it is usable is still unknown:
 - `rebuild_check` writes each file at its release LBA. The official
   patcher rebuilds the image from `driveOrder.txt`, and all 449 file LBAs
   differ. The game opens files by name through the root directory
-  (EXP-0027). The rebuilt disc reaches its title sequence, but the selection
-  and audio paths remain untested.
+  (EXP-0027). The rebuilt disc reaches its title sequence in Mednafen; the
+  selection and Gen audio paths passed the reported physical checks above.
 - `driveOrder.txt` gives XA mode 0 for every entry, as in MSHvSF's and
   Cyberbots' patches. Whether this disc needs another value is unknown.
 - The `readme.txt` says to apply it to an untouched Redump image. The

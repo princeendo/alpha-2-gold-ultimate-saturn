@@ -4,6 +4,14 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — SSP hardware test report
+
+Colin reported zero errors on the SSP-rebuilt image with no cart and 4 MiB,
+and confirmed that Cammy selection and Gen stage music in both settings
+passed in both configurations. Individual selection modes and hardware
+details were not reported. The specified Mednafen ship gate remains open.
+[EXP-0037](research/experiments/EXP-0037/README.md#physical-results-2026-12-07).
+
 ## 2026-12-07 — SSP hardware test image prepared
 
 Copied the SSP-rebuilt CUE and BIN to `SFA2G-SSP-TEST` on the Satiator SD
