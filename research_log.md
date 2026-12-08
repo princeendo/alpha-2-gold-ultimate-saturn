@@ -1485,3 +1485,30 @@ blocked), what raises `+0xE4` in play, audio, and a physical Saturn (Colin's
 sign-off, not done). The caves are nearly full, so CAM-010 needs space
 elsewhere. EXP-0043 is DONE.
 [EXP-0043](research/experiments/EXP-0043/README.md#conclusion-part-3).
+
+## 2026-12-08 — EXP-0043 Part 4 — CAM-009 loss and continue with 4 MiB
+
+A two-reviewer gate review of CAM-009 found that loss and continue (run C)
+had run with no cart only, although TASKS.md asks for win, loss and continue
+with no cart and 4 MiB; plan Task 4 Step 3 had narrowed C to no cart with no
+recorded reason. Part 4 repeated C and its stock Bison control with the
+4 MiB cartridge, the only changed variable. `midboss.sh` `rival` and `cont`
+gained an optional cartridge (and `cont` an optional retry budget); the
+defaults reproduce Part 3.
+
+Cammy (`gate-c-4m`, from run B's live Dhalsim fight) lost, continued and
+reselected `1E`. The rival check ran and chose nothing; she met Dhalsim's
+course slot with no scene and no `BDMUS` load, cleared the course and reached
+the Bison final, whose draws and five shots equal run B's (same SHA-256s).
+The 4 MiB Bison control (new clear, rival from `clear-vs09`, continue from
+`after-vs03`) gave rival and final draws equal to EXP-0041 and no rival
+replay. Cammy matches the control: PASS. CAM-009 stays DONE, now with C under
+both cartridges. D (no poke) is still no cart only.
+
+The review also noted, without changing the result: run B's rival fight was
+Dhalsim's own course slot, so only A shows the swap (README B row corrected);
+the unpoked runs win on time, which EXP-0041 saw leave `+0xE4` at `00`, so D
+shows only that `+0xE4` = `00` gives no scene; the merge test's `spans()`
+list leaves out EXP-0030's `0x0600BC80` cave and `0x0601F8CC` hook; and no
+P2, CPU-Cammy or audio run exists.
+[EXP-0043 Part 4](research/experiments/EXP-0043/README.md#part-4-loss-and-continue-with-4-mib-2026-12-08).

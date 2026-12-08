@@ -10,13 +10,14 @@
 #       session (observe.py after ... win, no load) until after-vs0a.mc0, which
 #       saves after-vs0f.mc0 when the Dhalsim fight goes live; trace the final
 #       from the pre-final after-vsXX; then win to the title.
-#   midboss.sh rival SRC RUN CHECKPOINT
-#       Stock fighter (no cart): trace the rival from SRC/CHECKPOINT with the
-#       same poke, then observe.py after ... win until the rival fight is live
-#       (saves after-vsXX.mc0).
-#   midboss.sh cont SRC RUN CHECKPOINT (cammy|bison)
-#       C (no cart): from SRC/CHECKPOINT lose to game over, continue, reselect
-#       with gate.sh cont's keys, then trace the next pre-fight.
+#   midboss.sh rival SRC RUN CHECKPOINT [CART]
+#       Stock fighter (CART, default none): trace the rival from
+#       SRC/CHECKPOINT with the same poke, then observe.py after ... win until
+#       the rival fight is live (saves after-vsXX.mc0).
+#   midboss.sh cont SRC RUN CHECKPOINT (cammy|bison) [CART [FRAMES]]
+#       C (CART, default none): from SRC/CHECKPOINT lose to game over, continue,
+#       reselect with gate.sh cont's keys, then trace the next pre-fight
+#       (FRAMES, default 12000). CART must match the checkpoint's cartridge.
 #   midboss.sh count SRC RUN
 #       D (no cart, no poke): trace from SRC/fight1-active.mc0 to the final
 #       demo, logging every rival-check hit.
@@ -75,19 +76,19 @@ gate)
     $o "$run" title 30000 win 'until 2.1.0.0' > "$run/title.log" 2>&1 || echo "title exit $?"
     ;;
 rival)
-    src=$1 run=$2 ck=$3
+    src=$1 run=$2 ck=$3 cart=${4:-none}
     mkdir -p "$run"
     cp "$src/$ck.mc0" "$run/"
-    start "$run" none
+    start "$run" "$cart"
     sleep 5
     $t rival "$ck" 12000 win poke 4F668 05 > "$run/rival.log" 2>&1 || echo "rival exit $?"
     $o "$run" after 3000 win 'until 1.2.2.1' > "$run/after.log" 2>&1 || echo "after exit $?"
     ;;
 cont)
-    src=$1 run=$2 ck=$3 fighter=$4
+    src=$1 run=$2 ck=$3 fighter=$4 cart=${5:-none} frames=${6:-12000}
     mkdir -p "$run"
     cp "$src/$ck.mc0" "$run/"
-    start "$run" none
+    start "$run" "$cart"
     sleep 5
     $o "$run" cont 4000 "load $ck" lose 'at 1.3.1.6=start' 'until 1.1.2.0' \
         > "$run/cont.log" 2>&1 || echo "cont exit $?"
@@ -100,7 +101,7 @@ cont)
         "$press" 'idle 36' "$press" 'idle 40' snap 'hold x 6' 'idle 70' snap \
         'hold x 6' 'idle 70' snap 'hold x 6' 'idle 40' snap > "$run/reselect-keys.log" 2>&1
     $o "$run" reselect 15 > "$run/reselect.log" 2>&1
-    $t retry reselect-s001 12000 win > "$run/retry.log" 2>&1 || echo "retry exit $?"
+    $t retry reselect-s001 "$frames" win > "$run/retry.log" 2>&1 || echo "retry exit $?"
     ;;
 count)
     src=$1 run=$2
@@ -111,7 +112,7 @@ count)
     $t count fight1-active 60000 win > "$run/count.log" 2>&1 || echo "count exit $?"
     ;;
 *)
-    sed -n '4,22p' "$0"
+    sed -n '4,23p' "$0"
     exit 2
     ;;
 esac
