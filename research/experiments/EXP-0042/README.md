@@ -472,6 +472,55 @@ this means:
 Not covered: P2 as the human, 4 MiB, a stock fighter's demo after these
 pokes, and the rival and Shin Akuma scenes (k = 2, 3).
 
+## Part 2 — Cammy's pack and layout block (2026-12-08)
+
+Static build only: no emulator run, no disc byte changed.
+[demo_pack.py](demo_pack.py) builds the data CAM-008 needs. Unit tests use
+synthetic inputs (`tests/unit/test_exp0042_pack.py`); the real inputs were
+checked once with `stock_inputs`.
+
+Pack (`BDMUS1E.PAK`, `0x9800` bytes, chunks padded to 2,048): chunk 1 is
+Rose's font; chunk 2 is Rose's `0x3000` bytes plus Cammy's 30 cropped cells
+at `0x3000` (cells 96..125), zero-padded to `0x4000`; chunk 3 is Cammy's
+palette six times (`0x240`) then Rose's blocks 1-3; chunk 4 is the layout
+block at `LAYOUT_BASE` (`0x06071000`). The block holds her own record, then
+Bison's, rival and Shin Akuma records (Shin shares the rival record, as
+Rose's do), the box record, the four frame halfwords and the dialogue. With
+Rose's real records it is `0x34C` bytes (limit `0x20C0`). Records start on
+4-byte boundaries (stricter than the 2-byte minimum, so the long pointers
+inside them are aligned).
+
+`stock_inputs` against `build/EXP-0042/default-files` passed all asserts:
+Rose's transfer list gives chunks `(0, 0x1820) (0x2000, 0x3000)
+(0x5000, 0x900) (0x6000, 0x20C0)`; her layout `0x0604B6B0[09]` is
+`0x06071F84`; `0x0604ECC0[09]` is `0000 001C 0044 0044`; `0x0604EDF4[09]` is
+`0x0070`; her chunk-3 final block equals BDMUS0A.PAK's block 0 (Bison's
+colours). Cammy's palette is the 96 bytes at `0x06043DA0`.
+
+### Crop choice (for Colin's review)
+
+`CROP = (2, 0)`: the 5x6 window (80x96 pixels) of Cammy's 10x10 roster grid
+(76 cells, 24 missing) starting at column 2, row 0. Bison's stock demo
+portrait (EXP-0041 `final-m01.png`) fills about x < 80, y 16..112 with his
+head and shoulders. The four candidate windows, rendered at 4x with
+`render_crop.py` from `local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin`
+(SHA-256 `8cc6166c...a3105e`, checked by `portrait_cells`) and her palette:
+
+| Window | File (`build/EXP-0042/`) | SHA-256 | Framing |
+| --- | --- | --- | --- |
+| c1 r0 | `crop-c1r0.png` | `08b9ca6406f4651892b355bceae50b6597a415b30a08c4b6d8ef8514ceb9e1c9` | Face on the right edge, pigtail kept, right eye clipped. |
+| c1 r1 | `crop-c1r1.png` | `5167b87792bf9488b93653893e033265d02aecbeefa6b8adb61abe6d3a3892b5` | Same, one row lower: hat top cut off. |
+| **c2 r0** | `crop-c2r0.png` | `c8acdb3fc24043c8ecd010e39fdb44d6e6f8569f367bc35145945306e785b479` | Hat, both eyes and face centred, neck and tie at the bottom: closest to Bison's head-and-shoulders framing. |
+| c2 r1 | `crop-c2r1.png` | `e271d93e7334715b0f376b4648a64ad8b41c68ae084776cc5eb14c76112ae986` | Hat cut off, more torso. |
+
+`crop-full.png` (`c2e6f5626d8319e32e799bfe044edc54db1a892d0a084ad8299ca18647438d3d`)
+is the whole grid. The choice is a visual judgment; it is one constant, and
+the emulator run (Task 5) shows how it looks in the demo.
+
+Reproduce the renders: `PYTHONPATH=. ./invenv.sh python
+research/experiments/EXP-0042/render_crop.py build/EXP-0042/default-files
+local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin build/EXP-0042`.
+
 ## Reproduction
 
 From the repository root in Bash.

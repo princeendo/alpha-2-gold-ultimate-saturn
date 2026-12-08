@@ -28,7 +28,11 @@ FRAMES = 0x0604ECC0  # 4 halfwords per ID: portrait record offsets (k = 0..3).
 FRAMES_LITERAL = 0x06031F2C  # Its only literal (read at 0x06031EBC..CC).
 
 # Demo data and the Cammy pack.
-DEMO_DATA = 0x06070000  # Chunk-2 offset 0x3000 of a 0x4000 portrait chunk.
+# Stand-in history (Parts 1-1c only): the blob went to chunk 2 offset 0x3000 of
+# a 0x4000 portrait chunk. The real demo uses LAYOUT_BASE (Part 2 onwards).
+DEMO_DATA = 0x06070000
+LAYOUT_BASE = 0x06071000  # Chunk 4 of Cammy's pack: layout block, then dialogue.
+LAYOUT_BLOCK_MAX = 0x20C0  # Size of chunk 4's transfer.
 CAMMY_XFER = 0x06045678  # ID 0A's stock transfer list.
 CAMMY_XFER_LIST = (
     (0x1820, 0x25E77000),
@@ -43,6 +47,9 @@ SPEAKERS = bytes.fromhex("0100010001FF")  # Bison, Cammy, Bison, Cammy, Bison.
 
 # Free space and hooks.
 DEMO_CAVE = (0x0600BE34, 0x0600BF10)  # 220 FF bytes after the Gen Music code.
+# Overflow cave: 0x0600BC80 + len(EXP-0030 code) .. 0x0600BD00 (86 FF bytes from
+# 0x0600BCAA in the default image); used only if DEMO_CAVE cannot hold it all.
+DEMO_CAVE2 = (0x0600BCAA, 0x0600BD00)
 GUARD = 0x0600BF10
 
 LOADER_HOOK = 0x0600E2E2
@@ -55,6 +62,22 @@ PORTRAIT_HOOK = 0x06024582
 PORTRAIT_ORIGINAL = bytes.fromhex("4208012E")
 PORTRAIT_REPLACEMENT = bytes.fromhex("400B4208")
 PORTRAIT_LITERAL = 0x060245F4  # Stock value LAYOUTS, to become PORTRAIT_LOOKUP.
+
+# Table 5 (box record offset): jmp @r0 with shll r2 in the delay slot, which
+# returns to 0x06031FBE. The routine saves no PR, so it jumps out and back.
+BOX_HOOK = 0x06031FBA
+BOX_ORIGINAL = bytes.fromhex("4200032D")
+BOX_REPLACEMENT = bytes.fromhex("402B4200")
+BOX_RETURN = 0x06031FBE
+# Literal OFFSETS_LITERAL (stock OFFSETS) becomes BOX_LOOKUP.
+
+# Table 6 (portrait record offsets, 4 per ID): jmp @r1, shll r0 in the delay
+# slot; returns to 0x06031ECE.
+FRAMES_HOOK = 0x06031ECA
+FRAMES_ORIGINAL = bytes.fromhex("4000001D")
+FRAMES_REPLACEMENT = bytes.fromhex("412B4000")
+FRAMES_RETURN = 0x06031ECE
+# Literal FRAMES_LITERAL (stock FRAMES) becomes FRAMES_LOOKUP.
 
 SCENE_LITERAL = 0x060248C8  # Stock value BASE_MAP, to become CAMMY_SCENE.
 

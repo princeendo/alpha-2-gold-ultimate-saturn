@@ -89,6 +89,17 @@ class DemoData:
     portraits: tuple[int, ...] = ()  # Extra layout record addresses.
 
 
+@dataclass(frozen=True)
+class DemoAddresses:
+    """Addresses inside Cammy's layout block (demo_pack.layout_block)."""
+
+    layout: int  # Her own portrait record.
+    frames: int  # Her 4 halfwords (table 6, k = 0..3).
+    box_offset: int  # The s16 table 5 returns for her: box record - layout.
+    records: int  # Dialogue record array.
+    speakers: int  # Dialogue speaker string.
+
+
 def _s16(value: int) -> int:
     return value - 0x10000 if value & 0x8000 else value
 
@@ -192,14 +203,12 @@ def encode_block(block: CellBlock, address: int) -> bytes:
     return out
 
 
-def demo_data(
-    address: int,
-    layout: Layout,
-    turns=TURNS,
-    block: CellBlock | None = None,
-    portraits: tuple[Layout, ...] = (),
-) -> DemoData:
-    """Lay out the records, speakers, text and portrait layout at ``address``."""
+def dialogue(address: int, turns=TURNS) -> tuple[bytes, int]:
+    """Lay out the record array, speakers, blank, records and strings.
+
+    The record array starts at ``address``. Returns (bytes, speaker string
+    address); the bytes are a multiple of 4 long.
+    """
     for _, lines in turns:
         if len(lines) > LINES:
             raise ValueError(f"turn has {len(lines)} lines (max {LINES})")
@@ -222,6 +231,18 @@ def demo_data(
         record_bytes += bytes([len(lines)]) + bytes(7) + struct.pack(">3I", *pointers)
     array = b"".join(struct.pack(">I", records + RECORD * k) for k in range(n))
     head = array + speaker_bytes + bytes(4) + record_bytes + text
+    return head, speakers
+
+
+def demo_data(
+    address: int,
+    layout: Layout,
+    turns=TURNS,
+    block: CellBlock | None = None,
+    portraits: tuple[Layout, ...] = (),
+) -> DemoData:
+    """Lay out the records, speakers, text and portrait layout at ``address``."""
+    head, speakers = dialogue(address, turns)
     layout_at = address + len(head)
     blob = _pad4(head + encode_layout(layout, layout_at))
     second = offset = None
