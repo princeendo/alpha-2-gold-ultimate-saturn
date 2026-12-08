@@ -37,6 +37,11 @@ and tables are in the ignored build folder and are not tracked. No
 binary changed and no emulator test ran. CAM-006 remains blocked on the
 placement-table grammar and the script routine.
 
+At Colin's request the three selected panels were then added to the
+repository, byte for byte, as
+[assets/cammy_ending](assets/cammy_ending/README.md). The scripts and
+the other iterations stay in the ignored build folder.
+
 SHA-256 for the selected panels 1 to 3, then the unused `panel-2a.png`
 and the `panel-3.png` source before recolouring:
 
