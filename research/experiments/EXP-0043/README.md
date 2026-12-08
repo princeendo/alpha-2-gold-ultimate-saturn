@@ -263,8 +263,9 @@ from m02, and by about 6,800–6,900 px in m03–m05, where Dhalsim is drawn.
 
 ### Conclusion (Part 3)
 
-Every item of the Task 4 gate passes in Mednafen, with no cart and with
-4 MiB. With the stock conditions met (`+0xE4` poked to 5 before a win, the
+Every item of the Task 4 gate passes in Mednafen. Runs A and B covered no
+cart and 4 MiB; runs C (loss and continue) and D (no poke) ran with no cart
+only. With the stock conditions met (`+0xE4` poked to 5 before a win, the
 Dhalsim bit clear), Cammy's rival check picks Dhalsim, sets `+0x8B` = `1D`,
 loads `BDMUS1E.PAK` and shows the five Dhalsim records with her portrait,
 Dhalsim's and both boxes; the fight goes live and the route goes on to the
