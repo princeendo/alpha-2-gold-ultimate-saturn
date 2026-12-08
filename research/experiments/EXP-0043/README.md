@@ -112,7 +112,15 @@ mentions the Dhalsim mid-boss. `tests/unit/test_int001_merge.py` pins
 `test_exp0042_hooks.py`), checks that the rival-entry byte and the two literals
 (`0x0604B5CE`, `0x06024440`, `0x0601EABC`) lie outside every span, and (when
 the pinned disc is under `local/`) that the `skip` 0.BIN equals
-`clear.patch_program(program)`. `records.py` prints both exchanges.
+`clear.patch_program(program)`. `records.py` prints both exchanges. The span list at
+first left out EXP-0030's cave (`0x0600BC80`, 42 bytes, which ends where
+`DEMO_CAVE2` starts) and its branch hook (`0x0601F8CC`, 16 bytes), so a
+collision there went unnoticed by the test (the builder's `FF` checks still
+guarded it). Since the Part 4 review the test reads both from
+`EXP-0030/build_music.py`: the cave is a span and the hook joins the
+single-site check, which now also checks the sites against each other. With
+`DEMO_CAVE2` moved to `0x0600BCA0` the overlap check now reports
+`('cammy stage music', 'cammy demo lookups')`; before, it reported nothing.
 
 Commands, from the repo root:
 

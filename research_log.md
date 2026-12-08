@@ -1512,3 +1512,9 @@ shows only that `+0xE4` = `00` gives no scene; the merge test's `spans()`
 list leaves out EXP-0030's `0x0600BC80` cave and `0x0601F8CC` hook; and no
 P2, CPU-Cammy or audio run exists.
 [EXP-0043 Part 4](research/experiments/EXP-0043/README.md#part-4-loss-and-continue-with-4-mib-2026-12-08).
+
+The merge test's span list now includes EXP-0030's cave and branch hook,
+read from `EXP-0030/build_music.py` (`tests/unit/test_int001_merge.py`). A
+probe that moves `DEMO_CAVE2` to `0x0600BCA0` produced no overlap before the
+change and reports `('cammy stage music', 'cammy demo lookups')` after it.
+No image byte changed. The suite passes (382).

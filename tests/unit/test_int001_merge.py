@@ -1,11 +1,16 @@
 """Synthetic checks for the INT-001 byte-ownership merge and layout."""
 
 from importlib import import_module
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
 build = import_module("research.experiments.EXP-0027.build_combined")
+# EXP-0030 (Cammy's stage music, "--cammy-music stage"): the builder claims its
+# cave and its branch hook (build_combined.cammy), so the layout checks use the
+# module's own addresses and lengths.
+staged = import_module("research.experiments.EXP-0030.build_music")
 
 BASE = build.PROGRAM_BASE
 # Lengths of the two EXP-0042 caves (build_demo.assemble_cave); the NWD-guarded
@@ -15,6 +20,8 @@ DEMO_CAVE2_LENGTH = 78
 # Single-site changes of the demo patch (CAM-009): rival entry byte and two
 # literals. They lie outside the free run, so they are not spans.
 DEMO_SITES = ((0x0604B5CE, 1), (0x06024440, 4), (0x0601EABC, 4))
+# Other claimed 0.BIN blocks outside the free run: EXP-0030's branch hook.
+OUTSIDE_SITES = (*DEMO_SITES, (staged.BRANCH, len(staged.HOOK)))
 STOCK = bytes([0xFF]) * 64 + bytes(range(64))
 
 
@@ -66,6 +73,7 @@ def spans(layout: str) -> list[tuple[str, int, int]]:
             ("rose", 0x0600BA00, 416),
             ("animation probe", probe, 56),
             ("animation wrapper", wrapper, 116),
+            ("cammy stage music", staged.CAVE, len(staged.CODE)),
             ("cammy demo lookups", 0x0600BCAA, DEMO_CAVE2_LENGTH),
             ("music", 0x0600BD00, 308),
             ("cammy bison demo", 0x0600BE34, DEMO_CAVE_LENGTH),
@@ -103,11 +111,14 @@ def test_combined_layout_is_disjoint_and_inside_the_free_run() -> None:
     assert probe % 4 == 0 and wrapper % 4 == 0
 
 
-def test_demo_single_sites_are_outside_every_span() -> None:
+def test_single_sites_are_outside_every_span_and_disjoint() -> None:
     for layout in build.LAYOUTS:
-        for site, length in DEMO_SITES:
+        for site, length in OUTSIDE_SITES:
             for name, start, size in spans(layout):
                 assert site + length <= start or start + size <= site, name
+    sites = sorted(OUTSIDE_SITES)
+    for (site, length), (other, _) in pairwise(sites):
+        assert site + length <= other, hex(site)
 
 
 def test_skip_program_is_the_clear_patch_alone() -> None:
