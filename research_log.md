@@ -14,15 +14,15 @@ programmed, ready. `panel-1.png` comes from a different generator;
 `panel-2a.png`, `panel-2b.png` and `panel-3.png` are outputs of the
 built-in generator. He chose `panel-2b.png` for panel 2.
 
-Panel 2b set the palette. `scripts/recolour.py` moved `panel-2a.png` and
-`panel-3.png` onto it with a table of key colours
-(`scripts/map-2a.json`, `scripts/map-3.json`). Each output pixel depends
+Panel 2b set the palette. `recolour.py` moved `panel-2a.png` and
+`panel-3.png` onto it with a table of key colours (`map-2a.json`,
+`map-3.json`). Each output pixel depends
 only on that pixel's input colour, so no outline can move. Panel 1 (all
 blue by design) and panel 2b are unchanged. Bison's reds, cape and
-near-black darks in panel 3 were left alone. `scripts/edges.py` finds
+near-black darks in panel 3 were left alone. `edges.py` finds
 98.45% (2a) and 99.88% (3) of the source edge pixels still on an edge.
 
-`scripts/tilequant.py` previewed the set at 192x112 in RGB555 with 15
+`preview.py` previewed the set at 192x112 in RGB555 with 15
 colours per 16x16 tile and 27 shared palettes. The 27 is the number of
 palettes one stock scene was seen to use in EXP-0040, not an established
 limit. Against the unlimited downscale the panels score 31.2, 32.0 and
@@ -32,15 +32,17 @@ palettes unused on two panels, and no tile or palette chunk was built.
 The selected set is `selected/cammy-1.png`, `cammy-2.png` and
 `cammy-3.png`. These are selected source art, not approved game assets.
 Open points: panel 1 draws its sparks and monitor as soft glows, and
-panel 3 uses near-black for the cape lining and cap visor. The scripts
-and tables are in the ignored build folder and are not tracked. No
+panel 3 uses near-black for the cape lining and cap visor. No
 binary changed and no emulator test ran. CAM-006 remains blocked on the
 placement-table grammar and the script routine.
 
 At Colin's request the three selected panels were then added to the
 repository, byte for byte, as
-[assets/cammy_ending](assets/cammy_ending/README.md). The scripts and
-the other iterations stay in the ignored build folder.
+[assets/cammy_ending](assets/cammy_ending/README.md). The recolour,
+edge and preview scripts and the panel 3 table followed, tidied, under
+`assets/cammy_ending/scripts/`; they reproduce `cammy-3.png` and the
+three previews byte for byte. The other iterations, the panel 3 source
+and the unused `map-2a.json` stay in the ignored build folder.
 
 SHA-256 for the selected panels 1 to 3, then the unused `panel-2a.png`
 and the `panel-3.png` source before recolouring:

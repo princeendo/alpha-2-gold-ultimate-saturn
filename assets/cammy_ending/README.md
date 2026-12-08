@@ -29,9 +29,37 @@ tooling and documentation.
   moved to the palette of `cammy-2.png`. The mapping is a function of
   each pixel's colour, so no outline moved.
 
-The recolour and preview scripts are not tracked. The
-[research log](../../research_log.md) entry "Cammy ending artwork
+The [research log](../../research_log.md) entry "Cammy ending artwork
 selection" records the method and the checks.
+
+## Scripts
+
+[scripts/](scripts/) holds the tools that made and checked the set. They
+need Pillow and NumPy, which are not project dependencies; the results
+below are from Python 3.13.13, Pillow 13.0.0 and NumPy 2.5.5.
+
+```sh
+py() { ./invenv.sh --with pillow==13.0.0 --with numpy==2.5.5 python -B "$@"; }
+art=assets/cammy_ending
+src=build/cammy-art-20261207/redraw/panel-3.png
+
+py $art/scripts/recolour.py keys $src
+py $art/scripts/recolour.py apply $src $art/scripts/map-3.json build/cammy-3.png
+py $art/scripts/edges.py $src $art/cammy-3.png
+py $art/scripts/preview.py $art/cammy-1.png $art/cammy-2.png $art/cammy-3.png \
+  --out-dir build/cammy-preview --strip build/cammy-preview/strip.png
+```
+
+- `recolour.py keys` lists a picture's key colours. `recolour.py apply`
+  moves them by a JSON table; [map-3.json](scripts/map-3.json) is the
+  table for panel 3. Its output equals `cammy-3.png` byte for byte.
+- `edges.py` reports 99.88% of the source's edge pixels still on an edge
+  and 98.68% of the output's edge pixels on an edge before.
+- `preview.py` writes the 192x112 previews and reports 31.2, 32.0 and
+  31.1 dB PSNR against the unlimited downscale.
+
+The panel 3 source is not tracked. It is the ignored build file above,
+identified by the hash under Origin.
 
 ## Open Points
 
