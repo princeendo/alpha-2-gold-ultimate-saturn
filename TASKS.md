@@ -19,6 +19,8 @@ the title sequence with no cart and 4 MiB, but gameplay and audio remain
 untested. Explicit Start mapping and the F1 help shortcut showed no visible
 response to automated keypresses; the cause remains unproven
 ([EXP-0037](research/experiments/EXP-0037/README.md#windows-input-investigation-2026-12-07)).
+The rebuilt image is on the Satiator card as `SFA2G-SSP-TEST`, with both
+copied files hash-verified; no hardware result has been reported.
 To continue development instead, plan one of the candidates below.
 
 ```text

@@ -10,6 +10,19 @@
 
 ## Windows run (2026-12-07)
 
+### Satiator card preparation (2026-12-07)
+
+The official patcher's rebuilt BIN and its CUE were copied to the existing
+Satiator SD card in `SFA2G-SSP-TEST`. The copied BIN and CUE independently
+matched SHA-256 `44daa7f7f5f0d75f8b26e4e67be3e0cf8f1d033e79c18b120ed629841d00d611`
+and `c2353f7d19709fcfffe0042ba58327e3a6e3ea45a432da84e5ba11a6d0c30c3f`.
+Windows reported the exFAT volume dirty and its health as a warning; a
+read-only `chkdsk F:` reported no filesystem problems while also printing
+`Access is denied.` No repair was run. Windows' Eject command was issued;
+the volume became inaccessible and the reader reported no media. No
+hardware result is asserted. Selection and both Gen music choices are the
+remaining runtime checks.
+
 ### Stock Mednafen boot observations (2026-12-07)
 
 The patched output was launched on Windows in stock Mednafen 1.32.1 using

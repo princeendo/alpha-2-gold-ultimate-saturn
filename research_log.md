@@ -4,6 +4,14 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — SSP hardware test image prepared
+
+Copied the SSP-rebuilt CUE and BIN to `SFA2G-SSP-TEST` on the Satiator SD
+card, verified both SHA-256 hashes, and ejected it. Windows reported the
+volume dirty; a read-only scan reported no filesystem problems but also
+printed `Access is denied.` No repair or physical test was performed. See
+[EXP-0037](research/experiments/EXP-0037/README.md#satiator-card-preparation-2026-12-07).
+
 ## 2026-12-07 — Windows controller input investigation
 
 Explicitly mapping port 1 Start to Space did not visibly advance the SSP
