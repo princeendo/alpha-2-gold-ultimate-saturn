@@ -1,0 +1,64 @@
+# Cammy Arcade Scripts
+
+Colin supplied these texts on 2026-12-07 for CAM-006 to CAM-010. They are
+the source wording. Nothing here is in an image yet. Line breaks follow
+the supplied text; the stock line length and line count are not measured
+for the pre-fight scenes (CAM-007).
+
+## Decisions (2026-12-07)
+
+- The mid-boss and Shin Akuma use the stock trigger conditions unchanged.
+  Cammy's mid-boss is Dhalsim.
+- The Shin Akuma scene uses the generic exchange that stock fighters see
+  ("who are you" / "I am power made flesh"). Its exact stock text and
+  location are not yet found.
+- Pre-fight lines may be rewrapped to the stock line length. The wording
+  is kept.
+- The ending text may be edited as needed. Agreed fixes: "Psycho" for
+  "Pyscho", and "exceeded expectations" for "succeeded expectations".
+- Ending panels: panel 1 (jolt) carries the scream and the first
+  narration, panel 2 (programmed) Bison's limiter line and the second
+  narration, and panel 3 (ready) the closing line.
+
+## Mid-boss: Dhalsim (CAM-009)
+
+```text
+Cammy:   Target in range... Master of Yoga: Dhalsim...
+         Standing by to measure his fighting data...  Commencing...
+Dhalsim: Is she an assassin of Shadaloo?  Her aura is disturbing...
+         Her eyes...  They are not human.   They are just like... a machine.
+Cammy:   Your words...  Useless!
+         And now I will extract your fighting data from you!
+```
+
+## Final: M. Bison (CAM-008)
+
+```text
+Bison:   Impressive!  Most impressive!!
+         But it's just too annoying to see a mere copy of myself.
+Cammy:   A copy?!  Am I...  A copy... of Master Bison...?!
+Bison:   That's right.  We have the same DNA.  You're only a copy of me.
+Cammy:   !!
+Bison:   But, you are a worthless defect!  And now I will break you!
+```
+
+## Ending (CAM-006)
+
+As supplied:
+
+```text
+[Slide 1] "Yaaaaaaaaaahhhh!!"
+
+Suddenly, Cammy is hit in the head by a bolt of electric current.
+Bison stands up, with the gloating smile of matchless evil.
+
+[Slide 2] "Cammy... you were never meant to be this powerful. Time to use the Pyscho Limiter we placed inside you... "
+
+Everything is wrapped in a white light. This meeting... Her recovered memories. Cammy gets a new memory implant recovered from the Shadaloo base, finally knowing her true power as an assassin...
+
+[Slide 3] "This experiment has truly succeeded expectations! Begin M Project release preparations. Muhahaha!! She could destroy an entire country alone!"
+```
+
+A stock ending message is three 36-character lines
+([EXP-0039](../research/experiments/EXP-0039/README.md)), so this text
+will be split into messages when the ending is built.

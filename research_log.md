@@ -1307,3 +1307,15 @@ were preserved. All three saved PNGs are 1642x958, close to but not exactly
 12:7. Soft tonal variation remains despite flat-fill prompts; no palette or
 192x112 conversion is claimed. Final art approval and exact-size/palette
 preparation remain outstanding. No binary changes or emulator runs.
+
+
+## 2026-12-07 — Cammy arcade content chosen
+
+Colin chose the content the "Cammy content" question had left open: a
+Dhalsim mid-boss under the stock conditions, a pre-fight exchange with
+M. Bison, a Shin Akuma fight with the generic exchange, and the
+three-panel ending. He supplied the mid-boss, Bison and ending texts,
+now in [docs/cammy_arcade_scripts.md](docs/cammy_arcade_scripts.md) with
+the wording decisions. The ledger gains CAM-007 (decode the `BDMUS`
+pre-fight demo, research only) and CAM-008 to CAM-010 behind it; Colin
+put CAM-007 first, ahead of CAM-006. No binary changes or emulator runs.
