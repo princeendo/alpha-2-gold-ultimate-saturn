@@ -1,8 +1,9 @@
 # Cammy Arcade Scripts
 
 Colin supplied these texts on 2026-12-07 for CAM-006 to CAM-010. They are
-the source wording. Nothing here is in an image yet. Line breaks follow
-the supplied text. A pre-fight record shows at most three lines of 32
+the source wording. Only the Bison exchange is in an image so far
+(CAM-008, builder default). Line breaks follow the supplied text, except
+where a section says it is rewrapped. A pre-fight record shows at most three lines of 32
 characters ([EXP-0041](../research/experiments/EXP-0041/README.md)).
 
 ## Decisions (2026-12-07)
@@ -37,6 +38,28 @@ Cammy:   Your words...  Useless!
 ```
 
 ## Final: M. Bison (CAM-008)
+
+In the image (CAM-008, [EXP-0042](../research/experiments/EXP-0042/README.md)):
+the builder's default image shows this exchange before Cammy's final, as
+five records, one per speaker turn. The lines are rewrapped to at most 32
+characters, with the wording kept. This is `TURNS` in
+`research/experiments/EXP-0042/demo_data.py`. Emulator only; a physical
+Saturn has not been checked.
+
+```text
+Bison:   Impressive!  Most impressive!!
+         But it's just too annoying to
+         see a mere copy of myself.
+Cammy:   A copy?!  Am I...  A copy... of
+         Master Bison...?!
+Bison:   That's right.  We have the same
+         DNA.  You're only a copy of me.
+Cammy:   !!
+Bison:   But, you are a worthless defect!
+         And now I will break you!
+```
+
+As supplied:
 
 ```text
 Bison:   Impressive!  Most impressive!!

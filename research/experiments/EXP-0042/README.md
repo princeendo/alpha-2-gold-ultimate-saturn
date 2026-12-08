@@ -1,7 +1,7 @@
 # EXP-0042 — Cammy's Bison pre-final demo (CAM-008)
 
 Task: CAM-008
-Status: IN_PROGRESS
+Status: DONE
 Confidence: SUPPORTED (Part 1c: the stand-in gate passes with six redirected per-ID lookups; the box-drop mechanism is inferred, not traced. Part 3: the built image passes emulator gate A–D)
 
 Evidence tier: static disassembly of the v0.1.0 default image, plus
