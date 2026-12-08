@@ -1586,3 +1586,26 @@ used CPU life 20, so only clean supers could KO. Control (no cart): fight 3
 won on time, `+0xE4` = 3, no scene. With `+0xE4` = 5 after Dhalsim was
 beaten, no scene either. INT-001's design-review failure case still exits
 1 and writes nothing. CAM-011 is done; physical sign-off is Colin's.
+
+## 2026-12-08 — CAM-011 gate review of `9f59812` (EXP-0044)
+
+Two read-only reviewers tried to disprove the CAM-011 record: one on
+ownership (disassembly, scan, hashes, pokes), one on the user-visible
+result (replays, Cammy runs, timing, audio). No emulator ran. The
+acceptance claims held: the increment `0x06028C50` and its super-combo
+gate, the matched stock control by value, and the Dhalsim scene with no
+cart and 4 MiB.
+
+Rejected statement: "one slot writer". `scan_e4.py` matches only a literal
+`0x00E4`. Tracking `r0` through `add #imm` chains finds `0x0601E3F8`
+(clears `+0xE4`, `+0xD3` and `+0xE9` on both human slots) and `0x0601D2F2`
+(clears `+0xE4`), triggers not traced. Other corrections: the timer poke is
+`G+0x49`; `timeover.log` never printed `G+0x64`; the rule omitted `+0xE9` = 0
+and `G+0x1B` ≠ 3; `cammy-4m-c` re-poked CPU life and meter when Gen's ID
+changed.
+
+Inconclusive: the negative stock runs logged no watch hit at all, even for
+`+0xE6`, which lies in the watched long and changed. So "no write" there is
+not shown, only "ends at `00`". The fight after an unpoked scene, a rival
+that replaces a course opponent, and the 4 MiB one-variable control remain
+open ([gate review](research/experiments/EXP-0044/README.md#gate-review-2026-12-08)).

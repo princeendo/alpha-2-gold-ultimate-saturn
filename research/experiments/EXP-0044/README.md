@@ -30,7 +30,10 @@ gates: the CPU's life words (`0x0604F9E0`) set to 1 so the first hit KOs,
 the round timer (`0x0604F3CD`) set to 1 for time over, P1's life words
 (`0x0604F5E0`) set to 1 for a lost round, and P1's super meter
 (`+0xBF`, `0x0604F643`) set to `0x90` (level 3, MAX on the HUD) for a super
-finish. No run poked `+0xE4`, `+0xD3` or any `G` field.
+finish. No run poked `+0xE4`, `+0xD3`, `+0xE9`, or any `G` field that the
+rival check or the increment reads. The round timer `0x0604F3CD` is
+`G+0x49`, which neither reads. (The first version of this sentence said "or
+any `G` field". The 2026-12-08 gate review corrected it.)
 
 ## Inputs, tool versions, and configuration
 
@@ -39,7 +42,7 @@ finish. No run poked `+0xE4`, `+0xD3` or any `G` field.
 | Stock Track 1 (`local/disc_images/saturn_gold_us/`) | 472,573,248 | `75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9` |
 | Stock Track 2 | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
 | CUE (stock and default image) | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
-| Stock `0.BIN` (`build/EXP-0041/files/`, SRC-001) | 291,368 | `01f65b36014d66db8e5eed2186ef0a98f8ec908dfe6eb7524b29acb0bf64537d` |
+| Stock `0.BIN` (`build/EXP-0041/files/`, from the SRC-001 disc; file hash as in EXP-0005) | 291,368 | `01f65b36014d66db8e5eed2186ef0a98f8ec908dfe6eb7524b29acb0bf64537d` |
 | Default image Track 1 (`build/EXP-0043/image/`, `--cammy-demo final`) | 481,327,392 | `effdbe1fe68fe8543d8533ae7906b43feab495a75d9c2e5e35b5b8c7d9db907f` |
 | Default image `0.BIN` (`build/EXP-0043/image-files/`) | 291,368 | `71484d5188c2966d9a0171860ba46466e9333579993719fdff610cc0fb0af983` |
 | Stock checkpoint: EXP-0039 `bison-none/fight1-active.mc0` (stock Bison vs Ken, round 1 live, no cart) | 2,316,726 | `86381c66d2e10d489a777ae06546702636f9c0f7dcd5a6cbb2fe02f0b7bd760d` |
@@ -78,9 +81,11 @@ New tools here:
 ## Task 1: static writers
 
 The rival check reads the counter as `mov.w @(0x06024426),r0` (literal
-`0x00E4`) and `mov.b @(r0,r14),r3` at `0x0602436C`, where `r14` is the
-human slot. `scan_e4.py` found ten uses of the pattern in stock `0.BIN`
-and no absolute-address literal:
+`0x00E4`, loaded at `0x0602436C`) and `mov.b @(r0,r14),r3` at
+`0x0602436E`, where `r14` is the human slot. `scan_e4.py` found ten uses of
+the pattern in stock `0.BIN` and no absolute-address literal. It only matches
+a literal `0x00E4`. The gate review found stores that reach `+0xE4` through
+`add #imm` chains on `r0` (listed after the table).
 
 | PC | Access | Reading |
 | --- | --- | --- |
@@ -89,6 +94,29 @@ and no absolute-address literal:
 | `0x060230FC` | `mov.b r4,@(r0,r14)`: `+0xE4` = `rand & 3` | Function `0x06023082` when `r14+0x0C` ≠ 0. Dynamically `r14` = `G` (`0x0604F384`), so it writes `G+0xE4`, not a slot |
 | `0x0602436C` | read | The rival check |
 | `0x06028C50` | `mov.b @(r0,r4),r1; add #1,r1; mov.b r1,@(r0,r4)` | **The increment** |
+
+The literal scan missed these stores. The gate review (2026-12-08) found
+them by tracking `r0` through `add #imm` chains, and the offsets were
+checked again with the disassembler:
+
+- `0x0601E3F8` in `0x0601E3CC`. Starting from `r0 = 0xA1`, the chain passes
+  `0xD3`, `0xE7` and `0xE4`, then `0xE5`, `0xE6` and on to `0xE9`. It stores
+  `r5 = 0` (`mov #0,r5` at `0x0601E3DA`) at each of these offsets. It is
+  called twice, by `bsr` at `0x0601E288` and `0x0601E292`, with
+  `r4 = @r15` and `@(4,r15)`, which `0x0601E204`–`0x0601E21A` set to
+  `0x0604F584` and `0x0604F584 + 0x400`. So it **clears `+0xE4`, `+0xD3`
+  and `+0xE9` on both human slots**. When it runs (run start, match start,
+  or a continue) was not traced.
+- `0x0601D2F2` in `0x0601D2BA` (reached by `bra` at `0x0601D2A4`,
+  `r14` = the slot in `r5`). The chain `0xA4 → … → 0xD3 → 0xE7 → 0xE4`
+  stores `r13 = 0`. **A second clear of `+0xE4`.** Its trigger was not
+  traced.
+- `G+0xE4` stores (the offset is checked; that the base is `G` comes from
+  the reviewer's trace): `0x06022F84` and `0x06022F8C` in `0x06022EF8`,
+  `0x060230EE`, and `0x0601E1F2`.
+
+No `add`-chained store increments `+0xE4`. `0x06028C50` remains the only
+increment found.
 
 The increment function `0x06028C10(slot)`:
 
@@ -122,7 +150,8 @@ It arms the timer in two cases:
 - attack record `+0x08` & `0x40`, `G+0x4E` = 0 and record `+0x16` ≠ 0
   (then `G+0x6B` = level − 1).
 
-**Static decision:** one increment writer with a readable gate: a KO by
+**Static decision:** one increment writer (two more stores clear the counter
+to 0; see above), with a readable gate: a KO by
 an attack whose record has the level byte `+0x16` (a super combo), or by an
 attacker with `+0x49` set, arms `G+0x64`. The round result then raises the
 winner's `+0xE4` by 1, unless the finish type is `0x0B`. The plan's
@@ -136,8 +165,8 @@ each run restoring `fight1-active.mc0` (Bison vs Ken, `ids (0A, 01)`).
 
 | Run (log) | Finish | `+0xE4` after | Writes to the counter | Notes |
 | --- | --- | --- | --- | --- |
-| `timeover` | Time over, both rounds | `00`, rival check reads `00` | None | `0x0601FD48` hit with `G+0x64` = 0; `0x060230FC` wrote `G+0xE4`. `+0xE6` rose to `02`: both rounds were perfect |
-| `ko`, `ko2` | Standing HP KO (life 1), both rounds | `00` | None | Neither arming function ran. Round 1 was a perfect KO, the match was won 2–0: **perfect and 2–0 do not write it** |
+| `timeover` | Time over, both rounds | `00`, rival check reads `00` | None logged (see the gate review) | `0x0601FD48` was hit and no `inc-func` or `inc-store` hit followed. This log comes from a script version before `G+0x64` was printed; the first version of this row claimed `G+0x64` = 0, which the log does not show. `0x060230FC` wrote `G+0xE4`. `+0xE6` rose to `02`: both rounds were perfect |
+| `ko`, `ko2` | Standing HP KO (life 1), both rounds | `00` | None logged (see the gate review) | No arming hit. `ko2.log` shows `G+0x64` = `00` at both round results. `ko.log` predates that field. Round 1 was a perfect KO, the match was won 2–0: **perfect and 2–0 do not write it** |
 | `special`, `special2` | Psycho Shot (charge back, forward + HP) KO | `00` | None | KO block: attacker is the projectile (`att+08` = `02`), record `+0x16` = `00`, `+0x08` & `0x40` = 0, finish `+0x15F` = `02`. No arming |
 | `super` | Psycho Crusher super (charge, F, B, F + HP), both rounds | `01`, then `02`; rival check reads `02` | `0x06028C50` | KO block: record `+0x16` = `05`, `+0x08` = `C8`; `0x06028AE8` armed `G+0x64` = `90`; `0x06028C10(0x0604F584)` ran at the round result |
 | `super-watch2` | Super, round 1 (`nopc 06028C50`) | `01` | `data … PC=06028C50 … R0=000000E4 R1=00000001 … R4=0604F584 R5=00000016` | Logged write watchpoint on `0604F664-0604F66B`: writer PC, value 1, P1 slot, victory mark `0x16` |
@@ -146,6 +175,9 @@ Harness notes: on the agent build a write watchpoint did not log when the
 storing instruction also had a logged PC breakpoint (`super`,
 `super-watch`), so `super-watch2` drops that PC. Single-byte watch ranges
 did log on the timer byte (`0604F3CD`), so the range size was not the cause.
+No committed log shows that timer-byte test, and `e4_trace.py` once said
+the opposite. Which watch range the early runs (`timeover` to `super`)
+used is not recorded. The gate review lists this as open.
 The `ko` input walks toward the CPU and presses Z every 12 frames.
 `probes/` holds the screenshots of the Psycho Shot, the meter at `0x90`
 (MAX, level 3) and the super flash.
@@ -163,7 +195,12 @@ KO from a super combo (or, by the static read, by an attacker with
 `+0x49` set) and the finish type is not `0x0B`. A lost round does not reset
 it, but sets `+0xD3` = `FF`, which blocks the rival check for the rest of the
 run.** Time over, normal KOs, special-move KOs, perfect rounds and 2–0
-matches do not raise it. `+0xE6` counts perfect rounds (a lead from these
+matches do not raise it. Static code clears it to 0 at `0x0601E3F8` (both
+slots, together with `+0xD3` and `+0xE9`) and at `0x0601D2F2`. When those
+run was not traced, so "resets when …" is open. The rival check
+`0x0602431C` also returns when `G+0x1B` = 3 (`0x06024332`, two humans).
+It also needs the human's `+0xE9` = 0 (`0x06024346`–`0x0602434C`), which
+the opening section left out. `+0xE6` counts perfect rounds (a lead from these
 logs, not part of the acceptance). This agrees with Colin's lead on the
 super count and on "no lost round". The rival check reads no match number,
 so "five matches" is not a separate test in the code. Five counted rounds
@@ -199,7 +236,7 @@ It comes out with the meter at `0x90` and drops it to `0x60`
 | `cammy-4m/super-run` | 4 MiB | super, CPU life 1 | Both Gen KOs and one Ken KO were finish `0B` (`0x060A18B6` = 01); `+0xE4` = 04 at the check before Dhalsim; no rival, Dhalsim fought in his course slot; 05 only during that fight | Natural negative |
 | `cammy-4m/bitset-trace` | 4 MiB | from `after-dhalsim-e4-5` | `E4=05 D3=00 G+1C=00`, Dhalsim already beaten: the rival check chose nothing, next opponent `08`. (`G+0x50` was not printed at the check; the bit is inferred from the win) | Natural negative |
 | `cammy-4m-b/super-run` | 4 MiB | super, 45-frame delay | Gen counted, but Ken round 1 was `0B`; `+0xE4` = 04 before Dhalsim | Natural negative |
-| `cammy-4m-c/super-run` | 4 MiB | super, CPU life `0x14` (20), meter refilled before each attempt | Every KO clean (`0x060A18B6` = 00 at each KO). `0x060854C0` (`0x060A18B6` += 1) hit four times in Gen's round 2 without a KO; `super-run-flag-5408.png` shows Gen upright facing the super, consistent with a block. `+0xE4` 02, 04, then 05 after Ken's round 1; `D3` = 00. Saved `pre-rival.mc0` | — |
+| `cammy-4m-c/super-run` | 4 MiB | super, CPU life `0x14` (20), meter refilled before each attempt | At frame 4273 (lines 62–63) Gen's ID changed from `0x11` to `0x13`. The harness treated this as a new round and set CPU life from 13 back to 20 and the meter to `0x90` again, a poke this row did not mention at first. Every KO clean (`0x060A18B6` = 00 at each KO). `0x060854C0` (`0x060A18B6` += 1) hit four times in Gen's round 2 without a KO; `super-run-flag-5408.png` shows Gen upright facing the super, consistent with a block. `+0xE4` 02, 04, then 05 after Ken's round 1; `D3` = 00. Saved `pre-rival.mc0` | — |
 | `cammy-4m-c/rival` (`demo_trace.py … rival pre-rival 14000 win`, no poke) | 4 MiB | Ken round 2 on time | `rival-check` → `G+84=01 G+8B=1D G+A9=01`, `E4=05 D3=00 G+1C=00`; `BDMUS1E.PAK`; five draws equal to the no-cart run and to EXP-0043 `gate-b/rival.log` under `x()`; 176 box sprites. `cmp.py` against the no-cart shots: human region and upper box 0 differing pixels in all five; opponent/lower regions 0–794 (stage animation, as in EXP-0043 A/B) | **PASS** |
 
 All rival traces stop 120 frames after `demo-end`, at the pre-round with
@@ -216,7 +253,7 @@ counted. So a chip KO through the guard is probably not a super finish.
 
 ## Conclusion and uncertainty
 
-The writer of `+0xE4` in stock play is `0x06028C50` (`+0xE4` += 1) in
+The increment of `+0xE4` in stock play is `0x06028C50` (`+0xE4` += 1) in
 `0x06028C10`. It is called by the round-result function `0x0601FD48` for
 the round's winner (`*0x06053964`). Its condition is `G+0x64` ≠ 0, a
 0x90-frame timer that the KO block arms through `0x06028AE8` when the KO is
@@ -224,9 +261,12 @@ a super combo. The function skips finish type `0x0B` and two-human games.
 Time over does not write it; a super-combo KO does (matched stock control,
 logged watchpoint). The rival check therefore needs five counted
 super-finished rounds, no lost round (`+0xD3`, set to `FF` by `0x0601FB2C`),
-no continue (`G+0x1C`, `+0xD3`) and the rival not yet beaten. With
-Dhalsim 4th on the course, an unpoked Cammy run reached the CAM-009 Dhalsim
-scene with no cart and with 4 MiB.
+no continue (`G+0x1C`, `+0xD3`), the human's `+0xE9` = 0, not two humans
+(`G+0x1B` ≠ 3) and the rival not yet beaten. Two stores (`0x0601E3F8`,
+`0x0601D2F2`) clear the counter. Their triggers were not traced. With
+Dhalsim 4th on the course, Cammy runs that never poked the counter or the
+rival check's inputs reached the CAM-009 Dhalsim scene with no cart and with
+4 MiB. CPU life, the meter and the timer were poked.
 
 Not covered: P2 as the human; 1 MiB and other cartridges; the second arming
 path `0x06028B86` (called from `0x06076814`, not reached in these runs) and
@@ -235,8 +275,8 @@ the attacker `+0x49` path (no run set it); whether a chip KO is what sets
 because five counted rounds need three matches; the meaning of `+0xE5` (super
 finishes with `+0x24D` = 6) and `+0xE6` (rose with each perfect round in
 these logs); audio; a physical Saturn. Harness pokes: CPU life (1 or 20),
-round timer, P1 life and P1's meter; no counter, `+0xD3` or `G` field was
-poked. Colin's physical sign-off has not been done.
+round timer (`G+0x49`), P1 life and P1's meter. No counter, `+0xD3`, `+0xE9`,
+or `G` field that the rival check or the increment reads was poked. Colin's physical sign-off has not been done.
 
 ## Failure cases
 
@@ -253,6 +293,104 @@ poked. Colin's physical sign-off has not been done.
    (`+0xE4` = 04, the same), `cammy-4m/bitset-trace` (`+0xE4` = 05 after
    Dhalsim was beaten, no scene) and stock `super-lose-super2` (`D3` = `FF`
    at the rival check after a lost round).
+
+## Gate review (2026-12-08)
+
+Two read-only reviews of `9f59812` tested this record against the CAM-011
+acceptance gate (plan, "Acceptance (CAM-011)"). One tried to disprove
+memory and resource ownership from the disassembly, the scan, the image
+hashes and the pokes. The other tried to disprove the user-visible result
+from the matched replays, the Cammy runs, the presentation timing and the
+audio. Neither ran an emulator. The session that ran the reviews checked
+their main citations again (the disassembly at `0x0601E3CC`, `0x0601D2BA`
+and `0x0602431C`, the watch-hit counts, the cart lines, the scene timing).
+There is no linker map. No image byte changed, so ownership means the
+addresses and who writes them.
+
+**Supported.**
+
+- Address arithmetic. `G` = `0x0604F384`, P1 slot `0x0604F584`, stride
+  `0x400`. The counters are at `0x0604F668` and `0x0604FA68`, and P1
+  `+0xD3` is at `0x0604F657`. The rival check reads `G+0x50` (long),
+  `+0xE4` (signed byte, `cmp/ge` 5), `G+0x1C` and `+0xD3`. The increment
+  uses a byte load, `add #1` and a byte store, so the widths agree.
+- The increment and its condition. `super-watch2.log` logs
+  `PC=06028C50 R0=E4 R1=1 R4=0604F584`. The caller `0x0601FD48` tests
+  `G+0x64`, and the two arming functions store `0x90` there
+  (`0x06028B74`, `0x06028BF0`). Every super KO in `super.log` shows the P1
+  attacker with record `+0x16` = `05` and `+0x08` = `C8`.
+- The matched stock control, by value. The checkpoint (`86381c66…`), the
+  cart (none) and the fighters (`ids (10,1)`) are the same in every run.
+  Time over, normal KO, special KO, perfect round and 2–0 all end with
+  `+0xE4` = `00`. Super KOs end with `01`, then `02`.
+- Cammy with no cart and 4 MiB. The logs read `Cart: None` and
+  `Cart: 4MiB Extended RAM`. `E4=05` appears at `cammy-none/super-run.log:141`
+  and `cammy-4m-c/super-run.log:135`. Neither run has a `poke` line. In both,
+  the rival check sets `G+84=01 G+8B=1D`, `BDMUS1E.PAK` loads, the five
+  draws equal EXP-0043 A and B under `x()`, and the VDP1 dumps show 176
+  `colr 67D0` sprites.
+- Presentation timing. `demo-setup` to `demo-end` is 1214 frames in
+  EXP-0043 A and in both runs here. `rival-check` to `demo-setup` is 847
+  frames here and 859 in A, and A loaded a different stage
+  (`STAGE0E.PAK`) where these runs load `STAGE0F.PAK`. That stage
+  difference also explains the 2637–5913 differing pixels against
+  `gate-a` (the reviewer's `cmp.py` rerun).
+- No image change. The commit touches only docs, EXP-0044 scripts and one
+  test. The default image hashes equal EXP-0043's (`effdbe1f…907f`,
+  `0.BIN` `71484d51…f983`). In the round-result, arming, increment and
+  clear ranges, stock and default `0.BIN` differ only at
+  `0x06024441`–`43` (the CAM-009 literal). The cave budgets are unchanged.
+- The hashes of all 30 evidence files in the table matched.
+- Not applicable or not claimed. The gate does not ask for audio, and no
+  image byte changed (`BDMUS1E` loaded but was not captured). P2 is listed
+  as not covered. No physical Saturn result is claimed.
+
+**Corrected in this record.**
+
+- "One slot writer" was wrong. Two `add`-chained stores clear `+0xE4`
+  (`0x0601E3F8`, `0x0601D2F2`; see Task 1). The increment is still the
+  only one found.
+- "No run poked … any `G` field": the timer `0x0604F3CD` is `G+0x49`.
+- `timeover`: "`G+0x64` = 0" is not in its log. `ko`: the arming evidence
+  is in `ko2.log`, not `ko.log`.
+- The rule left out `+0xE9` = 0 and `G+0x1B` ≠ 3.
+- The rival-check read is at `0x0602436E`, not `0x0602436C`.
+- `cammy-4m-c` had an undocumented re-poke of CPU life and meter when Gen's
+  ID changed (`0x11` → `0x13`).
+- `e4_trace.py` called the `special` finish the Psycho Crusher. It is the
+  Psycho Shot.
+- The stock `0.BIN` hash comes from EXP-0005. SRC-001 catalogs the disc
+  tracks.
+- Evidence files that were cited without a hash are now in the table.
+
+**Open.**
+
+- Whether the watchpoint worked in the negative controls. `timeover`,
+  `ko`, `ko2`, `special`, `special2` and `super` have 0 watch hits.
+  `+0xE6` lies inside the watched long `0604F664-0604F66B` and changed in
+  those runs, yet no hit logged. The same `+0xE6` write (`PC=0607B0DE`)
+  does log in `lose-d3.log` and `super-lose-super2.log`. So the values
+  support "time over does not raise it", but "no writes" was not shown.
+  Rerun `timeover` and `ko2` with the final script and require the
+  `+0xE6` hit in the same run.
+- What triggers the two clears.
+- The Dhalsim fight after an unpoked scene. Both rival traces stop at mode
+  `(1,2,2,0)`, ids `(1E,0F)`, before the round goes live. Plan Task 4
+  expected the fight. The gate requires only the scene, and EXP-0043 A
+  and B covered the fight with the counter poked.
+- A rival that replaces a course opponent. On these routes `NEXTUS0F.PAK`
+  loads before the rival check, so Dhalsim was already the next opponent.
+- The 4 MiB short-of-five control. It differs from the passing run in CPU
+  life and meter refill, and `cammy-4m-b` also in delay. The no-cart
+  control is a one-variable match. `bitset-trace`'s "no scene" rests on
+  Dhalsim's bit, which was inferred from the win, not read at the check.
+- Overlay coverage. Only the stock Bison fight's battle code was scanned.
+  The three `0x00E4` words in that dump (`0x06091296`, `0x0609C8D8`,
+  `0x0609EE10`) were not read.
+- Script history. `control.log` prints `saved control-pre` three times,
+  which the committed script cannot do. The `cammy-4m` state is
+  `after-dhalsim-e4-5.mc0`, not the `pre-rival` its command names. The
+  `demo_trace` logs do not print the P2 counter.
 
 ## Commands
 
@@ -346,5 +484,33 @@ EXP-0041's with `out=build/EXP-0044/prototype` and the log in
 | `cammy-4m-select.log` | 279 | `d27b66506d19fb5c5d910c41e648706121efe7ce1da28aec57ec2b6197ddf6e7` |
 | `cmp-none-vs-4m-rival.log` | 229 | `9c5a1ab646c4634d2c63f9b2d66af595e8a778f802e13c26cfda5c1e1a8b8f7d` |
 | `design-review/build-prototype.log` | 11330 | `3d04937e72219928f0280ef1df04574dfc97a48d0359782f680e836e1b933ead` |
+| `stock-bison/super-lose-super.log` | 8391 | `b0fc7de7184144f70a2b84f74b370840c5e4ba4a87a72320831bf938577d7101` |
+| `stock-bison/super-watch.log` | 1426 | `f9f4060568d9da8b0e6daf59e889ca14bdb0632686fca27e3dc39f03a084ee04` |
+| `cammy-none/rival-m02.png` | 22701 | `7964871450e2ee34f45dc904bd7bbcc729f2a2fa17944c907c5437c6cbaddb5d` |
+| `cammy-none/rival-m04.png` | 23129 | `b1b2a986db0f2d13753b88b20a0ad40a56de03d41bccd090fd91d1fd47da7108` |
+| `cammy-none/rival-m05.png` | 23751 | `6b971a8cb5cdad559a9a226c4b0edcb76fe22a103c6f2c7b256ffbaf75330a4f` |
+| `cammy-4m-c/rival-m02.png` | 22795 | `e29cde1e8f774bdd6e0d2c40d05b640aa7b84c71f5db86921a77483ba58b2277` |
+| `cammy-4m-c/rival-m04.png` | 23227 | `a0dc6f4584242ad734120d5c0aa8937024c5568683fb44e9cd97301a2e5ac498` |
+| `cammy-4m-c/rival-m05.png` | 23884 | `351f1dde9f51c6cfa5afab6e04074cf9ed8743c1cf93f56889276ec340c6240f` |
+| `cammy-4m-c/super-run-flag-5416.png` | 26624 | `d4323c6cea465401b110ef569dcbc06f18b0bdd0b0826dbbfcea0886fd625472` |
+| `cammy-4m-c/super-run-flag-5436.png` | 27055 | `017592ca70e0ff2245bbeeea9a66cbf35a39faf137e22db15bb637f0ec22b4c6` |
+| `cammy-4m-c/super-run-flag-5442.png` | 27157 | `377804e7caaf04b2925aaf192a126e66a256fbf888941fc7e22f716b9b1b122b` |
+| `stock-bison/probes/probe-meter-3shots.png` | 29119 | `080e683c6a5772ef965eeee50dbf084a498a4d313d7a95430f4944cb1d10db6a` |
+| `stock-bison/probes/probe-meter-8c.png` | 30837 | `5fb76d8d8974d57d4ae6a6223c29e0a511a7fb45cb71e5aef4b823afefb98812` |
+| `stock-bison/probes/probe-pc-0.png` | 31186 | `a6557b86c0baff899e459bc386817dd22158cb48e813d8fa7822d51fcd2df37e` |
+| `stock-bison/probes/probe-pc-1.png` | 30884 | `c86dd9dc55d16a25da63f82e0867fd33575ffefc69b14e177b5c25023658df46` |
+| `stock-bison/probes/probe-pc-2.png` | 31349 | `525e33f71b13eec67c47209abd2c725094ae1f9de4fd8e5b63e669a6bec6a482` |
+| `stock-bison/probes/probe-pc-3.png` | 31150 | `7dca9df3c387cb706f86c84e36285ee02047f7eee08fca05a72feefc18b17ddf` |
+| `stock-bison/probes/probe-super-0.png` | 30910 | `08dfd9eb1e31527a374291fd750b07d05fe8933ab83c529e0da09b64487d7bed` |
+| `stock-bison/probes/probe-super-1.png` | 31287 | `5caf72bea383f27cec7b42fd0de3d14d94f6b72add66c3d6c4d4a7f8b879e648` |
+| `stock-bison/probes/probe-super-2.png` | 30791 | `6132e853c22f7fdf0e647909303fbbf6bb3c26ac105519f065b9d9ab6d723930` |
+| `stock-bison/probes/probe-super-step10.png` | 31287 | `5caf72bea383f27cec7b42fd0de3d14d94f6b72add66c3d6c4d4a7f8b879e648` |
+| `stock-bison/probes/probe-super-step6.png` | 31287 | `5caf72bea383f27cec7b42fd0de3d14d94f6b72add66c3d6c4d4a7f8b879e648` |
+| `stock-bison/probes/super-s10-0.png` | 32003 | `ed9497851fd71df9aa5a43a35cb655949d278efcb1b3117b2ebd8313897518c3` |
+| `stock-bison/probes/super-s10-1.png` | 31970 | `263577a52be77caf180a524f56dc1f9c647825ce8674fb5cf1743ef23b43a9ef` |
+| `stock-bison/probes/super-s10-2.png` | 31234 | `3c906c791b357f69ce66ad134371e9d46e99274a4ca5e9d4c14cacd1c54366fc` |
+| `stock-bison/probes/super-s6-0.png` | 23002 | `55caf24b05efb4c78d751c4dd3c2a37afb8f8e10d03e204599b40aeac2b6bb38` |
+| `stock-bison/probes/super-s6-1.png` | 22959 | `6c58b316fcd8b00e5941f4efe46fcb98d7c0a09dfbcde1241111b4357302cc64` |
+| `stock-bison/probes/super-s6-2.png` | 22916 | `5d66c486c9a32b15683376b41d41ee65fe3e1ed48c2f105212fde4b55d9fe819` |
 
 The 2026-12-08 checkpoints and logs are local only (ignored by Git).

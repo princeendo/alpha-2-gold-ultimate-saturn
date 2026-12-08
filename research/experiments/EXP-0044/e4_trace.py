@@ -17,7 +17,7 @@ repeating:
             punch (Z) every 12 frames and walks toward the CPU, so the
             first hit that lands is a KO.
   special   CPU life words set to 1, timer left alone; P1 repeats Bison's
-            Psycho Crusher: away 70 frames (charge), then toward + Z for
+            Psycho Shot: away 70 frames (charge), then toward + Z for
             4 frames, then 56 frames idle. A hit or chip damage KOs.
   super     CPU life words set to 1 and P1's super meter (+0xBF) to 0x90
             (level 3, MAX), timer left alone; P1 repeats Bison's Psycho
@@ -73,9 +73,10 @@ import fight  # noqa: E402
 
 P1, P2 = 0x0604F584, 0x0604F984
 COUNTERS = {"0604F668": "P1+E4", "0604FA68": "P2+E4"}
-# Logged write watchpoints: the aligned long around each counter. EXP-0044
-# found that single-byte ranges (0604F668-0604F668) logged nothing on the
-# agent build even when the PC log showed the store.
+# Logged write watchpoints: the aligned long around each counter. Whether
+# single-byte ranges log on the agent build is unsettled: the EXP-0044
+# README says they did on the timer byte, no log shows it, and the early
+# negative runs logged no hit even for +0xE6 inside this range (gate review).
 WATCH = ("0604F664-0604F66B", "0604FA64-0604FA6B")
 ACTIVE = (1, 2, 2, 1)
 EXCEPTIONS = ("06036EB4", "06036EBC", "06036EC4", "06036ECC")
