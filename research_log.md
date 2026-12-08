@@ -4,6 +4,20 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — Stock ending survey for a Cammy ending
+
+Colin asked for a Cammy ending built from a transcript in a supplied
+endings video. YouTube refused automated playback, so Colin supplied the
+file. The stock endings share one framed layout; the video's Cammy section
+is a full-screen scroll over a tall illustration. A stock Bison clear in
+Mednafen rendered the framed layout on Saturn. The ending packs split by
+the program's transfer lists into cells, five pattern pages, a palette, a
+picture chunk and shared credits graphics; the text is plain ASCII in
+`ENDING.Z`. A first guess that the pictures were VDP2 tile pages was wrong:
+the pages hold only the frame and text box. The picture chunk's layout and
+the script routines are not decoded. No game byte changed. See
+[EXP-0039](research/experiments/EXP-0039/README.md).
+
 ## 2026-12-07 — SSP hardware test report
 
 Colin reported zero errors on the SSP-rebuilt image with no cart and 4 MiB,
