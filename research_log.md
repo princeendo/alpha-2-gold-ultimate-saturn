@@ -1466,11 +1466,13 @@ The known_unknowns row is removed.
 
 The built image (Track 1 `effdbe1f…907f`) passes the emulator gate, no cart
 and 4 MiB, P1 only. With human `+0xE4` poked to 5, Cammy's rival check picks
-Dhalsim (course opponent `0E` becomes `0F`), loads `BDMUS1E.PAK`, plays the
+Dhalsim (in run A the course opponent `0E` became `0F`; in B it was already `0F`), loads `BDMUS1E.PAK`, plays the
 five supplied records with both portraits and boxes, goes live and goes on to
 the unchanged CAM-008 final. Without the poke she gets no Dhalsim scene. After
-a loss and continue neither Cammy's nor stock Bison's rival recurs (the
-continue sets `+0x1C` and `+0xD3`). Stock Bison's rival draws equal EXP-0041.
+a loss and continue neither Cammy's nor stock Bison's rival demo replays, and
+no rival appeared in the fights traced afterwards (the continue sets `+0x1C`
+and `+0xD3`; Cammy's trace stopped at its budget before the course's `0F`
+slot). Stock Bison's rival draws equal EXP-0041.
 The release is unchanged (`7671b4fd…`). Recorded in D-059.
 
 Not covered: P2, 1 MiB and other cartridges, Shin Akuma (CAM-010, still

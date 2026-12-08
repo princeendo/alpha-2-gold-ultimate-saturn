@@ -390,8 +390,9 @@ CAM-009 is done in the default image (Track 1 `effdbe1f…907f`; the release is
 unchanged, `7671b4fd…`). Part 3 passes every gate item in Mednafen 1.32.1, P1
 only, no cart and 4 MiB: with the stock rival conditions met Cammy fights
 Dhalsim after the five supplied records and then reaches the CAM-008 final;
-without them she gets no Dhalsim scene; a loss and continue drops the rival
-as it does for stock Bison; stock Bison's rival scene equals EXP-0041. The
+without them she gets no Dhalsim scene; after a loss and continue the rival
+demo does not replay, as for stock Bison, and no rival appeared in the fights
+traced afterwards (Cammy's trace stopped before the course's `0F` slot); stock Bison's rival scene equals EXP-0041. The
 trigger poked human `+0xE4` to 5, because what raises it in play is unknown.
 Not covered: P2, 1 MiB and other cartridges, Shin Akuma (CAM-010), audio and
 a physical Saturn (Colin's sign-off, not done). Recorded in D-059.
