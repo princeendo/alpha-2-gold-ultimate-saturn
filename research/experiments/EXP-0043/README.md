@@ -97,3 +97,43 @@ guard) and the emulator gate are later parts.
 
 Run the command above, then the tests:
 `./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 pytest -q tests/unit/test_exp0042_pack.py tests/unit/test_exp0042_data.py`.
+
+## Part 2: Built image
+
+`build_combined.py` `WANTED` gains `BDMUS08.PAK` and `BDMUS0F.PAK`, which
+`stock_inputs` reads (the first build stopped with `KeyError: 'BDMUS08.PAK'`
+until they were added; neither file is written to the image). The help text now
+mentions the Dhalsim mid-boss. `tests/unit/test_int001_merge.py` pins
+`DEMO_CAVE2` (`0x0600BCAA`, 78 bytes, checked against `assemble_cave` in
+`test_exp0042_hooks.py`), checks that the rival-entry byte and the two literals
+(`0x0604B5CE`, `0x06024440`, `0x0601EABC`) lie outside every span, and (when
+the pinned disc is under `local/`) that the `skip` 0.BIN equals
+`clear.patch_program(program)`. `records.py` prints both exchanges.
+
+Commands, from the repo root:
+
+```sh
+mkdir -p local/evidence/EXP-0043 build/EXP-0043
+./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 python -B -m research.experiments.EXP-0027.build_combined \
+  local/disc_images/saturn_gold_us build/EXP-0043/image local/evidence/EXP-0003/track1-files.json \
+  local/evidence/EXP-0005/final-isolated/run.wav local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
+  > local/evidence/EXP-0043/build-default.log 2>&1
+bash research/experiments/EXP-0036/release.sh build
+./invenv.sh python -m tools.disc.iso9660 "build/EXP-0043/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
+  --extract build/EXP-0043/image-files > build/EXP-0043/image-track1.json
+./invenv.sh python -B research/experiments/EXP-0042/records.py build/EXP-0043/image-files/BDMUS1E.PAK \
+  > local/evidence/EXP-0043/records.log
+```
+
+| Image | Track 1 SHA-256 |
+| --- | --- |
+| default (`--cammy-demo final`), `build/EXP-0043/image` | `effdbe1fe68fe8543d8533ae7906b43feab495a75d9c2e5e35b5b8c7d9db907f` |
+| release (`--cammy-demo skip`), `build/EXP-0036/release` | `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136` (as required) |
+
+The default build had no merge conflict. In its extracted files `PL1E0.Z`
+(`f8ce5abf...`) and `PL1E1.Z` (`8d062802...`) are byte-identical to
+`build/EXP-0042/default-files`. `BDMUS1E.PAK` is `0x9800` bytes and its
+chunk 2 `[0x80:0xF80]` equals Cammy's 30 cropped cells. `records.log` prints
+the five Bison records (`m01..m05`) and the five Dhalsim records (`r01..r05`),
+each with 2 or 3 lines of at most 32 characters. This is a static check; the
+emulator runs are later parts.

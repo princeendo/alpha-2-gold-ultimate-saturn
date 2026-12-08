@@ -464,3 +464,5 @@ def test_cave_length_matches_the_layout_test_constant() -> None:
     code, address, _, _ = build.assemble_cave(DEMO)
     layout_test = import_module("tests.unit.test_int001_merge")
     assert (address, len(code)) == (0x0600BE34, layout_test.DEMO_CAVE_LENGTH)
+    _, _, code2, address2 = build.assemble_cave(DEMO)
+    assert (address2, len(code2)) == (0x0600BCAA, layout_test.DEMO_CAVE2_LENGTH)

@@ -38,7 +38,8 @@ overlays (EXP-0031), which EXP-0030 reached with 4 MiB.
 ``--cammy-music theme`` keeps the stock rule, her theme in every fight, and
 with ``--unlock default`` reproduces the EXP-0029 image.
 ``--cammy-demo final`` (the default) shows Bison's dialogue before her
-Arcade final from her own BDMUS1E.PAK (CAM-008, EXP-0042). ``--cammy-demo
+Arcade final, and gives her Dhalsim as the mid-boss rival, from her own
+BDMUS1E.PAK (CAM-008, CAM-009; EXP-0042, EXP-0043). ``--cammy-demo
 skip`` keeps the EXP-0026 skip and reproduces the v0.1.0 release image.
 ``--gen-gain DB`` (BGM-003, EXP-0033) scales the arcade Gen PCM by DB
 decibels before encoding. The default, 10.41 dB, matches the arcade body's
@@ -82,6 +83,8 @@ WANTED = {
     "CDMWUS0A.PAK",
     "BDMUS09.PAK",  # cammy demo (CAM-008): Rose's and Bison's packs
     "BDMUS0A.PAK",
+    "BDMUS08.PAK",  # Birdie's pack, the base of Cammy's (CAM-009, EXP-0043)
+    "BDMUS0F.PAK",  # Dhalsim's pack (checked against Birdie's chunk 3)
     "CLDEMOW.Z",
     *STAGE_FILES,
 }

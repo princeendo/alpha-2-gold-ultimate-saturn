@@ -8,9 +8,13 @@ import pytest
 build = import_module("research.experiments.EXP-0027.build_combined")
 
 BASE = build.PROGRAM_BASE
-# Length of the EXP-0042 cave (build_demo.assemble_cave); the NWD-guarded test
-# in test_exp0042_hooks.py checks it against the assembler.
+# Lengths of the two EXP-0042 caves (build_demo.assemble_cave); the NWD-guarded
+# tests in test_exp0042_hooks.py check them against the assembler.
 DEMO_CAVE_LENGTH = 214
+DEMO_CAVE2_LENGTH = 78
+# Single-site changes of the demo patch (CAM-009): rival entry byte and two
+# literals. They lie outside the free run, so they are not spans.
+DEMO_SITES = ((0x0604B5CE, 1), (0x06024440, 4), (0x0601EABC, 4))
 STOCK = bytes([0xFF]) * 64 + bytes(range(64))
 
 
@@ -62,6 +66,7 @@ def spans(layout: str) -> list[tuple[str, int, int]]:
             ("rose", 0x0600BA00, 416),
             ("animation probe", probe, 56),
             ("animation wrapper", wrapper, 116),
+            ("cammy demo lookups", 0x0600BCAA, DEMO_CAVE2_LENGTH),
             ("music", 0x0600BD00, 308),
             ("cammy bison demo", 0x0600BE34, DEMO_CAVE_LENGTH),
             ("cammy guard", 0x0600BF10, 44),
@@ -96,6 +101,28 @@ def test_combined_layout_is_disjoint_and_inside_the_free_run() -> None:
     assert blocks[-1][1] + blocks[-1][2] <= 0x0600C000
     probe, wrapper = build.LAYOUTS["combined"]
     assert probe % 4 == 0 and wrapper % 4 == 0
+
+
+def test_demo_single_sites_are_outside_every_span() -> None:
+    for layout in build.LAYOUTS:
+        for site, length in DEMO_SITES:
+            for name, start, size in spans(layout):
+                assert site + length <= start or start + size <= site, name
+
+
+def test_skip_program_is_the_clear_patch_alone() -> None:
+    catalog = Path("local/evidence/EXP-0003/track1-files.json")
+    source = Path("local/disc_images/saturn_gold_us")
+    if not (catalog.exists() and source.exists()):
+        pytest.skip("needs the pinned source disc under local/")
+    reader = import_module("research.experiments.EXP-0009.analyze_residency")
+    clear = import_module("research.experiments.EXP-0026.build_clear")
+    files = reader.disc_files(catalog, build.WANTED)
+    portrait = Path("local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin")
+    if not portrait.exists():
+        pytest.skip("needs the stock Cammy portrait under local/")
+    skipped = build.cammy(files, portrait, "earned", "theme", demo="skip")
+    assert skipped.files[build.PROGRAM] == clear.patch_program(files[build.PROGRAM])
 
 
 def test_cammy_demo_rule_is_checked() -> None:
