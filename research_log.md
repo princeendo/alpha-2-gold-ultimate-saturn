@@ -1539,3 +1539,50 @@ this Mac (Homebrew `libllhttp` mismatch). No game finding depends on it.
 ## 2026-12-08 — EX Cammy candidate — Colin: classic forms for every SFII character
 
 Colin reports that the game has a classic (SFII) form of every SFII character in its roster, except Akuma, who was only in Super Turbo. This is a lead, not verified here. EXP-0022 and EXP-0023 saw only Ryu's two alternates and Bison's (`18`). The EX Cammy candidate in TASKS.md now starts by mapping the forms to IDs `12`–`1D` from the select screen, then tracing Bison `0A` against `18`.
+
+## 2026-12-08 — CAM-011 — what raises the rival counter `+0xE4` (EXP-0044)
+
+Static read of stock `0.BIN` (`01f65b36…`): one increment writer of a slot's
+`+0xE4`, `0x06028C50` in `0x06028C10`, called from the round-result
+function `0x0601FD48` only while `G+0x64` is non-zero. The KO block of the
+battle code (`0x06085C4C` in RAM) arms `G+0x64` through `0x06028AE8` for a
+super-combo KO. The other literal-`0xE4` store, `0x060230FC`, writes
+`rand & 3` to `G+0xE4`, not a slot (watched).
+
+Rejected finishes on the stock image (Bison vs Ken, EXP-0039 checkpoint,
+Mednafen with write watchpoints on both counters): time over (both rounds
+perfect), a standing HP KO (perfect first round, match won 2–0) and a
+Psycho Shot projectile KO all leave `+0xE4` at `00`, so perfect rounds and
+2–0 matches are not the trigger either. A Psycho Crusher super KO raises it
+by 1 per round (`00` → `01` → `02`); the watchpoint logs `PC=06028C50`,
+`R1=1`, `R4=0604F584`.
+
+Colin's lead (five matches won without losing a round, at least five super
+combo wins) was tested: the super count matches `+0xE4` ≥ 5. A lost round
+sets the loser's `+0xD3` = `FF` (`0x0601FB2C`), which stays set and blocks
+the rival check; it does not reset `+0xE4`. The check reads no match
+number, so five counted super finishes (at least three matches) are what
+the code needs.
+
+Partly unexplained: some super KOs do not count. When the battle flag
+`0x060A18B6` is non-zero at the KO, the alternate KO handler writes finish
+type `0x0B` and `0x06028C10` returns before the increment. It happened on
+Gen in two Cammy runs; what sets the flag in play was not established (it is
+cleared per hit at `0x0608514C` and incremented at `0x060854C0`).
+
+Harness notes: a write watchpoint did not log when the storing instruction
+also had a logged PC breakpoint; the agent refuses to overwrite an existing
+savestate or screenshot.
+
+Task 4 (default image, no poke of the counter): EXP-0043's no-cart route
+has Dhalsim 4th, and a new 4 MiB selection gave the same route. Cammy's
+super-finished rounds raised `+0xE4` to 5 before his slot. The rival check
+then chose him (`+0x8B` = `1D`), `BDMUS1E.PAK` loaded and the five
+Dhalsim draws equal to EXP-0043 played, with no cart and 4 MiB. Rejected
+4 MiB attempts (`cammy-4m`, `cammy-4m-b`): CPU life 1 let blocked supers
+chip-KO (finish `0B`, uncounted), so `+0xE4` was 4 at the check and
+Dhalsim was fought in his course slot with no scene. The passing 4 MiB run
+used CPU life 20, so only clean supers could KO. Control (no cart): fight 3
+won on time, `+0xE4` = 3, no scene. With `+0xE4` = 5 after Dhalsim was
+beaten, no scene either. INT-001's design-review failure case still exits
+1 and writes nothing. CAM-011 is done; physical sign-off is Colin's.

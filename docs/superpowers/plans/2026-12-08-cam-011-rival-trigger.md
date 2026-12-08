@@ -67,22 +67,22 @@ disassembler `../night_warriors_deluxe/tools/sh2/disasm.py` at `876cd71`
 how the rival check accesses it, then searching for the same access
 pattern everywhere else.
 
-- [ ] Hash `build/EXP-0041/files/0.BIN` and check it against the stock
+- [x] Hash `build/EXP-0041/files/0.BIN` and check it against the stock
       catalog (SRC-001). If it does not match, extract a fresh stock
       `0.BIN` first.
-- [ ] Disassemble `0x0602431C` to the function's `rts`. Record exactly how
+- [x] Disassemble `0x0602431C` to the function's `rts`. Record exactly how
       it reads `+0xE4`. Candidates:
       - a `0x00E4` literal added to the slot pointer;
       - GBR-relative `mov.b @(0xE4,GBR)` (`C4E4`);
       - an absolute literal `0x0604F668` or `0x0604FA68`;
       - a pointer to `+0xE0` with a small displacement.
-- [ ] Scan all of `0.BIN` for every instance of that access pattern and its
+- [x] Scan all of `0.BIN` for every instance of that access pattern and its
       write form:
       - `C0E4` for a GBR write;
       - `mov.b Rm,@(R0,Rn)` with `R0` = `0xE4`;
       - the absolute literals.
       List each hit's PC and function.
-- [ ] Read each write site enough to name its condition (what it compares
+- [x] Read each write site enough to name its condition (what it compares
       and what increments).
 - **Decision:** if one write site has a readable condition (for example
       "KO by super combo"), take that as the Task 2 hypothesis. If the
@@ -93,17 +93,17 @@ pattern everywhere else.
 
 **Hypothesis:** a normal KO win (not time over) writes `+0xE4`.
 
-- [ ] Boot the stock image (no cart) through `launch.sh`. Pick stock Bison
+- [x] Boot the stock image (no cart) through `launch.sh`. Pick stock Bison
       (EXP-0041's control fighter). Save a checkpoint at the first fight
       once the round is live.
-- [ ] Control run: `win` (time over) from the checkpoint, with
+- [x] Control run: `win` (time over) from the checkpoint, with
       `watch 0604F668-0604F668` and `watch 0604FA68-0604FA68`. Expect no
       write. A write here would mean the counter counts something else.
-- [ ] Test run: the same checkpoint. Set the CPU's life words
+- [x] Test run: the same checkpoint. Set the CPU's life words
       (`0x0604F9E0`) to 1 but leave the timer alone, then land a standing
       jab with `fight.py`. Expect a logged write from a Task 1 PC and
       `+0xE4` = 1 after the round.
-- [ ] If the KO does not write it, change only the finish in order, one
+- [x] If the KO does not write it, change only the finish in order, one
       run each, and stop at the first write:
       1. super-combo finish;
       2. perfect round, with P1 not hit;
@@ -114,24 +114,27 @@ pattern everywhere else.
 
 ## Task 3: Confirm the rule
 
-- [ ] From the same checkpoint, repeat the winning finish once. The
+- [x] From the same checkpoint, repeat the winning finish once. The
       counter should rise each time by the same amount.
-- [ ] Check whether anything resets it: a loss, a continue, or a round
+- [x] Check whether anything resets it: a loss, a continue, or a round
       lost inside a won match. Use one run for each that the rule makes
-      relevant.
-- [ ] Write the rule as "`+0xE4` rises by N when …, resets when …", with
+      relevant. (EXP-0044: a round lost inside a won match does not reset
+      it but sets `+0xD3` = `FF`. A continue was not rerun; EXP-0043 run C
+      already showed that it sets `G+0x1C` and `+0xD3`, which block the
+      check.)
+- [x] Write the rule as "`+0xE4` rises by N when …, resets when …", with
       the writer PC and the evidence runs.
 
 ## Task 4: Cammy, default image, no poke
 
-- [ ] On the builder's default image (`--cammy-demo final`, with
+- [x] On the builder's default image (`--cammy-demo final`, with
       CAM-009), play a Cammy Arcade run that meets the rule before
       Dhalsim's mid-boss point, with no poke. Run it with no cart, then
       with 4 MiB.
-- [ ] Expect `+0xE4` ≥ 5, `rival-check` choosing `0F`, the five Dhalsim
+- [x] Expect `+0xE4` ≥ 5, `rival-check` choosing `0F`, the five Dhalsim
       records, then the fight. These should match the EXP-0043 run A draws
       (`x()` filter) and screenshots.
-- [ ] Control: a matched run that stops short of the rule gets no Dhalsim
+- [x] Control: a matched run that stops short of the rule gets no Dhalsim
       scene. This replaces EXP-0043's poked D with a natural one.
 - **Decision:** if Cammy's slot never reaches 5 under the stock rule (for
       example, the writer skips `1E`), record it and stop. Do not change
@@ -139,14 +142,14 @@ pattern everywhere else.
 
 ## Task 5: Ledger and closeout
 
-- [ ] Fill in EXP-0044 README with commands, hashes, the observed tables
+- [x] Fill in EXP-0044 README with commands, hashes, the observed tables
       and a conclusion.
-- [ ] Record the rule in `docs/discoveries.md` (new D-number, citing the
+- [x] Record the rule in `docs/discoveries.md` (new D-number, citing the
       writer PC).
-- [ ] Update the CAM-009 follow-up row in `docs/known_unknowns.md`.
-- [ ] Mark CAM-011 done in `TASKS.md`. Update the CAM-009 text: replace
+- [x] Update the CAM-009 follow-up row in `docs/known_unknowns.md`.
+- [x] Mark CAM-011 done in `TASKS.md`. Update the CAM-009 text: replace
       "the natural trigger is unknown" with the result.
-- [ ] Run the tests and ruff on any changed Python. Commit and push.
+- [x] Run the tests and ruff on any changed Python. Commit and push.
 
 ## Acceptance (CAM-011)
 
