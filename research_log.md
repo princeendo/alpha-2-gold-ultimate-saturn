@@ -1430,7 +1430,6 @@ traced. Part 1b's "pose change" at m05 is the animated stage seen through
 the mesh box.
 [EXP-0042](research/experiments/EXP-0042/README.md#part-1c--every-per-id-table-one-redirect-run-2026-12-07).
 
-
 ## 2026-12-08 — EXP-0042 — CAM-008 done: Cammy's Bison pre-final demo
 
 The built image (`--cammy-demo final`, Track 1 `100866a5…`) passes the
@@ -1439,7 +1438,7 @@ supplied turns with her cropped portrait, Bison and both boxes, go live
 against Bison and clear to the title. In C a loss and continue at the final
 replays the demo for Cammy and for Rose alike. In D stock Bison's demo
 draws equal EXP-0041's, with no `BDMUS1E` load. `--cammy-demo skip` still
-reproduces `7671b4fd…`; `PL1E0.Z` and `PL1E1.Z` are unchanged. Recorded in
+reproduces `7671b4fd…`; pytest 319 passed; `PL1E0.Z` and `PL1E1.Z` are unchanged. Recorded in
 D-058. Not covered: P2 as the human, 1 MiB and other cartridges, the rival
 and Shin Akuma scenes, audio, and a physical Saturn (Colin's sign-off, not
 done). Rose's retry logs show `shin-check` and `rival-check` where

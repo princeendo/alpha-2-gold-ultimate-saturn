@@ -3,8 +3,8 @@
 Colin supplied these texts on 2026-12-07 for CAM-006 to CAM-010. They are
 the source wording. Only the Bison exchange is in an image so far
 (CAM-008, builder default). Line breaks follow the supplied text, except
-where a section says it is rewrapped. A pre-fight record shows at most three lines of 32
-characters ([EXP-0041](../research/experiments/EXP-0041/README.md)).
+where a section says it is rewrapped. A pre-fight record shows at most
+three lines of 32 characters ([EXP-0041](../research/experiments/EXP-0041/README.md)).
 
 ## Decisions (2026-12-07)
 

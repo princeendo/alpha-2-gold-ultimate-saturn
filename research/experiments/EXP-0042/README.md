@@ -4,9 +4,15 @@ Task: CAM-008
 Status: DONE
 Confidence: SUPPORTED (Part 1c: the stand-in gate passes with six redirected per-ID lookups; the box-drop mechanism is inferred, not traced. Part 3: the built image passes emulator gate A–D)
 
-Evidence tier: static disassembly of the v0.1.0 default image, plus
-Mednafen runs from a Cammy checkpoint on that image with no cart. Part 1
-used RAM-only data pokes. No disc byte changed. No physical Saturn result.
+Evidence tier: static disassembly and Mednafen runs. Parts 1 to 1c used
+RAM-only data pokes on the v0.1.0 default image (no disc byte changed).
+Part 3 ran the built image (Track 1 `100866a5…`, with changed bytes), no
+cart and 4 MiB. Emulator and static evidence only. No physical Saturn
+result.
+
+Part 1 only: the next section (four lookups, `DEMO_DATA` at `0x06070000`,
+Rose's pack as a stand-in) is the first hypothesis. Parts 1c to 3
+supersede it with six lookups and `LAYOUT_BASE = 0x06071000`.
 
 ## Observation and hypothesis
 
