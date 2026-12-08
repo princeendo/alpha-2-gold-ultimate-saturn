@@ -311,6 +311,12 @@ def synthetic_program(**words: tuple[int, int, int]) -> bytearray:
     for k, (size, _) in enumerate(constants.CAMMY_XFER_LIST):
         put(pack.BIRDIE_XFER + 8 * k, 4, size)
         put(pack.BIRDIE_XFER + 8 * k + 4, 4, constants.CAMMY_XFER_LIST[k][1])
+    for address in (constants.CAMMY_XFER, 0x06045718):
+        for k, (size, target) in enumerate(constants.CAMMY_XFER_LIST):
+            put(address + 8 * k, 4, size)
+            put(address + 8 * k + 4, 4, target)
+    put(constants.XFERS + 4 * 0x0A, 4, constants.CAMMY_XFER)
+    put(constants.XFERS + 4 * 0x0F, 4, 0x06045718)
     put(pack.TABLE_LAYOUTS + 4 * pack.BIRDIE, 4, pack.BIRDIE_LAYOUT)
     for k, value in enumerate(pack.BIRDIE_FRAMES):
         put(constants.FRAMES + 8 * pack.BIRDIE + 2 * k, 2, value)
@@ -385,6 +391,20 @@ def own_cell_clash() -> bytes:
                 program=synthetic_program(chunk=(pack.BIRDIE_XFER + 8, 4, 0x3000))
             ),
             "Birdie chunk list",
+        ),
+        (
+            lambda: stock_files(
+                program=synthetic_program(
+                    cammy=(constants.CAMMY_XFER + 8 * 3, 4, 0x20C1)
+                )
+            ),
+            "Cammy transfer list",
+        ),
+        (
+            lambda: stock_files(
+                program=synthetic_program(dhalsim=(0x06045718 + 4, 4, 0x0606D001))
+            ),
+            "Dhalsim transfer list",
         ),
         (
             lambda: stock_files(

@@ -263,12 +263,21 @@ def stock_inputs(files: Path | Mapping[str, bytes]) -> dict:
     expect("Birdie box offset", hex(box), hex(BIRDIE_BOX))
     expect("Birdie final scene index", program[at(c.SCENES + BIRDIE)], BIRDIE_SCENE)
     expect("Birdie rival table entry", program[at(RIVAL_TABLE + BIRDIE)], BIRDIE_RIVAL)
-    # Bison's and Dhalsim's packs (IDs 0A and 0F) use the same transfer list as
-    # Birdie's, and Cammy's pack uses it too (c.CAMMY_XFER).
-    stock_list = tuple(
-        (u32(BIRDIE_XFER + 8 * k), u32(BIRDIE_XFER + 8 * k + 4)) for k in range(4)
-    )
-    expect("Birdie transfer list", stock_list, c.CAMMY_XFER_LIST)
+
+    # Cammy's pack loads with c.CAMMY_XFER, and Bison's and Dhalsim's (IDs 0A and
+    # 0F) lists, read through the XFERS pointers, hold the same values as
+    # Birdie's list.
+    def xfer_list(address: int) -> tuple[tuple[int, int], ...]:
+        return tuple((u32(address + 8 * k), u32(address + 8 * k + 4)) for k in range(4))
+
+    expect("Birdie transfer list", xfer_list(BIRDIE_XFER), c.CAMMY_XFER_LIST)
+    expect("Cammy transfer list", xfer_list(c.CAMMY_XFER), c.CAMMY_XFER_LIST)
+    for ident, name in ((0x0A, "Bison"), (0x0F, "Dhalsim")):
+        expect(
+            f"{name} transfer list",
+            xfer_list(u32(c.XFERS + 4 * ident)),
+            c.CAMMY_XFER_LIST,
+        )
 
     (o3, _), (o4, s4) = BIRDIE_CHUNKS[2], BIRDIE_CHUNKS[3]
     for label, name, block in (

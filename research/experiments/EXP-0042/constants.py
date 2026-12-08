@@ -32,8 +32,9 @@ FRAMES_LITERAL = 0x06031F2C  # Its only literal (read at 0x06031EBC..CC).
 DEMO_DATA = 0x06070000
 LAYOUT_BASE = 0x06071000  # Chunk 4 of Cammy's pack: layout block, then dialogue.
 LAYOUT_BLOCK_MAX = 0x20C0  # Size of chunk 4's transfer.
-CAMMY_XFER = 0x06045678  # ID 0A's stock transfer list.
-# Bison's stock list; demo_pack.stock_inputs checks it against 0.BIN.
+CAMMY_XFER = 0x06045678  # ID 0A's stock transfer list (Bison's); Cammy's pack uses it.
+# The stock list of Birdie (08), Bison (0A) and Dhalsim (0F), whose contents are
+# equal; demo_pack.stock_inputs checks all three and CAMMY_XFER against 0.BIN.
 CAMMY_XFER_LIST = (
     (0x1820, 0x25E77000),
     (0x4000, 0x0606D000),
@@ -51,7 +52,7 @@ SPEAKERS = bytes.fromhex("0100010001FF")  # Bison, Cammy, Bison, Cammy, Bison.
 # Free space and hooks.
 DEMO_CAVE = (0x0600BE34, 0x0600BF10)  # 220 FF bytes after the Gen Music code.
 # Overflow cave: 0x0600BC80 + len(EXP-0030 code) .. 0x0600BD00 (86 FF bytes from
-# 0x0600BCAA in the default image); used only if DEMO_CAVE cannot hold it all.
+# 0x0600BCAA in the default image); holds portrait_lookup and challenger_guard.
 DEMO_CAVE2 = (0x0600BCAA, 0x0600BD00)
 GUARD = 0x0600BF10  # EXP-0026 challenger guard; CAM-009 leaves it unreached.
 

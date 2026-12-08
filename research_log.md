@@ -1464,15 +1464,20 @@ The known_unknowns row is removed.
 
 ## 2026-12-08 — EXP-0043 — CAM-009 done: Cammy's Dhalsim mid-boss
 
-The built image (Track 1 `effdbe1f…907f`) passes the emulator gate, no cart
-and 4 MiB, P1 only. With human `+0xE4` poked to 5, Cammy's rival check picks
-Dhalsim (in run A the course opponent `0E` became `0F`; in B it was already `0F`), loads `BDMUS1E.PAK`, plays the
-five supplied records with both portraits and boxes, goes live and goes on to
-the unchanged CAM-008 final. Without the poke she gets no Dhalsim scene. After
-a loss and continue neither Cammy's nor stock Bison's rival demo replays, and
-no rival appeared in the fights traced afterwards (the continue sets `+0x1C`
-and `+0xD3`; Cammy's trace stopped at its budget before the course's `0F`
-slot). Stock Bison's rival draws equal EXP-0041.
+The built image (Track 1 `effdbe1f…907f`) passes the emulator gate, P1 only.
+Runs A and B covered no cart and 4 MiB; C (loss and continue) and D (no poke)
+ran with no cart only. With human `+0xE4` poked to 5, Cammy's rival check picks
+Dhalsim (in run A the course opponent `0E` became `0F`; in B it was already
+`0F`), loads `BDMUS1E.PAK`, plays the five supplied records with both portraits
+and boxes, goes live and goes on to the unchanged CAM-008 final. After a rival
+win Dhalsim's later course slot is dropped (8 fights, Dhalsim not fought
+twice). Without the poke she gets no Dhalsim scene. After a loss and continue
+neither Cammy's nor stock Bison's rival demo replays, and no rival appeared in
+the fights traced afterwards (the continue sets `+0x1C` and `+0xD3`). In the
+20,000-frame retry (`gate-c-long`) Cammy fought the course's `0F` slot
+(`NEXTUS0F`, rival check chose nothing, no scene, no `BDMUS` load), won both
+rounds, and then the Bison final demo played (five draws, speakers
+`01 00 01 00 01`). Stock Bison's rival draws equal EXP-0041.
 The release is unchanged (`7671b4fd…`). Recorded in D-059.
 
 Not covered: P2, 1 MiB and other cartridges, Shin Akuma (CAM-010, still

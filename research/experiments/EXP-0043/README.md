@@ -39,7 +39,11 @@ Release image files extracted to `build/EXP-0042/default-files`:
 `local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin`:
 `8cc6166c6fa0ccae50db856010f8e2d815f406ba9297f1919cf06f74d7a3105e`.
 
-## Procedure and exact commands
+Tool versions (Parts 1 and 2): Python 3.13.13 (`./invenv.sh python
+--version`), uv 0.11.7 (`./invenv.sh` runs `uv run --project`), and the Night
+Warriors Deluxe SH-2 assembler (`tools/sh2/asm.py`) at commit `876cd71`
+(`876cd71192cd0c6e6df979bf402169d14db3471d`), a read-only sibling checkout at
+`../night_warriors_deluxe`. Part 3 tool versions are under its own Inputs.
 
 ## Part 1: Static build
 
@@ -118,6 +122,9 @@ mkdir -p local/evidence/EXP-0043 build/EXP-0043
   local/disc_images/saturn_gold_us build/EXP-0043/image local/evidence/EXP-0003/track1-files.json \
   local/evidence/EXP-0005/final-isolated/run.wav local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
   > local/evidence/EXP-0043/build-default.log 2>&1
+# Writes local/evidence/EXP-0036/build-release.log itself (build() redirects
+# the builder's output to "$ev/build-$name.log", with name = release), so no
+# shell redirect is added. Not rerun for this write-up.
 bash research/experiments/EXP-0036/release.sh build
 ./invenv.sh python -m tools.disc.iso9660 "build/EXP-0043/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
   --extract build/EXP-0043/image-files > build/EXP-0043/image-track1.json
@@ -449,11 +456,17 @@ the row in the cited README's evidence table):
 
 CAM-009 is done in the default image (Track 1 `effdbe1f…907f`; the release is
 unchanged, `7671b4fd…`). Part 3 passes every gate item in Mednafen 1.32.1, P1
-only, no cart and 4 MiB: with the stock rival conditions met Cammy fights
+only. Runs A and B covered no cart and 4 MiB; C (loss and continue) and D (no
+poke) ran with no cart only. With the stock rival conditions met Cammy fights
 Dhalsim after the five supplied records and then reaches the CAM-008 final;
-without them she gets no Dhalsim scene; after a loss and continue the rival
-demo does not replay, as for stock Bison, and no rival appeared in the fights
-traced afterwards (Cammy's trace stopped before the course's `0F` slot); stock Bison's rival scene equals EXP-0041. The
-trigger poked human `+0xE4` to 5, because what raises it in play is unknown.
-Not covered: P2, 1 MiB and other cartridges, Shin Akuma (CAM-010), audio and
-a physical Saturn (Colin's sign-off, not done). Recorded in D-059.
+after a rival win Dhalsim's later course slot is dropped (8 fights, Dhalsim not
+fought twice). Without the conditions she gets no Dhalsim scene. After a loss
+and continue the rival demo does not replay, as for stock Bison, and no rival
+appeared in the fights traced afterwards: in the 20,000-frame retry
+(`gate-c-long`) Cammy fought the course's `0F` slot (`NEXTUS0F`, rival check
+chose nothing, no scene, no `BDMUS` load), won both rounds, and then the Bison
+final demo played (five draws, speakers `01 00 01 00 01`). Stock Bison's rival
+scene equals EXP-0041. The trigger poked human `+0xE4` to 5, because what
+raises it in play is unknown. Not covered: P2, 1 MiB and other cartridges,
+Shin Akuma (CAM-010), audio and a physical Saturn (Colin's sign-off, not
+done). Recorded in D-059.
