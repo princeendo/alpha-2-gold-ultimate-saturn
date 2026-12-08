@@ -1535,3 +1535,7 @@ license and hashes. AGENTS.md rule 9 and
 [docs/visualizations.md](docs/visualizations.md) require local files only,
 with no Claude artifacts. The renderer was not run: `node` does not start on
 this Mac (Homebrew `libllhttp` mismatch). No game finding depends on it.
+
+## 2026-12-08 — EX Cammy candidate — Colin: classic forms for every SFII character
+
+Colin reports that the game has a classic (SFII) form of every SFII character in its roster, except Akuma, who was only in Super Turbo. This is a lead, not verified here. EXP-0022 and EXP-0023 saw only Ryu's two alternates and Bison's (`18`). The EX Cammy candidate in TASKS.md now starts by mapping the forms to IDs `12`–`1D` from the select screen, then tracing Bison `0A` against `18`.
