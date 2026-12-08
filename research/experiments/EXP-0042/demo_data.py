@@ -12,11 +12,21 @@ position-dependent blob:
   next    records, 20 bytes each
   next    strings in turn order, each NUL-terminated and padded to 4
   next    portrait layout record (4-aligned), then padding to 4
+  next    optional second portrait record and its stream, then padding to 4
 
 A layout record is a header (cell count, 0x0006, placement pointer), runs
 of (first cell, palette, count-1) words ended by FFFF, and a placement:
 (x, y, count-1) words for the first row, then (dx word, step byte 4,
 count-1 byte) per row until the cells add up to the count.
+
+The second record (EXP-0042 Part 1b) sits at the layout pointer plus the
+per-ID halfword 0x0604EDF4[ID]. The interpreter at 0x06012BAC reads it in
+mode 0: a cell count, an op word (low byte 0 = mode, high byte palette and
+flip bits), an absolute pointer to a placement stream, then one cell word
+per cell (bits 14-15 flip, bits 0-13 the cell). The stream is a first
+(dx, dy, count-1) triple, then (dx, (dy << 6) | count-1) word pairs, read
+only until the cells are placed. Every stock ID has 88 cells in four rows
+of 22, op 0x1D00, consistent with the dialogue box frame.
 """
 
 import struct
@@ -52,11 +62,21 @@ class Layout:
 
 
 @dataclass(frozen=True)
+class CellBlock:
+    op: int  # Low byte 0 (mode 0); high byte palette and flip bits.
+    cells: tuple[int, ...]  # One cell word per cell.
+    first: tuple[int, int, int]  # (dx, dy, count-1)
+    rows: tuple[tuple[int, int, int], ...]  # (dx, dy, count-1)
+
+
+@dataclass(frozen=True)
 class DemoData:
     blob: bytes
     records: int  # Record array address.
     speakers: int  # Speaker string address.
     layout: int  # Portrait layout record address.
+    second: int | None = None  # Second portrait record address.
+    offset: int | None = None  # second - layout: the 0x0604EDF4 halfword.
 
 
 def _s16(value: int) -> int:
@@ -115,7 +135,53 @@ def encode_layout(layout: Layout, address: int) -> bytes:
     return out
 
 
-def demo_data(address: int, layout: Layout, turns=TURNS) -> DemoData:
+def decode_block(memory: bytes, base: int, address: int) -> CellBlock:
+    """Decode the mode-0 record at ``address``; ``memory[0]`` is at ``base``."""
+
+    def word(at: int) -> int:
+        return struct.unpack_from(">H", memory, at - base)[0]
+
+    count, op = word(address), word(address + 2)
+    if op & 0xFF:
+        raise ValueError(f"{address:08X}: op {op:#06x} is not mode 0")
+    stream = struct.unpack_from(">I", memory, address + 4 - base)[0]
+    cells = tuple(word(address + 8 + 2 * k) for k in range(count))
+    first = (_s16(word(stream)), _s16(word(stream + 2)), word(stream + 4))
+    placed, rows, at = first[2] + 1, [], stream + 6
+    while placed < count:
+        packed = _s16(word(at + 2))
+        rows.append((_s16(word(at)), packed >> 6, packed & 0x3F))
+        placed += (packed & 0x3F) + 1
+        at += 4
+    if placed != count:
+        raise ValueError(f"{address:08X}: placement overruns {count} cells")
+    return CellBlock(op, cells, first, tuple(rows))
+
+
+def encode_block(block: CellBlock, address: int) -> bytes:
+    """Encode ``block`` at ``address`` with its stream right after the cells."""
+    if block.op & 0xFF:
+        raise ValueError(f"op {block.op:#06x} is not mode 0")
+    if any(last > 0x3F for _, _, last in block.rows):
+        raise ValueError("a row's count-1 does not fit in 6 bits")
+    if any(not -0x200 <= dy < 0x200 for _, dy, _ in block.rows):
+        raise ValueError("a row's dy does not fit in 10 bits")
+    placed = block.first[2] + 1 + sum(last + 1 for _, _, last in block.rows)
+    if placed != len(block.cells):
+        raise ValueError(f"placement has {placed} cells, record has {len(block.cells)}")
+    stream = address + 8 + 2 * len(block.cells)
+    out = struct.pack(">HHI", len(block.cells), block.op, stream)
+    out += struct.pack(f">{len(block.cells)}H", *block.cells)
+    x, y, last = block.first
+    out += struct.pack(">hhH", x, y, last)
+    for dx, dy, last in block.rows:
+        out += struct.pack(">hH", dx, ((dy << 6) | last) & 0xFFFF)
+    return out
+
+
+def demo_data(
+    address: int, layout: Layout, turns=TURNS, block: CellBlock | None = None
+) -> DemoData:
     """Lay out the records, speakers, text and portrait layout at ``address``."""
     for _, lines in turns:
         if len(lines) > LINES:
@@ -141,6 +207,13 @@ def demo_data(address: int, layout: Layout, turns=TURNS) -> DemoData:
     head = array + speaker_bytes + bytes(4) + record_bytes + text
     layout_at = address + len(head)
     blob = _pad4(head + encode_layout(layout, layout_at))
+    second = offset = None
+    if block is not None:
+        second = address + len(blob)
+        offset = second - layout_at
+        if offset % 2 or not -0x8000 <= offset < 0x8000:
+            raise ValueError(f"second record offset {offset:#x} is not a halfword")
+        blob = _pad4(blob + encode_block(block, second))
     if len(blob) > LIMIT:
         raise ValueError(f"blob is {len(blob):#x} bytes (max {LIMIT:#x})")
-    return DemoData(blob, address, speakers, layout_at)
+    return DemoData(blob, address, speakers, layout_at, second, offset)

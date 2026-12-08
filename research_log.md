@@ -1372,3 +1372,32 @@ into the blob. The plan's four lookups are not enough: a fifth one
 The smallest next check is the same stand-in with only that addition.
 CAM-008 stays open and Task 2 did not start. No disc byte changed.
 [EXP-0042](research/experiments/EXP-0042/README.md).
+
+## 2026-12-07 — EXP-0042 — CAM-008 Part 1b: fifth lookup added, gate still fails
+
+Following the controller's ruling, Part 1 was extended with only the fifth
+lookup. The second portrait record at layout + `0x0604EDF4[ID]` was decoded
+statically, consistent across all 30 stock IDs. It is a mode-0 record:
+count, op `0x1D00`, an absolute pointer to an 18-byte placement stream,
+then 88 cell words. That makes a 22 by 4 frame from five tiles, the
+dialogue box. `demo_data.py` now carries it relocated (`CellBlock`,
+`DemoData.second`, `DemoData.offset`), and the stand-in redirects
+`0x06032038` to a halfword holding the offset.
+
+The rerun from `clear-vs03` drew all five messages from `DEMO_DATA` with
+the right speakers, records and text, with no exception. The final went
+live against Bison and was won. The visuals failed:
+
+- No Bison portrait. A sixth per-ID table, `0x0604ECC0[4*ID + k]` (literal
+  `0x06031F2C`), picks the opponent's portrait record from the human's
+  layout block. For `1E` it reads past the table to a garbage offset whose
+  op draws nothing.
+- No box frames. The box objects emit their 88 cells every frame past the
+  clip, but none reach VDP1 VRAM. Pointing at Rose's own in-RAM record
+  gave the same result. The drop point was not found.
+- Rose's portrait appears on her first line (m02), as stock portraits do,
+  and changes pose at m05 for an untraced reason.
+
+CAM-008 stays open. The next checks are the `0x0604ECC0` redirect with
+Rose's portrait records, and a watch on the box commands' path to VDP1.
+[EXP-0042](research/experiments/EXP-0042/README.md#part-1b--the-fifth-lookup-2026-12-07).

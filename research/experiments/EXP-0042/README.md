@@ -2,7 +2,7 @@
 
 Task: CAM-008
 Status: IN_PROGRESS
-Confidence: SUPPORTED (Part 1 gate failure and its cause)
+Confidence: SUPPORTED (Part 1 and Part 1b gate failures and their causes; the missing boxes are unexplained)
 
 Evidence tier: static disassembly of the v0.1.0 default image, plus
 Mednafen runs from a Cammy checkpoint on that image with no cart. Part 1
@@ -72,7 +72,9 @@ one record per turn): 3, 2, 2, 1 and 2 lines.
   (MIT), read-only: `tools/sh2/disasm.py` run in place with `python3 -I`,
   validated in EXP-0041. Unchanged.
 - Scripts here: [constants.py](constants.py), [demo_data.py](demo_data.py),
-  [standin.py](standin.py); tests in `tests/unit/test_exp0042_data.py`.
+  [standin.py](standin.py); diagnostics [probe_objects.py](probe_objects.py),
+  [vdp1_list.py](vdp1_list.py), [portrait_diff.py](portrait_diff.py); tests in
+  `tests/unit/test_exp0042_data.py`.
 
 ## Procedure and exact commands
 
@@ -165,11 +167,144 @@ needs a `1E` value for `0x0604EDF4` and a copy of the second portrait record
 in `DEMO_DATA`. Like the other tables it has no room in place
 (`0x0604EE30` follows), so it needs a literal redirect or a hook. The
 smallest next check is to rerun Part 1 with that one addition, no other
-changes. It was not run, because the plan says to stop here.
+changes. It was run as [Part 1b](#part-1b--the-fifth-lookup-2026-12-07).
 
 Not established: the second record's format and whether it is the
 mouth or talk animation; Bison's portrait (never shown); messages 2–5;
 P2 as the human; 4 MiB.
+
+## Part 1b — the fifth lookup (2026-12-07)
+
+The controller ruled that Part 1 is extended with only the fifth lookup:
+decode the second record, carry a relocated copy in `DEMO_DATA`, and
+redirect the `0x0604EDF4` literal.
+
+### Second portrait record format (static, all 30 stock IDs)
+
+The second record lives at `0x0604B6B0[ID]` + `0x0604EDF4[ID]`. It is
+read by the layout interpreter `0x06012BAC`, reached from handler 8
+(`0x06011642`, r4 = `[0x0605E064]` + the frame entry's offset, r6 =
+`0x8800`, the chunk-2 tiles in VDP1 at `0x44000`). The interpreter reads a
+cell count word, then dispatches on the low byte of the next word: 0
+(`0x0601310C`), 2 (`0x06013332`), 4 (`0x06012C2E`) or 6 (`0x06012EBC`).
+Any other value returns without drawing (`0x060134E0`). The main layout
+records are mode 6. The second record is mode 0:
+
+| Offset | Size | Field | Read at |
+| --- | --- | --- | --- |
+| `+0` | word | cell count n (also the loop count) | `0x06012BCC` |
+| `+2` | word | op: low byte 0 = mode; high byte palette (`& 0x1F`) and flip bits (`& 0x60`) | `0x06012C08`, `0x0601310C..` |
+| `+4` | long | **absolute pointer** P to the placement stream (relocate) | `0x06013164..0x06013172` |
+| `+8` | n words | one cell word per cell: bits 14–15 flip, bits 0–13 cell (CMDSRCA = `0x8800` + 16·cell) | `0x0601327E`, `0x06013286..` |
+
+The stream at P holds no pointers. It is a first `(dx, dy, n-1)` triple of
+words, then `(dx, (dy << 6) | n-1)` word pairs, read only until n cells
+are placed. There is no terminator. The main record's placement uses the
+same encoding. The "step 4, count-1" bytes of the plan are `dy = 16`
+packed as `0x0400 | n-1`.
+
+Every stock ID has the same shape: n = 88 (four rows of 22), op `0x1D00`,
+stream `0000 0000 0015` + 3 × `FEB0 0415` (x 0..336, y 0..48). That is
+184 bytes of record plus 18 bytes of stream. The record ends exactly where
+the main record's placement starts. The cells are 5 tiles (corner, edge,
+fill with flips) just after the human's portrait tiles: Rose `0x57..0x5B`,
+Bison `0x76..0x7A`. This matches the dialogue box frame in the stock
+final, 176 box sprites, CMDSRCA `0x8F60..`, colour `0x67D0` in EXP-0041
+`final-m01-vdp1vram.bin`. The stored stream can be longer than what is
+read (Rose's has a fourth, unread pair). A copy plus relocation of P
+carries everything the consumer reads.
+
+### Change and prediction
+
+- `demo_data.py`: `CellBlock(op, cells, first, rows)`, `decode_block`,
+  `encode_block`, and `demo_data(..., block=CellBlock)`. The second record
+  follows the main layout record at the next 4-aligned address, with its
+  stream right after its cells. `DemoData.second` is its address and
+  `DemoData.offset` = second − layout, the halfword `0x0604EDF4[1E]` must
+  return (even, signed 16-bit).
+- `standin.py`: Rose's second record (her layout + `0x70`), decoded from
+  chunk 4 and relocated. The tail gains the halfword `0x0038` at
+  W = `0x060702A8`, plus one poke. It asserts the stock literal value and
+  Rose's offset `0x70` first.
+
+| Offset | Stock | Poke | Purpose |
+| --- | --- | --- | --- |
+| `0x70000` | — | 682 bytes: blob `0x29C` (layout `0x06070198`, second `0x060701D0`, stream `0x06070288`), the three words at `0x0607029C`, halfword `0038` at `0x060702A8` | as Part 1, plus the second record |
+| `0x0E3D8`, `0x0E3D4`, `0x245F4` | as Part 1 | `06070224`, `06070228`, `0607022C` | Same tables, moved with the tail |
+| `0x32038` | `0604EDF4` | `0607026C` | Offsets table so that `[1E]` = `0x060702A8` |
+
+Prediction: the Step 7 gate expectations.
+
+### Observed (`standin2`, from `clear-vs03`, 12,000-frame budget)
+
+| Expectation | Observed |
+| --- | --- |
+| `pack` R4 = `BDMUS09.PAK` | PASS |
+| Five draws, speakers `01 00 01 00 01`, records `0x06070020 + 20k`, `TURNS` text | PASS: m01 `01 06070020` (3 lines), m02 `00 06070034`, m03 `01 06070048`, m04 `00 0607005C` "!!", m05 `01 06070070`; every line exact; then `demo-end` |
+| No exception | PASS (also through the following fight) |
+| Live after demo against `0A` | PASS. `demo_trace.py` stops 120 frames after `demo-end`, before the fight is live, so the same session was continued with `observe.py` (no load): live against `0A` at frame 4,319. The final was won and `ENDING0A.PAK` loaded, as in the control |
+| Rose's portrait identical in m01–m05 (x<80, y 16..112) | **FAIL.** m02 = m03 = m04 (same hash). m01 has no portrait (4,816 of 7,680 px differ). m05 differs by 554 px (another pose) |
+| Bison's portrait lower right on `01` messages | **FAIL.** Absent in m01, m03, m05; the lower-right region changes by only ~520 px (stage animation) |
+| All text inside the boxes | **FAIL.** No box frame is drawn in any shot; the text sits on the stage at the stock rows |
+
+The portrait does not animate between messages: m02–m04 are identical
+and only m05 changes. The m05 change is not caused by a frame entry
+(`watch2` shows no write to the human entry at m05). Its cause was not
+traced.
+
+### Causes
+
+- **Opponent portrait: a sixth per-ID lookup.** `watch2` logged, at every
+  message, `0x06031ED4 mov.w r0,@(4,r4)`. It writes `0x0604ECC0[4*ID +
+  k]` into the portrait frame entry `0x0604ECA8 + 12*side`. The human
+  portrait (object `0x06050C24`, entry `0x0604ECA8`) gets k = 0 when the
+  speaker byte is `00`. The opponent portrait (object `0x06050A74`, entry
+  `0x0604ECB4`) gets k = 1 in a final when the speaker is not `00`
+  (k = 2 when `+0x8B` ≥ 21, 3 when ≥ `0x2A`; `0x06031E40..0x06031EB6`).
+  Both portraits are drawn through handler 8 from the *human's* layout
+  pointer. `0x0604ECC0` is four halfwords per ID (30 IDs, one literal at
+  `0x06031F2C`). Rose: `0000 001C 0044 0044`; Bison: `0000 0028 0054
+  00A0`. Rose's `+0x1C` is a 29-cell mode-6 record, matching Bison's
+  29-cell portrait, so the final opponent's portrait layout lives in the
+  human's own layout block and pack. Index `1E` reads past the table:
+  `0000 002C 0058 002C`. In a final the opponent therefore gets
+  layout + `0x2C`, which in the stand-in blob is placement data (count
+  `0x0404`, op `0xFFC0`). That op takes the draw-nothing branch, so Bison is
+  never drawn. The probe shows the opponent object parked at x = `0x170`
+  with offset `0x2C`.
+- **Rose missing on m01.** This matches stock behaviour: the human's
+  entry is first written when the human first speaks (m02). In stock
+  `final-m02`, Ryu likewise first appears on his first line.
+- **Box frames: not established.** Both box objects (`0x06050B04`,
+  `0x06050CB4`) hold the correct offset `0x38` and on-screen positions.
+  `probepc` shows handler 8 and mode 0 running every frame. `probebox`
+  shows each box object emitting about 88 cells a frame, x 0..336, past
+  the clip at `0x06013286`. The VDP1 command list at m01, m02 and m03
+  still has no box sprite, only Rose's 27 portrait sprites. The control
+  run `rosebox` changes one value, pointing the halfword at Rose's own
+  in-RAM record (offset `0x1E5C` = `0x06071FF4`). It gives the same
+  result, so the relocated copy is not the cause. Where the box commands
+  are dropped between the work-RAM list and VDP1 was not found.
+
+### Conclusion (Part 1b)
+
+The fifth lookup removes the fault. The stock demo now runs for human
+`1E` through all five messages from `DEMO_DATA`, and the final goes live
+after it. The text, speakers and records are right. The gate still fails
+on the visuals:
+
+- Bison's portrait needs a sixth per-ID lookup, `0x0604ECC0[4*ID + k]`
+  (literal `0x06031F2C`), and the portrait records it points to.
+- The box frames are emitted but never reach VDP1 VRAM, for a reason
+  not yet found.
+
+Decision this forces: before Task 2 the plan needs the `0x0604ECC0` lookup
+(four halfwords for `1E`, and the final opponent's portrait record in
+`DEMO_DATA` or in her pack's layout block). It also needs the box drop
+explained. The smallest next checks: (1) the same stand-in plus a
+`0x06031F2C` redirect to Rose's four offsets and copies of her `+0x1C` and
+`+0x44` records. (2) For the boxes, a write watch on the box commands'
+work-RAM slots and on VDP1 command memory during one frame.
 
 ## Reproduction
 
@@ -204,6 +339,34 @@ stopped (paused one frame after the exception): vector table
 `0x06000000..0x060000FF` (entry 9 = `0x06036EC4`), stack `0x06009F40`,
 object `0x06050B04` and its frame entry at `0x0604EDDC`.
 
+Part 1b (same run directory and checkpoint; a fresh `launch.sh` before
+each group):
+
+```sh
+./invenv.sh python -B research/experiments/EXP-0042/standin.py build/EXP-0042/default-files > "$run/pokes2.txt"
+$t standin2 clear-vs03 12000 win $(cat "$run/pokes2.txt") | tee "$run/standin2.log"
+./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" standin2-after 3000 'until 1.2.2.1' win > "$run/standin2-after.log"
+./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" standin2-fight 1500 win > "$run/standin2-fight.log"
+$t watch2 clear-vs03 12000 win $(cat "$run/pokes2.txt") watch 0604ECA8-0604ECBF watch 0604EDDC-0604EDF3 | tee "$run/watch2.log"
+p="./invenv.sh python -B research/experiments/EXP-0042/probe_objects.py $run clear-vs03"
+$p "$run/pokes2.txt" probe 2 3 > "$run/probe.log"
+# pokes2-rosebox.txt = pokes2.txt with the blob's last halfword 0038 -> 1E5C
+$p "$run/pokes2-rosebox.txt" rosebox 2 > "$run/rosebox.log"
+$p "$run/pokes2.txt" probepc pc=06011642 pc=0601310C pc=06012EBC 3 > "$run/probepc.log"
+$p "$run/pokes2.txt" probeclip pc=0601327C pc=06013286 pc=0601310C 3 > "$run/probeclip.log"
+$p "$run/pokes2.txt" probebox pc=0601327C pc=06013286 3 > "$run/probebox.log"
+kill "$(cat "$run/mednafen.pid")" "$(cat "$run/fifo-holder.pid")"
+./invenv.sh python -B research/experiments/EXP-0042/portrait_diff.py "$run"/standin2-m0{1,2,3,4,5}.png
+./invenv.sh python -B research/experiments/EXP-0042/vdp1_list.py "$run/probe-m03-vdp1vram.bin"
+python3 -I $d $bin --base 0x06008000 --start 0x0601310C --end 0x06013340
+python3 -I $d $bin --base 0x06008000 --start 0x06031E18 --end 0x06031ED8
+```
+
+The probe runs were made with `probe_objects.py` growing between them:
+the `win` writes were added after a first run without them hit the budget,
+then `pc=`, then the per-R11 summary. The committed version reproduces
+all of them.
+
 ### Evidence (`local/evidence/EXP-0042/standin/`)
 
 | File | Bytes | SHA-256 |
@@ -220,3 +383,24 @@ object `0x06050B04` and its frame entry at `0x0604EDDC`.
 | `clear-vs03.mc0` (pre-final) | 2,424,515 | `e53b1597efa8ea680b822df840c1080e1af5e65df4596df91bd8c3bf7a233f06` |
 | `clear-vs0a.mc0` (final live) | 2,400,194 | `3322d7fb97cfb3bdd57b49c0bbae9ae6bba544fac425faf37fd5bdf387c4201b` |
 | `mednafen.log` | 4,219 | `06f3e89d54d88cb7278517e4029e333b6af15fb9c2e45253d5099ec53a0634f8` |
+| `pokes2.txt` | 1,564 | `21274b93e67c8381dbf2afafa0711841af25de99edec48d53bca10ca8973a61c` |
+| `standin2.log` | 5,002 | `5c9d7b5ac40ae9dd7fcc0a50159abbe1979d932d9d7f2d42ac46345002ef55d6` |
+| `standin2-m01.png` | 20,720 | `0b85d64f69cc23145fe4c6f874604e95383c924d6fa9c0b0d43036e685563c7a` |
+| `standin2-m02.png` | 20,400 | `b72f2cf6d27bb3641b8bb89a37853308f586a891ccd4770c56fc2c0d148ae353` |
+| `standin2-m03.png` | 20,884 | `7ff47190242523f29bc0a8dc1cee246c53c6f7bf3ba956e9365149f3953eac3f` |
+| `standin2-m04.png` | 19,875 | `8f5b7df2bb430fe699b49ce66876e4bc5edb5496a0713f12340f3c2c7b785f2b` |
+| `standin2-m05.png` | 20,892 | `e09ac757ea45375788908a68daf27dc0c2bf7ce5498df5d43938a048e6a103db` |
+| `standin2-m01-vdp1vram.bin` | 524,288 | `5675efcbce113ed67a97a07cc8726368b7d2ce8c60a573e90769e287efdd4038` |
+| `standin2-after.log` | 379 | `55238316fe3e1528c232155973c1fc38b895289233b28207705c5f3a85ad37df` |
+| `standin2-after-vs0a.mc0` | 2,428,771 | `889e18b5f587b653cfc3ad35723c00d1c5a6567c4560226391465807a61e87a0` |
+| `standin2-fight.log` | 2,072 | `6ea71c3158435ae751b8a9068c76043e6d14d3b776f1717da851859b1f525c05` |
+| `watch2.log` | 6,846 | `803cafad57e708001168f0c37e1c7be71ee807fb92f004f04b5a6a00400fd6cf` |
+| `probe.log` | 2,784 | `bfa7668e466c35c4ef44cc29d3cf2a1986d5a6de74295200cc04ce540b9eb90b` |
+| `probe-m02-vdp1vram.bin` | 524,288 | `592beffd266eaaa5f1ab89053419e4ac40016eea3c7ffb40fd655985567cf5c0` |
+| `probe-m03-vdp1vram.bin` | 524,288 | `2a04377615e15a18cdf67e927ded5b19eafd9ec74e0f37e92db1e5cc5406a9a1` |
+| `pokes2-rosebox.txt` | 1,564 | `31ca7eedf0d1936f5d8f8cdf0a4ebd7e680e5f39556f0e060c0eaa9a097b8728` |
+| `rosebox.log` | 1,394 | `9198f67cff3ac8a1914fd72f7cd21be24651b878a4430e89fa44d121907de459` |
+| `rosebox-m02-vdp1vram.bin` | 524,288 | `1e890d50089d5b1ebd80b340140026a87786a446d7d71385c7d4951f1c96437e` |
+| `probepc.log` | 1,784 | `379e33dff192119bfd3f2c60fbee84d3fd197d75bfa47c6054015cfd6d4f3e2b` |
+| `probeclip.log` | 1,822 | `37e62601c07e572a54988b64442131ac10bd0caf232ce319c5ee8ac44f082bb7` |
+| `probebox.log` | 2,385 | `113354a482591b44d859cdcf50b6654ae784568db9da724d10ef07c8dac35cb0` |

@@ -11,6 +11,9 @@ the three table literals are pointed so that index 1E reads them. Only data
 changes: the EXP-0026 skip literal goes back to the stock scene routine,
 scene index 1E becomes 09, scene 09's speaker string becomes Bison's five
 turns, and Cammy's P1 final list entries point at the DEMO_DATA records.
+Part 1b adds the fifth lookup: the blob also carries Rose's second portrait
+record (relocated), and the 0x0604EDF4 literal at 0x06032038 is pointed so
+that index 1E reads an appended halfword holding its offset.
 
 Before printing, it checks that the image still holds the stock values these
 pokes replace.
@@ -28,6 +31,7 @@ ROSE = 0x09
 ROSE_NAME = 0x06042280  # "BDMUS09.PAK"
 ROSE_XFER = 0x06045658  # Chunk 2 is 0x3000 bytes.
 ROSE_LAYOUT = 0x06071F84  # In chunk 4.
+ROSE_OFFSET = 0x0070  # 0x0604EDF4[09]: her second record is at layout + 0x70.
 LAYOUT_CHUNK = 0x06071000  # Chunk 4 destination.
 OVERLAY = 0x060A2C00  # PLxx0.Z load address.
 CAMMY_LIST = 0x060A8040  # Cammy's P1 record list.
@@ -63,6 +67,9 @@ def main() -> None:
     check("Rose name pointer", u32(c.NAMES + 4 * ROSE), ROSE_NAME)
     check("Rose transfer pointer", u32(c.XFERS + 4 * ROSE), ROSE_XFER)
     check("Rose layout pointer", u32(c.LAYOUTS + 4 * ROSE), ROSE_LAYOUT)
+    check("offsets literal", u32(c.OFFSETS_LITERAL), c.OFFSETS)
+    rose_offset = struct.unpack(">h", raw(c.OFFSETS + 2 * ROSE, 2))[0]
+    check("Rose second-record offset", rose_offset, ROSE_OFFSET)
     name = raw(ROSE_NAME, 12).split(b"\0")[0].decode("ascii")
     check("Rose pack name", name, "BDMUS09.PAK")
 
@@ -81,15 +88,17 @@ def main() -> None:
     chunk4 = pack[offset : offset + chunks[3][0]]
     check("Rose chunk 4 size", len(chunk4), 0x20C0)
     rose = dd.decode_layout(chunk4, LAYOUT_CHUNK, ROSE_LAYOUT)
+    rose_block = dd.decode_block(chunk4, LAYOUT_CHUNK, ROSE_LAYOUT + ROSE_OFFSET)
 
     # Cammy's P1 overlay list (found as demo_scenes.py does).
     overlay = (files / f"PL{c.CAMMY:02X}0.Z").read_bytes()
     key = overlay.index(struct.pack(">I", 0x0600C1A4), 0, 0x400)
     check("Cammy list", struct.unpack_from(">I", overlay, key - 4)[0], CAMMY_LIST)
 
-    demo = dd.demo_data(c.DEMO_DATA, rose)
+    demo = dd.demo_data(c.DEMO_DATA, rose, block=rose_block)
     words_at = c.DEMO_DATA + len(demo.blob)
-    tail = struct.pack(">3I", ROSE_NAME, ROSE_XFER, demo.layout)
+    halfword_at = words_at + 12  # Even: the blob and the three words are 4-aligned.
+    tail = struct.pack(">3Ih", ROSE_NAME, ROSE_XFER, demo.layout, demo.offset)
     end = words_at + len(tail)
     if end > LAYOUT_CHUNK:
         raise SystemExit(f"stand-in data ends at {end:08X}, past {LAYOUT_CHUNK:08X}")
@@ -103,6 +112,7 @@ def main() -> None:
         (c.XFER_LITERAL, struct.pack(">I", words_at + 4 - shift)),
         (c.PORTRAIT_LITERAL, struct.pack(">I", words_at + 8 - shift)),
         (CAMMY_LIST + 0x70, demo.blob[: 4 * len(dd.TURNS)]),  # The record array.
+        (c.OFFSETS_LITERAL, struct.pack(">I", halfword_at - 2 * c.CAMMY)),
     ]
     print(" ".join(f"poke {a - 0x06000000:X} {d.hex().upper()}" for a, d in pokes))
 

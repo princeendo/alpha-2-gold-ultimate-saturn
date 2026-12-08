@@ -107,3 +107,62 @@ def test_limits() -> None:
     huge = tuple((0, ("y" * 32,) * 3) for _ in range(40))
     with pytest.raises(ValueError):
         data.demo_data(ADDRESS, SAMPLE, huge)
+
+
+BLOCK = data.CellBlock(
+    op=0x1D00,
+    cells=(0x0057, 0x0058, 0x0059, 0xC059, 0xC058, 0xC057),
+    first=(0, 0, 2),
+    rows=((-48, 16, 2),),
+)
+
+
+def test_block_round_trip() -> None:
+    a = 0x06070200
+    encoded = data.encode_block(BLOCK, a)
+    assert data.decode_block(encoded, a, a) == BLOCK
+    assert encoded[:4] == bytes.fromhex("00061D00")
+    assert u32(encoded, 4) == a + 8 + 2 * len(BLOCK.cells)
+    stream = encoded[8 + 2 * len(BLOCK.cells) :]
+    assert stream == bytes.fromhex("0000 0000 0002 ffd0 0402")
+
+
+def test_decode_stock_style_block() -> None:
+    # Rose's shape: 88 cells, stream stored elsewhere with an unread 4th pair.
+    base = 0x06071FF4
+    memory = bytearray(0x200)
+    cells = [0x0057] + [0x0058] * 20 + [0x0059] + [0x005B] * 44 + [0xC058] * 22
+    memory[0:8] = bytes.fromhex("0058 1D00 06072100")
+    memory[8 : 8 + 176] = struct.pack(">88H", *cells)
+    memory[0x10C : 0x10C + 22] = bytes.fromhex("0000 0000 0015" + " feb0 0415" * 4)
+    block = data.decode_block(bytes(memory), base, base)
+    assert block.op == 0x1D00
+    assert block.cells == tuple(cells)
+    assert block.first == (0, 0, 21)
+    assert block.rows == ((-336, 16, 21),) * 3
+
+
+def test_blob_carries_second_record() -> None:
+    plain = data.demo_data(ADDRESS, SAMPLE)
+    d = data.demo_data(ADDRESS, SAMPLE, block=BLOCK)
+    assert plain.second is None and plain.offset is None
+    assert d.blob[: d.layout - ADDRESS] == plain.blob[: plain.layout - ADDRESS]
+    assert data.decode_layout(d.blob, ADDRESS, d.layout) == SAMPLE
+    main = len(data.encode_layout(SAMPLE, d.layout))
+    assert d.second == d.layout + main + (-main % 4)
+    assert d.offset == d.second - d.layout
+    assert d.offset % 2 == 0 and -0x8000 <= d.offset < 0x8000
+    assert data.decode_block(d.blob, ADDRESS, d.second) == BLOCK
+    assert len(d.blob) % 4 == 0
+
+
+def test_block_limits() -> None:
+    wrong_count = data.CellBlock(0x1D00, BLOCK.cells[:5], BLOCK.first, BLOCK.rows)
+    with pytest.raises(ValueError):
+        data.encode_block(wrong_count, ADDRESS)
+    long_row = data.CellBlock(0x1D00, (0,) * 66, (0, 0, 0), ((-16, 16, 64),))
+    with pytest.raises(ValueError):
+        data.encode_block(long_row, ADDRESS)
+    wrong_mode = data.CellBlock(0x1D06, BLOCK.cells, BLOCK.first, BLOCK.rows)
+    with pytest.raises(ValueError):
+        data.encode_block(wrong_mode, ADDRESS)
