@@ -377,7 +377,9 @@ addresses and who writes them.
 - The Dhalsim fight after an unpoked scene. Both rival traces stop at mode
   `(1,2,2,0)`, ids `(1E,0F)`, before the round goes live. Plan Task 4
   expected the fight. The gate requires only the scene, and EXP-0043 A
-  and B covered the fight with the counter poked.
+  and B covered the fight with the counter poked. **Closed by the
+  [fight check](#follow-up-the-fight-after-the-scene-2026-12-08)**, no
+  cart and 4 MiB.
 - A rival that replaces a course opponent. On these routes `NEXTUS0F.PAK`
   loads before the rival check, so Dhalsim was already the next opponent.
 - The 4 MiB short-of-five control. It differs from the passing run in CPU
@@ -434,6 +436,61 @@ $t $ev ko2 fight1-active 12000 ko rounds 2 nopc 06028C50 > $ev/ko2.log 2>&1
 $t $ev super fight1-active 12000 super rounds 2 nopc 06028C50 > $ev/super.log 2>&1
 kill "$(cat $ev/mednafen.pid)" "$(cat $ev/fifo-holder.pid)"
 grep -h '^data' $ev/*.log | grep -o 'PC=[0-9A-F]*' | sort | uniq -c
+```
+
+## Follow-up: the fight after the scene (2026-12-08)
+
+This closes the plan's Task 4 expectation "then the fight". `demo_trace.py`
+stops 120 frames after `demo-end`, before the next round goes live. So these
+runs use `e4_trace.py` with a new `liveshot` option, which saves a
+screenshot as each round goes live. The EXP-0041 tool was left unchanged.
+Each run restores the Task 4 `pre-rival.mc0` (hashes as in the evidence
+table) and finishes every round on time (`timeover`: CPU life and timer
+poked at each new round). Neither the counter nor any field the rival
+check reads is poked.
+
+| Run (`local/evidence/EXP-0044/`) | Cart (log) | Rival check | Live rounds against Dhalsim | After | Result |
+| --- | --- | --- | --- | --- | --- |
+| `fight-none/fight` | `Cart: None` | `rival-check` (`PR 0601EA14`) with `E4=05 D3=00 G+1C=00`, then `G+8B=1D` | ids `(1E,0F)`, mode `(1,2,2,1)`, rounds `00` and `01` (`fight-live-1E0F-r00/r01.png`): CAMMY and DHALSIM on the HUD, his stage | Won 2–0 on time; `G+0x50` `00020042` → `00028042` (Dhalsim's bit), next opponent `08`; no exception | **PASS** |
+| `fight-4m/fight` | `Cart: 4MiB Extended RAM` | Ken round 2 first (won on time), then the same check, `G+8B=1D` | ids `(1E,0F)`, rounds `00` and `01`, the same screens | The same: Dhalsim's bit set, next opponent `08`; no exception | **PASS** |
+| `fight-none/course` (stage control, from `control-pre`) | `Cart: None` | `E4=03`: no rival chosen, `G+8B` stays `00` | ids `(1E,0F)` as a course fight with no scene | Won 2–0; next opponent `08` | Control |
+
+The woman in a sari between the fighters appears in the course fight with
+no scene as well, so she is part of Dhalsim's stage. The scene and
+course-fight shots show the same layout. They differ by 2,801–5,715 pixels
+in the stage and score area, which is animation phase, not a measured
+match.
+
+**Course rows (static, found while reviewing this result).** Each
+fighter's 16 course rows (`0x0604A3EF + 0x80 * ID`, 8 opponents each,
+EXP-0024) were checked against its rival (`0x0604B5B0[ID]`) in stock and
+default `0.BIN`. No stock fighter `00`–`11` has its rival in any of its 16
+rows. Cammy's rows are unchanged stock bytes: Bison-derived, with `03 0A`
+last. Her rival `0F` is in 10 of the 16 rows:
+
+- at fight 1–3 in rows `00`, `38` and `50`, where she meets him before
+  five counted rounds are possible, and his beaten bit then blocks the
+  rival;
+- at fight 4 in rows `18` and `20`, the case tested here;
+- at fight 5–6 in rows `08`, `28`, `40`, `58` and `68`, untested.
+
+So the scene's natural path is narrower than stock, and the case where the
+rival replaces a course opponent is untested. Colin (2026-12-08) proposed
+removing Dhalsim from her course rows, unless stock fighters share the
+pathway. They do not.
+
+```sh
+ev=$PWD/local/evidence/EXP-0044
+cue="$PWD/build/EXP-0043/image/Street Fighter Collection (USA) (Disc 2).cue"
+t="./invenv.sh python -B research/experiments/EXP-0044/e4_trace.py"
+mkdir -p $ev/fight-none; cp $ev/cammy-none/pre-rival.mc0 $ev/cammy-none/control-pre.mc0 $ev/fight-none/
+bash research/experiments/EXP-0025/launch.sh $ev/fight-none "$cue"
+$t $ev/fight-none fight pre-rival 20000 timeover through rounds 2 liveshot > $ev/fight-none/fight.log 2>&1
+$t $ev/fight-none course control-pre 12000 timeover through rounds 2 liveshot > $ev/fight-none/course.log 2>&1
+mkdir -p $ev/fight-4m; cp $ev/cammy-4m-c/pre-rival.mc0 $ev/fight-4m/
+GOLD_CART=extram4 bash research/experiments/EXP-0025/launch.sh $ev/fight-4m "$cue"
+$t $ev/fight-4m fight pre-rival 22000 timeover through rounds 3 liveshot > $ev/fight-4m/fight.log 2>&1
+kill "$(cat $ev/<run>/mednafen.pid)" "$(cat $ev/<run>/fifo-holder.pid)"   # each session
 ```
 
 ## Commands
@@ -561,5 +618,20 @@ EXP-0041's with `out=build/EXP-0044/prototype` and the log in
 | `followup-stock/ko2.log` | 3375 | `3d6d2e3331f7af474dc9205222da6d0a9720f1a0689c6c83ae0fd9fdaddfb2c6` |
 | `followup-stock/super.log` | 4689 | `90762c7526aa37d3405f66543a7910e939c4b9bf93f466ffe3c5e998d2da5995` |
 | `followup-stock/mednafen.log` | 20676 | `c2b3effc29cc7d5bd0deb5676f1cc31c872195a08652c901181a76d100906091` |
+| `fight-none/pre-rival.mc0` | 2517560 | `c716ad9a0dba63b5d925b4edd8f104684ed6e10d0dcf62cb482cddc58671313e` |
+| `fight-none/control-pre.mc0` | 2325447 | `e409fa37370ca9c1180fe9a7d14c8575675615c3a2f0b1d88e3815db5c8f9002` |
+| `fight-none/fight.log` | 8588 | `d48aae510fb493311233db183b9131cb75f64fbb2e7f50d5374c591e6009b79d` |
+| `fight-none/course.log` | 6312 | `b4211c09c87c8c88e739f846892cb1a6c4b76474e820248b8ab557383770a7a2` |
+| `fight-none/fight-live-1E0F-r00.png` | 25167 | `82f424bf46f26fcb8898ef1567717632c13cde94168b6548b33b49807fc14381` |
+| `fight-none/fight-live-1E0F-r01.png` | 25222 | `891f3bc2b23e10bc4d1fc4513ed2560be27d41ea1b59d665ca53baa3efe98f49` |
+| `fight-none/course-live-1E0F-r00.png` | 25151 | `7190268bce0044f95a43622c18c2074558967604f88ab2ca57992687b031d02e` |
+| `fight-none/course-live-1E0F-r01.png` | 25153 | `5ed37785a2b70db66e1dc9d735050e8d5f479b6e077b4a1d08381f8ff9eb66ad` |
+| `fight-none/mednafen.log` | 3681 | `1e475042e0eb0ef3c26ef7afc411c9a1f2e5a3644473c78ac6f52e82e013dc07` |
+| `fight-4m/pre-rival.mc0` | 2530813 | `cfab19d61c7459722216864278367540f6ec0aaa6d9c399bcc729b09f3a5c17a` |
+| `fight-4m/fight.log` | 10539 | `94e7e9382401ac8469e3a53e7b6690252161659ac27665f41959ee5b00f2b5e6` |
+| `fight-4m/fight-live-1E01-r01.png` | 31914 | `0063fc96bdb60e729f90fd218fd0191620c201b1d9288ca2f31f1383f9d3e8b2` |
+| `fight-4m/fight-live-1E0F-r00.png` | 25238 | `abe9cf5cc13a1408872794f18d0f3adb339224a70431fe9702a7391e596ba27a` |
+| `fight-4m/fight-live-1E0F-r01.png` | 25233 | `802a85ab9fcfc088318636dd30d09edfdce1b379fc4607afe3f1773d9b872f87` |
+| `fight-4m/mednafen.log` | 3678 | `862d11a047f7fcf6b830318a9f475403c39a4fd4dd79ed83ae2fa7ba94d0e0a8` |
 
 The 2026-12-08 checkpoints and logs are local only (ignored by Git).

@@ -1625,3 +1625,19 @@ counter ended at `00` in both. Three match-end `mov.l` stores to
 watched range but do not reach `+0xE4`. The special-move KO was not
 rerun. Why the early runs logged nothing is still unknown: their watch
 range was not recorded.
+
+## 2026-12-08 — CAM-011 follow-up: the fight after the unpoked scene (EXP-0044)
+
+From each Task 4 `pre-rival.mc0` (no cart, 4 MiB), `e4_trace.py ... timeover
+through liveshot` ran past the Dhalsim scene: the rival check (`E4=05`) set
+`G+8B=1D`, and the next rounds went live with ids `(1E,0F)` and were won on
+time. Dhalsim's bit was then set and the next opponent was `08`, with no
+exception. A course-fight control from `control-pre` (`E4=03`, no scene)
+shows the same stage, including the background figure in a sari, so that
+figure is part of the stage, not a scene leftover.
+
+While reviewing this, a static check found that no stock fighter's 16
+course rows contain its rival, but Cammy's stock rows hold Dhalsim (her
+rival since CAM-009) in 10 of 16, three of them before the rival can
+trigger. Colin proposed removing him from her courses (2026-12-08). Not
+done; it needs a plan and a gate.

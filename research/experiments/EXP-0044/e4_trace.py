@@ -3,6 +3,7 @@
 usage: e4_trace.py RUN-DIR LABEL CHECKPOINT FRAMES FINISH [poke OFFSET HEX]...
        [rounds N] [save NAME] [endsave NAME] [nopc PC]... [through]
        [saveat N NAME] [watch A-B]... [delay N] [cpulife HEX] [refill]
+       [liveshot]
 
 CAM-011 (EXP-0044). Restores CHECKPOINT.mc0 in a launch.sh run, adds logged
 write watchpoints on both human counters (0x0604F668 P1, 0x0604FA68 P2)
@@ -59,6 +60,8 @@ super attempt, not only at the start of the round.
 ``watch A-B`` adds a logged write watchpoint on bus range A..B (hex).
 ``endsave NAME`` writes NAME.mc0 at the stop point: the first rival check,
 or the end of ``rounds N``.
+``liveshot`` saves LABEL-live-IIJJ-rNN.png as each new round goes live
+(II, JJ the two fighter IDs, NN the round byte at 0x0604F3C7).
 ``nopc PC`` drops a logged PC: on the agent build a logged PC breakpoint on
 the storing instruction hides the data watch hit for that store (EXP-0044).
 """
@@ -146,6 +149,7 @@ def main() -> None:
         None,
     )
     endsave = next((rest[i + 1] for i, w in enumerate(rest) if w == "endsave"), None)
+    liveshot = "liveshot" in rest
     for i, w in enumerate(rest):
         if w == "nopc":  # Leave a PC out, e.g. so a data hit on it is not masked.
             PCS.pop(rest[i + 1].upper())
@@ -300,6 +304,11 @@ def main() -> None:
                 if finish == "lose":
                     agent.write("workramh", 0x4F5E0, bytes.fromhex("00010001"))
                 print("round", round_index[1].hex(), finish, state, flush=True)
+                if liveshot:
+                    ids = "".join(f"{i:02X}" for i in state["ids"])
+                    shot = run / f"{label}-live-{ids}-r{round_index[1].hex()}.png"
+                    agent.screenshot(shot)
+                    print("shot", frame, shot.name, flush=True)
             if finish == "ko":
                 x1 = struct.unpack(">h", agent.bus_read(P1 + X_OFFSET, 2))[0]
                 x2 = struct.unpack(">h", agent.bus_read(P2 + X_OFFSET, 2))[0]
