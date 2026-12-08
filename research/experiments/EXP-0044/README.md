@@ -165,8 +165,8 @@ each run restoring `fight1-active.mc0` (Bison vs Ken, `ids (0A, 01)`).
 
 | Run (log) | Finish | `+0xE4` after | Writes to the counter | Notes |
 | --- | --- | --- | --- | --- |
-| `timeover` | Time over, both rounds | `00`, rival check reads `00` | None logged (see the gate review) | `0x0601FD48` was hit and no `inc-func` or `inc-store` hit followed. This log comes from a script version before `G+0x64` was printed; the first version of this row claimed `G+0x64` = 0, which the log does not show. `0x060230FC` wrote `G+0xE4`. `+0xE6` rose to `02`: both rounds were perfect |
-| `ko`, `ko2` | Standing HP KO (life 1), both rounds | `00` | None logged (see the gate review) | No arming hit. `ko2.log` shows `G+0x64` = `00` at both round results. `ko.log` predates that field. Round 1 was a perfect KO, the match was won 2–0: **perfect and 2–0 do not write it** |
+| `timeover` | Time over, both rounds | `00`, rival check reads `00` | None logged; the follow-up rerun with a live watch also logged none | `0x0601FD48` was hit and no `inc-func` or `inc-store` hit followed. This log comes from a script version before `G+0x64` was printed; the first version of this row claimed `G+0x64` = 0, which the log does not show. `0x060230FC` wrote `G+0xE4`. `+0xE6` rose to `02`: both rounds were perfect |
+| `ko`, `ko2` | Standing HP KO (life 1), both rounds | `00` | None logged; the follow-up rerun with a live watch also logged none | No arming hit. `ko2.log` shows `G+0x64` = `00` at both round results. `ko.log` predates that field. Round 1 was a perfect KO, the match was won 2–0: **perfect and 2–0 do not write it** |
 | `special`, `special2` | Psycho Shot (charge back, forward + HP) KO | `00` | None | KO block: attacker is the projectile (`att+08` = `02`), record `+0x16` = `00`, `+0x08` & `0x40` = 0, finish `+0x15F` = `02`. No arming |
 | `super` | Psycho Crusher super (charge, F, B, F + HP), both rounds | `01`, then `02`; rival check reads `02` | `0x06028C50` | KO block: record `+0x16` = `05`, `+0x08` = `C8`; `0x06028AE8` armed `G+0x64` = `90`; `0x06028C10(0x0604F584)` ran at the round result |
 | `super-watch2` | Super, round 1 (`nopc 06028C50`) | `01` | `data … PC=06028C50 … R0=000000E4 R1=00000001 … R4=0604F584 R5=00000016` | Logged write watchpoint on `0604F664-0604F66B`: writer PC, value 1, P1 slot, victory mark `0x16` |
@@ -371,8 +371,8 @@ addresses and who writes them.
   those runs, yet no hit logged. The same `+0xE6` write (`PC=0607B0DE`)
   does log in `lose-d3.log` and `super-lose-super2.log`. So the values
   support "time over does not raise it", but "no writes" was not shown.
-  Rerun `timeover` and `ko2` with the final script and require the
-  `+0xE6` hit in the same run.
+  **Closed by the [follow-up](#gate-review-follow-up-2026-12-08)** for
+  time over and normal KO. The special-move KO was not rerun.
 - What triggers the two clears.
 - The Dhalsim fight after an unpoked scene. Both rival traces stop at mode
   `(1,2,2,0)`, ids `(1E,0F)`, before the round goes live. Plan Task 4
@@ -391,6 +391,50 @@ addresses and who writes them.
   which the committed script cannot do. The `cammy-4m` state is
   `after-dhalsim-e4-5.mc0`, not the `pre-rival` its command names. The
   `demo_trace` logs do not print the P2 counter.
+
+## Gate review follow-up (2026-12-08)
+
+This follow-up closes the first open item above for time over and the
+normal KO. Colin asked for the rerun. One stock session (no cart; the log
+reads `Cart: None`) ran three runs, each restoring the same EXP-0039
+checkpoint (`86381c66…`, copied to `followup-stock/`). All three used the
+final `e4_trace.py` and the same instrumentation: the default watch
+`0604F664-0604F66B` and `0604FA64-0604FA6B`, and `nopc 06028C50`, as in
+`super-watch2`, so that an increment can only appear as a data hit. The
+acceptance rule was set before the runs: each run must log a `+0xE6`
+data hit (positive control for the watch) and must show no store with
+`R0=E4`.
+
+| Run | Finish | Watch hits (`data`) | `+0xE4` store (`R0=E4`) | `+0xE4` at the end | Result |
+| --- | --- | --- | --- | --- | --- |
+| `timeover` | Time over, both rounds (perfect) | `+0xE6` at `PC=0607B818` twice (`R1` = 1, 2); `+0xE0` long stores at match end (`0602121A`, `06021222`, `06021298`) | None | `00` (rival check reads `00`) | **PASS**: watch live, no write |
+| `ko2` | Standing HP KO, rounds 1–2 | `+0xE6` at `PC=0607B0DE` (`R1` = 1, round 1 perfect); the same `+0xE0` stores (as `late hit`) | None; KO block `rec+16=00`, `G+0x64` = `00` at both round results, no arming hit | `00` | **PASS**: watch live, no write |
+| `super` (positive control for the counter) | Psycho Crusher super, rounds 1–2 | `PC=06028C50 R0=E4 R1=1 R4=0604F584`, then `R1=2`; the same `+0xE0` stores | Two, one per super-finished round; `timer-set-a` armed `G+0x64` = `90` each time, record `+0x16` = `05` | `02` | **PASS**: the same watch catches the increment |
+
+The three end-of-match hits are `mov.l` stores to slot `+0xE0`–`+0xE3`.
+`0x0602121A` and `0x06021222` store at `@(r0,Rn)` with `r0` = `0xB0 + 48`.
+`0x06021298` stores at `@r1` with `r1` = slot + `0xE0`. None reaches
+`+0xE4`. Two `+0xE6` writers in the battle code were seen: `0x0607B818`
+(time-over rounds) and `0x0607B0DE` (KO rounds).
+
+The watch on the aligned long is therefore live on the agent build. It
+logged `+0xE6` in both negative runs, and it logged the increment in the
+super run. Time over and a normal KO write nothing to `+0xE4`. The early
+runs' missing hits remain unexplained: their watch range was not recorded.
+The special-move KO (`special2`) was not rerun. Its result rests on the
+counter value and the KO block (`rec+16=00`, no arming hit).
+
+```sh
+ev=$PWD/local/evidence/EXP-0044/followup-stock
+mkdir -p $ev; cp local/evidence/EXP-0039/bison-none/fight1-active.mc0 $ev/
+bash research/experiments/EXP-0025/launch.sh $ev "$stock"   # $stock as below
+t="./invenv.sh python -B research/experiments/EXP-0044/e4_trace.py"
+$t $ev timeover fight1-active 8000 timeover nopc 06028C50 > $ev/timeover.log 2>&1
+$t $ev ko2 fight1-active 12000 ko rounds 2 nopc 06028C50 > $ev/ko2.log 2>&1
+$t $ev super fight1-active 12000 super rounds 2 nopc 06028C50 > $ev/super.log 2>&1
+kill "$(cat $ev/mednafen.pid)" "$(cat $ev/fifo-holder.pid)"
+grep -h '^data' $ev/*.log | grep -o 'PC=[0-9A-F]*' | sort | uniq -c
+```
 
 ## Commands
 
@@ -512,5 +556,10 @@ EXP-0041's with `out=build/EXP-0044/prototype` and the log in
 | `stock-bison/probes/super-s6-0.png` | 23002 | `55caf24b05efb4c78d751c4dd3c2a37afb8f8e10d03e204599b40aeac2b6bb38` |
 | `stock-bison/probes/super-s6-1.png` | 22959 | `6c58b316fcd8b00e5941f4efe46fcb98d7c0a09dfbcde1241111b4357302cc64` |
 | `stock-bison/probes/super-s6-2.png` | 22916 | `5d66c486c9a32b15683376b41d41ee65fe3e1ed48c2f105212fde4b55d9fe819` |
+| `followup-stock/fight1-active.mc0` | 2316726 | `86381c66d2e10d489a777ae06546702636f9c0f7dcd5a6cbb2fe02f0b7bd760d` |
+| `followup-stock/timeover.log` | 7327 | `cbb13e10331150113e8dcb2c4173f6626f602183b01e4cac811040a4d21e2f47` |
+| `followup-stock/ko2.log` | 3375 | `3d6d2e3331f7af474dc9205222da6d0a9720f1a0689c6c83ae0fd9fdaddfb2c6` |
+| `followup-stock/super.log` | 4689 | `90762c7526aa37d3405f66543a7910e939c4b9bf93f466ffe3c5e998d2da5995` |
+| `followup-stock/mednafen.log` | 20676 | `c2b3effc29cc7d5bd0deb5676f1cc31c872195a08652c901181a76d100906091` |
 
 The 2026-12-08 checkpoints and logs are local only (ignored by Git).

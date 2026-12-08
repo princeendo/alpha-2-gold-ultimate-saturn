@@ -73,10 +73,9 @@ import fight  # noqa: E402
 
 P1, P2 = 0x0604F584, 0x0604F984
 COUNTERS = {"0604F668": "P1+E4", "0604FA68": "P2+E4"}
-# Logged write watchpoints: the aligned long around each counter. Whether
-# single-byte ranges log on the agent build is unsettled: the EXP-0044
-# README says they did on the timer byte, no log shows it, and the early
-# negative runs logged no hit even for +0xE6 inside this range (gate review).
+# Logged write watchpoints: the aligned long around each counter. The
+# gate-review follow-up showed this range live (it logs +0xE6 and the
+# increment). Whether single-byte ranges log is unsettled (README).
 WATCH = ("0604F664-0604F66B", "0604FA64-0604FA6B")
 ACTIVE = (1, 2, 2, 1)
 EXCEPTIONS = ("06036EB4", "06036EBC", "06036EC4", "06036ECC")

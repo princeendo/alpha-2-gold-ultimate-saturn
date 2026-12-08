@@ -1609,3 +1609,19 @@ Inconclusive: the negative stock runs logged no watch hit at all, even for
 not shown, only "ends at `00`". The fight after an unpoked scene, a rival
 that replaces a course opponent, and the 4 MiB one-variable control remain
 open ([gate review](research/experiments/EXP-0044/README.md#gate-review-2026-12-08)).
+
+## 2026-12-08 — CAM-011 gate review follow-up: negative controls rerun (EXP-0044)
+
+Hypothesis: the early stock negative runs logged no watch hit because the
+watch was not live, not because nothing was written. One stock session
+(no cart) reran `timeover` and `ko2` from the EXP-0039 checkpoint with the
+final `e4_trace.py` and `nopc 06028C50`, and added `super` with the same
+instrumentation as the positive control for the counter. The watch on the
+aligned long logged `+0xE6` in both negative runs (`0607B818` on time-over
+rounds, `0607B0DE` on the KO round) and the increment `06028C50` (`R1` 1,
+2) in the super run. Neither negative run stored to `+0xE4`, and the
+counter ended at `00` in both. Three match-end `mov.l` stores to
+`+0xE0`–`+0xE3` (`0602121A`, `06021222`, `06021298`) fall inside the
+watched range but do not reach `+0xE4`. The special-move KO was not
+rerun. Why the early runs logged nothing is still unknown: their watch
+range was not recorded.
