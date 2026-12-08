@@ -2,7 +2,7 @@
 
 Task: CAM-008
 Status: IN_PROGRESS
-Confidence: SUPPORTED (Part 1c: the stand-in gate passes with six redirected per-ID lookups; the box-drop mechanism is inferred, not traced)
+Confidence: SUPPORTED (Part 1c: the stand-in gate passes with six redirected per-ID lookups; the box-drop mechanism is inferred, not traced. Part 3: the built image passes emulator gate A–D)
 
 Evidence tier: static disassembly of the v0.1.0 default image, plus
 Mednafen runs from a Cammy checkpoint on that image with no cart. Part 1
@@ -520,6 +520,218 @@ the emulator run (Task 5) shows how it looks in the demo.
 Reproduce the renders: `PYTHONPATH=. ./invenv.sh python
 research/experiments/EXP-0042/render_crop.py build/EXP-0042/default-files
 local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin build/EXP-0042`.
+
+## Part 3 — acceptance gate (2026-12-08)
+
+Emulator runs A–D of the CAM-008 gate (plan Task 5) on the builder's
+default image, which carries `--cammy-demo final` (Tasks 2–4). All runs
+are P1. No code, pack or disc byte changed for the gate. Evidence tier:
+emulator (Mednafen 1.32.1 agent build, as in Part 1) and static (hashes
+and pack reads). There is no hardware result: physical sign-off is Colin's.
+
+### Inputs
+
+| Input | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Track 1 (`build/EXP-0042/image/`) | 481,327,392 | `100866a5e93322e13bb6f4eba0d2f4fd8b9ea16b07e287bd4cfe2aeda141b3fe` |
+| Track 2 | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
+| CUE | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
+| `0.BIN` (extracted) | 291,368 | `8c396ca615ff1a5f432175fdb1bb90f04081fca5d518bd69a5610ec22dbefdf6` |
+| `BDMUS1E.PAK` | 38,912 | `c01593f48d14aaa8de1fe8657c5697ac49d8bbaec7a00022cab4708d62b863d4` |
+| `PL1E0.Z` | 83,803 | `f8ce5abfb427e40cabacde861c6723b21a7524e07274d9957cb5e482b812203c` |
+| `PL1E1.Z` | 83,803 | `8d0628024cdb529a0939b3f2541199e1c419403271414dfc78ed97b12ab49b1a` |
+| `local/evidence/EXP-0042/build-default.log` | 12,589 | `f6c2dd51a87c4f73a4e8859a97863c3f1e30dcf1aead1e52bcd325fb7c83467d` |
+
+The four file hashes, extracted from Track 1 with `tools.disc.iso9660`,
+equal the build log's `patched`/`added` lines. The expected record
+addresses were read from the pack, not rebuilt: `BDMUS1E.PAK` chunk 4
+(file offset `0x7000`, loaded at `LAYOUT_BASE`) has the speaker string
+`01 00 01 00 01 FF` at `0x060711C8`. That puts the record array
+(`DemoAddresses.records`) at `0x060711B4`, with entries `060711D4`,
+`060711E8`, `060711FC`, `06071210` and `06071224`, whose line pointers
+resolve to the five `TURNS` records. `0.BIN` holds the literal
+`060711B4` once, at `0x0600BED8` inside `DEMO_CAVE`.
+
+### Harness adaptations
+
+- **`live after demo`.** `demo_trace.py` stops 120 frames after the
+  demo-end state, before the fight goes live, so its `live after demo`
+  line never prints after a demo (EXP-0041 `final.log` and Part 1c ended
+  the same way). As in Part 1c, a second session continued each A and B
+  trace with `observe.py … live-after 3000 'until 1.2.2.1' win`, then
+  `live-fight 1500 win` (runs `gate-a-live`, `gate-b-live`).
+- **D on `/bin/bash` 3.2.** `cammy_checks.sh … none bison` stops at
+  `"${unlock[@]}"` (an empty array under `set -u`) before selection. Its
+  four commands for `bison` were run by hand without that argument
+  (`scripts/checks_bison.sh`). The Cammy runs pass `--unlock` and are
+  unaffected.
+- **Rose.** `arcade_run.py select` offers only Cammy and M. Bison.
+  [select_rose.py](select_rose.py) runs it with one Down press fewer
+  (Rose's cell is one row above Bison's in the EXP-0029 roster walk). It
+  printed `selected 09`.
+- **C reselection.** After `cont0a` reached the roster, the
+  `cammy_checks.sh continue` key sequence was sent with `fight.py`. For
+  Rose the two Start presses were replaced by equal idles (`idle 7`), so
+  the stock cell is kept. Then `observe.py … reselect 15` saved
+  `reselect-s001.mc0` at its first state, which is the checkpoint traced.
+- The A and B traces were run in their own sessions (`gate-a`, `gate-b`),
+  apart from the `cammy_checks.sh` runs. Their pre-final checkpoint was
+  made as in Part 1 (no `--unlock`), and `observe.py` was stopped 5 s
+  after `clear-vs0a.mc0` appeared.
+
+### Observed
+
+| Run | Expected | Observed | Result |
+| --- | --- | --- | --- |
+| A, `cammy_checks.sh` none | Title after the credits, as EXP-0026 | Route `02 0E 07 10 04 0F 03 0A`, 16 round wins, 7 `CDMWUS1E.PAK`. The challenger guard skipped 7 times. The boss-demo routine (`0x0600B990`) ran and took no skip, then `BDMUS1E.PAK` loaded. `ENDING0A.PAK`, `CONGRA.PAK`, `OPENING.BIN`, title `(2,1,0,0)` at frame 39,137, then 6,000 attract frames. No exception | PASS |
+| A, trace (`gate-a`, from `clear-vs03`, route `01 0F 08 0E 04 0B 03 0A`) | `pack` R4 = `BDMUS1E.PAK` | `pack R4 0600BEFC R5 06045678 … BDMUS1E.PAK` at frame 29,364 | PASS |
+| | Five draws, speakers `01 00 01 00 01`, records = the array entries, `TURNS` text | m01–m05 at `060711D4`, `060711E8`, `060711FC`, `06071210`, `06071224`, speakers `01 00 01 00 01`, flags `03 02 02 01 02`, every line equal to `TURNS`; `demo-end` at 31,172 | PASS |
+| | Both box frames (176 box sprites) | `final-m01` VDP1 list: 176 sprites, CMDSRCA `0x8D70..0x8DB0`, colour `0x67D0`, y 48..96 and 144..192, 205 chunk-2 sprites: the same as `standin3` | PASS |
+| | Cammy's cropped portrait upper left in her roster colours; Bison lower right on his turns | m02–m05: the `CROP = (2, 0)` window (blue hat, blonde hair, blue collar, as in `crop-c2r0.png`) upper left; none in m01, as in stock. Bison lower right in all five. Text inside the boxes. m02 = m03 in the portrait area; m04 and m05 differ from them by 401 px, a grey stage shape seen through the mesh box | PASS |
+| | Live against `0A`, no exception | `gate-a-live`: same draws, then `live-after` stopped at `(1,2,2,1)` with ids `(1E, 0A)`; `live-fight` won both rounds and loaded `ENDING0A.PAK`. No exception vector in any log | PASS |
+| B, `cammy_checks.sh` extram4 | As A | `Cart: 4MiB Extended RAM`. Route `01 0F 08 0E 04 0B 03 0A`, the same hooks and loads as A, title at 39,287 | PASS |
+| B, trace (`gate-b`, 4 MiB, from `clear-vs03`) | Same draws and text; portrait and text areas equal to A | The same five records, speakers, flags and lines. 176 box sprites. Portrait pixels and text glyphs equal. The pixel counts that differ (human area 0/0/401/0/401, lower text 0/0/297/0/0, opponent area 244–258, upper text 182–211) are all stage animation through the mesh boxes (a background shape, clouds, the stage figure behind Bison) and Cammy's in-fight sprite behind the lower box. Checked on 4x crops of m03. `gate-b-live`: live `(1E, 0A)`, `ENDING0A.PAK` | PASS |
+| C, Cammy (`gate-a`) | Same as Rose; draws as A | Lost from `clear-vs0a` (`CDMLUS0A.PAK`), continue at `(1,3,1,6)`, roster on `0A`. Two Start presses gave `18`, then `1E`. The retry replayed the demo: `BDMUS1E.PAK`, the five A records and lines, 176 box sprites, then `demo-end` | PASS |
+| C, Rose (`gate-c-rose`) | | Route `0D 08 0C 05 0E 07 0B 0A` (challenger `14` before Bison). First final: `BDMUS09.PAK`. Lost from `clear-vs0a`, continue, reselected `09`. The retry replayed her stock demo: `BDMUS09.PAK`, four draws from `060AA77C`+, `demo-end` | Both replay: PASS |
+| D, Bison (`bison-none-clear`, `bison-final`) | Draw lines equal EXP-0041 `final.log`; no `BDMUS1E` | Route `06 11 01 0F 08 0E 09 00` with challenger `14`; title at 45,044. Trace from `clear-vs14`: `BDMUS0A.PAK`, 4 draws. The draw lines (speaker, record, flag, text) are identical to EXP-0041 `bison-shin/final.log` (`diff` of the draw fields). 176 box sprites at `0x8F60..`. No `BDMUS1E` in either log | PASS |
+
+One difference from stock is not part of CAM-008. Rose's retry logs
+`shin-check` and `rival-check` (`PR=0x0600BF28`), and Cammy's does not:
+for `1E` the EXP-0026 challenger guard takes its skip path (`0x0600BF30`),
+as in every Cammy fight.
+
+### Conclusion (Part 3)
+
+Every gate item passes in Mednafen, with no cart and with 4 MiB. Cammy's
+demo shows the five supplied turns with her cropped portrait, Bison and
+both boxes, then the final goes live. After a loss and continue at the
+final, the demo replays for Cammy as it does for stock Rose. Stock Bison's
+final demo is unchanged from EXP-0041.
+
+Not covered: P2 as the human (`arcade_run.py` selects from P1 only), other
+cartridges (1 MiB and others), the rival and Shin Akuma scenes for Cammy,
+audio, and a physical Saturn.
+
+### Commands (Part 3)
+
+From the repository root in Bash. `scripts/` is
+`local/evidence/EXP-0042/scripts/` (the driver scripts as run).
+
+```sh
+cue="build/EXP-0042/image/Street Fighter Collection (USA) (Disc 2).cue"
+ev=local/evidence/EXP-0042
+./invenv.sh python -m tools.disc.iso9660 "build/EXP-0042/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
+  --extract build/EXP-0042/image-files > build/EXP-0042/image-track1.json
+./invenv.sh python -B $ev/scripts/records.py build/EXP-0042/image-files/BDMUS1E.PAK
+mkdir -p $ev/cammy-none-clear $ev/cammy-extram4-clear $ev/bison-none-clear
+bash research/experiments/EXP-0027/cammy_checks.sh "$cue" $ev none cammy > $ev/cammy-none-clear/checks.log 2>&1      # A
+bash research/experiments/EXP-0027/cammy_checks.sh "$cue" $ev extram4 cammy > $ev/cammy-extram4-clear/checks.log 2>&1 # B
+bash $ev/scripts/checks_bison.sh > $ev/bison-none-clear/checks.log 2>&1                                               # D
+# gate.sh RUN CART FIGHTER: launch.sh (GOLD_CART), select, observe.py clear 60000 'load fight1-active' win
+# until clear-vs0a.mc0; then optionally demo_trace.py final <pre-final> 12000 win, and the C steps:
+#   observe.py cont0a 4000 'load clear-vs0a' lose 'at 1.3.1.6=start' 'until 1.1.2.0'
+#   fight.py roster <cammy_checks.sh continue keys; Rose: Start presses -> idle 7>
+#   observe.py reselect 15; demo_trace.py retry reselect-s001 12000 win
+bash $ev/scripts/gate.sh "$PWD/$ev/gate-a" none cammy trace cont
+bash $ev/scripts/gate.sh "$PWD/$ev/gate-b" extram4 cammy trace nocont
+bash $ev/scripts/gate.sh "$PWD/$ev/gate-c-rose" none rose notrace cont
+# live.sh SRC NEW CART: copy SRC/clear-vs03.mc0, launch.sh, demo_trace.py live clear-vs03 12000 win,
+# observe.py live-after 3000 'until 1.2.2.1' win, observe.py live-fight 1500 win
+bash $ev/scripts/live.sh "$PWD/$ev/gate-a" "$PWD/$ev/gate-a-live" none
+bash $ev/scripts/live.sh "$PWD/$ev/gate-b" "$PWD/$ev/gate-b-live" extram4
+run="$PWD/$ev/bison-final"; mkdir -p "$run"; cp $ev/bison-none-clear/clear-vs14.mc0 "$run/"
+bash research/experiments/EXP-0025/launch.sh "$run" "$PWD/$cue"
+./invenv.sh python -B research/experiments/EXP-0041/demo_trace.py "$run" final clear-vs14 9000 win > "$run/final.log"
+kill "$(cat "$run/mednafen.pid")" "$(cat "$run/fifo-holder.pid")"
+x() { grep -v '^data' "$1" | grep ' draw ' | sed -E 's/.*draw //; s/ PR [0-9A-F]+//; s/^R4 [0-9A-F]+ R5 [0-9A-F]+ //'; }
+diff <(x local/evidence/EXP-0041/bison-shin/final.log) <(x "$run/final.log")
+for r in gate-a/final gate-b/final gate-a/retry gate-c-rose/retry bison-final/final; do
+  ./invenv.sh python -B research/experiments/EXP-0042/vdp1_list.py $ev/$r-m01-vdp1vram.bin | grep 67D0
+done
+./invenv.sh python -B research/experiments/EXP-0042/portrait_diff.py $ev/gate-a/final-m0{1,2,3,4,5}.png
+./invenv.sh python -B $ev/scripts/cmp.py $ev/gate-a $ev/gate-b final final   # A vs B regions
+./invenv.sh python -B $ev/scripts/cmp.py $ev/gate-a $ev/gate-a final retry   # A vs C retry
+```
+
+### Evidence (`local/evidence/EXP-0042/`)
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `scripts/gate.sh` | 2,291 | `b17adee8dfc2994cd1bc70e86dd3758173f13e307a2bc2ff077f6d3adb810c41` |
+| `scripts/live.sh` | 979 | `6a16f9cc55fb5f1252af77a58eb905f199522f6b849ee48fd525146176089d1e` |
+| `scripts/checks_bison.sh` | 872 | `226825db2c653d7fca56bbfe14740dee8bae9ba89fbe8b6d25c396d6e821a623` |
+| `scripts/records.py` | 616 | `2998bef27382fdaff249dca7d5414bf291975070a98403563feb8c9a3e8dcd59` |
+| `scripts/cmp.py` | 863 | `61300736a91079c9d1d296d7eb00f60a2e4c196232880f32b29efffd9b90f4f0` |
+| `cammy-none-clear/checks.log` | 24,995 | `e7288cd70c3ce0747d44bb6f3cf2005a0ad94152e556cc7bcd7ab116250e7882` |
+| `cammy-none-clear/mednafen.log` | 3,559 | `405556838fd1657eec16694e66479793a8da00d559b331c4db92b4ae7b18ca16` |
+| `cammy-extram4-clear/checks.log` | 25,300 | `734827e261718ee323a85f3facc5d93debfe04cc0928bf3ed93c3e73f68c80ce` |
+| `cammy-extram4-clear/mednafen.log` | 3,596 | `8e4e270199aff61c1fba8c3a5e524d938cc24c8d025974baf8fcee8f3c4a9bdc` |
+| `bison-none-clear/checks.log` | 28,643 | `e1cc899d8d8fa81a652332dbe71ee078eef4197583c891e26c21e74f623ea877` |
+| `bison-none-clear/mednafen.log` | 3,479 | `0d2e19426adbbde1644f3916d626f31b21c0a34eb24969196d19ebb8ce435980` |
+| `bison-none-clear/clear-vs14.mc0` | 2,279,827 | `adb872cc921accfad4bf099d2aa8586d7051eefd3c569b31f309cccfcd8d6ff2` |
+| `gate-a/select.log` | 146 | `eb19a77a439e1e019cfbc0aec18a85d5d698aa286536d1af06d8dccc6b8b4be0` |
+| `gate-a/observe.log` | 20,233 | `fdef69432fbcd8dc6d32c61fcea27062cfcf31e6443f59070e852f799f847246` |
+| `gate-a/mednafen.log` | 4,457 | `b4f70325db99a90918290f9fdf6e36a14fa9bba2bc9ce157928f8b4f737bbcb4` |
+| `gate-a/clear-vs03.mc0` | 2,295,570 | `57f7174595a62eb801679228f1dbcb11bc92853f10e7df1c5e2caece52b4ea08` |
+| `gate-a/clear-vs0a.mc0` | 2,375,353 | `cf1a943dd3130e690eb89b12f5eaca58b953e7d2abc4eea0826f8e08be7232c3` |
+| `gate-a/final.log` | 3,431 | `209f5b2ca4596904191337cb9613c2153d41e7d774d967f1a968c449f940b905` |
+| `gate-a/final-m01.png` | 20,235 | `0cb76693309f232fe3a11a11bded2a786dc176c8b983bbfea8d949c0ed07b367` |
+| `gate-a/final-m02.png` | 21,064 | `3a5fe8ed1ed5105bfbf90ac2e8768c357de9b15da5a9976c8b5f030ba198bb81` |
+| `gate-a/final-m03.png` | 21,243 | `38c12aa072116c0415f358e11011ef218d69595a9b23c1e1c6184c6561adb627` |
+| `gate-a/final-m04.png` | 20,455 | `8e29a51f3a143b304a00fcfe3ffe33aec5fd57886073bf3f321e3a6a5c29f5e4` |
+| `gate-a/final-m05.png` | 21,302 | `764499dd47722b4df3a4bc2e512d09f62e9c0efa59389bfc95675727a81d57a6` |
+| `gate-a/final-m01-vdp1vram.bin` | 524,288 | `8fbe786304a58170549bc716bb6fba3266b296f76bfcaccc98a55e17eb3f2edd` |
+| `gate-a/cont0a.log` | 3,155 | `0cbf6c759d590826618df8fc6d71d8974aca213c8004bf8a12dfa68e6079429f` |
+| `gate-a/reselect-keys.log` | 1,920 | `1ec52b6270699b63cdea4f0d302ba7ca75b1bab682317550c061029722c9a632` |
+| `gate-a/reselect.log` | 294 | `a7aa88f3d9d2f16841425fb658017acd8651c6bc0117b3daaa06247d25b377f4` |
+| `gate-a/reselect-s001.mc0` | 2,422,234 | `7f6d9ccb5948009c6d8197d9ccd0de508b96dbc5ccee5fe56c89b9964b6ab112` |
+| `gate-a/retry.log` | 3,086 | `d3858f4f834ccdfecd5690c51ebcaca450de28a6f00af3a34fd3ca16002838de` |
+| `gate-a/retry-m01.png` | 20,253 | `5313c12c8bf0f1765a9ff8ea6ac6b24d2c59ed0dcdc14338291530a78e5a59b6` |
+| `gate-a/retry-m02.png` | 21,151 | `69a126a78d84d4f1121823cf94efd283681f153bedbb0ff705f944825fde622f` |
+| `gate-a/retry-m03.png` | 21,374 | `6bcf0c0223f2fa696d7c02bb2ebd0d864c9aae5533a56fec037c2068958dbeb7` |
+| `gate-a/retry-m04.png` | 20,359 | `ff44279a84cce2e73bb080269c95fbd5c6e622a58f910894252f5b597f812e85` |
+| `gate-a/retry-m05.png` | 21,245 | `beee8a42f50a411537d48a5010f9a856557e91229158afd737e191b92ee1af37` |
+| `gate-a/retry-m01-vdp1vram.bin` | 524,288 | `337bc4b1a68dafeff26bf7a25679535cfef999e87be43c87a4ebdcce1dc6f971` |
+| `gate-b/select.log` | 146 | `eda46f147b68f2493476f4a3d97e10b5f3417d455c68599bcd8e2e99d790a062` |
+| `gate-b/observe.log` | 20,276 | `e4baddf833b695a2c070e75304047fccd5e2a45d65d6f98812040a220208db47` |
+| `gate-b/mednafen.log` | 4,218 | `3ac3c8189c420faf360312e05b25d3f113bf8c99e7edc89f5554225cbb94aa27` |
+| `gate-b/clear-vs03.mc0` | 2,289,956 | `809ff65165b7de0457acbe2cab8784b5b6e5d9339d39fb3f4e3537644402e2f2` |
+| `gate-b/final.log` | 3,431 | `003af470278378aba3bd20f00aaa481647901fa91e0cc5b7078dae4e80735407` |
+| `gate-b/final-m01.png` | 20,298 | `d93eddb5f27940f360e39a8a78f052de6c5a0e59d160857e6bf99e2882ac2819` |
+| `gate-b/final-m02.png` | 21,112 | `19b879c47387ce504f147bef0deb99809f473fa89f24025659a22e799dcc0076` |
+| `gate-b/final-m03.png` | 21,363 | `f81cad679272fef5d08dcd9d4e7cc43ebf79cfd13b30281e569e93fd3409fd9b` |
+| `gate-b/final-m04.png` | 20,444 | `cc34e9f94f7bebf1c447aa4dbc31224f7af35f9163cc2e03f6387efe63d1a64e` |
+| `gate-b/final-m05.png` | 21,198 | `23dcca23aad27ea2faab5116f94da4630aa07cf0232a2f39823fdcfe0313f55e` |
+| `gate-b/final-m01-vdp1vram.bin` | 524,288 | `67ce450ed684e38fae9ea7141f2d5a12ba7c58c204a4f8424eff44c6e493a03c` |
+| `gate-a-live/live.log` | 3,389 | `69f7526e7139913fd15912c34a9000bfeea2cc42a6a7d1a11a180792bfbd2702` |
+| `gate-a-live/live-after.log` | 379 | `ed71f64c87d734c038b67a356a86ebe99a4d009035749b07b9f56426554397d5` |
+| `gate-a-live/live-fight.log` | 2,072 | `5ef350a46781b06ae314ca7ecf056db53e222d409caa6736af00f86f85a3f6b4` |
+| `gate-a-live/mednafen.log` | 3,689 | `eb0f036828e1a776d8bbad9f4736bca2ced09a880eb8409cb51b6c07e72e9ee3` |
+| `gate-b-live/live.log` | 3,389 | `81c30291097e409c8186b74c1de1aedc78fe381f806c2d1c7181e1a363ab632e` |
+| `gate-b-live/live-after.log` | 379 | `d52ef73cce1ff81e03944cd161d9b88e5ad6d79ad404f785767f65626f6dd703` |
+| `gate-b-live/live-fight.log` | 2,233 | `5d465876db12e2604ab61f1a7b33771905861cafca08ea0941ba0ca5b72e89a9` |
+| `gate-b-live/mednafen.log` | 3,702 | `bdffaefd088e264f79a7fae9fb6b2014647af4ce0e6ea2ad39ca46ec257e68ac` |
+| `gate-c-rose/select.log` | 146 | `09e5a0848d3e9da30a594ff78c21df2cb5e768388b80e5ba9991fbfb8548dd90` |
+| `gate-c-rose/observe.log` | 22,366 | `9acf842199928e3c96f1b1fa04a16219da525348c50f4d4e21e1f7414852e033` |
+| `gate-c-rose/mednafen.log` | 4,293 | `951efc67f9f387b66c1f52225b1b3912a511c56aa288219389932ffae2fb2ce9` |
+| `gate-c-rose/clear-vs0a.mc0` | 2,373,792 | `d679d4ff3282b366de484ea07193955bb572bf4fb2cd19cff13ae38d35c99885` |
+| `gate-c-rose/cont0a.log` | 2,863 | `f274ed06345d4a5f75635640aa5f480cb74158a0ed9a4b1948572ffba26111f1` |
+| `gate-c-rose/reselect-keys.log` | 1,840 | `9d3f877317a3ebb920eeeb0d5a24e89ff36c367cb33d9ea604de03e9fcd0b291` |
+| `gate-c-rose/reselect.log` | 279 | `d886f810df340a3b3db09cfec694da81d79b988022985f696984546be084f3f5` |
+| `gate-c-rose/reselect-s001.mc0` | 2,415,818 | `c74584244248351386c9010e1afa2f1daf091f7951d118067c478b21c274eb5f` |
+| `gate-c-rose/retry.log` | 2,925 | `f54dcae763edac4513c0c79c7a08fa2304bdee445ed370e76af4bc782b464056` |
+| `gate-c-rose/retry-m01.png` | 20,187 | `9c91a75a41c546bbbe945d58be52fbdc60ea5f4aa5628f9f16cc5164a1735ec0` |
+| `gate-c-rose/retry-m02.png` | 20,492 | `7ad3cd9c9da95028da16f8c7b37ffe0268e63fd74b1f9e72f5d78e5f02d64d51` |
+| `gate-c-rose/retry-m03.png` | 20,241 | `2a0ed12fedc0c5bb765ba9d0f9de73edaffb6e0d3387c1bf6c8f650376c8402c` |
+| `gate-c-rose/retry-m04.png` | 20,259 | `1ae980bc4b6043c7f50fceacc561baf71e4b87498feccb9d6460a669f9d9d41e` |
+| `gate-c-rose/retry-m01-vdp1vram.bin` | 524,288 | `62af18b088fab4245a6763a84436b67d6813ea244f1b764682af6b65546df0d2` |
+| `bison-final/final.log` | 3,287 | `5ccbc50499f5e1d74587f86217aec323497fde31b5d6eb3a082a7d6648271602` |
+| `bison-final/mednafen.log` | 3,689 | `aa9b22f0024287d4d1451daa0e6c9cf42d4583d7379b30f9efbd1358bc184bca` |
+| `bison-final/final-m01.png` | 15,714 | `ba1be820581caf2d1d54e23e180b68d58f59a7aae74e31e914516f50206ae349` |
+| `bison-final/final-m02.png` | 15,908 | `6c07fc41d17db959473b09b9e94d95db717b2d414ddd45363fce6f574e150f2c` |
+| `bison-final/final-m03.png` | 16,364 | `df6c6d69708f693ae2a0c6939c8344eabc0f264459ca7099d13ec88c6a272bbb` |
+| `bison-final/final-m04.png` | 16,103 | `84ac69a324ae645074f7fa5d1616e483406e8eec5fc7b7bd4d2092de2a779702` |
+
 
 ## Reproduction
 
