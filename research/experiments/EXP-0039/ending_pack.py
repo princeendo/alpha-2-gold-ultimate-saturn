@@ -108,7 +108,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     for fighter in [int(text, 16) for text in sys.argv[3:]] or range(0x12):
         name, parts = split(disc, fighter)
-        print(f"{fighter:02X} {name}", " ".join(f"{len(d):X}>{a:08X}" for a, d in parts))
+        sizes = " ".join(f"{len(data):X}>{dest:08X}" for dest, data in parts)
+        print(f"{fighter:02X} {name}", sizes)
         for number, rgb in enumerate(render_pages(parts)):
             write_png(out / f"{name}-page{number}.png", 512, 512, rgb)
 
