@@ -20,7 +20,7 @@ stock image by pressing Start on each roster cell. Task 2 traces what
 loads for stock M. Bison (`0A`) against his alternate (`18`) from one
 matched checkpoint. Task 3 reads the code to find where the two diverge:
 ID-indexed tables and branches on the ID. Task 4 writes the decision
-sheet. New tools go in `research/experiments/EXP-0045/`.
+sheet. New tools go in `research/experiments/EXP-0046/`.
 
 **Tech Stack:** Python 3 through `./invenv.sh`. Mednafen 1.32.1 agent
 build `2fc3d547…aeaf` through `research/experiments/EXP-0025/launch.sh`.
@@ -52,7 +52,7 @@ and Colin's lead recorded in commit `d447245`.
 
 ## Global Constraints
 
-- Open EXP-0045 for this work. Set CAM-012 `IN_PROGRESS` only when Task 1
+- Open EXP-0046 for this work. Set CAM-012 `IN_PROGRESS` only when Task 1
   starts. Keep at most one experiment `IN_PROGRESS`.
 - Tasks 1–3 use the **stock** image (SRC-001 Track 1 `75207b44…60f9`,
   `0.BIN` `01f65b36…537d`), cold-booted, with an empty save. Task 1
@@ -61,8 +61,8 @@ and Colin's lead recorded in commit `d447245`.
 - Every unattended Mednafen run passes `-sound.volume 0` (`launch.sh`
   does). Use no cart unless a step says otherwise. Checkpoints are
   build-specific.
-- Evidence goes in `local/evidence/EXP-0045/`, generated files in
-  `build/EXP-0045/`. Record each rejected hypothesis in `research_log.md`.
+- Evidence goes in `local/evidence/EXP-0046/`, generated files in
+  `build/EXP-0046/`. Record each rejected hypothesis in `research_log.md`.
 - No binary change. Moves, supers and custom combos are Colin's design
   choices. This plan only gathers the evidence for them.
 
@@ -100,8 +100,8 @@ and Colin's lead recorded in commit `d447245`.
 `12`–`1D` after one or more Start presses, and the press count wraps.
 
 **Files:**
-- Create: `research/experiments/EXP-0045/form_map.py`
-- Create: `research/experiments/EXP-0045/README.md` (from the experiment template)
+- Create: `research/experiments/EXP-0046/form_map.py`
+- Create: `research/experiments/EXP-0046/README.md` (from the experiment template)
 - Test: `tests/unit/test_exp0045_form_map.py`
 
 **Interfaces:**
@@ -143,7 +143,7 @@ times, read `0x0604F626` (P2 `0x0604FA26`) after each press, and save
 - [ ] **Step 4: Run the tests and check that they pass**
 
 Run: `./invenv.sh pytest -q tests/unit/test_exp0045_form_map.py` and
-`./invenv.sh ruff check research/experiments/EXP-0045/`
+`./invenv.sh ruff check research/experiments/EXP-0046/`
 Expected: 4 passed; ruff clean.
 
 - [ ] **Step 5: Run it on the stock image, no cart**
@@ -176,7 +176,7 @@ suffix only.
 - [ ] Run A: zero Start presses (`0A`). Run B: one Start press (`18`).
       Both from that checkpoint, with `pads.py` `events` logging the
       loaders (`0x06016BF0`, `0x060169FE`) through to a live round, and a
-      Work-RAM dump at the live round (`build/EXP-0045/ram-0A.bin`,
+      Work-RAM dump at the live round (`build/EXP-0046/ram-0A.bin`,
       `ram-18.bin`).
 - [ ] Diff the loaded file lists. Diff the two RAM dumps over the
       battle-code range and the P1 slot (`0x0604F584`, `0x400` bytes).
@@ -196,7 +196,7 @@ few or no `cmp/eq #0x18` branches.
 - [ ] List the 32-entry ID-indexed tables already known (EXP-0042 lists
       six), then scan `0.BIN` and the battle code for word or long tables
       whose entries `0A` and `18` differ. Extend EXP-0044 `scan_e4.py
-      --offset` into `EXP-0045/scan_id.py`, with a synthetic unit test
+      --offset` into `EXP-0046/scan_id.py`, with a synthetic unit test
       for the table detector.
 - [ ] Find the immediate compares against `0x18`, `0x12`–`0x1D` and the
       fighter byte (`mov #imm` and `cmp/eq #imm` near reads of slot
@@ -209,7 +209,7 @@ few or no `cmp/eq #0x18` branches.
 
 ### Task 4: EX Cammy decision sheet for Colin
 
-- [ ] Write in the EXP-0045 README, with evidence for each point:
+- [ ] Write in the EXP-0046 README, with evidence for each point:
       - how a form is built (data or code, from Tasks 2–3);
       - the free IDs, and the cost of a new ID compared with a Start-press
         form of `1E`;
@@ -222,7 +222,7 @@ few or no `cmp/eq #0x18` branches.
 
 ### Task 5: Ledger and closeout
 
-- [ ] Fill in EXP-0045 with the commands, hashes, tables and the
+- [ ] Fill in EXP-0046 with the commands, hashes, tables and the
       conclusion. Record confirmed results in `docs/discoveries.md` (new
       D-number) and open ones in `docs/known_unknowns.md`.
 - [ ] Mark CAM-012 done in `TASKS.md` once the acceptance below holds, and

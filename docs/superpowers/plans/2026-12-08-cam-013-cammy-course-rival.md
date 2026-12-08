@@ -64,9 +64,9 @@ rows" ([README](../../../research/experiments/EXP-0044/README.md#follow-up-the-f
 
 ## Global Constraints
 
-- Open the next free experiment number for this work, and set CAM-013
+- Open EXP-0045 (the next free number) for this work, and set CAM-013
   `IN_PROGRESS` only when Task 1 starts. Keep at most one experiment
-  `IN_PROGRESS`. CAM-012 (planned as EXP-0045) is a separate task.
+  `IN_PROGRESS`. CAM-012 (planned as EXP-0046) is a separate task.
 - The image change is Colin's request (2026-12-08). It changes only the 10
   course bytes listed above, and only with `--cammy-demo final`.
 - The release image (`--cammy-demo skip`, Track 1 `7671b4fd…c8136`) must
