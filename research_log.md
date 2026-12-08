@@ -1518,3 +1518,12 @@ read from `EXP-0030/build_music.py` (`tests/unit/test_int001_merge.py`). A
 probe that moves `DEMO_CAVE2` to `0x0600BCA0` produced no overlap before the
 change and reports `('cammy stage music', 'cammy demo lookups')` after it.
 No image byte changed. The suite passes (382).
+
+Ruling (Colin, 2026-12-08): Cammy as a CPU opponent is out of scope for
+CAM-009 and its follow-ups. As far as he can tell the game has no CPU AI for
+her, and no observed Arcade course includes `1E`, so a CPU-Cammy run would
+first need AI work, a separate and much larger project. This is not
+verified; a later investigation may reopen it, starting with whether any
+course table or AI routine covers `1E`. The `1E`-in-P2 branch of
+`challenger_guard` stays open for a human P2, including a challenger joining
+an Arcade run as Cammy. See known_unknowns (`CAM-009` follow-up).
