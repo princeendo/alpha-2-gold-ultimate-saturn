@@ -578,6 +578,8 @@ resolve to the five `TURNS` records. `0.BIN` holds the literal
   four commands for `bison` were run by hand without that argument
   ([checks_bison.sh](checks_bison.sh)). The Cammy runs pass `--unlock` and are
   unaffected.
+  Fixed after CAM-008: the script now guards the expansion
+  (`${unlock[@]+"${unlock[@]}"}`); see the research log, 2026-12-08.
 - **Rose.** `arcade_run.py select` offers only Cammy and M. Bison.
   [select_rose.py](select_rose.py) runs it with one Down press fewer
   (Rose's cell is one row above Bison's in the EXP-0029 roster walk). It

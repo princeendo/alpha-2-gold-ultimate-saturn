@@ -24,7 +24,7 @@ GOLD_CART="$cart" bash research/experiments/EXP-0025/launch.sh "$run" "$cue"
 trap 'kill "$(cat "$run/mednafen.pid")" "$(cat "$run/fifo-holder.pid")" 2>/dev/null || true' EXIT
 unlock=()
 [[ "$fighter" == cammy ]] && unlock=(--unlock)
-./invenv.sh python -B research/experiments/EXP-0025/arcade_run.py "$run" select "$fighter" "${unlock[@]}"
+./invenv.sh python -B research/experiments/EXP-0025/arcade_run.py "$run" select "$fighter" ${unlock[@]+"${unlock[@]}"}
 if [[ "$mode" == continue ]]; then
     ./invenv.sh python -B "$exp/observe.py" "$run" over 6000 'load fight1-active' lose 'until 2.1.0.0'
     ./invenv.sh python -B "$exp/observe.py" "$run" cont 3000 'load fight1-active' lose \

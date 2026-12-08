@@ -1449,3 +1449,15 @@ Harness bug found: `cammy_checks.sh ... bison` aborts under `/bin/bash`
 Recorded in known_unknowns. EXP-0042 is DONE.
 [EXP-0042](research/experiments/EXP-0042/README.md#part-3--acceptance-gate-2026-12-08).
 
+
+## 2026-12-08 — EXP-0027 — `cammy_checks.sh` bison mode fixed for bash 3.2
+
+`research/experiments/EXP-0027/cammy_checks.sh` line 27 now passes
+`${unlock[@]+"${unlock[@]}"}` instead of `"${unlock[@]}"`, so an empty
+`unlock` array no longer aborts under `set -u` on macOS `/bin/bash` 3.2.57.
+Checked without the emulator: under `/bin/bash` 3.2.57 the old form prints
+`unlock[@]: unbound variable`; the new form gives `select bison` with no
+extra argument and `select cammy --unlock`; `bash -n` passes. The bison argv
+now equals the one `research/experiments/EXP-0042/checks_bison.sh` ran for
+gate D. The full `cammy_checks.sh … bison` emulator run was not repeated.
+The known_unknowns row is removed.
