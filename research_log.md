@@ -1239,3 +1239,20 @@ synthetic tests passed without skips, including the independent `bspatch`
 check against the project's BSDIFF40 output. Sources, hashes, setup and
 reproduction are in [the patching tools guide](docs/patching_tools.md). This
 adds no SSP runtime evidence; REL-002 remains blocked on its game checks.
+
+
+## 2026-12-07 — CAM-006 artwork review iterations
+
+Generated and visually reviewed separate panels with the built-in image tool,
+using the supplied Alpha 2 references and `alpha2-art-brief-v2.md`. Colin
+rejected pointed chins and a surprised shock expression, preferred the original
+chair panel, requested a simpler expression of pain, and corrected Bison
+likeness and Cammy gauntlets. Latest review candidates and exact prompt history
+are in ignored `build/cammy-art-20261207/review-v2/`: `cammy-1.png` is the
+simplified pain panel, `cammy-2.png` preserves `ref-style-target.png` byte for
+byte, and `cammy-3.png` uses the original Bison lab/body and Cammy costume
+references to correct the face and solid red forearm guards. Earlier outputs
+were preserved. All three saved PNGs are 1642x958, close to but not exactly
+12:7. Soft tonal variation remains despite flat-fill prompts; no palette or
+192x112 conversion is claimed. Final art approval and exact-size/palette
+preparation remain outstanding. No binary changes or emulator runs.
