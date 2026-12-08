@@ -4,6 +4,26 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — Cammy ending artwork candidates
+
+Generated three separate panels from Colin's supplied art brief using the
+built-in image generator: shock, implant, and weapon. Two revision passes
+targeted gradients and the arcade pixel-art style. The selected PNGs and
+initial/final prompts are in ignored `build/cammy-art-20261207/`.
+`sips -z 896 1536` normalized each output to the requested 12:7 aspect ratio;
+`sips -g pixelWidth -g pixelHeight` verified all three at 1536x896.
+Visual inspection found large faces and no text, but residual tonal variation
+remains. These are candidates, not approved or palette-validated game assets.
+No binary changed and no emulator test ran. CAM-006 remains blocked.
+
+SHA-256 for `cammy-1.png`, `cammy-2.png`, and `cammy-3.png`, respectively:
+
+```text
+e9fa66d04a072da6f37239e9abe85378c06a2f81c5b00ae7d252781e60a24b49
+12f1185379b526acfcf64daf3d3fa2ac869a4c8ecf737abbc6b8180ee1cfe762
+f9722523bcdae09b784c73cc73dc9c6fd1a7d68cf27af53a1b52a06fe990b285
+```
+
 ## 2026-12-07 — Ending picture format
 
 Colin chose the stock framed layout for Cammy's ending and asked whether
