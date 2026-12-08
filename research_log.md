@@ -1319,3 +1319,24 @@ now in [docs/cammy_arcade_scripts.md](docs/cammy_arcade_scripts.md) with
 the wording decisions. The ledger gains CAM-007 (decode the `BDMUS`
 pre-fight demo, research only) and CAM-008 to CAM-010 behind it; Colin
 put CAM-007 first, ahead of CAM-006. No binary changes or emulator runs.
+
+
+## 2026-12-07 — EXP-0041 — CAM-007 boss demo decoded
+
+Decoded the stock pre-fight demo statically (`0.BIN` with the Night
+Warriors Deluxe SH-2 disassembler, validated against EXP-0026's hand
+decode), then traced it in Mednafen on stock M. Bison checkpoints with no
+cart. The pack holds no text: the dialogue is ASCII in the human's own
+overlay, chosen by speaker tables and fixed record-list offsets. The
+traced Shin Akuma and final demos and a forced mid-boss demo matched every
+predicted record and speaker byte. RAM-only checks measured 32 characters
+per line and three lines per record, and showed a fifth message reading
+the Shin Akuma slot. A newline 4th line falls outside the box (rejected as
+a way to fit longer messages). The first slot check had a typo, seven
+bytes instead of six, and played six messages; it was rerun as intended.
+VDP1 write watchpoints did not catch the opponent portrait's writer, so its
+source stays open. With the wording kept, the supplied Bison and Dhalsim
+exchanges need five records against four slots. That decision is Colin's
+and blocks CAM-008. The INT-001 design-review failure case still exits 1.
+No disc byte changed. [EXP-0041](research/experiments/EXP-0041/README.md).
+
