@@ -1461,3 +1461,20 @@ extra argument and `select cammy --unlock`; `bash -n` passes. The bison argv
 now equals the one `research/experiments/EXP-0042/checks_bison.sh` ran for
 gate D. The full `cammy_checks.sh … bison` emulator run was not repeated.
 The known_unknowns row is removed.
+
+## 2026-12-08 — EXP-0043 — CAM-009 done: Cammy's Dhalsim mid-boss
+
+The built image (Track 1 `effdbe1f…907f`) passes the emulator gate, no cart
+and 4 MiB, P1 only. With human `+0xE4` poked to 5, Cammy's rival check picks
+Dhalsim (course opponent `0E` becomes `0F`), loads `BDMUS1E.PAK`, plays the
+five supplied records with both portraits and boxes, goes live and goes on to
+the unchanged CAM-008 final. Without the poke she gets no Dhalsim scene. After
+a loss and continue neither Cammy's nor stock Bison's rival recurs (the
+continue sets `+0x1C` and `+0xD3`). Stock Bison's rival draws equal EXP-0041.
+The release is unchanged (`7671b4fd…`). Recorded in D-059.
+
+Not covered: P2, 1 MiB and other cartridges, Shin Akuma (CAM-010, still
+blocked), what raises `+0xE4` in play, audio, and a physical Saturn (Colin's
+sign-off, not done). The caves are nearly full, so CAM-010 needs space
+elsewhere. EXP-0043 is DONE.
+[EXP-0043](research/experiments/EXP-0043/README.md#conclusion-part-3).

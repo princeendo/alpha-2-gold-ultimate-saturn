@@ -10,6 +10,10 @@ Part 3 ran the built image (Track 1 `100866a5…`, with changed bytes), no
 cart and 4 MiB. Emulator and static evidence only. No physical Saturn
 result.
 
+Note: CAM-009 ([EXP-0043](../EXP-0043/README.md)) rebased Cammy's pack on
+Birdie's and changed `build_demo`. This experiment's own Rose-based results
+reproduce at commit `b597067`.
+
 Part 1 only: the next section (four lookups, `DEMO_DATA` at `0x06070000`,
 Rose's pack as a stand-in) is the first hypothesis. Parts 1c to 3
 supersede it with six lookups and `LAYOUT_BASE = 0x06071000`.

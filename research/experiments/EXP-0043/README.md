@@ -1,8 +1,8 @@
 # EXP-0043 — Cammy's Dhalsim mid-boss scene
 
 Task: CAM-009
-Status: IN_PROGRESS
-Confidence: HYPOTHESIS
+Status: DONE
+Confidence: SUPPORTED (Mednafen, P1, no cart and 4 MiB; the trigger poked `+0xE4`)
 
 ## Observation and hypothesis
 
@@ -383,3 +383,15 @@ checkpoint and route; the driver logs both (`driver.log`).
 | `cmp-a-vs-b-final.log` | 243 | `66b48e5aab9db799280d1c0b8cd7d8ec6b51c86c5302a22655677d0a5a3b7bc4` |
 | `cmp-cam008-vs-a-final.log` | 215 | `7af0fb9bb84c0fa09958f456d7c9aecc3ef2363d2ec4738462d2854cffa93438` |
 | `mask-a-vs-b-rival.log` | 53 | `c0e0c489fa2b0725065a979e68c9f02e186faee203d2c38b209bc42bbee2a0a7` |
+
+## Conclusion
+
+CAM-009 is done in the default image (Track 1 `effdbe1f…907f`; the release is
+unchanged, `7671b4fd…`). Part 3 passes every gate item in Mednafen 1.32.1, P1
+only, no cart and 4 MiB: with the stock rival conditions met Cammy fights
+Dhalsim after the five supplied records and then reaches the CAM-008 final;
+without them she gets no Dhalsim scene; a loss and continue drops the rival
+as it does for stock Bison; stock Bison's rival scene equals EXP-0041. The
+trigger poked human `+0xE4` to 5, because what raises it in play is unknown.
+Not covered: P2, 1 MiB and other cartridges, Shin Akuma (CAM-010), audio and
+a physical Saturn (Colin's sign-off, not done). Recorded in D-059.

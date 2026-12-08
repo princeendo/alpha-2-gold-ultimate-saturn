@@ -28,6 +28,29 @@ three lines of 32 characters ([EXP-0041](../research/experiments/EXP-0041/README
 
 ## Mid-boss: Dhalsim (CAM-009)
 
+In the image (CAM-009, [EXP-0043](../research/experiments/EXP-0043/README.md)):
+the builder's default image shows this exchange before Cammy's Dhalsim
+fight, as five records, one per speaker turn. The lines are rewrapped to at
+most 32 characters, with the wording kept. This is `DHALSIM_TURNS` in
+`research/experiments/EXP-0042/demo_data.py`. Emulator only; a physical
+Saturn has not been checked.
+
+```text
+Cammy:   Target in range...
+         Master of Yoga: Dhalsim...
+Cammy:   Standing by to measure his
+         fighting data...  Commencing...
+Dhalsim: Is she an assassin of Shadaloo?
+         Her aura is disturbing...
+Dhalsim: Her eyes...  They are not human.
+         They are just like... a machine.
+Cammy:   Your words...  Useless!
+         And now I will extract your
+         fighting data from you!
+```
+
+As supplied:
+
 ```text
 Cammy:   Target in range... Master of Yoga: Dhalsim...
          Standing by to measure his fighting data...  Commencing...
