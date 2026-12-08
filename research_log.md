@@ -4,6 +4,50 @@ This chronological log preserves substantial work, including inconclusive
 and rejected hypotheses. Put durable game findings in
 [docs/discoveries.md](docs/discoveries.md).
 
+## 2026-12-07 — Cammy ending artwork selection
+
+Colin set aside the pixelated candidates below: the clean cel art from
+before the pixel-art revision passes reads better, and the women's faces
+should follow the stock Rose panel. He supplied four files in ignored
+`build/cammy-art-20261207/redraw/` and ordered the panels jolt,
+programmed, ready. `panel-1.png` comes from a different generator;
+`panel-2a.png`, `panel-2b.png` and `panel-3.png` are outputs of the
+built-in generator. He chose `panel-2b.png` for panel 2.
+
+Panel 2b set the palette. `scripts/recolour.py` moved `panel-2a.png` and
+`panel-3.png` onto it with a table of key colours
+(`scripts/map-2a.json`, `scripts/map-3.json`). Each output pixel depends
+only on that pixel's input colour, so no outline can move. Panel 1 (all
+blue by design) and panel 2b are unchanged. Bison's reds, cape and
+near-black darks in panel 3 were left alone. `scripts/edges.py` finds
+98.45% (2a) and 99.88% (3) of the source edge pixels still on an edge.
+
+`scripts/tilequant.py` previewed the set at 192x112 in RGB555 with 15
+colours per 16x16 tile and 27 shared palettes. The 27 is the number of
+palettes one stock scene was seen to use in EXP-0040, not an established
+limit. Against the unlimited downscale the panels score 31.2, 32.0 and
+31.1 dB PSNR. This is a preview, not the packer: the quantizer left
+palettes unused on two panels, and no tile or palette chunk was built.
+
+The selected set is `selected/cammy-1.png`, `cammy-2.png` and
+`cammy-3.png`. These are selected source art, not approved game assets.
+Open points: panel 1 draws its sparks and monitor as soft glows, and
+panel 3 uses near-black for the cape lining and cap visor. The scripts
+and tables are in the ignored build folder and are not tracked. No
+binary changed and no emulator test ran. CAM-006 remains blocked on the
+placement-table grammar and the script routine.
+
+SHA-256 for the selected panels 1 to 3, then the unused `panel-2a.png`
+and the `panel-3.png` source before recolouring:
+
+```text
+18aa9cc8a03d8352f19215d4ef04b39388319772dbb760789105cd65bfbca2fb
+16ca30b54cdd2dd9019f9515252b1ec4b9b06706ef95414667e6f2e7da41f18d
+96127f5eac94becbc7cb770cb0e46691f66714f04934ab7a696ed9a5e94a0eb7
+ede711207c794af527bd2ef430a418aae3cd6487341cb7b845e292b1729e60da
+eb20ca2faa348e9ce3d7a33722a662e2e3918266c24d86db2de88ccfc6c364a1
+```
+
 ## 2026-12-07 — Cammy ending artwork candidates
 
 Generated three separate panels from Colin's supplied art brief using the
