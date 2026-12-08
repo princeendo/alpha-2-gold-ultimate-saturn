@@ -165,47 +165,65 @@ $t standin clear-vsXX 12000 win $(./invenv.sh python -B research/experiments/EXP
 - [ ] **Step 8: Gate.** If every expectation holds, record EXP-0042 Part 1 (hashes, commands, logs, PNGs, poke list) in its README and research_log.md, then continue. If any fails, keep CAM-008 open, record the failing observation and the smallest decision it forces in research_log.md and docs/known_unknowns.md, commit, push, and stop before Task 2. Examples: no Bison portrait means its source must be found first; a corrupted layout means `DEMO_DATA` must move.
 - [ ] **Step 9: Commit**: `git add research/experiments/EXP-0042 tests/unit/test_exp0042_data.py research_log.md && git commit -m "Stage the CAM-008 demo with a data-only stand-in (EXP-0042)"` then `git push`.
 
-### Task 2: Cammy's demo pack (parallel with Task 3)
+## Amendment after Task 1 (2026-12-07)
+
+The Task 1 stand-in ([EXP-0042](../../../research/experiments/EXP-0042/README.md) Parts 1–1c) found two more tables indexed by the human's ID, so the demo reads six in all. It also showed that Bison's portrait and both box frames are records in the *human's* layout block, drawn from the human's chunk-2 cells (CMDSRCA = `0x8800` + 16·cell). With all six redirected, the stand-in passed the full gate. These amendments replace the earlier text wherever they conflict.
+
+| Name | Value | Why |
+| --- | --- | --- |
+| Table 5 | `0x0604EDF4`, s16 per ID, literal `0x06032038`, read at `0x06031FB4..BC` (`mov.w @(r0,r2),r3`, r2 = 2·ID). Index `1E` reads `0x0603` (odd) | Box record offset from the layout base. |
+| Table 6 | `0x0604ECC0`, 4 × s16 per ID (k = 0 own, 1 final opponent, 2 rival, 3 Shin Akuma), literal `0x06031F2C`, read at `0x06031EBC..CC` (`shll r0; mov.w @(r0,r1),r0`, r0 = 4·ID+k). Index `1E` holds Ryu's offsets | Portrait record offsets from the layout base. |
+| `LAYOUT_BASE` | `0x06071000` (chunk 4) | Replaces `DEMO_DATA = 0x06070000`. Cammy's pack carries her own chunk 4: her layout block, then the dialogue. No other ID's chunk-4 entries are read during her demo (Part 1c scan). |
+| Chunk 2 | Rose's `BDMUS09.PAK` chunk 2 (`0x3000` bytes, which includes Bison's portrait and the box cells), then Cammy's 30 cells at offset `0x3000` (cells 96–125), zero-padded to `0x4000` | The records copied from Rose keep their cell numbers. |
+| Chunk 3 | Cammy's human block ×6, then Rose's final (= Bison), rival and Shin Akuma blocks | |
+| Box hook | `0x06031FBA`: `4200 032D` → `402B 4200` (`jmp @r0`; `shll r2` in the delay slot). Literal `0x06032038`: `0604EDF4` → `BOX_LOOKUP` | The routine saves no PR (it ends in a tail jump), so the hook jumps out and back to `0x06031FBE` rather than calling. |
+| Frames hook | `0x06031ECA`: `4000 001D` → `412B 4000` (`jmp @r1`; `shll r0` in the delay slot). Literal `0x06031F2C`: `0604ECC0` → `FRAMES_LOOKUP` | Same reason. The hook returns to `0x06031ECE`. |
+| `DEMO_CAVE2` | `0x0600BC80`+`len(EXP-0030 code)` .. `0x0600BD00` (86 `FF` bytes from `0x0600BCAA` in the default image) | Overflow cave, used only if `DEMO_CAVE` cannot hold everything. |
+
+### Task 2: Cammy's demo pack and layout block (parallel with Task 3)
 
 **Files:**
 - Create: `research/experiments/EXP-0042/demo_pack.py`
+- Modify: `research/experiments/EXP-0042/constants.py` (add `LAYOUT_BASE`, `DEMO_CAVE2`, and the table-5/6 hook constants from the amendment; keep `DEMO_DATA` only as stand-in history, with a comment), `research/experiments/EXP-0042/demo_data.py` (add `DemoAddresses`)
 - Test: `tests/unit/test_exp0042_pack.py`
 
 **Interfaces:**
-- Consumes: `demo_data`, `Layout`, `DEMO_DATA` (Task 1); `arcade.portrait_cells` and `arcade.PORTRAIT_SHA256` (EXP-0025).
+- Consumes: `Layout`, `CellBlock`, `decode_layout`, `encode_layout`, `decode_block`, `encode_block`, `TURNS`, `SPEAKERS` (demo_data.py); `arcade.portrait_cells` and `arcade.PORTRAIT_SHA256` (EXP-0025).
 - Produces:
-  - `CROP: tuple[int, int]`: top-left (column, row) of a 5×6 window in Cammy's 10×10 roster grid.
-  - `crop(cells, crop=CROP) -> list[tuple[int, int, int, bytes]]`: returns exactly 30 (x, y, palette, cell) entries, row-major. x and y are relative to the window, in multiples of 16. Palette maps bank `0x620/0x630/0x640` → `0/1/2`. Missing cells become zero cells with the palette of the previous cell, so palette runs do not grow.
-  - `layout_of(cropped) -> Layout`. Cells are numbered from 1.
-  - `human_block(palette96: bytes) -> bytes`: six copies, `0x240` bytes.
-  - `build_demo_pack(stock: bytes, cropped, palette96: bytes, final_block: bytes) -> bytes`. `stock` is BDMUS0A.PAK. The output has four chunks, each padded to 2,048 bytes, `0x9800` bytes in all:
-    - chunk 1: stock font.
-    - chunk 2: zero cell, 30 cells, zeros, then `demo_data(DEMO_DATA, layout_of(cropped)).blob` at offset `0x3000`.
-    - chunk 3: `human_block`, `final_block`, stock rival block, stock Shin Akuma block.
-    - chunk 4: stock layouts.
+  - In demo_data.py: `@dataclass(frozen=True) class DemoAddresses: layout: int; frames: int; box_offset: int; records: int; speakers: int`. `frames` is the address of Cammy's 4 halfwords; `box_offset` is the s16 that table 5 must return for her.
+  - In demo_pack.py:
+    - `CROP: tuple[int, int]`: top-left (column, row) of a 5×6 window in Cammy's 10×10 roster grid.
+    - `crop(cells, crop=CROP) -> list[tuple[int, int, int, bytes]]`: returns exactly 30 (x, y, palette, cell) entries, row-major. x and y are relative to the window, in multiples of 16. Palette maps bank `0x620/0x630/0x640` → `0/1/2`. Missing cells become zero cells with the palette of the previous cell.
+    - `own_layout(cropped, first_cell=96) -> Layout`.
+    - `layout_block(address, own: Layout, bison: Layout, rival: Layout, shin: Layout, box: CellBlock, turns=TURNS) -> tuple[bytes, DemoAddresses]`. The block holds, in order:
+      1. the own record at `address`;
+      2. the Bison, rival and Shin Akuma records;
+      3. the box record;
+      4. the 4 frame halfwords `(0, bison−address, rival−address, shin−address)`, with Shin reusing the rival record when Rose's do;
+      5. the dialogue: record array, speaker string, blank, five records and strings, as in `demo_data`.
 
-- [ ] **Step 1: Write the failing tests** with synthetic inputs (a fake 0x9800-byte stock pack, a fake 76-cell roster set):
-  - `test_crop_is_30_cells_in_a_5x6_grid`: positions are `(16c, 16r)` for c<5, r<6, and palettes ∈ {0,1,2}.
-  - `test_missing_cells_are_blank_and_keep_the_run`.
-  - `test_every_button_colour_uses_the_roster_palette`: all six `0x60` slices of `human_block(p)` equal `p`.
-  - `test_pack_chunks`:
-    - Length is `0x9800`.
-    - Chunk 1 bytes equal stock `[0:0x1820]`.
-    - Chunk 2 has a zero first cell, and cell k is at `0x2000 + 0x80*k`.
-    - Chunk 2 offset `0x3000` equals the demo blob.
-    - Chunk 3 at `0x6000` has blocks `[human, final, stock rival, stock Shin]`.
-    - Chunk 4 at `0x7000` equals the stock `0x20C0` bytes.
+      Every record is 2-byte aligned and every offset even. The block must be ≤ `0x20C0` bytes. Reuse demo_data's encoders; do not duplicate them.
+    - `human_block(palette96: bytes) -> bytes`: six copies, `0x240` bytes.
+    - `build_demo_pack(rose: bytes, cammy_cells: bytes, palette96: bytes, block: bytes) -> bytes`. `rose` is BDMUS09.PAK and `cammy_cells` holds the 30 cropped cells. The output has four chunks, each padded to 2,048 bytes, `0x9800` bytes in all:
+      - chunk 1: Rose's font (stock, shared);
+      - chunk 2: Rose's `0x3000` bytes + `cammy_cells` at `0x3000`, zero-padded to `0x4000`;
+      - chunk 3: `human_block`, then Rose's blocks 1–3;
+      - chunk 4: `block`, zero-padded to `0x20C0`.
+    - `stock_inputs(files) -> dict`: Cammy's 96-byte palette at `0x06043DA0` in `0.BIN`; Rose's pack; Rose's own, k = 1/2/3 and box records, decoded from her chunk 4 using her stock table entries (`0x0604B6B0[09]`, `0x0604ECC0[09]`, `0x0604EDF4[09]`). It asserts those stock values (`0x06071F84`, `0000 001C 0044 0044`, `0x0070`) and that Rose's chunk-3 final block equals BDMUS0A.PAK's block 0 (Bison's colours).
+
+- [ ] **Step 1: Write the failing tests** with synthetic inputs:
+  - `test_crop_is_30_cells_in_a_5x6_grid`;
+  - `test_missing_cells_are_blank_and_keep_the_run`;
+  - `test_own_layout_numbers_cells_from_96`;
+  - `test_every_button_colour_uses_the_roster_palette`;
+  - `test_layout_block`. Decoding the block back gives the same own, Bison, rival and box records at the addresses `DemoAddresses` implies. The frames halfwords equal the record offsets. `box_offset` equals box − address. The dialogue array words point at records with counts `3, 2, 2, 1, 2` and the exact `TURNS` text. The speakers equal `01 00 01 00 01 FF`. All offsets are even and the size is ≤ `0x20C0`.
+  - `test_pack_chunks`. The length is `0x9800`. Chunk 2 is Rose's `0x3000` bytes followed by the 30 cells at `0x2000 + 0x3000`. Chunk 3 holds `[human ×6, Rose's 1–3]`. Chunk 4 equals the block padded.
 - [ ] **Step 2: Run** `./invenv.sh pytest -q tests/unit/test_exp0042_pack.py`. Expected: FAIL.
-- [ ] **Step 3: Choose `CROP`.** Render each window with c0 ∈ {1,2} and r0 ∈ {0,1} from `local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin` and `cammy_portrait_layout.json`. Use the EXP-0025 renderer or PIL. Save the renders as `build/EXP-0042/crop-c{c0}r{r0}.png`. Pick the one that frames her face like Bison's stock demo portrait (EXP-0041 `final-m01.png`, x<80, y 16..112): face centred, chin above the bottom row. Record the choice and the renders' hashes in the README for Colin's review.
-- [ ] **Step 4: Implement** `demo_pack.py`. Add a build-time function `stock_inputs(files) -> tuple[bytes, bytes]`. It returns:
-  - the 96-byte palette at `0x06043DA0` in `0.BIN`;
-  - Bison's own human block (BDMUS0A.PAK chunk 3 block 0).
+- [ ] **Step 3: Choose `CROP`.** Render each window with c0 ∈ {1,2} and r0 ∈ {0,1} from `local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin` and `cammy_portrait_layout.json`, saved as `build/EXP-0042/crop-c{c0}r{r0}.png`. Pick the one that frames her face like Bison's stock demo portrait (EXP-0041 `final-m01.png`, x<80, y 16..112). Record the choice and the renders' hashes in the README for Colin's review.
+- [ ] **Step 4: Implement**, then **run** the tests. Expected: PASS. Also run `stock_inputs` against `build/EXP-0042/default-files` once, and record that the asserts pass.
+- [ ] **Step 5: Commit**: `git add research/experiments/EXP-0042 tests/unit/test_exp0042_pack.py && git commit -m "Build Cammy's BDMUS1E pack and layout block (EXP-0042)"` then `git push`.
 
-  It checks that the block equals BDMUS09.PAK chunk 3 block 1 and that BDMUS0A.PAK is `0x9800` bytes long.
-- [ ] **Step 5: Run** the tests. Expected: PASS.
-- [ ] **Step 6: Commit**: `git add research/experiments/EXP-0042/demo_pack.py tests/unit/test_exp0042_pack.py && git commit -m "Build Cammy's BDMUS1E pack (EXP-0042)"` then `git push`.
-
-### Task 3: The four `0.BIN` hooks (parallel with Task 2)
+### Task 3: The six `0.BIN` lookups (parallel with Task 2)
 
 **Files:**
 - Create: `research/experiments/EXP-0042/build_demo.py`, `tests/unit/sh2_cpu.py`
@@ -213,34 +231,34 @@ $t standin clear-vsXX 12000 win $(./invenv.sh python -B research/experiments/EXP
 - Test: `tests/unit/test_exp0042_hooks.py`
 
 **Interfaces:**
-- Consumes: `constants.py` (Task 1); `clear.patch_program`, `clear.DEMO_GUARD`, `clear.DEMO_GUARD_CODE` (EXP-0026); `arcade.replace`, `arcade.PROGRAM_BASE` (EXP-0025).
+- Consumes: `constants.py` (Task 1, plus the amendment's names, which Task 2 adds; if Task 2 has not landed, add the same names with the same values); `DemoAddresses` (demo_data.py, Task 2; define it there if absent, with exactly the fields above); `clear.patch_program`, `clear.DEMO_GUARD`, `clear.DEMO_GUARD_CODE` (EXP-0026); `arcade.replace`, `arcade.PROGRAM_BASE` (EXP-0025).
 - Produces:
-  - `assemble_cave(layout: int) -> tuple[bytes, dict[str, int]]` at `DEMO_CAVE`. Labels: `pack_lookup`, `portrait_lookup`, `cammy_scene`, `name`. The cave ends at or before `0x0600BF10`. The name string `BDMUS1E.PAK\0` is padded to 16.
+  - `assemble_cave(demo: DemoAddresses) -> tuple[bytes, int, bytes, int]`: `(code, address, code2, address2)` for `DEMO_CAVE` and, if needed, `DEMO_CAVE2` (empty `code2` if not). Labels: `pack_lookup`, `portrait_lookup`, `cammy_scene`, `box_lookup`, `frames_lookup`, plus the name string `BDMUS1E.PAK\0`.
   - `GUARD_CODE: bytes` at `clear.DEMO_GUARD`, no longer than `clear.DEMO_GUARD_CODE`.
-  - `patch_program(program: bytes, layout: int) -> bytes`. It applies `clear.patch_program`, then the cave, the new guard, both code rewrites and the three literal swaps from the decisions table.
+  - `patch_program(program: bytes, demo: DemoAddresses) -> bytes`. It applies `clear.patch_program`, then the caves, the new guard, the four code rewrites (loader, portrait, box, frames) and the five literal swaps (loader, portrait, scene, box, frames).
 
-  Routine contracts:
-  - `pack_lookup`: in r5 = ID byte; out r4 = name pointer, r5 = transfer pointer. For `1E` it returns `name` and `CAMMY_XFER`; otherwise `@(NAMES+4·ID)` and `@(XFERS+4·ID)`. It uses r0 only besides r4 and r5. It is the EXP-0025 `victory_cave` "name" routine with these tables.
-  - `portrait_lookup`: in r2 = 4·ID; out r1 = `layout` for `1E` (r2 = `0x78`), otherwise `@(LAYOUTS+r2)`. It uses r0 only besides r1.
-  - `cammy_scene`: in r4 = ID, PR = return address.
-    - If r4 = `1E` and PR = `FINAL_RETURN`, it stores `DEMO_DATA+0x14` at `SPEAKER_PTR` and `DEMO_DATA` at `RECORD_PTR`, then jumps to `FINAL_RESUME`.
-    - Otherwise it jumps to `BASE_MAP` with r4 and PR unchanged. It may use only r0–r2.
-  - Guard: in r4 = ID; for `1E` it returns r0 = `FINAL_INDEX` via `rts`, otherwise it jumps to `BASE_MAP`.
+  Routine contracts (stock IDs must behave exactly as stock):
+  - `pack_lookup`: in r5 = ID byte; out r4 = name pointer, r5 = transfer pointer. For `1E`: the cave name string and `CAMMY_XFER`; otherwise `@(NAMES+4·ID)` and `@(XFERS+4·ID)`. Uses r0 only besides r4 and r5.
+  - `portrait_lookup`: in r2 = 4·ID; out r1 = `demo.layout` for r2 = `0x78`, otherwise `@(LAYOUTS+r2)`. Uses r0 only besides r1.
+  - `cammy_scene`: in r4 = ID, PR = return address. For `1E` with PR = `FINAL_RETURN`, it stores `demo.speakers` at `SPEAKER_PTR` and `demo.records` at `RECORD_PTR`, then jumps to `FINAL_RESUME`. Otherwise it jumps to `BASE_MAP` with r4 and PR unchanged. Uses r0–r2 only.
+  - `box_lookup` (entered by `jmp`): in r2 = 2·ID; out r3 = s16, `demo.box_offset` for r2 = `0x3C`, otherwise `mov.w @(OFFSETS+r2)`. Then it jumps to `0x06031FBE`. It may change r0 and r2 only besides r3.
+  - `frames_lookup` (entered by `jmp`): in r0 = 2·(4·ID+k); out r0 = s16, `mov.w @(demo.frames + r0 − 0xF0)` for `0xF0 ≤ r0 ≤ 0xF6`, otherwise `mov.w @(FRAMES+r0)`. Then it jumps to `0x06031ECE`. It may change r1 and r5 only besides r0.
+  - Guard: in r4 = ID. For `1E` it returns r0 = `FINAL_INDEX` via `rts`; otherwise it jumps to `BASE_MAP`.
 
-- [ ] **Step 1: Move the `Cpu` class** from `test_exp0026_clear.py` into `tests/unit/sh2_cpu.py`. Add the opcodes the new routines use: `cmp/eq #imm` (`88xx`), `cmp/eq Rm,Rn`, `add Rm,Rn`, `mov Rm,Rn`, `shll2`, `extu.b`, `exts.b`, `mov.l Rm,@Rn`, `mov.l @Rm,Rn`, `mov.l @(r0,Rm),Rn`, `bt`. Add a 32-bit memory map for long reads and writes. Run `./invenv.sh pytest -q tests/unit/test_exp0026_clear.py`. Expected: PASS, with the same test count as before.
-- [ ] **Step 2: Write the failing tests** in `test_exp0042_hooks.py`, each executing the assembled bytes on `sh2_cpu.Cpu`:
-  - `test_stock_ids_load_their_own_pack[0..0x1D]`: r4 and r5 equal the synthetic table words for that ID.
-  - `test_cammy_loads_bdmus1e`: r4 points to `b"BDMUS1E.PAK\0"` in the cave, and r5 == `0x06045678`.
-  - `test_portrait_lookup`: stock IDs give the table word; `1E` gives `layout`; only r0 and r1 change.
-  - `test_scene_stock_ids_and_rival_reach_base_map`: for IDs 0, 0x0A, 0x1D with either PR, and for `1E` with `RIVAL_RETURN`, the exit is `BASE_MAP`, with r4, PR and memory unchanged.
-  - `test_scene_cammy_final`: the exit is `FINAL_RESUME`, and the stores are `{RECORD_PTR: 0x06070000, SPEAKER_PTR: 0x06070014}`.
-  - `test_guard`: `1E` returns to PR with r0 == 9; IDs 0 and 0x1D exit to `BASE_MAP` with r4 unchanged.
-  - `test_fits`: the cave length is ≤ `0x0600BF10 - 0x0600BE34`, and `len(GUARD_CODE) <= len(clear.DEMO_GUARD_CODE)`.
-  - `test_patch_sites`: on a synthetic program holding the stock bytes at every site in the decisions table, plus `FF` across the cave and the EXP-0026 bytes, `patch_program` changes only those sites. On a program missing any stock byte it raises `ValueError`.
+- [ ] **Step 1: Move the `Cpu` class** from `test_exp0026_clear.py` into `tests/unit/sh2_cpu.py`, and add the opcodes and the 16/32-bit memory map the new routines need. Run `./invenv.sh pytest -q tests/unit/test_exp0026_clear.py`. Expected: PASS, with the same test count.
+- [ ] **Step 2: Write the failing tests** in `test_exp0042_hooks.py`, each executing the assembled bytes on `sh2_cpu.Cpu` with a synthetic `DemoAddresses`:
+  - `test_stock_ids_load_their_own_pack[0..0x1D]` and `test_cammy_loads_bdmus1e`;
+  - `test_portrait_lookup`;
+  - `test_scene_stock_ids_and_rival_reach_base_map` and `test_scene_cammy_final`;
+  - `test_box_lookup`: stock IDs read the table word, sign-extended; `1E` gives `box_offset`; the exit is `0x06031FBE`; only r0, r2 and r3 change;
+  - `test_frames_lookup`: for IDs 0, 9 and 0x1D and k = 0..3, the stock words; for `1E` and k = 0..3, the 4 halfwords at `demo.frames`; the exit is `0x06031ECE`; only r0, r1 and r5 change;
+  - `test_guard`;
+  - `test_fits`: each cave fits its range, and `len(GUARD_CODE) <= len(clear.DEMO_GUARD_CODE)`;
+  - `test_patch_sites`: on a synthetic program holding the stock bytes at every site, plus `FF` across the caves and the EXP-0026 bytes, `patch_program` changes only those sites. Missing stock bytes raise `ValueError`.
 - [ ] **Step 3: Run** `./invenv.sh pytest -q tests/unit/test_exp0042_hooks.py`. Expected: FAIL.
-- [ ] **Step 4: Implement** `build_demo.py` with the NWD `asm.Assembler`. Use the same import path as `arcade.victory_cave`, and `a.op(...)` for opcodes the assembler lacks.
+- [ ] **Step 4: Implement** `build_demo.py` with the NWD `asm.Assembler` (as `arcade.victory_cave` does; `a.op(...)` for missing opcodes). Before writing, check each hook site's stock bytes against `build/EXP-0042/default-files/0.BIN`, and confirm with the disassembler that each replaced register is dead or restored as the contract states.
 - [ ] **Step 5: Run** all unit tests. Expected: PASS.
-- [ ] **Step 6: Commit**: `git add research/experiments/EXP-0042/build_demo.py tests/unit/sh2_cpu.py tests/unit/test_exp0026_clear.py tests/unit/test_exp0042_hooks.py && git commit -m "Hook the stock demo for Cammy's final (EXP-0042)"` then `git push`.
+- [ ] **Step 6: Commit**: `git add research/experiments/EXP-0042/build_demo.py tests/unit/sh2_cpu.py tests/unit/test_exp0026_clear.py tests/unit/test_exp0042_hooks.py && git commit -m "Hook the six demo lookups for Cammy (EXP-0042)"` then `git push`.
 
 ### Task 4: Combined builder option and release reproducibility
 
@@ -250,11 +268,11 @@ $t standin clear-vsXX 12000 win $(./invenv.sh python -B research/experiments/EXP
 - Test: `tests/unit/test_int001_merge.py`
 
 **Interfaces:**
-- Consumes: `build_demo.patch_program(program, layout)` and `build_demo.assemble_cave` (Task 3); `demo_pack.crop`, `layout_of`, `build_demo_pack`, `stock_inputs` (Task 2); `demo_data` (Task 1).
+- Consumes: `build_demo.patch_program(program, demo)` and `build_demo.assemble_cave(demo)` (Task 3); `demo_pack.crop`, `own_layout`, `layout_block`, `build_demo_pack`, `stock_inputs` (Task 2), which give the pack and its `DemoAddresses` (`LAYOUT_BASE`).
 - Produces: `cammy(files, portrait, unlock, rule, demo: str = "final")`. With `"final"` it adds the following:
   - the EXP-0042 program patch;
   - the `(CAMMY_PACK, pack, "BDMUS1D.PAK;1")` addition;
-  - blocks `(DEMO_CAVE, len(cave))` and `(clear.DEMO_GUARD, len(clear.DEMO_GUARD_CODE))`.
+  - blocks `(DEMO_CAVE, len(code))`, `(DEMO_CAVE2, len(code2))` when non-empty, and `(clear.DEMO_GUARD, len(clear.DEMO_GUARD_CODE))`.
 
   With `"skip"` the output is the same as today. Any other value raises `ValueError`. `CAMMY_DEMO = ("final", "skip")`.
 
@@ -279,7 +297,8 @@ throughout, and `t` as in Task 1. Each run is P1.
 
 - [ ] **Step 1: A, no cart.** Run `bash research/experiments/EXP-0027/cammy_checks.sh "$cue" local/evidence/EXP-0042 none cammy`. It must reach the title after the credits, as EXP-0026 did. Then, in a fresh `launch.sh` run on the same image, make the pre-final checkpoint as in Task 1 Step 6 and trace it: `$t final clear-vsXX 12000 win`. Expected:
   - `pack` R4 = `BDMUS1E.PAK`.
-  - Five draws with speakers `01 00 01 00 01`, records `0x06070020 + 20k`, text = `TURNS`.
+  - Five draws with speakers `01 00 01 00 01`, records at `DemoAddresses.records`' entries, text = `TURNS`.
+  - Both box frames drawn (176 box sprites, as in EXP-0042 `standin3`).
   - In `final-m01..m05.png`, Cammy's cropped portrait is upper left in her roster colours and Bison is lower right on his turns.
   - `live after demo` against `0A`, with no exception.
 - [ ] **Step 2: B, 4 MiB.** Repeat A with `extram4` in place of `none`, and as `GOLD_CART=extram4` for the trace run. Expected: the same draws and text, with message PNGs equal to A's in the portrait and text areas.
