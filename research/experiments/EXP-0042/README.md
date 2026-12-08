@@ -563,7 +563,7 @@ resolve to the five `TURNS` records. `0.BIN` holds the literal
 - **D on `/bin/bash` 3.2.** `cammy_checks.sh … none bison` stops at
   `"${unlock[@]}"` (an empty array under `set -u`) before selection. Its
   four commands for `bison` were run by hand without that argument
-  (`scripts/checks_bison.sh`). The Cammy runs pass `--unlock` and are
+  ([checks_bison.sh](checks_bison.sh)). The Cammy runs pass `--unlock` and are
   unaffected.
 - **Rose.** `arcade_run.py select` offers only Cammy and M. Bison.
   [select_rose.py](select_rose.py) runs it with one Down press fewer
@@ -590,20 +590,30 @@ resolve to the five `TURNS` records. `0.BIN` holds the literal
 | | Cammy's cropped portrait upper left in her roster colours; Bison lower right on his turns | m02–m05: the `CROP = (2, 0)` window (blue hat, blonde hair, blue collar, as in `crop-c2r0.png`) upper left; none in m01, as in stock. Bison lower right in all five. Text inside the boxes. m02 = m03 in the portrait area; m04 and m05 differ from them by 401 px, a grey stage shape seen through the mesh box | PASS |
 | | Live against `0A`, no exception | `gate-a-live`: same draws, then `live-after` stopped at `(1,2,2,1)` with ids `(1E, 0A)`; `live-fight` won both rounds and loaded `ENDING0A.PAK`. No exception vector in any log | PASS |
 | B, `cammy_checks.sh` extram4 | As A | `Cart: 4MiB Extended RAM`. Route `01 0F 08 0E 04 0B 03 0A`, the same hooks and loads as A, title at 39,287 | PASS |
-| B, trace (`gate-b`, 4 MiB, from `clear-vs03`) | Same draws and text; portrait and text areas equal to A | The same five records, speakers, flags and lines. 176 box sprites. Portrait pixels and text glyphs equal. The pixel counts that differ (human area 0/0/401/0/401, lower text 0/0/297/0/0, opponent area 244–258, upper text 182–211) are all stage animation through the mesh boxes (a background shape, clouds, the stage figure behind Bison) and Cammy's in-fight sprite behind the lower box. Checked on 4x crops of m03. `gate-b-live`: live `(1E, 0A)`, `ENDING0A.PAK` | PASS |
-| C, Cammy (`gate-a`) | Same as Rose; draws as A | Lost from `clear-vs0a` (`CDMLUS0A.PAK`), continue at `(1,3,1,6)`, roster on `0A`. Two Start presses gave `18`, then `1E`. The retry replayed the demo: `BDMUS1E.PAK`, the five A records and lines, 176 box sprites, then `demo-end` | PASS |
-| C, Rose (`gate-c-rose`) | | Route `0D 08 0C 05 0E 07 0B 0A` (challenger `14` before Bison). First final: `BDMUS09.PAK`. Lost from `clear-vs0a`, continue, reselected `09`. The retry replayed her stock demo: `BDMUS09.PAK`, four draws from `060AA77C`+, `demo-end` | Both replay: PASS |
+| B, trace (`gate-b`, 4 MiB, from `clear-vs03`) | Same draws and text; portrait and text areas equal to A | The same five records, speakers, flags and lines. 176 box sprites. Portrait pixels and text glyphs equal. The pixel counts that differ (human area 0/0/401/0/401, lower text 0/0/297/0/0, opponent area 244–258, upper text 182–211) are all stage animation through the mesh boxes (a background shape, clouds, the stage figure behind Bison) and Cammy's in-fight sprite behind the lower box (`cmp-a-vs-b.log`). Checked on 4x crops of m03. `gate-b-live`: live `(1E, 0A)`, `ENDING0A.PAK` | PASS |
+| C, Cammy (`gate-a`) | Same as Rose; draws as A | Lost from `clear-vs0a` (`CDMLUS0A.PAK`), continue at `(1,3,1,6)`, roster on `0A`. Two Start presses gave `18`, then `1E`. The retry replayed the demo: `BDMUS1E.PAK`, the five A records and lines, 176 box sprites, then `demo-end`. Its shots differ from A's only by the same stage animation (`cmp-a-vs-c.log`) | PASS |
+| C, Rose (`gate-c-rose`) | Agrees with Cammy (both replay the demo or both go straight to the fight) | Route `0D 08 0C 05 0E 07 0B 0A` (challenger `14` before Bison). First final: `BDMUS09.PAK`. Lost from `clear-vs0a`, continue, reselected `09`. The retry replayed her stock demo: `BDMUS09.PAK`, four draws from `060AA77C`+, `demo-end` | Both replay: PASS |
 | D, Bison (`bison-none-clear`, `bison-final`) | Draw lines equal EXP-0041 `final.log`; no `BDMUS1E` | Route `06 11 01 0F 08 0E 09 00` with challenger `14`; title at 45,044. Trace from `clear-vs14`: `BDMUS0A.PAK`, 4 draws. The draw lines (speaker, record, flag, text) are identical to EXP-0041 `bison-shin/final.log` (`diff` of the draw fields). 176 box sprites at `0x8F60..`. No `BDMUS1E` in either log | PASS |
 
-One difference from stock is not part of CAM-008. Rose's retry logs
-`shin-check` and `rival-check` (`PR=0x0600BF28`), and Cammy's does not:
-for `1E` the EXP-0026 challenger guard takes its skip path (`0x0600BF30`),
-as in every Cammy fight.
+One logged difference between the two retries: Rose's logs `shin-check`
+and `rival-check` (`PR=0x0600BF28`), and Cammy's does not. The likely
+cause, inferred and not traced, is the EXP-0026 challenger guard: the
+Cammy clears log its skip path (`0x0600BF30`) before every fight, which
+would bypass both checks for `1E`. Either way, it is not part of
+CAM-008's acceptance.
 
 ### Conclusion (Part 3)
 
-Every gate item passes in Mednafen, with no cart and with 4 MiB. Cammy's
-demo shows the five supplied turns with her cropped portrait, Bison and
+Every item of the Task 5 gate (runs A–D) passes in Mednafen, with no cart
+and with 4 MiB. The CAM-008 acceptance item "Cammy's Shin Akuma records
+still read the generic exchange" is not part of this gate. No Part 3 run
+reaches her Shin Akuma scene. It rests on static evidence from Task 4:
+`PL1E0.Z` and `PL1E1.Z` are unchanged by the demo build. Their hashes in
+`build-default.log` (table above) equal the files extracted from the
+v0.1.0 release Track 1 (`build/EXP-0042/default-files`, checked
+2026-12-08).
+
+Cammy's demo shows the five supplied turns with her cropped portrait, Bison and
 both boxes, then the final goes live. After a loss and continue at the
 final, the demo replays for Cammy as it does for stock Rose. Stock Bison's
 final demo is unchanged from EXP-0041.
@@ -614,31 +624,42 @@ audio, and a physical Saturn.
 
 ### Commands (Part 3)
 
-From the repository root in Bash. `scripts/` is
-`local/evidence/EXP-0042/scripts/` (the driver scripts as run).
+From the repository root in Bash. The runs used the driver scripts in
+`local/evidence/EXP-0042/scripts/`, whose hashes are in the evidence table.
+The committed copies here are those scripts:
+[gate.sh](gate.sh), [live.sh](live.sh) and
+[checks_bison.sh](checks_bison.sh) differ only in line 4 (line 6 for
+`checks_bison.sh`), where `cd <absolute checkout path>` became
+`cd "$(dirname -- "${BASH_SOURCE[0]}")/../../.."`.
+[records.py](records.py) and [cmp.py](cmp.py) were reformatted for ruff
+(split imports, line wrapping, a docstring, `Path.read_bytes`,
+`zip(strict=True)`) with no change in behaviour: on the same inputs each
+gives output byte-identical to its run copy (`records.log`,
+`cmp-a-vs-b.log`, `cmp-a-vs-c.log` were made with the committed copies and
+checked against the run copies with `diff`).
 
 ```sh
 cue="build/EXP-0042/image/Street Fighter Collection (USA) (Disc 2).cue"
 ev=local/evidence/EXP-0042
 ./invenv.sh python -m tools.disc.iso9660 "build/EXP-0042/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
   --extract build/EXP-0042/image-files > build/EXP-0042/image-track1.json
-./invenv.sh python -B $ev/scripts/records.py build/EXP-0042/image-files/BDMUS1E.PAK
+./invenv.sh python -B research/experiments/EXP-0042/records.py build/EXP-0042/image-files/BDMUS1E.PAK > $ev/records.log
 mkdir -p $ev/cammy-none-clear $ev/cammy-extram4-clear $ev/bison-none-clear
 bash research/experiments/EXP-0027/cammy_checks.sh "$cue" $ev none cammy > $ev/cammy-none-clear/checks.log 2>&1      # A
 bash research/experiments/EXP-0027/cammy_checks.sh "$cue" $ev extram4 cammy > $ev/cammy-extram4-clear/checks.log 2>&1 # B
-bash $ev/scripts/checks_bison.sh > $ev/bison-none-clear/checks.log 2>&1                                               # D
+bash research/experiments/EXP-0042/checks_bison.sh > $ev/bison-none-clear/checks.log 2>&1                                               # D
 # gate.sh RUN CART FIGHTER: launch.sh (GOLD_CART), select, observe.py clear 60000 'load fight1-active' win
 # until clear-vs0a.mc0; then optionally demo_trace.py final <pre-final> 12000 win, and the C steps:
 #   observe.py cont0a 4000 'load clear-vs0a' lose 'at 1.3.1.6=start' 'until 1.1.2.0'
 #   fight.py roster <cammy_checks.sh continue keys; Rose: Start presses -> idle 7>
 #   observe.py reselect 15; demo_trace.py retry reselect-s001 12000 win
-bash $ev/scripts/gate.sh "$PWD/$ev/gate-a" none cammy trace cont
-bash $ev/scripts/gate.sh "$PWD/$ev/gate-b" extram4 cammy trace nocont
-bash $ev/scripts/gate.sh "$PWD/$ev/gate-c-rose" none rose notrace cont
+bash research/experiments/EXP-0042/gate.sh "$PWD/$ev/gate-a" none cammy trace cont
+bash research/experiments/EXP-0042/gate.sh "$PWD/$ev/gate-b" extram4 cammy trace nocont
+bash research/experiments/EXP-0042/gate.sh "$PWD/$ev/gate-c-rose" none rose notrace cont
 # live.sh SRC NEW CART: copy SRC/clear-vs03.mc0, launch.sh, demo_trace.py live clear-vs03 12000 win,
 # observe.py live-after 3000 'until 1.2.2.1' win, observe.py live-fight 1500 win
-bash $ev/scripts/live.sh "$PWD/$ev/gate-a" "$PWD/$ev/gate-a-live" none
-bash $ev/scripts/live.sh "$PWD/$ev/gate-b" "$PWD/$ev/gate-b-live" extram4
+bash research/experiments/EXP-0042/live.sh "$PWD/$ev/gate-a" "$PWD/$ev/gate-a-live" none
+bash research/experiments/EXP-0042/live.sh "$PWD/$ev/gate-b" "$PWD/$ev/gate-b-live" extram4
 run="$PWD/$ev/bison-final"; mkdir -p "$run"; cp $ev/bison-none-clear/clear-vs14.mc0 "$run/"
 bash research/experiments/EXP-0025/launch.sh "$run" "$PWD/$cue"
 ./invenv.sh python -B research/experiments/EXP-0041/demo_trace.py "$run" final clear-vs14 9000 win > "$run/final.log"
@@ -649,8 +670,8 @@ for r in gate-a/final gate-b/final gate-a/retry gate-c-rose/retry bison-final/fi
   ./invenv.sh python -B research/experiments/EXP-0042/vdp1_list.py $ev/$r-m01-vdp1vram.bin | grep 67D0
 done
 ./invenv.sh python -B research/experiments/EXP-0042/portrait_diff.py $ev/gate-a/final-m0{1,2,3,4,5}.png
-./invenv.sh python -B $ev/scripts/cmp.py $ev/gate-a $ev/gate-b final final   # A vs B regions
-./invenv.sh python -B $ev/scripts/cmp.py $ev/gate-a $ev/gate-a final retry   # A vs C retry
+./invenv.sh python -B research/experiments/EXP-0042/cmp.py $ev/gate-a $ev/gate-b final final > $ev/cmp-a-vs-b.log
+./invenv.sh python -B research/experiments/EXP-0042/cmp.py $ev/gate-a $ev/gate-a final retry > $ev/cmp-a-vs-c.log
 ```
 
 ### Evidence (`local/evidence/EXP-0042/`)
@@ -662,6 +683,9 @@ done
 | `scripts/checks_bison.sh` | 872 | `226825db2c653d7fca56bbfe14740dee8bae9ba89fbe8b6d25c396d6e821a623` |
 | `scripts/records.py` | 616 | `2998bef27382fdaff249dca7d5414bf291975070a98403563feb8c9a3e8dcd59` |
 | `scripts/cmp.py` | 863 | `61300736a91079c9d1d296d7eb00f60a2e4c196232880f32b29efffd9b90f4f0` |
+| `records.log` | 483 | `3448d8cbb541ee77420d968e166ef321b63996c6e1034868d37226c1c7b26be4` |
+| `cmp-a-vs-b.log` | 241 | `90a0c0c14a023fa26c7e1af2a44fdfc4aa4199bfbe200e8663e630a925f71da0` |
+| `cmp-a-vs-c.log` | 245 | `1e73160b1e59fd60b66d7cee0ac4645f8911f103569d6d68c224cbb14306da2b` |
 | `cammy-none-clear/checks.log` | 24,995 | `e7288cd70c3ce0747d44bb6f3cf2005a0ad94152e556cc7bcd7ab116250e7882` |
 | `cammy-none-clear/mednafen.log` | 3,559 | `405556838fd1657eec16694e66479793a8da00d559b331c4db92b4ae7b18ca16` |
 | `cammy-extram4-clear/checks.log` | 25,300 | `734827e261718ee323a85f3facc5d93debfe04cc0928bf3ed93c3e73f68c80ce` |
