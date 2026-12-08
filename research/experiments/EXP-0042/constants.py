@@ -43,6 +43,9 @@ CAMMY_XFER_LIST = (
 CAMMY_PACK = "BDMUS1E.PAK"
 CAMMY_PACK_TEMPLATE = "BDMUS1D.PAK;1"  # Directory record to copy.
 FINAL_INDEX = 0x09  # Rose's final scene; her final opponent is Bison.
+# CAM-009: Birdie's scene index, which guard_code returns for Cammy. Birdie's
+# final opponent is Bison and his rival is Dhalsim (BDMUS08.PAK base).
+SCENE_INDEX = 0x08
 SPEAKERS = bytes.fromhex("0100010001FF")  # Bison, Cammy, Bison, Cammy, Bison.
 
 # Free space and hooks.
@@ -50,7 +53,7 @@ DEMO_CAVE = (0x0600BE34, 0x0600BF10)  # 220 FF bytes after the Gen Music code.
 # Overflow cave: 0x0600BC80 + len(EXP-0030 code) .. 0x0600BD00 (86 FF bytes from
 # 0x0600BCAA in the default image); used only if DEMO_CAVE cannot hold it all.
 DEMO_CAVE2 = (0x0600BCAA, 0x0600BD00)
-GUARD = 0x0600BF10
+GUARD = 0x0600BF10  # EXP-0026 challenger guard; CAM-009 leaves it unreached.
 
 LOADER_HOOK = 0x0600E2E2
 LOADER_ORIGINAL = bytes.fromhex("906AD33C05ECD03A655CD23B45082F52055E64F2343C6442")
@@ -83,3 +86,12 @@ SCENE_LITERAL = 0x060248C8  # Stock value BASE_MAP, to become CAMMY_SCENE.
 
 DEMO_GUARD_CODE = 0x0600B990  # EXP-0026 guard, replaced in place.
 GUARD_LITERAL = 0x0601EC3C  # Points at DEMO_GUARD_CODE in the default image.
+
+# CAM-009 mid-boss (rival) path.
+SHIN_CHECK = 0x060243A6  # Stock Shin Akuma check (r3 at the challenger calls).
+RIVAL_CHECK = 0x0602431C  # Stock rival check; reads RIVALS[human ID].
+RIVAL_LITERAL = 0x0601EABC  # EXP-0026 value GUARD, to become challenger_guard.
+RIVAL_ENTRY = 0x0604B5CE  # RIVALS (0x0604B5B0) + CAMMY; read only by RIVAL_CHECK.
+RIVAL_ENTRY_STOCK = 0x09
+DHALSIM = 0x0F  # Cammy's rival.
+RIVAL_SCENE_LITERAL = 0x06024440  # Stock value BASE_MAP, to become DEMO_GUARD_CODE.

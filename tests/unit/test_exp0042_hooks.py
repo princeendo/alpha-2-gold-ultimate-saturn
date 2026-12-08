@@ -81,12 +81,20 @@ def memory() -> dict[int, int]:
     return mem
 
 
-def cave_cpu() -> tuple[Cpu, dict[str, int]]:
-    code, address, _, _ = build.assemble_cave(DEMO)
-    cpu = Cpu(code, address, memory())
-    cpu.r = [0xC0DE0000 + i for i in range(16)]
-    cpu.pr = 0x0600FFF0
-    return cpu, build.cave_assembler(DEMO).labels
+def cave_cpu(label: str) -> tuple[Cpu, int]:
+    """A CPU on whichever cave holds ``label``, and that label's address."""
+    code, address, code2, address2 = build.assemble_cave(DEMO)
+    caves = (
+        (code, address, build.cave_assembler(DEMO).labels),
+        (code2, address2, build.cave2_assembler(DEMO).labels),
+    )
+    for code, address, labels in caves:
+        if label in labels:
+            cpu = Cpu(code, address, memory())
+            cpu.r = [0xC0DE0000 + i for i in range(16)]
+            cpu.pr = 0x0600FFF0
+            return cpu, labels[label]
+    raise KeyError(label)
 
 
 def changed(cpu: Cpu, before: list[int]) -> set[int]:
@@ -99,20 +107,20 @@ def u32(value: int) -> int:
 
 @pytest.mark.parametrize("fighter", STOCK_IDS)
 def test_stock_ids_load_their_own_pack(fighter: int) -> None:
-    cpu, labels = cave_cpu()
+    cpu, entry = cave_cpu("pack_lookup")
     cpu.r[5], cpu.pr = fighter, LOADER_RETURN
     before = list(cpu.r)
-    assert cpu.run(labels["pack_lookup"]) == LOADER_RETURN
+    assert cpu.run(entry) == LOADER_RETURN
     assert (cpu.r[4], cpu.r[5]) == (name(fighter), xfer(fighter))
     assert changed(cpu, before) <= {0, 4, 5}
     assert cpu.stores == {}
 
 
 def test_cammy_loads_bdmus1e() -> None:
-    cpu, labels = cave_cpu()
+    cpu, entry = cave_cpu("pack_lookup")
     cpu.r[5], cpu.pr = c.CAMMY, LOADER_RETURN
     before = list(cpu.r)
-    assert cpu.run(labels["pack_lookup"]) == LOADER_RETURN
+    assert cpu.run(entry) == LOADER_RETURN
     assert cpu.r[5] == c.CAMMY_XFER
     assert cpu.r[4] % 4 == 0  # Like the stock names.
     string = cpu.r[4] - cpu.base
@@ -122,34 +130,58 @@ def test_cammy_loads_bdmus1e() -> None:
 
 @pytest.mark.parametrize("fighter", [*STOCK_IDS, c.CAMMY])
 def test_portrait_lookup(fighter: int) -> None:
-    cpu, labels = cave_cpu()
+    cpu, entry = cave_cpu("portrait_lookup")
     cpu.r[2], cpu.pr = 4 * fighter, PORTRAIT_RETURN
     before = list(cpu.r)
-    assert cpu.run(labels["portrait_lookup"]) == PORTRAIT_RETURN
+    assert cpu.run(entry) == PORTRAIT_RETURN
     expected = DEMO.layout if fighter == c.CAMMY else layout(fighter)
     assert cpu.r[1] == expected
     assert changed(cpu, before) <= {0, 1}
     assert cpu.stores == {}
 
 
-SCENE_CASES = [*((f, c.FINAL_RETURN) for f in STOCK_IDS), (c.CAMMY, c.RIVAL_RETURN)]
+# Stock IDs at either call, and Cammy from any other caller, stay stock.
+SCENE_CASES = [
+    *((f, pr) for f in STOCK_IDS for pr in (c.FINAL_RETURN, c.RIVAL_RETURN)),
+    (c.CAMMY, 0x0600FFF0),
+]
 
 
 @pytest.mark.parametrize(("fighter", "pr"), SCENE_CASES)
-def test_scene_stock_ids_and_rival_reach_base_map(fighter: int, pr: int) -> None:
-    cpu, labels = cave_cpu()
+def test_scene_stock_calls_reach_base_map(fighter: int, pr: int) -> None:
+    cpu, entry = cave_cpu("cammy_scene")
     cpu.r[4], cpu.pr = fighter, pr
     before = list(cpu.r)
-    assert cpu.run(labels["cammy_scene"]) == c.BASE_MAP
+    assert cpu.run(entry) == c.BASE_MAP
     assert (cpu.r[4], cpu.pr, cpu.stores) == (fighter, pr, {})
     assert changed(cpu, before) <= {0, 1, 2}
 
 
-def test_scene_cammy_final() -> None:
-    cpu, labels = cave_cpu()
+def test_cammy_scene_stock_rival() -> None:
+    cpu, entry = cave_cpu("cammy_scene")
+    cpu.r[4], cpu.pr = 0x08, c.RIVAL_RETURN
+    assert cpu.run(entry) == c.BASE_MAP
+    assert (cpu.r[4], cpu.pr, cpu.stores) == (0x08, c.RIVAL_RETURN, {})
+
+
+def test_cammy_scene_rival() -> None:
+    cpu, entry = cave_cpu("cammy_scene")
+    cpu.r[4], cpu.pr = c.CAMMY, c.RIVAL_RETURN
+    before = list(cpu.r)
+    assert cpu.run(entry) == c.FINAL_RESUME
+    assert cpu.stores == {
+        c.RECORD_PTR: DEMO.rival_records,
+        c.SPEAKER_PTR: DEMO.rival_speakers,
+    }
+    assert (cpu.r[4], cpu.pr) == (c.CAMMY, c.RIVAL_RETURN)
+    assert changed(cpu, before) <= {0, 1, 2}
+
+
+def test_cammy_scene_final_unchanged() -> None:
+    cpu, entry = cave_cpu("cammy_scene")
     cpu.r[4], cpu.pr = c.CAMMY, c.FINAL_RETURN
     before = list(cpu.r)
-    assert cpu.run(labels["cammy_scene"]) == c.FINAL_RESUME
+    assert cpu.run(entry) == c.FINAL_RESUME
     assert cpu.stores == {c.RECORD_PTR: DEMO.records, c.SPEAKER_PTR: DEMO.speakers}
     assert (cpu.r[4], cpu.pr) == (c.CAMMY, c.FINAL_RETURN)
     assert changed(cpu, before) <= {0, 1, 2}
@@ -157,10 +189,10 @@ def test_scene_cammy_final() -> None:
 
 @pytest.mark.parametrize("fighter", [*STOCK_IDS, c.CAMMY])
 def test_box_lookup(fighter: int) -> None:
-    cpu, labels = cave_cpu()
-    cpu.r[0], cpu.r[2] = labels["box_lookup"], 2 * fighter
+    cpu, entry = cave_cpu("box_lookup")
+    cpu.r[0], cpu.r[2] = entry, 2 * fighter
     before = list(cpu.r)
-    assert cpu.run(labels["box_lookup"]) == c.BOX_RETURN
+    assert cpu.run(entry) == c.BOX_RETURN
     expected = DEMO.box_offset if fighter == c.CAMMY else offset(fighter)
     assert cpu.r[3] == u32(expected)
     assert changed(cpu, before) <= {0, 2, 3}
@@ -170,10 +202,10 @@ def test_box_lookup(fighter: int) -> None:
 @pytest.mark.parametrize("fighter", [0x00, 0x09, 0x1D, c.CAMMY])
 @pytest.mark.parametrize("k", range(4))
 def test_frames_lookup(fighter: int, k: int) -> None:
-    cpu, labels = cave_cpu()
-    cpu.r[0], cpu.r[1] = 2 * (4 * fighter + k), labels["frames_lookup"]
+    cpu, entry = cave_cpu("frames_lookup")
+    cpu.r[0], cpu.r[1] = 2 * (4 * fighter + k), entry
     before = list(cpu.r)
-    assert cpu.run(labels["frames_lookup"]) == c.FRAMES_RETURN
+    assert cpu.run(entry) == c.FRAMES_RETURN
     expected = CAMMY_FRAMES[k] if fighter == c.CAMMY else frame(fighter, k)
     assert cpu.r[0] == u32(expected)
     assert changed(cpu, before) <= {0, 1, 5}
@@ -188,18 +220,70 @@ def test_guard(fighter: int) -> None:
     before = list(cpu.r)
     exit_pc = cpu.run(clear.DEMO_GUARD)
     if fighter == c.CAMMY:
-        assert (exit_pc, cpu.r[0]) == (0x0601EBEE, c.FINAL_INDEX)
+        assert (exit_pc, cpu.r[0]) == (0x0601EBEE, c.SCENE_INDEX)
     else:
         assert (exit_pc, cpu.r[4], cpu.pr) == (c.BASE_MAP, fighter, 0x0601EBEE)
     assert changed(cpu, before) <= {0}
     assert cpu.stores == {}
 
 
+RIVAL_CHECK_RETURN = 0x06024396  # PR after the rival check's scene jsr.
+
+
+@pytest.mark.parametrize("fighter", [0x08, c.CAMMY])
+def test_guard_rival_lookup(fighter: int) -> None:
+    """The rival check's scene literal now reaches the demo guard."""
+    cpu = Cpu(build.GUARD_CODE, c.DEMO_GUARD_CODE)
+    cpu.r[4], cpu.pr = fighter, RIVAL_CHECK_RETURN
+    exit_pc = cpu.run(c.DEMO_GUARD_CODE)
+    if fighter == c.CAMMY:
+        assert (exit_pc, cpu.r[0]) == (RIVAL_CHECK_RETURN, 0x08)
+    else:
+        assert (exit_pc, cpu.r[4], cpu.pr) == (c.BASE_MAP, 0x08, RIVAL_CHECK_RETURN)
+    assert cpu.stores == {}
+
+
+STATE = 0x0604F384  # r14 at the challenger calls.
+CHALLENGER_RETURN = 0x0601EA14  # PR after the jsr at 0x0601EA10.
+
+
+@pytest.mark.parametrize(
+    ("p1", "p2", "shin", "rival"),
+    [
+        (0x00, 0x0A, True, True),
+        (c.CAMMY, 0x0A, False, True),
+        (0x0A, c.CAMMY, False, True),
+        (0x1F, 0x00, False, False),
+        (c.CAMMY, 0x1F, False, False),
+    ],
+)
+def test_challenger_guard(p1: int, p2: int, shin: bool, rival: bool) -> None:
+    cpu, entry = cave_cpu("challenger_guard")
+    cpu.bytes_at[STATE + 0x2A2] = p1
+    cpu.bytes_at[STATE + 0x6A2] = p2
+    cpu.r[3], cpu.r[4], cpu.r[14] = c.SHIN_CHECK, STATE, STATE
+    cpu.pr = CHALLENGER_RETURN
+
+    def shin_check(cpu: Cpu) -> None:
+        cpu.r[0:8] = [0xBAD00000 + i for i in range(8)]  # Caller-saved.
+
+    cpu.stubs[c.SHIN_CHECK] = shin_check
+    exit_pc = cpu.run(entry)
+    shin_calls = [call for call in cpu.calls if call[0] == c.SHIN_CHECK]
+    assert shin_calls == ([(c.SHIN_CHECK, STATE)] if shin else [])
+    if rival:
+        assert (exit_pc, cpu.r[4], cpu.pr) == (c.RIVAL_CHECK, STATE, CHALLENGER_RETURN)
+    else:
+        assert exit_pc == CHALLENGER_RETURN
+    assert cpu.stores == {} and cpu.stack == {}
+    assert cpu.r[14] == STATE
+
+
 def test_fits() -> None:
     code, address, code2, address2 = build.assemble_cave(DEMO)
     assert (address, address2) == (c.DEMO_CAVE[0], c.DEMO_CAVE2[0])
     assert address + len(code) <= c.DEMO_CAVE[1]
-    assert code2 == b""  # Everything fits DEMO_CAVE; DEMO_CAVE2 stays free.
+    assert code2 and address2 + len(code2) <= c.DEMO_CAVE2[1]
     assert len(build.GUARD_CODE) <= len(clear.DEMO_GUARD_CODE)
 
 
@@ -221,6 +305,9 @@ STOCK_SITES = (
     (clear.DEMO_GUARD, clear.DEMO_GUARD_CODE),
     (c.DEMO_CAVE[0], b"\xff" * (c.DEMO_CAVE[1] - c.DEMO_CAVE[0])),
     (c.DEMO_CAVE2[0], b"\xff" * (c.DEMO_CAVE2[1] - c.DEMO_CAVE2[0])),
+    (c.RIVAL_ENTRY, bytes([c.RIVAL_ENTRY_STOCK])),
+    (c.RIVAL_SCENE_LITERAL, literal(c.BASE_MAP)),
+    (c.RIVAL_LITERAL, literal(c.GUARD)),  # EXP-0026's value.
 )
 FILL = 0xA5
 
@@ -253,7 +340,10 @@ def test_patch_sites(no_exp0026: list[bytes]) -> None:
     assert no_exp0026 == [program]
     assert len(patched) == len(program)
     code, address, code2, address2 = build.assemble_cave(DEMO)
-    labels = build.cave_assembler(DEMO).labels
+    labels = {
+        **build.cave_assembler(DEMO).labels,
+        **build.cave2_assembler(DEMO).labels,
+    }
     guard = build.GUARD_CODE.ljust(len(clear.DEMO_GUARD_CODE), b"\xff")
     expected = {
         address: code,
@@ -268,6 +358,9 @@ def test_patch_sites(no_exp0026: list[bytes]) -> None:
         c.OFFSETS_LITERAL: literal(labels["box_lookup"]),
         c.FRAMES_HOOK: c.FRAMES_REPLACEMENT,
         c.FRAMES_LITERAL: literal(labels["frames_lookup"]),
+        c.RIVAL_ENTRY: bytes([c.DHALSIM]),
+        c.RIVAL_SCENE_LITERAL: literal(c.DEMO_GUARD_CODE),
+        c.RIVAL_LITERAL: literal(labels["challenger_guard"]),
     }
     rebuilt = bytearray(program)
     for at, data in expected.items():
@@ -275,7 +368,7 @@ def test_patch_sites(no_exp0026: list[bytes]) -> None:
     assert patched == bytes(rebuilt)
 
 
-@pytest.mark.parametrize(("address", "stock"), STOCK_SITES[:-1])  # DEMO_CAVE2 unused.
+@pytest.mark.parametrize(("address", "stock"), STOCK_SITES)
 def test_patch_needs_stock_bytes(
     no_exp0026: list[bytes], address: int, stock: bytes
 ) -> None:
@@ -286,12 +379,49 @@ def test_patch_needs_stock_bytes(
         build.patch_program(bytes(program), DEMO)
 
 
+@pytest.mark.usefixtures("no_exp0026")
+def test_patch_program_midboss() -> None:
+    program = bytes(synthetic_program())
+    patched = build.patch_program(program, DEMO)
+    labels = {
+        **build.cave_assembler(DEMO).labels,
+        **build.cave2_assembler(DEMO).labels,
+    }
+
+    def at(address: int, size: int) -> bytes:
+        return patched[address - arcade.PROGRAM_BASE :][:size]
+
+    assert at(c.RIVAL_ENTRY, 1) == b"\x0f"
+    assert at(c.RIVAL_SCENE_LITERAL, 4) == literal(0x0600B990)
+    assert at(c.RIVAL_LITERAL, 4) == literal(labels["challenger_guard"])
+    for hook, replacement in (
+        (c.LOADER_HOOK, c.LOADER_REPLACEMENT),
+        (c.PORTRAIT_HOOK, c.PORTRAIT_REPLACEMENT),
+        (c.BOX_HOOK, c.BOX_REPLACEMENT),
+        (c.FRAMES_HOOK, c.FRAMES_REPLACEMENT),
+    ):
+        assert at(hook, len(replacement)) == replacement
+    for address, label in (
+        (c.LOADER_LITERAL, "pack_lookup"),
+        (c.PORTRAIT_LITERAL, "portrait_lookup"),
+        (c.SCENE_LITERAL, "cammy_scene"),
+        (c.OFFSETS_LITERAL, "box_lookup"),
+        (c.FRAMES_LITERAL, "frames_lookup"),
+    ):
+        assert at(address, 4) == literal(labels[label])
+
+
 def hook_cpu(fighter: int) -> Cpu:
     """The patched synthetic program, run from a hook back to its return."""
-    patched = build.patch_program(bytes(synthetic_program()), DEMO)
+    patched = bytearray(build.patch_program(bytes(synthetic_program()), DEMO))
     mem = memory()
     mem[SLOT + 0xA2] = fighter
-    cpu = Cpu(patched, arcade.PROGRAM_BASE, mem)
+    # The program now reaches past the stock tables (RIVAL_ENTRY), and the
+    # CPU reads addresses inside it from the program: copy the tables in.
+    for address, byte in mem.items():
+        if 0 <= address - arcade.PROGRAM_BASE < len(patched):
+            patched[address - arcade.PROGRAM_BASE] = byte
+    cpu = Cpu(bytes(patched), arcade.PROGRAM_BASE, mem)
     cpu.r = [0xC0DE0000 + i for i in range(16)]
     return cpu
 
