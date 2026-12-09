@@ -135,6 +135,62 @@ and Track 1 differs in one raw sector (164), whose EDC/ECC is valid
 16 rows for every fighter `00`–`11` and for `1E`, both in stock and in the
 new default `0.BIN`. Cammy's entry (`1E:0F=0`) was 10 before this change.
 
+## Task 4: emulator gate (Mednafen 1.32.1 agent build, P1, muted)
+
+Every run uses the EXP-0045 default image through EXP-0025 `launch.sh`
+(`-sound.volume 0`). Each `mednafen.log` names the cartridge (`Cart: None`
+or `Cart: 4MiB Extended RAM`). The tools are unchanged EXP-0044
+`e4_trace.py`, EXP-0041 `demo_trace.py`, EXP-0025 `arcade_run.py` and
+EXP-0029 `select_gate.sh`/`select_gate.py`. Three scripts are new here:
+
+- `select_route.sh`, EXP-0044's selection loop with the new image and the
+  new route test;
+- `midboss.sh`, EXP-0043's driver with the new image;
+- `gate_run.sh`, cases A and B.
+
+No counter or rival field is poked in A–C. The `timeover` finish pokes
+only the CPU life words and the round timer (as in EXP-0044).
+
+**Routes.** `select_route.sh` cold-booted until the course was row `00` or
+`38`. With no cart, attempt 6 gave course `00`, route
+`01 09 08 0e 04 0b 03 0a`. With 4 MiB, attempt 8 gave course `38`, route
+`0b 09 05 0c 11 10 03 0a`. These are the patched rows as read from RAM.
+The other attempts' routes also show `09` where stock has `0F` (rows `20`, `28`
+and `40`), and `0F` in none. The two carts use different routes: both
+qualify, and the course is random per boot.
+
+**Reaching five counted rounds** (`e4_trace.py super-run … super through
+saveat 5 pre-rival nopc 06028C50`; 4 MiB adds `cpulife 14 refill`, as in
+EXP-0044). With no cart, `+0xE4` reached 5 at the KO of fight 4 (`0E`)
+round 2. Two rounds were not counted, as in EXP-0044. With 4 MiB it
+reached 5 at the KO of fight 3 (`05`) round 2. In both runs Rose (`09`) was
+fought 2–0 as the second course match. No rival was chosen before the
+counter reached 5.
+
+| Case | Cart (route) | Observed | Result |
+| --- | --- | --- | --- |
+| A. Natural insertion | None (row `00`) | `rival-check` (`PR 0601EA14`) with `E4=05 D3=00 G+1C=00` → `G+84=01 G+8B=1D G+A9=01`, `BDMUS1E.PAK`. The five scene draws equal EXP-0044 `cammy-none/rival.log` under `x()`. Live `(1E,0F)` rounds `00` and `01` (`fight-live-1E0F-r00/r01.png`), won 2–0 on time, Dhalsim's bit set (`G+50` `00004302` → `0000C302`). Then `04`, `0B`, `03` and the final `0A`: the course entry that was next before the scene (`04`) and the rest of the row, with no `0F`. `G+8B=08` before the final; 10 rounds, no exception. | **PASS** |
+| A. Natural insertion | 4 MiB (row `38`) | The same check and `G+8B=1D`, `BDMUS1E.PAK`. The five draws equal EXP-0044 `cammy-4m-c/rival.log`. Live `(1E,0F)` won 2–0, `G+50` `00000A20` → `00008A20`. Then `0C`, `11`, `10`, `03`, `0A`, with no `0F`; 12 rounds, no exception. | **PASS** |
+| B. Control short of five | None (row `00`) | Every round on time from fight 1. `+0xE4` stays `00`. Seven rival checks; none chooses a rival (`G+8B=00`, then `08` before the final). The full row `01 09 08 0E 04 0B 03 0A` in order; ids `(1E,0F)` never appear; 16 rounds. | **PASS** |
+| B. Control short of five | 4 MiB (row `38`) | The same: `0B 09 05 0C 11 10 03 0A` in order, no rival, no `(1E,0F)`, `G+8B=08` before the final. | **PASS** |
+| C. Loss and continue on the inserted fight | None (from A's `vs0f.mc0`) | `midboss.sh cont … cammy none 20000`: lost (`CDMLUS0F.PAK`), continued, reselected `1E`. At the retry `G+1C=01`, `D3=01`. The rival check runs and chooses nothing (`G+8B` `1D` → `00`). Next opponent `04` (`STAGE04.PAK`), the displaced entry, then `0B`, `03`, and the final `0A` with `BDMUS1E.PAK`; no `0F` pack or ids. | **PASS** |
+| C. Loss and continue on the inserted fight | 4 MiB (from A's `vs0f.mc0`) | The same: `CDMLUS0F.PAK`, reselected `1E`, `G+1C=01 D3=01`, no rival; then `0C`, `11`, `10`, `03`, `0A` (`BDMUS1E.PAK`), with no `0F`. | **PASS** |
+| D. Selection regression | None, 4 MiB | `select_gate.sh … default --expect cammy`: `all checks passed`, on each cart. | **PASS** |
+| D. Stock rival regression | None (stock Bison, new image) | `cammy_checks.sh … none bison` cleared. `midboss.sh rival` from `clear-vs09` (the EXP-0043 method, `poke 4F668 05`): `rival-check` → `G+8B=1F`, live `(0A,03)` (Charlie). The four draws equal EXP-0041 `bison-shin/rival.log`. From `after-vs03` (`e4_trace.py … timeover through rounds 3 liveshot`): Charlie won 2–0, his bit set (`G+50` `0001C2A2` → `0001C2AA`), then Shin Akuma (`14`) live, as in EXP-0043 D.1. | **PASS** |
+
+The `fight.log` watch hits are the known match-end long stores
+(`0602121A`…`0602129C`) and the `+0xE6` writer (`0607B818`/`0607B81C`).
+There is no `+0xE4` store, because every round was won on time. No log has
+an SH-2 exception-vector hit.
+
+Gen's fight (`11`, 4 MiB route) shows ids `(1E,13)` from its second round.
+Gen has two styles, and `13` is presumably his other form (as `18` is
+Bison's). This is unrelated to this change and not investigated.
+
+Not covered: physical Saturn; P2; the other eight changed rows. They differ
+only in where Rose replaces Dhalsim, and the selector and progression read
+them the same way (Task 1).
+
 ## Evidence (`local/evidence/EXP-0045/`)
 
 | File | Bytes | SHA-256 |
@@ -146,6 +202,42 @@ new default `0.BIN`. Cammy's entry (`1E:0F=0`) was 10 before this change.
 | `build-release.log` | 12458 | `0a8e1eb412046c22c409babd3bb121698fc710674b70a179c541d9cbc101864c` |
 | `build-prototype.log` | 11265 | `e58438c0fbeddeaa2e6e025785ad3de76d5a6d237695cefe07de6172944c7ac6` |
 | `course-scan.txt` | 327 | `be62bf2b33f5a7cbe8984549e2e73ffb0b4f7cda577535fa51da49da0dc9686d` |
+| `sel-none.log` | 989 | `7000eae302f7c200571b041ac941aca45d596ed88217cc411c6ba34cbda1cd52` |
+| `sel-4m.log` | 1279 | `e35db80c3903e42254f8b239253034d54a2f651fb86107742a4c0449af6b9e74` |
+| `sel-none-6/select.log` | 146 | `f18b65d9083f87cf93518f970b55976a15453162e847fb0b1cc94ef458451e88` |
+| `sel-none-6/fight1-active.mc0` | 2315044 | `8430b6b489f97963bc3f9720942137cd39aaf63ac73b17646dd1da2c80441106` |
+| `sel-4m-8/select.log` | 147 | `620eede946c21c345e5f4e6da850fb86708eba8252ebf39d7f152ce27813ef1d` |
+| `sel-4m-8/fight1-active.mc0` | 2244562 | `43d54b13d0509b5a85e605c0f3f00dcb352e255937aab953a04c2e5b1f0e1307` |
+| `a-none/super-run.log` | 30572 | `0b7da9d0d874215f8c060938611af8afeddcc05e675fa15132cc17f3b58ceb31` |
+| `a-none/pre-rival.mc0` | 2502790 | `3c97f50d04e50cccb5cc811edd30dd3742303d8502c511b9050f7a1b0b825296` |
+| `a-none/rival.log` | 3961 | `e99e09a682a811aa7c40259b15cf01e15280f77e760331f1b9e2cde5c0512679` |
+| `a-none/fight.log` | 36804 | `6b4bbcb3d46d42fa2f904650655fd324883bf9104a4b9f8a3e5f190878daf661` |
+| `a-none/vs0f.mc0` | 2397556 | `dcc27524dc49322b86bece58bb9805f5dbc210765a872f2830bfbe6487dd303c` |
+| `a-none/fight-live-1E0F-r00.png` | 25686 | `46ebbf4706566ba4f780e156b275b8e1f291e02a13121d4fb81dcb0feeb27920` |
+| `a-none/fight-live-1E0F-r01.png` | 27435 | `b5fcebdd2aeb228e0a93727a8a52aee6dd563c9a11571ddc983fbfc21b0ce9fc` |
+| `a-4m/super-run.log` | 20656 | `1454bcd2390760526be148140b626279da9da4fa3e7387b30467394cdb17d2b9` |
+| `a-4m/pre-rival.mc0` | 2533131 | `0639332b15d8527d46e35a672cf434ba2660066d67bc57140624c80f240900b6` |
+| `a-4m/rival.log` | 4166 | `fcccb4b12c51e3510e15ba0e158c555b2f58811c5e4aef92d9d5e6bf54a72f7d` |
+| `a-4m/fight.log` | 44168 | `3169e7a6667e7d398edfbcb5229da7d675c004b5b0aa34138dc4d30a30f972bc` |
+| `a-4m/vs0f.mc0` | 2394997 | `a739b5df6db9c007dcc97aa00ba803c9bfa1a614d0c63c6d3e7b2cb9f1a8983b` |
+| `a-4m/fight-live-1E0F-r00.png` | 27536 | `69c65685d3c3150d5644e2b9163cfd3954a36333253ca79947e8deed1f4571dd` |
+| `a-4m/fight-live-1E0F-r01.png` | 27866 | `a76044f953613d441666b50d23c445dfece59a11c9422884b219a0184076a39d` |
+| `b-none/control.log` | 51895 | `d8a402d6cdbcb8320d1568239e062b6ff483c0aa51fc3de51013a83e649f32a8` |
+| `b-4m/control.log` | 52264 | `cdbd583312390b6993c633183d775a57f1d993c35c2300600088afb368c1409d` |
+| `c-none/cont.log` | 2945 | `245d6a41922779fc880c674e461be3d05000ccb9666e0bb445fa03be64175b7b` |
+| `c-none/reselect.log` | 276 | `8f7a14403213076e59f048fccb45533f0ebd963bfb37cb77ff79386cfd42d99e` |
+| `c-none/retry.log` | 5221 | `cafa4e52dd899992b6d45e98999b69d3df32910e0fc407ce8f09bf776470f66b` |
+| `c-4m/cont.log` | 2850 | `0cf881d9a20a6741ccff491fc6830b7745057015dc1deacaa6b339b5632e72fe` |
+| `c-4m/reselect.log` | 279 | `3557f333ba07af9762c491674c2b326d2737f538c3f6b5e6efe5158a8a9e74e3` |
+| `c-4m/retry.log` | 5953 | `7cc7efc024e3e62adde2210b7a7f62a7a004163bc4969d83ecadc9234c34b6fb` |
+| `select-gate-none.log` | 3116 | `850f8db9829fad63db38f9354aaf57aab79109d154e74f3155eafc0650f71102` |
+| `select-gate-extram4.log` | 3129 | `77e17529bf3d9db5c5b57ff427fe684674a5edb525e77efd049a56f63fd63e85` |
+| `bison-none-clear/checks.log` | 28532 | `12e36cc329961b624e1f959fdf66da9ab2375bbeac83c47586ec2abca225c934` |
+| `bison-none-clear/clear-vs09.mc0` | 2402995 | `f85fced6dbd2cb265318907e8fb1448ecefafb74d07e71dbfa79d64b3182ae46` |
+| `bison-rival/rival.log` | 3264 | `d112e2c9bbdd423d47819c4eac97f271fc60ffb8c4163a6aedb04ff2b4112398` |
+| `bison-rival/after.log` | 375 | `48328eba65bf8b69634d83a31df5387f6ae73ebd14740db973ce77f22c6aeb30` |
+| `bison-rival/after-vs03.mc0` | 2329970 | `7168b098d839e5a96c058fdb5641abc0a05b79396d6d66a2449583f5d0cfaa0b` |
+| `bison-resume/resume.log` | 7836 | `ef159863b8789dbb2216b112d6793e9589442bc7dcddf4b00ce811d70684d0ca` |
 
 ## Reproduction
 
@@ -163,4 +255,38 @@ B() { name=$1; shift; ./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 pytho
 B image; B release --cammy-demo skip; B prototype --cammy-demo skip --layout prototype
 ./invenv.sh python -m tools.disc.iso9660 "build/EXP-0045/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
   --extract build/EXP-0045/image-files > build/EXP-0045/image-track1.json
+# Task 4 (bash; each e4_trace/demo_trace run needs its emulator launched in RUN)
+exp=research/experiments/EXP-0045; ev=$PWD/local/evidence/EXP-0045
+cue="$PWD/build/EXP-0045/image/Street Fighter Collection (USA) (Disc 2).cue"
+t="./invenv.sh python -B research/experiments/EXP-0044/e4_trace.py"
+bash $exp/select_route.sh $ev/sel-none none 40 > $ev/sel-none.log
+bash $exp/select_route.sh $ev/sel-4m extram4 40 > $ev/sel-4m.log
+mkdir -p $ev/a-none $ev/a-4m $ev/b-none $ev/b-4m
+cp $ev/sel-none-6/fight1-active.mc0 $ev/a-none/; cp $ev/sel-none-6/fight1-active.mc0 $ev/b-none/
+cp $ev/sel-4m-8/fight1-active.mc0 $ev/a-4m/; cp $ev/sel-4m-8/fight1-active.mc0 $ev/b-4m/
+bash research/experiments/EXP-0025/launch.sh $ev/a-none "$cue"
+GOLD_CART=extram4 bash research/experiments/EXP-0025/launch.sh $ev/a-4m "$cue"
+$t $ev/a-none super-run fight1-active 40000 super through saveat 5 pre-rival nopc 06028C50 > $ev/a-none/super-run.log
+$t $ev/a-4m super-run fight1-active 40000 super through saveat 5 pre-rival nopc 06028C50 cpulife 14 refill \
+  > $ev/a-4m/super-run.log
+bash $exp/gate_run.sh A $ev/a-none none 10 > $ev/a-none/gate.log      # rival.log, fight.log, vs0f.mc0
+bash $exp/gate_run.sh A $ev/a-4m extram4 12 > $ev/a-4m/gate.log
+bash $exp/gate_run.sh B $ev/b-none none 16 > $ev/b-none/gate.log      # control.log
+bash $exp/gate_run.sh B $ev/b-4m extram4 16 > $ev/b-4m/gate.log
+bash $exp/midboss.sh cont $ev/a-none $ev/c-none vs0f cammy none 20000
+bash $exp/midboss.sh cont $ev/a-4m $ev/c-4m vs0f cammy extram4 20000
+for c in none extram4; do bash research/experiments/EXP-0029/select_gate.sh "$cue" $ev $c default --expect cammy \
+  > $ev/select-gate-$c.log 2>&1; done
+mkdir -p $ev/bison-none-clear
+bash research/experiments/EXP-0027/cammy_checks.sh "$cue" $ev none bison > $ev/bison-none-clear/checks.log 2>&1
+bash $exp/midboss.sh rival $ev/bison-none-clear $ev/bison-rival clear-vs09
+mkdir -p $ev/bison-resume; cp $ev/bison-rival/after-vs03.mc0 $ev/bison-resume/
+bash research/experiments/EXP-0025/launch.sh $ev/bison-resume "$cue"
+$t $ev/bison-resume resume after-vs03 30000 timeover through rounds 3 liveshot > $ev/bison-resume/resume.log
+kill "$(cat $ev/<run>/mednafen.pid)" "$(cat $ev/<run>/fifo-holder.pid)"   # each launched run
+# Checks
+x() { grep -v '^data' "$1" | grep ' draw ' | sed -E 's/.*draw //; s/ PR [0-9A-F]+//; s/^R4 [0-9A-F]+ R5 [0-9A-F]+ //'; }
+diff <(x local/evidence/EXP-0044/cammy-none/rival.log) <(x $ev/a-none/rival.log)
+diff <(x local/evidence/EXP-0044/cammy-4m-c/rival.log) <(x $ev/a-4m/rival.log)
+diff <(x local/evidence/EXP-0041/bison-shin/rival.log) <(x $ev/bison-rival/rival.log)
 ```
