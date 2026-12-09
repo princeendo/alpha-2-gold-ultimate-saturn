@@ -1,12 +1,12 @@
 # EXP-0049 — How a Cammy fight frame is drawn (classic red beret)
 
 Task: CAM-016
-Status: IN_PROGRESS
+Status: DONE
 Confidence: SUPPORTED
 
 Plan: [CAM-016 red beret](../../../docs/superpowers/plans/2026-12-09-cam-016-red-beret.md).
-Task 1 (find) is recorded below. Task 2 (price) and Task 3 (decision sheet)
-follow.
+Task 1 (find), Task 2 (price list) and Task 3 (the decision sheet for Colin)
+are recorded below.
 
 ## Observation and hypothesis
 
@@ -277,13 +277,61 @@ not game captures, in `build/EXP-0049/mock/`:
 Evidence hashes: `local/evidence/EXP-0049/task2-hashes.sha256` (6 files),
 SHA-256 `0719d61b72d10b7e0b86a3f23732a91be22c82a3f2e5be497970acea8d96d60c`.
 
+## Decision sheet for Colin (CAM-017 waits on this)
+
+No image byte was changed. The pictures are recoloured renders of walked
+frames, not captures (`build/EXP-0049/mock/`):
+- `mock-control.png`: classic Cammy, green beret.
+- `mock-copy-to-D.png`: flat red, the gauntlets' index D.
+- `mock-second-sprite.png`: shaded red, ramp R1.
+- `mock-repaint-in-place.png`: what Alpha variant 0 would look like with the
+  stock cells repainted.
+
+Swatches are in `local/evidence/EXP-0049/swatch-*.png`.
+
+Choices:
+
+1. **Option.**
+   - **copy-to-D** needs no free bank and leaves Alpha unchanged, but gives
+     one flat red. A variant to judge in CAM-017: shade the copies with D
+     plus the outline 1 and dark skin 7.
+   - **second-sprite** gives a shaded red, but needs a CRAM bank that no
+     state left free, and an extra part per frame.
+   - **repaint-in-place** is the cheapest but also gives Alpha Cammy a red
+     beret, which breaks the plan's constraint.
+2. **Ramp.** R1 (above). R2, the SSF2T red, needs one of these:
+   - your OK to download the zytor `cammy/st01.gif` and read its palette;
+   - the palette located in the SRC-003 ROMs.
+3. **Accept or drop these consequences:**
+   - With a red beret, classic Cammy no longer looks like kick-button Alpha
+     Cammy (lime green) in a mirror match. That settles CAM-015's open design
+     note.
+   - The HUD face (VDP1 parts at `0x42F68`/`0x43280`, also colour bank
+     `0x700`, not CHA cells) keeps the G2 beret under every option, unless
+     its own art is changed too.
+
+Hook design for copy-to-D (CAM-017):
+- **Cells**: append the 471 repainted cells to `PL1E_CHA.BIN`, plus a
+  sparse remap (cell number to new offset, about 2.4 KB).
+- **Where to hook**: the decoder `0x06013B4A` takes the CHA base (R4), the
+  offset table (R5) and the cell list (R6). It is reached through six
+  literal-pool entries in `0.BIN` (`0x06010FBC`, `0x0601110C`, `0x06011448`,
+  `0x06011570`, `0x060116B4`, `0x060118A0`). The hook goes at the call that
+  serves fighter frames: for a classic object (mark `+0x11F`, as CAM-015's
+  H2/V3 use), it looks each cell up in the remap before decoding.
+- **Code space**: the runs from Task 1 step 7 (up to 104 bytes each in
+  `PLAYER.Z`, 64–66 in `0.BIN`).
+- **RAM**: when Cammy is P2, her CHA slot ends at `0x00300000`; 404,000 +
+  37,318 fits there. Carts and the 4 MiB path load the same files, and the
+  4 MiB path drew the same frames.
+
 ## Conclusion and uncertainty
 
-Task 1 finds case B for her whole set. One colour word per player object
+CAM-016 is done (find and price): case B for her whole set. One colour word per player object
 (`0x06011D2C`) colours every part, and beret cells share 8–C with leotard
 pixels in most frames. A red beret therefore needs changed art (a new index
-for beret pixels) or extra drawing, not a colour-word redirect. Task 2 prices
-those options.
+for beret pixels) or extra drawing, not a colour-word redirect. The price list and the decision sheet
+above are for Colin; CAM-017 builds the chosen option.
 
 Uncertain:
 - The beret pixel counts come from a heuristic (±20%).
