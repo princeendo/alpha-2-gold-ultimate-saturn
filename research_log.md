@@ -1691,9 +1691,21 @@ the CAM-012 unknowns row are corrected.
 Rejected hypothesis: the count (or the grid number) reaches the fight.
 Three matched legs selected `1E` from 2, 5 and 8 presses and ran to the
 live round. The select screen cleared the count at main state `1.1.6.4`,
-and no work RAM H byte held 2/5 or the grid offsets. `0x060494A7` rose by
-one per press without wrapping (a total, not the count). So `CARRY` is
-none, and the classic mark must be made at selection time.
+and no work RAM H byte held 2/5 or the grid offsets. So `CARRY` is none,
+and the classic mark must be made at selection time.
+
+Review correction (same day): the first record said `0x060494A7` rose
+"+1 per Start press". The 2/5/8-press legs could not separate presses
+from time (each press is 52 frames), so a control leg made 2 presses in
+p5's time (`--rest 123`). `0x060494A7`/`A8` matched p2 (`10`), so they
+follow presses, while `0x0604F37C`, `0x0606441D` and five other bytes
+matched p5 (time). A write watch then showed `0x060494A7`/`A8` are the
+read and write indices of a 32-entry sound-command ring at `0x06062984`:
+each Start press queues one sound, and so do X presses, the Training menu
+and fight voices (15 requests from the checkpoint to the live round). They
+count sound requests modulo 32, not Start presses, so they do not carry
+the count. The first record's frame-parity remark also used a wrong
+figure: legs differ by 156 frames per 3 presses, not 153.
 
 Process notes: a single `idle 1800` step exceeded the agent's 30 s step
 timeout, so the checkpoint boot was redone in three `idle 600` steps. A

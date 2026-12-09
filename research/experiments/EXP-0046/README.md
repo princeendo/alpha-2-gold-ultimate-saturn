@@ -170,8 +170,9 @@ file `PL0A0.SET` is shared too (Task 2).
 1D→0D 1E→00 1F→00`. A second base map `0x060494A9` (`0A`/`0A`/`1E`/`1F`)
 is read for a mirror-match check (`06019224`, `060174BC`).
 
-**Start-press form table `0x06047B44`** (19 rows of 4 bytes, one per
-roster cell `00`–`12`, read at `06015544`; checked): `00 1B 17`, `01 1A`,
+**Form table `0x06047B44`** (19 rows of 4 bytes, one per
+roster cell `00`–`12`, read at `06015544`; checked; this survey took it for
+the Start-press table, but that is superseded for the roster by D-063/EXP-0047: the roster reads the `SELECT.Z` grids; what reads `0x06047B44` is unknown): `00 1B 17`, `01 1A`,
 `02 14`, `04 12 1C`, `0A 18`, `0B 19`, `0D 1D`, `0F 16`, `10 15`. A row
 whose bytes have bit 7 set (`83 83`, `85 85`, …) is a cell with no form;
 the Cammy cell `12` is `9E 9E`. An alternative table `0x06047B90`, chosen
@@ -217,7 +218,8 @@ did not reach it; a fifth Start press on cell `0D` selects it (EXP-0047).
 **Decision (plan Task 3):** an EX Cammy ID needs entries in at least these
 tables: overlay names (2), CHA (2, could repeat `1E`'s), demo pack and
 list (2), per-ID records (2), select records (2), palette (1), base map
-(1), form table (1 row), plus the shared tables (about 15 found, which could
+(1), form table (1 row; on the roster the form is a `SELECT.Z` grid byte
+instead, EXP-0047), plus the shared tables (about 15 found, which could
 repeat `1E`'s). The list may be incomplete: the first scan cut some tables
 short (fixed after the final review; the rerun added one candidate,
 `0x0604EA0C`, whose index is a byte of a stack record `& 0x1F`, not traced
@@ -291,7 +293,9 @@ cycle. That is much smaller than the new-overlay cost above. Facts for the
 plan:
 - Stock row `0x0A` of `0x06047B44` is `0A 18 FF FF`, the same in the
   default image, so the default image's `1E` step comes from EXP-0029's
-  code, not this row.
+  code, not this row. (EXP-0047: the roster does not read this table at
+  all. The `1E` step is byte 17 of grids 2 and 5 of Cammy's `SELECT.Z`
+  table `0x06082978`, which EXP-0029's chooser change selects.)
 - The select screen treats `1E` as a base fighter.
 - Whether classic Cammy needs her own ID, or can be `1E` with a flag, is
   the first design question. Every ID up to `21` is in use.
@@ -299,7 +303,8 @@ plan:
 ## Conclusion
 
 A stock alternate form is its own fighter ID in `12`–`1D`, chosen by Start
-presses from the 19-row table at `0x06047B44`. It runs its own SH-2 move
+presses. This survey named the 19-row table at `0x06047B44` as the source;
+that is superseded for the roster by D-063/EXP-0047: the roster reads the `SELECT.Z` grids; what reads `0x06047B44` is unknown. It runs its own SH-2 move
 overlay (`PLxx0.Z`/`PLxx1.Z`) on the base fighter's sprites and set, with
 its own demo pack and records, and (for IDs ≥ `0x18`) a `0.BIN` palette.
 The same input gives a different move, and `18` showed no super on the

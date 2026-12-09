@@ -15,7 +15,7 @@ their parts next to this file (for example [`part3.md`](part3.md)).
 | --- | --- |
 | `COUNT` | the select-state byte `state+0x64`; for P1 on the Training roster `state` = `0x06051134` (the chooser's `r4`), so `COUNT` = `0x06051198` |
 | `WRAP` | 5: presses give 1, 2, 3, 4, 5, then 0 (`cmp/gt #5` at `0x0606B3EE`, store 0 at `0x0606B3F6`) |
-| `CARRY` | none: no work RAM H byte holds the count (or its grid offset) at the live round; the select screen clears `state+0x64` to 0 at main state `1.1.6.4`, before the round |
+| `CARRY` | none: no work RAM H byte holds the count (or its grid offset) at the live round; the select screen clears `state+0x64` to 0 at main state `1.1.6.4`, before the round. The only press-dependent bytes are the indices and records of the 32-entry sound-command ring (`0x060494A7`/`A8`, `0x06062984`), which every sound request moves (review control, below) |
 
 ## Observation and hypothesis
 
@@ -37,8 +37,8 @@ Hypotheses, tested one at a time:
   CUE `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345`.
   Its `SELECT.Z` (`build/EXP-0045/image-files/SELECT.Z`, 152,232 bytes,
   `32733960c0472c4b7383d5fa7f1db5abfbb0080855d88da1e4124f165b1242f6`)
-  differs from stock only in the 56 bytes `0x06068FCE`–`0x06069005` (the
-  chooser's table choice, EXP-0029).
+  differs from stock in 50 bytes, all inside the 56-byte span
+  `0x06068FCE`–`0x06069005` (the chooser's table choice, EXP-0029).
 - Stock image (step 6): SRC-001 Track 1
   `75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9`,
   `SELECT.Z` from `build/EXP-0041/files/` (152,232 bytes,
@@ -59,6 +59,9 @@ Hypotheses, tested one at a time:
     and dumps work RAM H.
   - `carry_diff.py`: lists the bytes where two RAM dumps hold two given
     counts (or their grid offsets `20·count`).
+  - `watch_leg.py` (review): logs every write to chosen bytes from a
+    roster checkpoint, through N presses and the confirm, to a live
+    round. `press_trace.py --rest N` sets the idle frames after each press.
   - Tests: `tests/unit/test_exp0047_press_map.py` (3 synthetic tests,
     written first and seen to fail with `ModuleNotFoundError`).
 
@@ -152,6 +155,16 @@ sleep 2; …; kill "$(cat RUN/mednafen.pid)" "$(cat RUN/fifo-holder.pid)"`.
    and p5 but are equal in p2 and p8 (outside the stack page
    `0x06009000`–`0x06009FFF`) are listed in `p2_p8_same.txt` (inline
    script in Reproduction).
+   **Review control** (run `$E/step7-control`, a fresh launch): legs p2
+   and p5 differ in both presses and time (3 presses of 52 frames each:
+   6 held, 1 release, 45 idle; p5's leg ran 156 frames longer). Leg p2pad
+   makes 2 presses with 123 idle frames after each, so it has p2's presses
+   and p5's elapsed frames (1889 from the checkpoint to the live round,
+   equal to p5's): `press_trace.py RUN bison-cell-default 2 --state
+   06051134 --rest 123 --confirm p2pad`. The candidate bytes of all four
+   dumps are in `control_table.txt`. Then `watch_leg.py RUN
+   bison-cell-default 2 060494A7-060494A8` logged every write to the two
+   bytes from the checkpoint to the live round (`watch-494A7.log`).
 6. **Which table the roster reads** (default, run `$E/step7-carry`): a read
    watch on the `0.BIN` form table `0x06047B34`–`0x06047BDF` over three
    presses, then (positive control) on the grids `0x06082900`–`0x060829EF`
@@ -203,29 +216,48 @@ byte-identical. In every leg:
   the same in all three legs.
 
 Work RAM H at the live round: p2 and p5 differ in 190 bytes, p2 and p8 in
-143. `carry_diff.py` found **no byte** holding `02`/`05` or the grid
-offsets `28`/`64` (p2/p5). The bytes that move with the press history:
+143; p2pad differs from p2 in 147 and from p5 in 53. `carry_diff.py`
+found **no byte** holding `02`/`05` or the grid offsets `28`/`64` (p2/p5).
+The bytes that move with the press history or with time
+(`control_table.txt`; p2pad = 2 presses in p5's time):
 
-| Address | p2 | p5 | p8 | Reading |
-| --- | --- | --- | --- | --- |
-| `0x060494A7`, `0x060494A8` | `10` | `13` | `16` | +1 per Start press, not wrapped (0x0E + presses here); a total, not the count |
-| `0x0606441D`, `0x06064424` | `14` | `17` | `19` | not linear in presses |
-| `0x06053C06` | `00` | `01` | `00` | p2 = p8 |
-| `0x06054905`; `0x060548F0`–`F1` | `4E`; `28 D0` | `54`; `20 D4` | `4E`; `28 D0` | p2 = p8 |
-| `0x06063C8B` | `01` | `02` | `01` | p2 = p8 |
-| `0x060629B4`…`0x060629F0` (7 bytes) | `00` | `80`/`01`/`0D` | `00` | p2 = p8 |
+| Address | p2 | p5 | p8 | p2pad | Follows |
+| --- | --- | --- | --- | --- | --- |
+| `0x060494A7`, `0x060494A8` | `10` | `13` | `16` | `10` | presses (sound requests), not time |
+| `0x060629B4`…`0x060629F0` (7 bytes) | `00` | `80`/`01`/`0D` | `00` | `00` | presses (sound-ring records) |
+| `0x0606441D`, `0x06064424` | `14` | `17` | `19` | `17` | time |
+| `0x0604F37C` (word) | `6FD3` | `0D71` | `AB0F` | `0D71` | time |
+| `0x060536EB` | `11` | `AD` | `49` | `AD` | time |
+| `0x06053C06` | `00` | `01` | `00` | `01` | time |
+| `0x06054905`; `0x060548F0`–`F1` | `4E`; `28 D0` | `54`; `20 D4` | `4E`; `28 D0` | `54`; `20 D4` | time |
+| `0x06063C8B` | `01` | `02` | `01` | `02` | time |
 
-The other differing bytes are the stack page `0x06009Cxx`–`0x06009Fxx`,
-the word `0x0604F37C` (`6FD3`/`0D71`/`AB0F`, three different values),
-`0x060536EB` (`11`/`AD`/`49`) and the rest of the buffer
-`0x06062997`–`0x060629F1`, where p8 matches neither. None of these
-bytes holds the count or the grid number. The p2 = p8 group could follow
-the wrapped count or the elapsed-frame parity (p5's legs ran 153 frames
-longer than p2's, an odd number; p8's 306, even); that was not separated,
-because none of them holds the count and the decision rule asks for a byte
-that does. So **`CARRY` = none**: the selection reaches the fight only as
-the fighter byte (`+0xA2`, `+0x110`), and a classic mark must be made at
-selection time (Task 4).
+The other differing bytes are the stack page `0x06009Cxx`–`0x06009Fxx` and
+the rest of the buffer `0x06062997`–`0x060629F1`.
+
+**What `0x060494A7`/`A8` are.** The control shows they follow presses,
+not time, so they were traced (`watch-494A7.log`). They are the two
+indices of a 32-entry ring of 6-byte sound commands at `0x06062984`: the
+queue routine stores a record and raises `0x060494A8` (`0x060173A0`, then
+`and #0x1F` at `0x060173AE`); the drain routine `0x060173F2` sends the
+record at `0x060494A7` on (`bsr 0x06017B3C`) and raises that index
+(`0x06017418`, `0x0601741E`). From the checkpoint (`01 01`) to the live
+round (`10 10`) they rose 15 times: once per Start press (queued from
+`SELECT.Z`, `PR=0606B068`, `R4` = `40`), once each for X presses 1 and 2
+(`PR=0606B1E2`, `R4` = `41`, `E1`), once for X press 3 (`PR=060180D0`),
+and 10 times for the Training menu, NORMAL MODE and the fight intro
+(`PR` `060180D0`, `0602C4F4`, `06021D92`, `06075ECA` ×3, `06075EB2` ×2,
+`0601C3CA`, `0602B2FC`). So they count sound requests modulo
+32, not Start presses: the X confirms, the menu and every voice move them
+too, and their value on entering the roster depends on the route (`01`
+here). The 7 ring bytes at `0x060629B4`…`F0` are records of the same
+ring, so they hold sound history. Neither gives the press count back
+without knowing every other sound request since the roster opened.
+
+So **`CARRY` = none**: no byte holds the count or the grid number at the
+live round, and the selection reaches the fight only as the fighter byte
+(`+0xA2`, `+0x110`). A classic mark must be made at selection time
+(Task 4).
 
 **Which table.** No read of `0x06047B34`–`0x06047BDF` in three presses;
 the grid read watch hit once per press at `0x06069008` (the chooser's
@@ -246,18 +278,19 @@ any cursor move. The chooser turns it into a fighter by reading grid
 cleared before the round and no byte holds it at the live round (`CARRY`
 = none).
 
-Consequences for the design (Task 4, not ruled here): six grids give a
-cycle of six steps, so a four-step Bison cycle (`0A 18 1E` classic) does
-not divide evenly into them; the count, `WRAP` or the grids have to change.
+What this means for the plan's fixed decision (the fourth step uses the
+six existing grids): with `WRAP` = 5 and six grids, Bison's grid bytes
+become `0A 18 1E C 0A 18` (C = classic Cammy), and the sixth press wraps
+the count to grid 0, so the four-step cycle breaks once at the wrap, as
+the plan states.
 Because the count does not reach the fight, a classic mark has to be set
 when the fighter is chosen (for example next to the `+0xA2` store at
 `0x0606B424`/`0x06068414`).
 
 Not covered: P2's state address and handler, Arcade and Versus (the
 first handler copy `0x060682C6` was not run here), 4 MiB, a physical
-Saturn, work RAM L and VRAM (only work RAM H was dumped), what reads the
-`0.BIN` table `0x06047B44`, and whether the p2 = p8 bytes follow the count
-or frame parity.
+Saturn, work RAM L and VRAM (only work RAM H was dumped), and what reads the
+`0.BIN` table `0x06047B44`.
 
 ## Evidence (`local/evidence/EXP-0047/` unless the path says otherwise)
 
@@ -283,6 +316,11 @@ or frame parity.
 | `build/EXP-0047/ram-p2.bin` | 1048576 | `e134fca274aa1aa9aaa3bdcd365959746bbac38cbd4cdf11b8ab59e4b88c5a39` |
 | `build/EXP-0047/ram-p5.bin` | 1048576 | `faf2f59793fd260401d691937c3cf58f775d47259520352057e3eaed0d6ff0e6` |
 | `build/EXP-0047/ram-p8.bin` | 1048576 | `225d5fa9895afd51850e1a352199d22cc3bfcf03cffed893cf45bbaca616210a` |
+| `step7-control/carry-p2pad.log` | 13247 | `c365a6f8a2bce577af2ca8412f105e32cd39843b65e9ebf8cb2322eaf73b2134` |
+| `step7-control/p2pad-live.png` (same as the pN-live files) | 31834 | `deb25aa54d2870f5c90208d4773b1f4656522ed81031d5be065e1b49a88e910f` |
+| `step7-control/control_table.txt` | 490 | `060b006c5208aa302768fd554152108aea4fa3529d566ea5be94d2b42f82be7e` |
+| `step7-control/watch-494A7.log` | 6576 | `2b0f421cab1534f62a18928f85165012dab18a9625cc098766594f1259b4ae55` |
+| `build/EXP-0047/ram-p2pad.bin` | 1048576 | `fa57c287ecccf59c7a4766fe52fb0508fdd9d1c16520dd2b159e49945ff6da48` |
 | `step6-stock/bison-cell.mc0` (copy of EXP-0046's) | 2030163 | `7593ebd72f71a86c9652ff164de8c2d00c98e81f8eada897603893f18ab3e510` |
 
 `checkpoints/bison-cell-default.mc0` is the default-image Training roster
@@ -330,6 +368,23 @@ for n in 2 5 8; do
 done
 stop $E/step7-carry
 $P/carry_diff.py build/EXP-0047/ram-p2.bin 2 build/EXP-0047/ram-p5.bin 5 > $E/step7-carry/carry_diff.txt
+# review control: 2 presses in p5's time, then the sound-ring writers
+start $E/step7-control "$DEF"; cp $E/checkpoints/bison-cell-default.mc0 $E/step7-control/
+$P/press_trace.py $E/step7-control bison-cell-default 2 --state 06051134 --rest 123 \
+  --confirm p2pad > $E/step7-control/carry-p2pad.log
+$P/watch_leg.py $E/step7-control bison-cell-default 2 060494A7-060494A8 > $E/step7-control/watch-494A7.log
+stop $E/step7-control
+python3 -c "
+r = {n: open(f'build/EXP-0047/ram-{n}.bin', 'rb').read() for n in ('p2', 'p5', 'p8', 'p2pad')}
+addrs = [0x060494A7, 0x060494A8, 0x0606441D, 0x06064424, 0x0604F37C, 0x0604F37D, 0x060536EB]
+addrs += [int(l.split()[0], 16) for l in open('$E/step7-carry/p2_p8_same.txt')]
+print('addr        p2 p5 p8 p2pad')
+for a in addrs:
+    o = a - 0x06000000
+    print(hex(a), ' '.join('%02x' % r[n][o] for n in ('p2', 'p5', 'p8', 'p2pad')))
+for x in ('p2', 'p5'):
+    print('p2pad vs', x, 'differ', sum(1 for i in range(len(r[x])) if r[x][i] != r['p2pad'][i]))
+" > $E/step7-control/control_table.txt
 ```
 
 The read watches (procedure step 6) ran in `$E/step7-carry` on the default

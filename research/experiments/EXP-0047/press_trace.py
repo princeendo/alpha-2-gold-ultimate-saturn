@@ -1,12 +1,13 @@
 """Log the roster Start-press count and fighter byte, optionally to a live round.
 
 usage: press_trace.py RUN-DIR CHECKPOINT PRESSES [--cell XX] [--state ADDR]
-                      [--confirm LABEL]
+                      [--rest REST] [--confirm LABEL]
 
 CAM-014 Task 1 (EXP-0047). RUN-DIR is an EXP-0028 ``launch.sh`` run;
 CHECKPOINT.mc0 is a Training roster (P1). The leg restores it, moves P1's
 cursor to cell XX if given (EXP-0028 ``pads.py`` ``cell`` walk), waits 30
-frames, then presses Start PRESSES times (6 frames, 45 idle).
+frames, then presses Start PRESSES times (6 frames, then REST idle frames;
+``--rest REST``, default 45, so one press takes 7 + REST frames).
 
 A PC breakpoint on the chooser ``0x06068F9A`` gives the select state
 (``r4``) on the first press, or ``--state ADDR`` (hex) gives it before the
@@ -73,6 +74,7 @@ def main() -> None:
     checkpoint, presses = args[1], int(args[2])
     cell = int(args[args.index("--cell") + 1], 16) if "--cell" in args else None
     label = args[args.index("--confirm") + 1] if "--confirm" in args else None
+    rest = int(args[args.index("--rest") + 1]) if "--rest" in args else 45
     if "--state" in args:
         STATE = int(args[args.index("--state") + 1], 16)
     pad = pads.Pad(run)
@@ -105,7 +107,7 @@ def main() -> None:
     if STATE:
         watch()
     for n in range(1, presses + 1):
-        tap("start", 45)
+        tap("start", rest)
         events = hits(agent)
         calls = [e["R4"] for e in events if e["PC"] == f"{CHOOSER:08X}"]
         writers = sorted({e["PC"] for e in events if e["PC"] != f"{CHOOSER:08X}"})
