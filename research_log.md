@@ -1796,11 +1796,17 @@ Emulator and static only, no cart, no RAM poke.
   P2 blocking P1's Z, only back, down-back, down + kick fired (meter
   `0090` → `0048`, P1 hit), and only at some gaps (1 and 9 frames after
   the press, not 5).
-- Inconclusive: the Training gauge setting `0x060536B8`. With 200 frames
-  per setting, 0 gave no refill and 1 and 2 both stopped at `0x30`, on
-  stock and poked runs alike (`task5-B-ctl`), not the `0x30`/`0x60`/`0x90`
-  per setting that Parts 2 and 4 read from the code. The Task 5 check
-  became the matched one (Alpha refills, classic stays `0000`).
+- Rejected (review fix): `0x060536B8` is the Training gauge setting.
+  The refill (`0x060764F8`) reads base `0x060536B8` plus 9, that is
+  `0x060536C1` (plus `0x0C` when base + 4 is set), and the Training menu's
+  GAUGE row (cursor `0x060536BA` = 6) writes `0x060536C1` (`task5-gauge`).
+  Writing `0x060536B8` did not change the setting the refill used: in the
+  first runs every stock refill store was the `0x30` block's `0x06076550`
+  (the `0x60`/`0x90` stores never ran), and the poked D-fight's H4 store
+  `0x060765B0` capped at `0x30`. `0x060536B8` read `01` in the live
+  round; writing `00` stopped the refill (reader not traced). The first
+  report's "1 and 2 stop at `0x30`" was the LEVEL1 cap, not a finding
+  about the refill.
 - Noted for the Versus CAMMY-row design: the Versus list never writes
   `+0x11F`. With P2's mark set for one Versus match, P2's next CAMMY-row
   pick in the same session was classic again (mark `01`, `+0xD2` `02`,
@@ -1811,3 +1817,7 @@ Emulator and static only, no cart, no RAM poke.
   in the `0A` round (leg E+).
 - Driver: on the challenger roster P1's SPEED box is also open, so the
   roster waits for P1's confirm too (first challenger runs timed out).
+- Driver (review fix): the slot life word `+0x5C` is signed. An Alpha
+  Counter that KO'd P1 took it from `0005` to `FFFF`; an unsigned compare
+  read that as no hit (`task5r0-main-ctl`, discarded; the test is now
+  signed and needs P2's meter to drop too).

@@ -14,21 +14,41 @@ HOOKS = [
 ]
 
 
-def test_groups_split_by_file_and_drop_h1d_by_default() -> None:
-    groups = cp.group_pokes(HOOKS, versus=False)
+def test_groups_split_by_file_and_always_drop_h1d() -> None:
+    groups = cp.group_pokes(HOOKS)
     assert sorted(groups) == ["0.BIN", "PLAYER.Z", "SELECT.Z"]
     titles = [p.title for p in groups["SELECT.Z"]]
     assert titles == ["H1a grid", "H1b chooser branches"]
     assert groups["0.BIN"][0].address == 0x0600BBA0
 
 
-def test_groups_keep_h1d_for_versus() -> None:
-    groups = cp.group_pokes(HOOKS, versus=True)
-    assert "H1d Versus (optional)" in [p.title for p in groups["SELECT.Z"]]
+def test_versus_hooks_are_0bin_pokes_with_their_stock_bytes() -> None:
+    pokes = cp.versus_pokes()
+    assert [p[0][:3].strip() for p in pokes] == ["V1", "V1b", "V2", "V3"]
+    assert {p[1] for p in pokes} == {"0.BIN"}
+    assert [p[2] for p in pokes] == [0x06047B8C, 0x06047BD8, 0x060155D2, 0x0600B9A4]
+    assert pokes[0][3:] == (bytes.fromhex("9E9EFFFF"), bytes.fromhex("1E5EFFFF"))
+    for _title, _file, _address, stock, new in pokes:
+        assert len(stock) == len(new)
+    assert pokes[3][3] == b"\xff" * len(pokes[3][4])
+
+
+def test_refill_cap_per_gauge_level() -> None:
+    assert [cp.refill_cap(s) for s in (0, 1, 2)] == [0x30, 0x60, 0x90]
+
+
+def test_counter_needs_p1_life_drop_and_p2_meter_spend() -> None:
+    assert cp.counter_fired(0x90, 0x48, 0x90, 0x80)
+    assert not cp.counter_fired(0x90, 0x90, 0x90, 0x80)  # a hit, no spend
+    assert not cp.counter_fired(0x90, 0x48, 0x90, 0x90)  # spend, no hit
+    assert not cp.counter_fired(0, 0, 0x90, 0x80)  # classic: no meter
+    # Life is a signed word: a counter that KOs P1 takes 0005 to FFFF (-1).
+    assert cp.counter_fired(0x90, 0x48, 0x0005, 0xFFFF)
+    assert not cp.counter_fired(0x48, 0x48, 0xFFFF, 0x0090)  # next round's refill
 
 
 def test_state_of_each_poke() -> None:
-    pokes = cp.group_pokes(HOOKS, versus=False)["SELECT.Z"]
+    pokes = cp.group_pokes(HOOKS)["SELECT.Z"]
     memory = {0x060829C5: b"\x0a", 0x06068FE8: b"\xa0\x02"}
     states = cp.states(pokes, lambda address, size: memory[address][:size])
     assert states == ["stock", "new"]

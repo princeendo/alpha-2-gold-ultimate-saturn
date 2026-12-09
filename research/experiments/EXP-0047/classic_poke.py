@@ -10,13 +10,20 @@ one of:
               TRAINING (leg A; leg D: Alpha Cammy after CHARACTER CHANGE;
               A2: classic again); Quit; VERSUS (leg C: both sides take the
               CAMMY row, P2's mark is set to 01 in RAM before the confirm,
-              mirror, Alpha Counter check, two rounds; C+: P2 presses Start
-              on the Bison row (stock cycle), then both take the CAMMY row
-              again; Quit); TRAINING (classic, short); Quit; SURVIVAL (one
-              live round); Quit; TRAINING (classic, short); Quit; AKUMA
-              (a live round). Saves ``LABEL-E-fight1-live.mc0``.
+              mirror, Alpha Counter check; Quit); TRAINING (classic,
+              short); Quit; SURVIVAL (one live round); Quit; TRAINING
+              (classic, short); Quit; AKUMA (a live round). Legs A and D
+              set the Training menu GAUGE row to LEVEL2, LEVEL3 and LEVEL1
+              and check the refill (P1 meter to 0 by a route poke, then 240
+              frames). Saves ``LABEL-E-fight1-live.mc0``.
 ``training``  cold boot; TRAINING legs A and D (leg B runs this with
               ``GOLD_CART=extram4``).
+``versus``    leg C+ re-run with the Versus hook: Task 4b's V1, V1b, V2 and
+              V3 (``versus_hooks.py``) are poked into 0.BIN at the title
+              with H3b. P2 presses Start four times on the Bison row; both
+              sides take the CAMMY row, P2 presses Start once (classic);
+              a two-round match; back on the list P2 moves off the CAMMY
+              row and back with no press (Alpha); a live round; Quit.
 ``attract``   restore STATE (``E-fight1-live``: P1 classic Cammy, first
               Arcade round); lose both rounds, no continue, game over; the
               title and attract until the first attract round init or
@@ -33,20 +40,22 @@ checking the ``SELECT.Z`` signature and the stock bytes); H2, H4 and H3a
 (``PLAYER.Z``) by the agent's ``onhit`` at the round-init entry
 ``0x0607616E``. H1d is not used (dropped by Colin, 2026-12-08). Classic
 picks are three Start presses on the M. Bison cell. Versus has no
-``SELECT.Z`` (its list is ``0.BIN`` code), so leg C sets P2's mark in RAM
-(Form A selection; the Versus route waits on the CAMMY-row design).
+``SELECT.Z`` (its list is ``0.BIN`` code): leg C sets P2's mark in RAM
+(Form A selection); the ``versus`` chain uses Task 4b's V1-V3 instead.
 ``--control`` is the matched unpoked run: no pokes, and two presses (Alpha
 Cammy) where the poked run picks classic.
 
 Logs (stdout): every poke (address, old, new, frame, main state, purpose);
 the PCs of the slot clear ``0x0601BF2E`` and the round init, with
 registers, and (poked) counts of the gain gate; in the Alpha Counter phase
-also ``0x06080680``/``0x06080704`` and each meter write with its PR; every
+also ``0x06080680``/``0x06080704`` and each meter write with its PR; in
+the refill phases the gauge setting the refill reads (R0 at ``0x06076522``)
+per side; every
 write to both sides' mark ``+0x11F``; writes to both meter words
 ``+0xBE`` grouped by PC; file
 loads; per-phase meter summaries (both sides' ``+0xBE`` sampled every 10
 frames, also written to ``LABEL-meter.tsv``) and ``CHECK`` lines. Route
-pokes (life, timer, the Training gauge setting) are logged as ``route``.
+pokes (life, timer, a meter word set to 0) are logged as ``route``.
 """
 
 from __future__ import annotations
@@ -56,6 +65,7 @@ import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from importlib import import_module
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -71,14 +81,15 @@ class Poke:
     new: bytes
 
 
-def group_pokes(hooks: Iterable[tuple], versus: bool) -> dict[str, list[Poke]]:
+def group_pokes(hooks: Iterable[tuple]) -> dict[str, list[Poke]]:
     """(title, file, address, stock, new) hooks -> pokes per file, in order.
 
-    H1d (the optional Versus hook) is kept only when ``versus`` is set.
+    H1d (the optional Versus hook in ``design_hooks.py``) is always left out:
+    Colin dropped it (2026-12-08).
     """
     groups: dict[str, list[Poke]] = {}
     for title, file, address, stock, new in hooks:
-        if title.startswith("H1d") and not versus:
+        if title.startswith("H1d"):
             continue
         groups.setdefault(file, []).append(Poke(title, file, address, stock, new))
     return groups
@@ -119,6 +130,21 @@ def store_target(op: int, reg: Callable[[int], int]) -> tuple[int, int, int] | N
     else:
         return None
     return address & 0xFFFFFFFF, size, value & ((1 << (8 * size)) - 1)
+
+
+def refill_cap(setting: int) -> int:
+    """Training GAUGE setting (0, 1, 2 = LEVEL1-3) -> the meter the refill stops at."""
+    return 0x30 * (setting + 1)
+
+
+def counter_fired(meter0: int, meter1: int, life0: int, life1: int) -> bool:
+    """An Alpha Counter: the defender (P2) spends meter and the attacker (P1)
+    loses life over the same attempt. Life words are signed (a KO goes below 0)."""
+
+    def signed(word: int) -> int:
+        return word - 0x10000 if word & 0x8000 else word
+
+    return meter1 < meter0 and signed(life1) < signed(life0)
 
 
 class MeterLog:
@@ -176,6 +202,17 @@ def hooks(files: Path | None = None) -> list[tuple[str, str, int, bytes, bytes]]
     return out
 
 
+def versus_pokes() -> list[tuple[str, str, int, bytes, bytes]]:
+    """Task 4b's Versus hooks V1, V1b, V2 and V3 (``versus_hooks.py``) as
+    (title, "0.BIN", address, stock, new). V3's cave is a free FF run."""
+    vh = import_module("research.experiments.EXP-0047.versus_hooks")
+    out = [(title, "0.BIN", a, old, new) for title, a, old, new in vh.data_hooks()]
+    join, cave = vh.join_code(), vh.cave_code()
+    out.append(("V2 Versus join", "0.BIN", vh.JOIN, vh.JOIN_STOCK[: len(join)], join))
+    out.append(("V3 Versus cave", "0.BIN", vh.CAVE, b"\xff" * len(cave), cave))
+    return out
+
+
 # ---------------------------------------------------------------- emulator
 
 P1, P2 = 0x0604F584, 0x0604F984
@@ -189,9 +226,11 @@ MODESELECT = (0, 1, 0, 0)
 MODES = {"arcade": 0, "versus": 1, "training": 2, "survival": 3, "akuma": 4}
 ROUND_INIT = 0x0607616E
 SHADOW = 0x06053C0C  # CRAM shadow; byte offsets equal colour RAM offsets.
-GAUGE_SETTING = 0x060536B8  # Training GAUGE row (0, 1, 2 = LEVEL1-3).
+# Training menu: cursor row byte and the GAUGE setting (0, 1, 2 = LEVEL1-3)
+# the refill reads (0x060764F8: base 0x060536B8, byte +9; +0x0C when +4 is set).
+GAUGE_CURSOR, GAUGE_ROW, GAUGE_SETTING = 0x060536BA, 6, 0x060536C1
 TIMER, ROUND = 0x0604F3CD, 0x0604F3C7
-LIFE = 0x5C
+LIFE, ACTION = 0x5C, 4  # +4: the action words (as hits() and moves() read)
 BLOCK = (0x0604F364, 0x0604FAB0)  # main state .. both slots' marks.
 EXCEPTIONS = ("06036EB4", "06036EBC", "06036EC4", "06036ECC")
 LOADERS = ("060169FE", "06016BF0")
@@ -202,9 +241,10 @@ NAMED = {
     "0601BF2E": "slot-clear-all",
     "0607616E": "round-init",
 }
-NEW_NAMED: dict[str, str] = {}
-COUNTED: dict[str, str] = {}
 NEW_COUNTED = {"0600BBB4": "gain-gate(R2=exit)"}
+# Armed only in the refill phases: R0 = the gauge setting the refill reads
+# (stock ``mov r0,r4``; H4 ``bra`` with that move in its delay slot), R14 = slot.
+REFILL_ENTRY = "06076522"
 # Armed only in the Alpha Counter phase (the meter gate calls named in Part 2).
 COUNTER_NAMED = {"06080680": "meter-gate-0680", "06080704": "meter-gate-0704"}
 # Alpha Counter input (found on the stock run task5-acexplore, P2 Alpha Cammy
@@ -229,7 +269,7 @@ def side_of(slot: int) -> str:
 
 
 class Session:
-    def __init__(self, run: Path, label: str, poke: bool, versus: bool):
+    def __init__(self, run: Path, label: str, poke: bool, vhooks: bool = False):
         sys.path.insert(0, str(ROOT / "research/experiments/EXP-0028"))
         import pads
 
@@ -237,7 +277,8 @@ class Session:
         self.run, self.label, self.poke = run, label, poke
         self.pad = pads.Pad(run)
         self.agent = self.pad.agent
-        self.groups = group_pokes(hooks(), versus)
+        # VHOOKS: Task 4b's V1-V3 join H3b in the 0.BIN group (poked at the title).
+        self.groups = group_pokes(hooks() + (versus_pokes() if vhooks else []))
         self.phase, self.classic = "boot", None
         self.frame = int(self.agent.status()["frame"])
         self.meter: dict[str, MeterLog] = defaultdict(MeterLog)
@@ -363,9 +404,9 @@ class Session:
 
     # -- events
     def set_pcs(self, extra: dict[str, str]) -> None:
-        pcs = [*LOADERS, *NAMED, *COUNTED, *extra]
+        pcs = [*LOADERS, *NAMED, *extra]
         if self.poke:
-            pcs += [*NEW_NAMED, *NEW_COUNTED]
+            pcs += [*NEW_COUNTED]
         self.agent.command("bp pc " + " ".join(f"{p}-{p}" for p in pcs))
 
     def arm(self) -> None:
@@ -405,10 +446,15 @@ class Session:
                     raw.split(b"\0")[0].decode("ascii", "replace")
                 )
                 continue
-            names = {**NAMED, **NEW_NAMED} if self.poke else dict(NAMED)
+            if pc == REFILL_ENTRY:
+                slot = int(f.get("R14", "0"), 16)
+                key = (self.phase, "refill-setting", side_of(slot), f"R0={f.get('R0')}")
+                self.counts[key] += 1
+                continue
+            names = dict(NAMED)
             if self.phase.endswith("-counter"):
                 names.update(COUNTER_NAMED)
-            counted = {**COUNTED, **NEW_COUNTED} if self.poke else COUNTED
+            counted = NEW_COUNTED if self.poke else {}
             if pc in names:
                 if pc == "0607616E":
                     self.counts[(self.phase, "round-init-seen")] += 1
@@ -419,7 +465,7 @@ class Session:
                 )
                 continue
             if pc in counted:
-                slot = int(f.get("R14" if pc in NEW_COUNTED else "R4", "0"), 16)
+                slot = int(f.get("R14", "0"), 16)
                 extra = f" R2={f.get('R2')}" if pc == "0600BBB4" else ""
                 self.counts[(self.phase, counted[pc], side_of(slot) + extra)] += 1
                 continue
@@ -769,30 +815,70 @@ class Session:
             self.advance(120 if seq else 180)
         return result
 
-    def refill(self, alpha: bool) -> None:
-        """Training gauge setting 0, 1, 2, 200 frames each; P1 meter after each."""
-        old = self.byte(GAUGE_SETTING)
-        for setting in (0, 1, 2):
-            self.route_write(
-                GAUGE_SETTING, bytes([setting]), f"Training gauge LEVEL{setting + 1}"
+    def gauge_menu(self, setting: int) -> None:
+        """Pause, MENU, GAUGE row to ``setting`` with left/right, NORMAL MODE."""
+        self.tap("start", 30)
+        for _ in range(2):
+            self.tap("down", 15)
+        self.tap("a", 60)
+        self.check("training menu", self.until(TRAINING_MENU, 600))
+        self.advance(60)
+        for _ in range(10):
+            if self.byte(GAUGE_CURSOR) == GAUGE_ROW:
+                break
+            self.tap("down", 20)
+        taps = []
+        for _ in range(4):
+            have = self.byte(GAUGE_SETTING)
+            if have == setting:
+                break
+            taps.append("right" if have < setting else "left")
+            self.tap(taps[-1], 20)
+        got = self.byte(GAUGE_SETTING)
+        self.out(
+            f"gauge menu: cursor {self.byte(GAUGE_CURSOR)} taps {' '.join(taps) or '-'}"
+            f" setting {got} (LEVEL{got + 1}) frame {self.frame}"
+        )
+        self.check(f"menu GAUGE LEVEL{setting + 1}", got == setting, f"({got})")
+        self.snap(f"{self.phase}-menu")
+        for _ in range(10):
+            if self.byte(GAUGE_CURSOR) == 0:
+                break
+            self.tap("up", 20)
+        self.tap("a", 120)  # NORMAL MODE.
+        self.check("live round", self.to_live())
+
+    def refill(self, alpha: bool, tag: str) -> None:
+        """Training refill at GAUGE LEVEL2, LEVEL3, then LEVEL1 (the menu default),
+        set in the Training menu. P1's meter is set to 0 by a route poke, then
+        240 frames (0x90 at +1 a frame takes 144). Alpha must stop at
+        refill_cap(setting); classic must stay 0000."""
+        for setting in (1, 2, 0):
+            self.begin(f"{tag}-refill{setting + 1}", classic=self.classic)
+            self.gauge_menu(setting)
+            self.set_pcs({REFILL_ENTRY: "refill-entry"})
+            self.route_write(P1 + METER, b"\0\0", "P1 meter 0 before the refill")
+            seen = []
+            for _ in range(8):
+                self.advance(30)
+                seen.append(self.word(P1 + METER))
+            self.drain()
+            self.set_pcs({})
+            p1, p2 = seen[-1], self.word(P2 + METER)
+            self.out(
+                f"refill LEVEL{setting + 1}: P1 meter every 30 frames "
+                f"{' '.join(f'{v:x}' for v in seen)}; P2 meter {p2:04x}"
             )
+            self.snap(f"{self.phase}")
             if alpha:
-                self.route_write(P1 + METER, b"\0\0", "P1 meter to 0 before the refill")
-            self.advance(200)
-            p1, p2 = self.word(P1 + METER), self.word(P2 + METER)
-            self.out(f"refill setting {setting}: P1 meter {p1:04x} P2 meter {p2:04x}")
-            # Observed on the stock run (task5-B-ctl): setting 0 gives no refill
-            # and settings 1 and 2 both stop at 0x30 in 200 frames, so the check
-            # is the matched one: Alpha refills where classic stays 0000.
-            if alpha:
+                cap = refill_cap(setting)
                 self.check(
-                    f"refill {setting} P1 Alpha refilled",
-                    p1 > 0 if setting else p1 == 0,
+                    f"Alpha refills to {cap:02X} at LEVEL{setting + 1}",
+                    p1 == cap and max(seen) == cap,
                     f"({p1:04x})",
                 )
             else:
-                self.check(f"refill {setting} P1 classic stays 0000", p1 == 0)
-        self.route_write(GAUGE_SETTING, bytes([old]), "restore the gauge setting")
+                self.check(f"classic stays 0000 at LEVEL{setting + 1}", max(seen) == 0)
 
     def arcade_rounds(
         self, plan: list[str], classic: int | None, tag: str, current: bool = False
@@ -891,9 +977,9 @@ def leg_e(s: Session) -> None:
     s.out(f"E+ confirmed with no press: {s.slots()}")
     again = s.byte(P1 + ID) == 0x1E and s.byte(P1 + MARK) == 1
     s.out(f"E+ picked id {s.byte(P1 + ID):02x} mark {s.byte(P1 + MARK):02x}")
-    s.begin("E-fight3", classic=1 if again or not s.poke else None)
-    s.arcade_rounds(["lose", "lose"], 1 if again or not s.poke else None, "E-fight3")
-    s.begin("E-gameover", classic=1 if again or not s.poke else None)
+    s.begin("E-fight3", classic=1 if again else None)
+    s.arcade_rounds(["lose", "lose"], 1 if again else None, "E-fight3")
+    s.begin("E-gameover", classic=1 if again else None)
     s.check("continue screen", s.until(lambda m: m[:2] == (1, 3), 3000))
     s.out(f"game over countdown, no input: {s.slots()}")
     s.until(lambda m: m[:2] == (1, 7), 6000)
@@ -919,7 +1005,7 @@ def leg_a(s: Session, tag: str, refill: bool = True, hits: int = 20) -> None:
     s.snap(f"{tag}-hits")
     if refill:
         s.moves(tag)
-        s.refill(alpha=not s.poke)
+        s.refill(not s.poke, tag)
     s.palette(f"{tag}-end")
     s.save(f"{tag}-end")
 
@@ -954,7 +1040,7 @@ def leg_d(s: Session) -> None:
     after = s.word(P1 + METER)
     s.check("D meter gain works", after > before, f"({before:04x} -> {after:04x})")
     s.snap("D-hits")
-    s.refill(alpha=True)
+    s.refill(True, "D")
     s.save("D-end")
 
 
@@ -1101,7 +1187,10 @@ def alpha_counter(s: Session, tag: str, classic: int | None) -> None:
         s.advance(40)
         away = "2right" if s.x_of(P2) > s.x_of(P1) else "2left"
         m0, l0 = s.word(P2 + METER), s.word(P1 + LIFE)
-        s.out(f"counter try {n} gap {gap} frame {s.frame}: {s.slots()}")
+        s.out(
+            f"counter try {n} gap {gap} frame {s.frame}: P2 life "
+            f"{s.word(P2 + LIFE):04x} action {s.bus(P2 + ACTION, 4).hex()}; {s.slots()}"
+        )
         s.keys(away, 1)
         s.press("z", 4)
         s.advance(gap)
@@ -1113,11 +1202,12 @@ def alpha_counter(s: Session, tag: str, classic: int | None) -> None:
                 s.snap(f"{tag}-counter{n}-f{f:02d}")
             s.advance(1)
         m1, l1 = s.word(P2 + METER), s.word(P1 + LIFE)
-        hit = l1 < l0
+        hit = counter_fired(m0, m1, l0, l1)
         fired += hit
         s.out(
             f"counter try {n}: P2 meter {m0:04x} -> {m1:04x}, P1 life {l0:04x} -> "
-            f"{l1:04x} ({'counter' if hit else 'no counter'})"
+            f"{l1:04x}, P2 life {s.word(P2 + LIFE):04x} action "
+            f"{s.bus(P2 + ACTION, 4).hex()} ({'counter' if hit else 'no counter'})"
         )
         s.advance(60)
     if classic:
@@ -1127,6 +1217,124 @@ def alpha_counter(s: Session, tag: str, classic: int | None) -> None:
         s.check("Alpha Cammy Alpha Counter fires", fired > 0, f"({fired} of 2)")
     s.drain()
     s.set_pcs({})
+
+
+def versus_confirm(s: Session) -> None:
+    """Both sides confirm (kick), MODE and SPEED rows, stage select: RYU."""
+    for name, rest in (
+        ("a", 20),
+        ("2a", 120),
+        ("a", 20),
+        ("2a", 20),
+        ("a", 20),
+        ("2a", 20),
+        ("a", 60),
+    ):
+        s.tap(name, rest)
+    s.out(f"versus confirmed: {s.slots()}")
+    s.check("stage select", s.until((1, 1, 3, 0), 600))
+    s.tap("down", 12)
+    s.tap("a", 6)
+
+
+def to_row(s: Session, side: int, want: int, key: str = "down") -> None:
+    slot, prefix = (P1, "") if side == 1 else (P2, "2")
+    for _ in range(30):
+        if s.byte(slot + ID) == want:
+            break
+        s.tap(prefix + key, 12)
+    s.out(f"P{side} row {s.byte(slot + ID):02x}: {s.slots()}")
+
+
+def chain_versus(s: Session) -> None:
+    """C+ re-run with the Versus hook (Task 4b V1-V3 with H1-H4). Versus: P2
+    on the Bison row, four Start presses (stock cycle, no 1E); both sides on
+    the CAMMY row, P2 one Start press (poked: classic, mark 01 from V3); a
+    two-round match; back on the list P2 moves off the CAMMY row and back
+    with no press (must be Alpha: mark 00, blue, gauge); a live round; Quit."""
+    boot(s)
+    s.begin("Cr-entry")
+    s.enter("versus")
+    s.begin("Cr-pick")
+    ok = s.until(lambda m: m[:2] == (1, 1) and m[2] >= 1, 3000)
+    s.advance(120)
+    s.check("versus list", ok)
+    s.entered("versus")
+    to_row(s, 2, 0x0A)
+    seen = s.presses(4, side=2)
+    s.snap("Cr-bison-row")
+    s.check(
+        "Versus Bison row stock, no 1E",
+        seen == [0x0A, 0x18, 0x0A, 0x18, 0x0A],
+        " ".join(f"{i:02x}" for i in seen),
+    )
+    to_row(s, 1, 0x1E)
+    to_row(s, 2, 0x1E)
+    seen = s.presses(1, side=2)
+    s.advance(30)
+    mark, want = s.byte(P2 + MARK), int(s.poke)
+    s.check(
+        f"P2 CAMMY row one press: 1E mark {want:02x}",
+        (seen[-1], s.byte(P2 + ID), mark) == (0x1E, 0x1E, want),
+        f"(id {s.byte(P2 + ID):02x} mark {mark:02x})",
+    )
+    s.out(f"P2 list record {s.bus(0x060635B6, 16).hex()}")
+    s.snap("Cr-list")
+    versus_confirm(s)
+    classic = 2 if s.poke else None
+    s.begin("Cr-fight", classic=2)
+    s.check("live", s.until(ACTIVE, 4000, 5))
+    s.advance(20)
+    s.live("Cr-live", classic)
+    s.green_check(2, bool(classic))
+    s.green_check(1, False)
+    s.hits(5, side=1)
+    s.hits(5, side=2)
+    s.snap("Cr-hits")
+    p1, p2 = s.word(P1 + METER), s.word(P2 + METER)
+    s.check("P1 Alpha meter rose", p1 > 0, f"({p1:04x})")
+    if classic:
+        s.check("P2 classic meter 0000", p2 == 0, f"({p2:04x})")
+    else:
+        s.check("P2 Alpha meter rose", p2 > 0, f"({p2:04x})")
+    s.arcade_rounds(["lose", "lose"], classic, "Cr", current=True)
+    s.out(f"Cr match over: {s.slots()}")
+    s.begin("Cr2-pick")
+    ok = s.until(lambda m: m[:2] == (1, 1) and m[2] >= 1, 4000)
+    s.advance(120)
+    s.check("back on the versus list", ok, f"({s.main()})")
+    s.out(f"list on return: {s.slots()}; P2 record {s.bus(0x060635B6, 16).hex()}")
+    s.snap("Cr2-return")
+    s.tap("2up", 12)  # Off the CAMMY row and back: a pick with no press.
+    s.tap("2down", 12)
+    s.advance(30)
+    s.out(f"P2 back on the CAMMY row, no press: {s.slots()}")
+    s.check(
+        "P2 CAMMY row no press: 1E mark 00",
+        (s.byte(P2 + ID), s.byte(P2 + MARK)) == (0x1E, 0),
+        f"(id {s.byte(P2 + ID):02x} mark {s.byte(P2 + MARK):02x})",
+    )
+    s.snap("Cr2-list")
+    versus_confirm(s)
+    s.begin("Cr2-fight")
+    s.check("live", s.until(ACTIVE, 4000, 5))
+    s.advance(20)
+    s.live("Cr2-live", None)
+    s.green_check(2, False)
+    words = struct.unpack(">5H", s.bus(SHADOW + 0xD70, 10))
+    s.out(
+        f"P2 colours 8-C (shadow 0xD70, where leg C's classic P2 had G2) "
+        f"{''.join(f'{w:04X}' for w in words)}{' =blue' if words == BLUE else ''}"
+    )
+    s.check("P2 colours 8-C blue", words == BLUE)
+    s.cram_check("Cr2-live")
+    before = s.word(P2 + METER)
+    s.hits(5, side=2)
+    after = s.word(P2 + METER)
+    s.check("P2 Alpha meter rose", after > before, f"({before:04x} -> {after:04x})")
+    s.snap("Cr2-hits")
+    s.begin("Cr2-quit")
+    s.quit(training=False)
 
 
 def leg_short(s: Session, tag: str) -> None:
@@ -1150,8 +1358,7 @@ def chain_main(s: Session) -> None:
     s.quit(training=True)
     s.begin("C-entry")
     s.enter("versus")
-    leg_c(s, "C", True, entry=True)
-    leg_c(s, "Cplus", False, quit=True, bison=True)
+    leg_c(s, "C", True, entry=True, quit=True)
     training_entry(s, "T2")
     leg_short(s, "T2")
     s.begin("S-entry")
@@ -1281,7 +1488,7 @@ def main() -> None:
     run, label, chain = Path(args[0]).resolve(), args[1], args[2]
     control = "--control" in args
     state = Path(args[args.index("--from") + 1]).resolve() if "--from" in args else None
-    s = Session(run, label, poke=not control, versus=False)
+    s = Session(run, label, poke=not control, vhooks=chain == "versus")
     s.out(f"chain {chain} {'control (no pokes)' if control else 'Form B pokes'}")
     s.arm()
     if chain == "main":
@@ -1292,6 +1499,8 @@ def main() -> None:
         chain_attract(s, state)
     elif chain == "challenger":
         chain_challenger(s)
+    elif chain == "versus":
+        chain_versus(s)
     else:
         raise SystemExit(f"unknown chain {chain}")
     s.end_phase()

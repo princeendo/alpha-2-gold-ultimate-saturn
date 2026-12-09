@@ -1,10 +1,11 @@
 # EXP-0047 — Classic Cammy: find and prove
 
 Task: CAM-014
-Status: DONE
+Status: IN_PROGRESS
 Confidence: CONFIRMED for Parts 1–3 (emulator and static; scope in each part);
-Part 4 is a design, proved by RAM pokes in Part 5 (Mednafen; the Versus
-selection route is not covered, see Part 5 and the conclusion at the end)
+Part 4 is a design, proved by RAM pokes in Part 5 (Mednafen; Versus with
+Task 4b's V1–V3 only in the C+ re-run, see Part 5 and the conclusion at
+the end)
 
 Plan: [CAM-014](../../../docs/superpowers/plans/2026-12-08-cam-014-classic-cammy.md).
 No image or disc byte is changed in this experiment. Part 1 makes no RAM
@@ -1596,9 +1597,10 @@ hash table, and `SELECT.Z` (152232 bytes, SHA-256
 
 ## Part 5 — Poke proof (CAM-014 Task 5)
 
-Status: done in Mednafen, with one failed leg (C+) that belongs to the
-pending Versus design. No image or disc byte was changed: every hook ran
-as a RAM poke. The default image's Track 1 still hashes `b39f1bc2…4853`
+Status: done in Mednafen. The first C+ leg failed (the Versus list never
+wrote the mark); its re-run with Task 4b's Versus hook V1–V3 passed
+(review fix round 1, below). No image or disc byte was changed: every hook
+ran as a RAM poke. The default image's Track 1 still hashes `b39f1bc2…4853`
 after the runs.
 
 ### Rulings applied (Colin, 2026-12-08)
@@ -1612,9 +1614,10 @@ after the runs.
 - Added: classic Cammy's Alpha Counter must fail where the matched Alpha
   Cammy's fires.
 - H1d is dropped. Bison's Versus row must give no Cammy (stock `0A 18 0A
-  18`). Classic Cammy in Versus will come from a Start press on the CAMMY
-  list row, which a separate investigation designs. The Versus selection
-  route is therefore not proved here; leg C sets P2's mark in RAM.
+  18`). Classic Cammy in Versus comes from a Start press on the CAMMY
+  list row (Task 4b, [part4b.md](part4b.md)). Leg C sets P2's mark in RAM;
+  the C+ re-run pokes Task 4b's V1–V3 with H1–H4 (controller ruling,
+  review fix round 1).
 
 ### Setup
 
@@ -1627,9 +1630,12 @@ after the runs.
   `876cd71` (read-only). Carts: none, except leg B (`Cart: 4MiB Extended
   RAM` in its `mednafen.log`).
 - New tool `classic_poke.py` (this directory) with synthetic tests
-  `tests/unit/test_exp0047_classic_poke.py` (9 tests: poke grouping, the
-  stock/new/other state of a target, the meter summary, the store-target
-  decoder). It imports `design_hooks.py` (`fad0581b…bb2c`) for the bytes.
+  `tests/unit/test_exp0047_classic_poke.py` (11 tests: poke grouping, the
+  V1–V3 poke list, the stock/new/other state of a target, the meter
+  summary, the store-target decoder, the refill cap per gauge level, the
+  Alpha Counter test). It imports `design_hooks.py` (`fad0581b…bb2c`) for
+  the bytes, and for the `versus` chain Task 4b's `versus_hooks.py`
+  (committed in `b0440ef`, read-only here).
 - Boot is frame-locked: no input before frame 1200, Start on the first
   title frame seen at a 5-frame poll (frame 1785 in every run), so a
   poked run and its control press the same frames until the first
@@ -1640,16 +1646,18 @@ after the runs.
 | Hook | Form | How it was poked |
 | --- | --- | --- |
 | H3b gain cave (`0.BIN` `0600BBA0`) | B | once, at the title (or after a restore) |
-| H1a grid bytes, H1b, H1c (`SELECT.Z`) | B | at every roster, after the `SELECT.Z` signature `D03DD23E` and all target bytes read stock, before the first press (7 rosters in the main run, 2 in each Training run, 1 in the challenger run) |
-| H2, H4, H3a (`PLAYER.Z`) | B | agent `onhit` at PC `0x0607616E` (round-init entry), every pass; each live round checked the three targets read `new` |
+| H1a grid bytes, H1b, H1c (`SELECT.Z`) | B | at every roster, after the `SELECT.Z` signature `D03DD23E` and all target bytes read stock, before the first press (9 rosters in the main run, 2 in each Training run, 2 in the challenger run) |
+| H2, H4, H3a (`PLAYER.Z`) | B | agent `onhit` at PC `0x0607616E` (round-init entry), every pass, three writes a pass (first runs: 96 writes in the main run, 24 in the challenger run); each live round checked the three targets read `new` |
 | H1d | not used | dropped by Colin |
+| V1, V1b, V2, V3 (Task 4b, `0.BIN` `06047B8C`, `06047BD8`, `060155D2`, `0600B9A4`) | B | `versus` chain only (C+ re-run): once at the title with H3b, after each target read stock (`9E9EFFFF`, `9E9EFFFF`, the 32 stock join bytes, 32 × `FF`) |
 | Versus selection (leg C) | A | P2 mark `0x0604FAA3` `00` → `01` on the Versus list before the confirm (main run frame 31072). Form B cannot run: the Versus list is `0.BIN` code and `SELECT.Z` is not loaded in Versus. |
 
 Route pokes (not design hooks), all logged as `route poke`: P1 or P2
-life word to 1 and the timer `0x0604F3CD` to 1 to end rounds; the Training
-gauge setting `0x060536B8` to 0, 1, 2 and back; Alpha P1's meter to 0
-before each refill setting. Every poke line in the logs gives the address,
-old and new bytes, frame and purpose.
+life word to 1 and the timer `0x0604F3CD` to 1 to end rounds; P1's meter
+to 0 before each refill level. In the first runs the Training gauge byte
+was also poked (`0x060536B8`; wrong byte, see "Training refill" below);
+the re-runs set the gauge in the Training menu. Every poke line in the
+logs gives the address, old and new bytes, frame and purpose.
 
 ### Legs
 
@@ -1657,26 +1665,41 @@ Controls are the same chain with `--control`: no pokes, and two Start
 presses (Alpha Cammy) where the poked run presses three. Leg order in the
 main run (one power-on): E (Arcade) → A, D, A2 (Training) → C, C+
 (Versus) → T2 (Training) → S (Survival) → T3 (Training) → K (Akuma); so
-Training, Versus, Survival and Akuma are each entered after a classic game.
+Training, Versus, Survival and Akuma are each entered after a classic
+game. This table gives the first runs (`task5-*`, `classic_poke.py` of `4dce208`); the review fix re-runs
+(`task5r-*`) follow under "Re-runs", and the C+ re-run is its own row.
 
 | Leg | Setup | Expected | Observed (poked; control) | Result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| A | Training P1, no cart, 3 presses on Bison | `1E`, mark 1, `+0xD2` 2; G2; no gauge; `+0xBE` 0 always; SDS and custom combo do nothing; Spiral Arrow and Cannon Spike as Alpha | mark 01, `+0xD2` 02, G2 at CRAM `0xE10` (= shadow); no gauge; 475 samples all `0000` through 20 hits, the four moves and the refill; Spiral Arrow and Cannon Spike: same X and action words at f06/f20/f40 as the control; SDS and custom combo: no flash (brightness 95–98 against the control's 26–33) and no spend (control `0090` → `0060` → `0059`); refill settings 0/1/2 left `0000` (control refilled to `0030` at 1 and 2) | pass | `task5-main/main.log`, `main-A-*.png`; `task5-main-ctl/ctl.log` |
-| B | A with 4 MiB | as A | identical to A: every check passed, same move words and brightness, `0000` in 475 samples | pass | `task5-B/B.log`, `B-A-hits.png`; `task5-B-ctl/Bctl-A-hits.png` |
-| D | after A: pause, CHARACTER CHANGE, 2 presses | Alpha Cammy: blue, gauge, meter back | mark 00, `+0xD2` 00, colours 8–C not G2 (blue), gauge shown; meter `0030` → `006E` over 10 hits; refill as the control | pass | `main-D-*.png`; `task5-B/B.log` (4 MiB) |
+| A | Training P1, no cart, 3 presses on Bison | `1E`, mark 1, `+0xD2` 2; G2; no gauge; `+0xBE` 0 always; SDS and custom combo do nothing; Spiral Arrow and Cannon Spike as Alpha | mark 01, `+0xD2` 02, G2 at CRAM `0xE10` (= shadow); no gauge; 475 samples all `0000` through 20 hits, the four moves and the refill window; Spiral Arrow and Cannon Spike: same X and action words at f06/f20/f40 as the control; SDS and custom combo: no flash (brightness 95–98 against the control's 26–33) and no spend (control `0090` → `0060` → `0059`). The refill part of this row is void: the poke at `0x060536B8` did not change the GAUGE setting, so every window ran at LEVEL1 (stock stores only at `0x06076550`, the `0x30` block); see "Re-runs" | pass (refill: see re-runs) | `task5-main/main.log`, `main-A-*.png`; `task5-main-ctl/ctl.log` |
+| B | A with 4 MiB | as A | identical to A: every check passed, same move words and brightness, `0000` in 475 samples (run with an earlier `classic_poke.py`; re-run below) | pass | `task5-B/B.log`, `B-A-hits.png`; `task5-B-ctl/Bctl-A-hits.png` |
+| D | after A: pause, CHARACTER CHANGE, 2 presses | Alpha Cammy: blue, gauge, meter back | mark 00, `+0xD2` 00, colours 8–C not G2 (blue), gauge shown; meter `0030` → `006E` over 10 hits; refill at LEVEL1 only (the H4 store `0x060765B0` capped at `0x30`), LEVEL2/3 in the re-runs | pass | `main-D-*.png`; `task5-B/B.log` (4 MiB) |
 | A2 | after D, CHARACTER CHANGE, 3 presses | classic again | mark 01, `+0xD2` 02, G2, `0000` | pass | `main-A2-*.png` |
 | C | Versus: both sides on the CAMMY row, P2 mark set (Form A), mirror | only P2 green and meterless; P1 Alpha with meter | P2: mark 01, `+0xD2` 02, G2 at `0xD70`, no gauge, `0000` in every sample (214 + 177), both rounds; P1: blue (variant 1), meter `0035`/`0045` | pass (selection by Form A) | `main-C-*.png`; `ctl-C-*.png` |
 | Alpha Counter | in leg C: P2 builds meter (10 Cannon Spikes), blocks P1's standing Z, then back, down-back, down + C (2 frames each), at 1 and 9 frames after the press | classic: no counter, `+0xBE` 0; control: counter fires | classic: 0 of 2, meter `0000`, P1 life unchanged; control (P2 meter `008C`): fired on the first try, meter `008C` → `0044` (−`0x48`), P1 life `004C` → `003C`, "ALPHA COUNTER" on screen | pass | `main-C-counter1-f*.png`; `ctl-C-counter1-f04.png` |
 | C+ | same Versus session: P2 presses Start 4 times on the Bison row, then both take the CAMMY row | Bison row stock, no `1E`; P2 Alpha Cammy blue with a gauge | Bison row `0A 18 0A 18 0A` (pass). P2 on the CAMMY row came out classic again: mark 01, `+0xD2` 02, G2, no gauge, meter `0000` (control: blue, meter `0038`) | **fail** (see below) | `main-Cplus-*.png`; `ctl-Cplus-*.png` |
+| C+ (re-run with the Versus hook) | `versus` chain, H1–H4 plus V1–V3 poked: Versus, P2 4 presses on the Bison row; both sides on the CAMMY row, P2 one press; two rounds; back on the list P2 moves off the CAMMY row and back, no press; a live round | Bison row stock; first pick classic; second pick Alpha: mark 00, blue, gauge | Bison `0A 18 0A 18 0A`. One press: `1E`, mark 01 (V3 at `0x0600B9B6` writes the mark every list frame); both rounds P2 mark 01, `+0xD2` 02, G2 at `0xD70`, `0000` in 247 samples. On return the list kept P2's count 1 and mark 01; off the row and back gave mark 00. Live: P2 mark 00, `+0xD2` 00, shadow `0xD70` `FB0C E28C CA08 B184 A100` (blue), CRAM equals the shadow, meter `0000` → `002D` over 5 hits. Control: the same inputs give Alpha throughout (mark 00, blue, `0014` then `002D`) | pass | `task5r-versus/vr.log`, `vr-Cr*-*.png`; `task5r-versus-ctl/vrctl.log` |
 | E | Arcade P1, classic; fight 1 won (2 rounds), fight 2 lost (2 rounds), continue | green, no gauge, `0000` every round, fight and the continue; course, demos and loads as Alpha's | every round mark 01, `+0xD2` 02, G2, `0000` (221, 272, 165 samples); opponents `0C` then `06` in both runs; file loads equal (`PL1E_CHA.BIN`, `PL1E0.Z`, `CDMWUS1E.PAK`, `CLDEMOW.Z`, `NEXTUS06.PAK`, the continue's `CDMLUS06.PAK`, …); the round and match setup writers `0x0601E91C`/`0x0601E950` stored `0000` | pass | `main-E-*.png`; `ctl-E-*.png` |
 | E+ | continue roster confirmed with no press | record pick and mark | the continue roster restarts the press count: the pick is `0A` (Bison), with the old mark `01`; the first `0A` round init cleared it (`0x06076530` writes `00`, PR `0x060763B4`); Bison stock (no G2) | pass (no leak) | `main-Eplus-roster.png`, `main.log` |
-| F | from E's first classic round (state copied): lose 2 rounds, no continue, title and attract 20,000 frames | marks at the first attract round init | at game over the marks were P1 `01`, P2 `00`; the slot clear `0x0601BF2E` at the game-over screen (main `1.7.1.0`, frame 3209 of the run) zeroed both; 96 clears in total, all `00`. No attract round init (`0x0607616E`) ran in 20,000 frames, in either run. | pass (closed by the game-over clear) | `task5-attract/F.log`; `task5-attract-ctl/Fctl.log` |
+| F | from E's first classic round (state copied): lose 2 rounds, no continue, title and attract 20,000 frames | marks at the first attract round init | at game over the marks were P1 `01`, P2 `00`; the slot clear `0x0601BF2E` at the game-over screen (main `1.7.1.0`, frame 3209 of the run) zeroed both; 96 clears in total (192 mark writes), all `00`. No attract round init (`0x0607616E`) ran in 20,000 frames, in either run: the attract shown after the title is an art roll of about 16,600 frames, so no attract fight was watched. | pass by invariant (below) | `task5-attract/F.log`; `task5-attract-ctl/Fctl.log` |
 | G | Arcade: P1 Alpha Cammy; P2 joins, 3 presses (classic), mirror, P2 loses both rounds | only P2 green and meterless; next CPU round P2 mark 0 | P2 presses `0A 18 1E` (`9E` → `1E`), mark 01; both mirror rounds P2 G2, `+0xD2` 02, `0000` (247 samples); P1 blue, meter `002D`; next fight's round init (P2 = CPU `0C`) cleared P2's mark (`0x06076530`), live round P2 mark 00 | pass | `task5-challenger/chal.log`, `chal-G-*.png`; control `chalctl.log` |
 | Mode entry | Training (×3), Versus, Survival, Akuma, each after a classic game | both marks 00 at entry | 00 every time; the clear came earlier, at the Training Quit or the Arcade game over (`0x0601BF2E`); Survival and Akuma reached a live round (Ryu against Ken / Shin Akuma), marks 00 | pass | `main.log` (`mode entry` lines) |
 
 Every leg's control passed all its checks (`ctl` 0 failures, `Bctl` 0,
 `chalctl` 0, `Fctl` 0). The poked main run's only failures are the three
-C+ checks.
+C+ checks. In the re-runs every poked run and every control had 0
+failures.
+
+Leg F is closed by an invariant, not by a watched attract fight: the
+game-over clear `0x0601BF2E` zeroes both marks; the round-init cave (H2/H4)
+can only clear a mark (it writes `mark AND (ID == 1E)`); and only the
+`SELECT.Z` chooser (`0x06069004`, H1c; on a roster press or cursor move)
+or V3 (`0x0600B9B6`, on the Versus list) sets one. Attract has neither a
+roster nor the Versus list, so any attract round starts with both marks
+`00`. In the logged runs the only other writes to a mark were at power-on
+before the title (`0x06039FA0` and a few others, word stores across
+`+0x11C`), followed by the boot slot clear; in leg F's 20,000 attract
+frames only the slot clear (`0x0601BF44`/`0x0601BF48`) wrote a mark.
 
 ### C+: the mark survives a Versus rematch
 
@@ -1705,21 +1728,86 @@ reach the attempt at different screen positions (their earlier hits
 differ), so the comparison is the same input at the same gap, not a
 frame-identical state.
 
+The first runs counted a counter as fired on a drop in P1's life alone.
+The re-run (`task5r-main{,-ctl}`) also requires P2's meter to drop over
+the attempt, and logs P2's life and action words at the attempt and after.
+A first re-run attempt (`task5r0-*`, discarded) showed the life word is
+signed: the control's counter fired ("ALPHA COUNTER" on
+`task5r0-main-ctl/ctl-C-counter1-f08.png`, P2 meter `0090` →
+`0048`) and KO'd P1, life `0005` → `FFFF`, which an unsigned compare
+missed. The test now compares signed words, and all six re-runs were
+repeated with that revision.
+
 ### Other observations
 
 - Versus has no `SELECT.Z`: `0x06066000` reads `4F22E063`/`2FE6E308`
   there and `OPENING.Z` sits at `0x06068000`; after a match the game
   returns to the list. The Versus flag `0x0604F3B3` is `01`.
-- The Training gauge setting `0x060536B8`: in 200 frames per setting, 0
-  gave no refill and 1 and 2 stopped at `0x30`, on stock and poked runs.
-  The rewritten refill behaves as stock for Alpha Cammy.
+- The first runs poked `0x060536B8` as the Training gauge setting. That
+  was the wrong byte: the GAUGE setting the refill reads is `0x060536C1`
+  (see "Training refill" below). Those runs showed only the LEVEL1 cap:
+  every stock refill store was `0x06076550` (the `0x30` block) and the
+  poked D-fight's H4 store `0x060765B0` capped at `0x30`. Writing `00` to
+  `0x060536B8` (it read `01` in the live round) stopped the refill; that
+  reader was not traced.
 - The CPU's meter differed between poked and control Arcade runs (P2
   `000A` against `0000` in fight 1). Only P1's inputs are matched; the
   CPU's behaviour is not.
-- `classic_poke.py` changed during the runs. Legs B and its control ran
-  with an earlier revision whose Training code and output are the same;
-  the later edits touched Versus, the challenger, leg F, the boot press
-  frame and logging.
+- `classic_poke.py` changed during the first runs: legs B and its
+  control ran with an earlier revision. The review fix re-ran them with
+  the revision committed in this fix (`task5r-B`, `task5r-B-ctl`).
+
+### Training refill (review fix round 1)
+
+The review found that the first runs never set the gauge level. The
+refill routine (`PLAYER.Z` from `0x060764D8`) loads base `0x060536B8`
+at `0x060764F8` and reads the setting at base + 9 (`0x060536C1`), or
+base + `0x0C` when base + 4 is set (base + 4 read `00` in the menu
+dumps). `0x06076522` then moves the setting to r4: 0 runs the `0x30`
+block (store `0x06076550`), 1 the `0x60` block (`0x06076580`), 2 the
+`0x90` block (`0x060765B0`). H4 replaces the three blocks with one whose
+cap is `0x30 × (setting + 1)` and whose store is `0x060765B0`.
+
+The Training menu's GAUGE row is cursor row 6 (`0x060536BA`); right and
+left step `0x060536C1` through 0, 1, 2 (LEVEL1–3); `g-row5.png` shows
+the row (`task5-gauge`, stock, `gauge.py`). A first stock check from a saved menu state (`gauge2.py`,
+`g2.log`) refilled P1 to `0x60`, `0x90` and `0x30`.
+
+`classic_poke.py` now sets each level in the menu (pause, MENU, down to
+GAUGE, right or left, up to NORMAL MODE, A) in the order LEVEL2, LEVEL3,
+LEVEL1, sets P1's meter to 0 by a route poke, and samples P1's meter every
+30 frames for 240 frames, with R0 and R14 logged at `0x06076522`. Each
+NORMAL MODE restart runs the round init again (two passes), so the poked
+runs re-write H2/H4/H3a by `onhit` (6 writes per window); the H4 store
+`0x060765B0` in each poked Alpha window shows H4 was in place.
+
+| Run | P1 | LEVEL2 | LEVEL3 | LEVEL1 | Stores (P1 meter) |
+| --- | --- | --- | --- | --- | --- |
+| `task5r-B-ctl` A, D (stock, 4 MiB) | Alpha | `1e 3c 5a 60 …` → `0060` | `… 78 90` → `0090` | `1e 30` → `0030` | `0x06076580` n=192 `1..60`; `0x060765B0` n=288 `1..90`; `0x06076550` n=96 `1..30` |
+| `task5r-B` D (H4, 4 MiB) | Alpha | `0060` | `0090` | `0030` | all at `0x060765B0`: n=192 `1..60`, 288 `1..90`, 96 `1..30` |
+| `task5r-B` A (H4, 4 MiB) | classic | `0000` | `0000` | `0000` | none from the refill |
+| `task5r-main-ctl` A, D (stock, no cart) | Alpha | `0060` | `0090` | `0030` | as `task5r-B-ctl` |
+| `task5r-main` D (H4, no cart) | Alpha | `0060` | `0090` | `0030` | as `task5r-B` D |
+| `task5r-main` A (H4, no cart) | classic | `0000` | `0000` | `0000` | none from the refill |
+
+Store counts are watch events, two per word store (`0x30` stores → n=96).
+
+R0 at `0x06076522` read 1, 2 and 0 in the three windows, once a frame,
+always with R14 = P1: the refill ran only for P1 (the Training dummy P2
+was not refilled). Part 4's check "the rewritten refill still refills
+Alpha Cammy … to `0x30`/`0x60`/`0x90`" is met for Alpha Cammy on P1; other
+fighters were not run.
+
+### Re-runs (review fix round 1)
+
+All six ran from a cold boot with this fix's `classic_poke.py`
+(`774365bb…c06f`); boot was frame-locked as before (Start at frame 1785).
+
+| Run | Chain | Result | Notes |
+| --- | --- | --- | --- |
+| `task5r-main` / `task5r-main-ctl` | main, no cart | 0 failures (146 checks) / 0 failures (111 checks) | Legs E, E+, A, D, A2, C, T2, S, T3, K as in the first runs, except: leg A's and D's refill as in "Training refill" above; leg C quits after the Alpha Counter check (no C+); E-fight3 is labelled with no classic side in both runs (E+ picked `0A`). Alpha Counter: classic 0 of 2, P2 meter `0000`, P1 life `0001` unchanged (P2's Cannon Spikes and hits had landed); control fired on the second try (gap 9): P2 meter `007A` → `0032`, P1 life `005A` → `004C`, P2 action `01000704`. 9 rosters; 120 `onhit` writes (40 round-init passes: the six refill windows add 36 writes to the first run's 96, and leg C's rounds and C+, gone, took 12). Every mode entry after a classic game had both marks `00`. |
+| `task5r-B` / `task5r-B-ctl` | training, 4 MiB | 0 failures / 0 failures | Leg A as the first B: classic `0000` in all 415 fight samples and 319 refill samples; move X and action words identical to the first B; the control's brightness within 2 of the first B-ctl. Refill as in "Training refill" above. `Cart: 4MiB Extended RAM` in both `mednafen.log` files |
+| `task5r-versus` / `task5r-versus-ctl` | versus, no cart | 0 failures / 0 failures | The "C+ (re-run with the Versus hook)" row above |
 
 ### Commands
 
@@ -1740,8 +1828,22 @@ DEF="$PWD/build/EXP-0045/image/Street Fighter Collection (USA) (Disc 2).cue"
 # task5-attract        F       attract     --from $E/task5-attract/from-main-E-fight1-live.mc0
 # task5-attract-ctl    Fctl    attract     --control --from $E/task5-attract-ctl/from-ctl-E-fight1-live.mc0
 # (the two from-*.mc0 files are copies of task5-main{,-ctl}/*-E-fight1-live.mc0)
+# Review fix round 1 (classic_poke.py as committed with this fix):
+# task5r-main          main    main
+# task5r-main-ctl      ctl     main        --control
+# task5r-B             B       training    (GOLD_CART=extram4)
+# task5r-B-ctl         Bctl    training    --control (GOLD_CART=extram4)
+# task5r-versus        vr      versus
+# task5r-versus-ctl    vrctl   versus      --control
 ./invenv.sh pytest -q tests/unit/test_exp0047_classic_poke.py
 ```
+
+The first runs (`task5-*`) used `classic_poke.py` as committed in
+`4dce208` (legs B and B-ctl an earlier revision). The `task5r-*` runs
+used this fix's revision. Its main chain no longer runs the first C+ (leg
+C now quits after the Alpha Counter check); the `versus` chain replaces it.
+`task5-gauge` holds the menu exploration (`gauge.py`, `gauge2.py`, kept
+beside their logs).
 
 Exploration runs (scripts in the session scratch space, not kept):
 `task5-explore` (mode rows, menus, P2 grid), `task5-vexplore` (Versus
@@ -1785,12 +1887,42 @@ of the Task 5 runs. Key files:
 | `task5-tdd/red-store.txt` (decoder removed) | 461 | `80bc2e769d3318c66f3263113341e794e25240098e8b6e54811b17060448d481` |
 | `task5-tdd/green-store.txt` | 98 | `d69b6f69e04bc0a56bc320b823fe9ffa437ecb7e0a2d05a2ace978766d34d550` |
 
+Review fix round 1: `task5r-hashes.sha256` (78,332 bytes,
+`a7afd441e04376b8c58460f6ec6ddb32253038dd9146311e03781cc64c6f2351`)
+lists the SHA-256 of all 798 logs, screenshots, states, meter tables and
+scripts of `task5r-*`, `task5r0-*` (the discarded attempt) and
+`task5-gauge`. Key files:
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `task5r-main/main.log` | 101650 | `66571dfee239dd3aa6af77ca0b15667f686f94060d23d32b3a9c8f8fce592aed` |
+| `task5r-main-ctl/ctl.log` | 78095 | `eae13bb069ec028e5a7907b1b9f1b11167760f394042393c7b41b01dac476252` |
+| `task5r-B/B.log` | 34986 | `1304b6753cfdfc11e93fa00ad21966de7ae159117dbabe70157e31c92f143c98` |
+| `task5r-B-ctl/Bctl.log` | 28947 | `4ec84e1cc1dc998c80e7ea529c832611b90fd4f7e05fb0acb39f735dd01b6e54` |
+| `task5r-versus/vr.log` | 227646 | `be424e0206ad41955e1228856514892538782499fa918b6c6dc053ec2e6429b7` |
+| `task5r-versus-ctl/vrctl.log` | 24565 | `b3edeaaf728e92e01a67dee98b0a474bf8ada2de6d91e922c2f6729ccc7c9eb3` |
+| `task5r-versus/vr-Cr-live.png` (P2 classic) | 17092 | `4a21587e27843743a4d4b341365b92eb8bf246ae37fddfb2934dc6a44133d1df` |
+| `task5r-versus/vr-Cr2-live.png` (P2 Alpha after classic) | 31963 | `5521688374f81f9eec41a615cb43bf1489ba71d1d959023923541b336766fa71` |
+| `task5r-versus-ctl/vrctl-Cr2-live.png` | 31966 | `6d6f259bc440ead1da880398e1b5a11659da7e778272c7dfe0f02acc9bcb4789` |
+| `task5r-main-ctl/ctl-C-counter2-f08.png` | 17917 | `75ad45d3a39ec12680e68aec5d771b3ac439b635a58902f96cbcb3247e2de107` |
+| `task5r-main/main-C-counter2-f08.png` | 18750 | `77f4c75acb75102b5a3545f7cfcdfae3a72b0889a7c3835223590618b63b9685` |
+| `task5r0-main-ctl/ctl-C-counter1-f08.png` | 18026 | `98aeb949210e0c6bb43e65f846fc5709809ab650f0276a5beae2db1222336387` |
+| `task5r0-main-ctl/ctl.log` | 56535 | `23412c5768950137aaa130b38f6c52d588481fed529d0037d8bbc14e498983e5` |
+| `task5-gauge/g.log` | 15259 | `c3ceaf819d3493e15db6db37db2f761b266dd9f1ce62fd3e7ab3053afd2218e5` |
+| `task5-gauge/g2.log` | 728 | `6b1b0ad9414a282ebee7ddaf2c15b300e1bfc6f86dc941c62489e48c8bc8572b` |
+| `task5-gauge/g-row5.png` | 24806 | `979d6bd1f47523b34c7106dbf7eb83424ccf1035fdf23e3a2f892914fbfa3546` |
+| `task5-gauge/gauge.py` | 841 | `e251eaa6e1ec8cfde01b13cab068669e813dc538d58007f51bad7a1d523168a0` |
+| `task5-gauge/gauge2.py` | 1827 | `f39469afa1bee3d86b80db31445a5221caf4457197140b56f9b63e7b1b6d9fc9` |
+| `task5-tdd/red-signed-life.txt` | 209 | `91ded4cd497d851262904b78bb338c1ed9f153e929dfe2c10095f181fd4dd004` |
+| `task5-tdd/green-signed-life.txt` | 19 | `734f5dc5230c178f374d101445378ee78110db1c63aceb3784bd356a136ce854` |
+
 ## EXP-0047 conclusion
 
 Scope: Mednafen only (no physical Saturn), the default image, no cart
 and the 4 MiB Expansion RAM cart (Training legs only; other carts not
-run), P1 in Training, Arcade and Versus, P2 in the Arcade challenger and
-Versus. No image or disc byte changed; the design ran as RAM pokes.
+run). Classic Cammy was played by P1 in Training and Arcade and by P2 in
+the Arcade challenger and Versus; P1 in Versus was only Alpha Cammy. No
+image or disc byte changed; the design ran as RAM pokes.
 
 Confirmed:
 
@@ -1805,9 +1937,18 @@ Confirmed:
   pokes, give classic Cammy on the third press of the Bison cell in
   Arcade and Training, on P1 and on P2 (challenger): green, no gauge,
   `+0xBE` `0000` in every 10-frame sample, no super, custom combo or Alpha
-  Counter, Spiral Arrow and Cannon Spike unchanged, Alpha Cammy's course
-  and file loads. Two presses still give Alpha Cammy, blue with a working
+  Counter, Spiral Arrow and Cannon Spike unchanged. The Arcade course
+  matched Alpha Cammy's for the two opponents fought (`0C`, `06`) and the
+  file loads. Two presses still give Alpha Cammy, blue with a working
   meter, in the same session. Results are the same with 4 MiB.
+- The rewritten Training refill (H4) refills Alpha Cammy (P1) to `0x60`
+  at GAUGE LEVEL2, `0x90` at LEVEL3 and `0x30` at LEVEL1, as stock does,
+  with the level set in the Training menu; classic Cammy stays `0000` at
+  all three. No cart and 4 MiB.
+- With Task 4b's V1–V3 poked beside H1–H4, one Start press on the Versus
+  CAMMY row gives P2 classic Cammy for a full match, and the next pick of
+  that row with no press in the same session gives Alpha Cammy (mark 00,
+  blue, meter). Bison's Versus row stays stock.
 - Leak paths closed in the emulator: the Arcade continue (no press gives
   `0A` and the round init clears the mark), every mode entry after a
   classic game (the Quit and game-over slot clears), attract (cleared at
@@ -1816,10 +1957,13 @@ Confirmed:
 
 Not proved, for CAM-015 and Colin:
 
-- Versus selection: H1d is dropped; classic Cammy in Versus waits on the
-  CAMMY-row design. That hook must write the mark on every Versus list
-  confirm (leg C+). Leg C proves only the fight side (mirror, per-side
-  mark, no meter, no Alpha Counter) with the mark set in RAM.
+- Versus beyond the C+ re-run: P1 classic in Versus, a P2 pick with two
+  or three presses, and the Alpha Counter with the V1–V3 route (leg C set
+  the mark in RAM). Task 4b's own proof covers some of these
+  ([part4b.md](part4b.md)).
+- H4's refill for fighters other than Cammy, and for P2: the refill
+  routine ran only for P1 in Training (R14 = P1 at `0x06076522` in every
+  sample), and only Alpha Cammy was tested.
 - The build itself (CAM-015): the same bytes written into `SELECT.Z`,
   `PLAYER.Z` and `0.BIN` in the image, then these legs re-run on the
   built image, including a cache check (Form B poked before the code ran).
