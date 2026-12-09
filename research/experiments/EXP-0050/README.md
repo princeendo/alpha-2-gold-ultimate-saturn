@@ -133,6 +133,8 @@ frame 32,000, Versus and Survival modes, and uses shorter than the
 from a source not yet found, so the build must write the beret colours
 there.
 
+Colin chose `510` for the beret sprite (2026-12-09).
+
 ## Reproduction
 
 Step 1: as above, for each of the nine states, about 2 minutes each.
