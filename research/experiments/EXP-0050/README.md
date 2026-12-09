@@ -53,8 +53,8 @@ all nine states (`repeatable True`). Then all 128 banks `000`–`7F0`.
 - Four bank/state pairs were overwritten by the game within 6 frames
   (`uploaded False`, all also visible): `090 270 280` in jump, `130` in
   spike. They are live, not candidates.
-- Evidence: `local/evidence/EXP-0050/`; hashes in `hashes.sha256` (28
-  files), SHA-256 `5e0a380258cf34009fa296943683a2f14d3fe3defee4c971671445fbc0f1cfd8`.
+- Evidence: `local/evidence/EXP-0050/`; hashes in `hashes.sha256` (36
+  files), SHA-256 `14726de17ff808a2ddb0d8bf5874160c71ba3e4d1390820f818d10060440de78`.
 
 ### Step 2: whole arcade run (Colin asked to check `7F0`)
 
@@ -90,20 +90,48 @@ screenshots every 30 frames. Start: EXP-0043 `cammy-none-clear/fight1-active.mc0
 - **Never on screen and never written: `1E0 4F0 510 5F0 6A0`.** `190` was
   never seen but was overwritten once (at Gen's load), so it is riskier.
 
+### Step 3: the five survivors in the uncovered cases (Colin chose `6A0`)
+
+Same `watch_banks.py`, banks `1E0 4F0 510 5F0 6A0`, four runs in parallel:
+
+| Run | Image, cart | Start | Frames | Seen | Shades lost at a pair change |
+|---|---|---|---:|---|---|
+| `watch5-mirror-none` | EXP-0048, none | EXP-0048 `mirror-none/M-M-live.mc0` (classic Cammy mirror) | 6,000 | none | none |
+| `watch5-mirror-4m` | EXP-0048, 4 MiB | EXP-0048 `mirror-4m/M4-M-live.mc0` | 6,000 | none | none |
+| `watch5-attract-none` | EXP-0048, none | EXP-0048 `attract-none/from-E-fight1-live.mc0` (opponents `0C`, `06`, `04`) | 6,000 | none | none |
+| `watch5-arcade-4m` | EXP-0043, 4 MiB | EXP-0044 `cammy-4m-select-1/fight1-active.mc0`, nine opponents to Bison and past | 32,000 | **`6A0`**, frames 20,894–22,064 | none |
+
+`cart.txt` was not written by these runs; `mednafen.log` confirms `Cart:
+4MiB Extended RAM` for the 4 MiB runs and `Cart: None` for attract.
+
+- **`6A0` is the colour of the dialogue text after the Bison fight**
+  (`wb-20894.png`: Bison's lines drawn in `6A0`'s shade, 2,267–3,376
+  pixels). Cammy's sprite is in that scene too. No fight, mirror match or
+  attract fight used it.
+- **`1E0 4F0 510 5F0` were never on screen in any run**: both arcade runs
+  (no cart and 4 MiB, through the post-Bison scene), both mirror matches
+  and the attract fights.
+- The logged writes (1,632 in attract, 5,752 in the 4 MiB arcade run) come
+  from a loop that copies the whole shadow (`PC 0601B528`–`0601B538`, end
+  bound `R2 = 06054C0C`) at scene changes, so every watched bank is
+  rewritten then. A beret bank therefore has to be set in whatever source
+  that copy reads, not only in the shadow. The source is not identified.
+
 ## Conclusion and uncertainty
 
-Colour is not ruled out for the extra beret sprite, but the candidates are
-few. Of 128 banks, five (`1E0 4F0 510 5F0 6A0`) stayed off screen and
-unwritten through nine Training states and one arcade run of nine
-opponents. `7F0`, the first pick, is the round timer's flashing colour.
+Colour does not block the extra beret sprite. `6A0`, Colin's pick, is safe
+in fights but is the post-Bison dialogue text colour, with Cammy on screen.
+A sprite there would need its colours restored after that scene, or the
+text would turn red. `1E0`, `4F0`, `510` and `5F0` were never on screen
+in any run (nine Training states, two full arcade runs on both cart
+settings, classic mirror matches on both, attract fights). `7F0`, the first
+candidate, is the round timer's flash colour.
 
-Not covered: the rest of the Bison fight and the ending; Cammy's own supers
-(rounds are won on time); P2-side Cammy and mirror matches; the 4 MiB cart;
-other modes (Versus, Survival); and a second run with other opponents and
-stages. A 30-frame screenshot interval can miss a use lasting under half
-a second (hit sparks, super flashes). The next step is to put the beret
-sprite in one of the five (`6A0` is nearest the body banks) and watch for
-magenta in those cases, or keep copy-to-D as the fallback.
+Not covered: Cammy's own supers (rounds are won on time), the ending past
+frame 32,000, Versus and Survival modes, and uses shorter than the
+30-frame screenshot interval. The scene-change copy rewrites every bank
+from a source not yet found, so the build must write the beret colours
+there.
 
 ## Reproduction
 

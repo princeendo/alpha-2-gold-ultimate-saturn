@@ -1947,3 +1947,11 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
 - `watch_banks.py` (one magenta shade per bank, writes logged, screenshot
   every 30 frames, rounds won on time) over a nine-opponent arcade run
   left five banks never seen or written: `1E0 4F0 510 5F0 6A0`.
+
+## 2026-12-09 — CAM-017 step 3 — 6A0 in mirror, cart, attract, ending (EXP-0050)
+
+- `6A0` (Colin's pick) is clean in fights, mirror matches and attract on
+  both cart settings, but the post-Bison dialogue text uses it, with Cammy
+  on screen. `1E0 4F0 510 5F0` were never on screen in any run.
+- The watched banks' "writes" come from a whole-shadow copy at scene
+  changes (`0601B528`), so beret colours must also go in its source.
