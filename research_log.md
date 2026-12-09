@@ -1955,3 +1955,14 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   on screen. `1E0 4F0 510 5F0` were never on screen in any run.
 - The watched banks' "writes" come from a whole-shadow copy at scene
   changes (`0601B528`), so beret colours must also go in its source.
+
+## 2026-12-09 — CAM-017 Task 1 — draw-path facts, gate GO (EXP-0051)
+
+- Rejected: a fixed blob home at `0x002F8000` (zero in 85 states). P2 CHAs
+  load verbatim at `0x00290B10`; Gen's reaches `0x002FFED9`. CD loads are
+  DMA, invisible to CPU write watches. The masks go at the end of
+  `PL1E_CHA.BIN` instead.
+- The decoder runs after the part loop, so overlays duplicate a decode-list
+  entry and the mask is applied after decoding.
+- CRAM bank `510` is rewritten by DMA at opponent loads (never visible):
+  the beret words must be set each round.

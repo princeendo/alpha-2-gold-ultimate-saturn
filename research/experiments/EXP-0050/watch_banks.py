@@ -1,6 +1,6 @@
 """Which colour banks get used during an arcade run? (CAM-017, EXP-0050)
 
-usage: watch_banks.py RUN-DIR CHECKPOINT FRAMES BANK [BANK ...]
+usage: watch_banks.py RUN-DIR CHECKPOINT FRAMES [BANK ...] [w:A-B ...]
 
 Restores CHECKPOINT.mc0 and fills each BANK (hex) in the CRAM shadow with
 its own magenta shade (``tag``). It logs every CPU write to those shadow
@@ -9,7 +9,8 @@ It advances 5 frames at a time for FRAMES frames, winning each round on
 time as EXP-0041 ``demo_trace.py win`` does. Every 30 frames it takes a
 screenshot and prints any bank whose shade is on screen (``seen``). At
 each new fighter pair it also prints the banks whose shade is not in
-colour RAM (``lost``), from a saved state.
+colour RAM (``lost``), from a saved state. A ``w:A-B`` argument (hex bus
+addresses) adds a logged write watch on that range with no fill (EXP-0051).
 """
 
 import sys
@@ -51,7 +52,8 @@ def seen_banks(rows: list[bytes], bpp: int, banks: list[int]) -> dict[int, int]:
 
 def main() -> None:
     run, checkpoint, budget = Path(sys.argv[1]).resolve(), sys.argv[2], int(sys.argv[3])
-    banks = [int(b, 16) for b in sys.argv[4:]]
+    banks = [int(b, 16) for b in sys.argv[4:] if not b.startswith("w:")]
+    extra = [b[2:] for b in sys.argv[4:] if b.startswith("w:")]
     pad = fight.Pad(run)
     agent = pad.agent
     agent.run()
@@ -64,7 +66,7 @@ def main() -> None:
     fill()
     agent.clear_events()
     lows = [0x06000000 + bp.shadow_offset(b) for b in banks]
-    ranges = " ".join(f"{a:08X}-{a + 31:08X}" for a in lows)
+    ranges = " ".join([f"{a:08X}-{a + 31:08X}" for a in lows] + extra)
     agent.command("bpmode log", f"bp write {ranges}")
     start = fight.snapshot(agent)["frame"]
     seen, last_ids, rounds, step = 0, None, set(), 0
