@@ -16,7 +16,7 @@ CELL_BYTES = {5: 40, 6: 70, 7: 99}
 
 
 def test_shared_counts() -> None:
-    got = rc.costs(ROWS, CELL_BYTES, table_entries=5920)
+    got = rc.costs(ROWS, CELL_BYTES, reencode_delta=0)
     for option in got.values():
         assert option["frames"] == 2
         assert option["cells"] == 2
@@ -25,9 +25,9 @@ def test_shared_counts() -> None:
 
 
 def test_disc_bytes_per_option() -> None:
-    got = rc.costs(ROWS, CELL_BYTES, table_entries=5920)
-    assert got["copy-to-D"]["disc_bytes"] == 40 + 70 + 3 * 5920
-    assert got["repaint-in-place"]["disc_bytes"] == 0
+    got = rc.costs(ROWS, CELL_BYTES, reencode_delta=1234)
+    assert got["copy-to-D"]["disc_bytes"] == 40 + 70 + 5 * 2  # sparse remap
+    assert got["repaint-in-place"]["disc_bytes"] == 1234
     assert got["second-sprite"]["disc_bytes"] == 40 + 70 + 12 * 2
     assert got["repaint-in-place"]["changes_alpha"] is True
     assert got["copy-to-D"]["changes_alpha"] is False

@@ -105,7 +105,8 @@ her pixels at offset (0, +8).
 - There are 17–30 parts per pose.
 - In 5 of 9 poses (jump, stand-x, stand-c, Spiral Arrow, Cannon Spike) a
   tile that draws beret pixels also draws other 8–C pixels (case B).
-- No cart and 4 MiB draw the same frame in every pose. The one difference,
+- No cart and 4 MiB draw the same frame in each of the nine sampled poses.
+  The one difference,
   stand-c, is a neighbouring frame of the same move caught at a different
   moment. Classic and Alpha Cammy draw the same frames.
 
@@ -132,7 +133,8 @@ that the `mcs_extract` VDP1 extraction equals the agent read
 Frame data is in the move code `PL1E0.Z`, loaded at `0x060A2C00`, not in
 `PL1E0.SET`:
 - **Frame entry** (read by the loop at `0x06011D44`): the cell total, a word
-  (`0004`), a pointer to a cell layout, then runs of
+  (`0004` in 307 of the 336 raw entries, `0204` in 23 and `0104` in 6; the
+  upper byte may be a flag, and the walker ignores it), a pointer to a cell layout, then runs of
   `(w, length − 1)` that add up to the total.
   - Cell number: `w & 0x3FFF`.
   - Bit 14 is an H-flip and bit 15 a V-flip (`>> 10 & 0x30`, into the
@@ -155,7 +157,11 @@ Frame data is in the move code `PL1E0.Z`, loaded at `0x060A2C00`, not in
 ### Step 5: the whole set
 
 `frame_set.frames` finds 325 frames (307 layouts) that use 5,887 of the 5,920
-cells. Cells are shared between frames and are sometimes flipped. Every dump
+cells. All of them sit in one block, `PL1E0.Z` `0xB640–0xDC08`. Eight gaps in
+that block hold no found entry (`B99C–BA5C`, `C984–CA04`, `CF28–D000`,
+`D048–D148`, `D1BC–D404`, `D438–D488`, `D570–D5E0`, `D724–D9DC`), so 325 is a
+lower bound. Entries with a total over 64 would be missed, and the gaps may
+hold the 33 unreached cells. Cells are shared between frames and are sometimes flipped. Every dump
 matches one walked frame in cells, relative positions and per-cell flips:
 27 of 27, and 27 of 27 again for the states' own VRAM.
 
@@ -171,7 +177,8 @@ matches one walked frame in cells, relative positions and per-cell flips:
     other 8–C white, hair yellow.
   - Checked by eye on sheets 0–3 (160 frames): about 31 frames have the
     candidate misplaced, mostly on a hip or arm in spins, or missed on front
-    views. Treat the totals as ±20%.
+    views. Sheets 4–8 were not checked. Treat the totals as rough (about 1
+    frame in 5 wrong), not a measured bound.
   - The trench-coat intro frames draw the coat in 8–C and correctly get no
     candidate.
 
@@ -223,30 +230,37 @@ the beret red without turning the leotard too. Commands:
 ```
 
 `repaint_cost.costs` merges each cell's beret pixels across all 325 frames,
-in the cell's own unflipped space. A cell's disc size is the gap between its
-offset and the next one in the cell table.
+in the cell's own unflipped space. 5,658 of the 5,920 stock cells copy bytes
+from earlier cells (up to 8,190 bytes back, found in the final review), so a
+moved or edited cell must be re-encoded. `cha_codec.encode_cell` makes a
+self-contained stream (zero and literal runs only, round-trip tested). Its
+sizes are an upper bound, since the stock encoder also uses copies.
 
 | Option | Frames | Cells | Pixels | Disc bytes | Alpha changes | Needs | Hook |
 |---|---:|---:|---:|---:|---|---|---|
-| copy-to-D: classic-only copies of beret cells, beret to index D | 293 | 471 | 9,691 | 55,078 | no | — | classic-only cell-table switch in the decoder `0x06013B4A` |
-| repaint-in-place: stock cells, beret to D | 293 | 471 | 9,691 | 0 | **yes** (breaks the plan's constraint) | — | none |
-| second-sprite: a beret-only part per frame, own colour word | 293 | 471 | 9,691 | 40,834 | no | a free CRAM bank (none found, Task 1 step 6) | extra part per frame in the draw loop `0x06011D44`, classic only |
+| copy-to-D: classic-only copies of beret cells, beret to index D | 293 | 471 | 9,691 | ≤ 43,623 | no | — | classic-only cell remap in the decoder `0x06013B4A` |
+| repaint-in-place: stock cells, beret to D | 293 | 471 | 9,691 | ≤ +69,944 (the whole CHA re-encoded) | **yes** (breaks the plan's constraint) | — | none, but the CHA and its offset table are rebuilt |
+| second-sprite: a beret-only part per frame, own colour word | 293 | 471 | 9,691 | ~44,784 (full cells; beret-only art would be smaller) | no | a free CRAM bank (none found, Task 1 step 6) | extra part per frame in the draw loop `0x06011D44`, classic only |
 
 Notes on the price list:
 - **Conflicts**: 12 cells have a pixel that is beret in one frame and other
   8–C in another. They need per-use copies; most are likely heuristic misses.
   Elsewhere beret pixels never overlap leotard pixels within a cell. So a
   per-cell repaint is consistent, although 239 cells hold both.
-- **copy-to-D disc bytes**: 37,318 bytes of copied cells plus a full
-  5,920-entry offset table (17,760 bytes). A sparse remap of only the 471
-  cells (about 5 bytes each, 2.4 KB) is the smaller choice for CAM-017.
-  - Low RAM limits the CHA's size, not the disc. P2's CHA loads at
-    `0x00290B10` (EXP-0035), which leaves Cammy 592,656 bytes from
-    `0x00200000` as P1.
-  - When she is P2, her slot ends at `0x00300000`: 452,336 bytes. The stock
-    404,000 plus 37,318 of copies fits there; a full table appended as well
-    does not.
-- **Pixel counts** come from Task 1's beret heuristic (±20%). A build needs
+- **copy-to-D disc bytes**: 41,268 bytes of self-contained repainted copies
+  plus a sparse remap of the 471 cells (5 bytes each, 2,355 bytes). A full
+  5,920-entry table would add 17,760 bytes instead.
+  - Low RAM may limit the CHA's size more than the disc does. P2's CHA was
+    seen loading at `0x00290B10` (EXP-0035), which leaves Cammy 592,656 bytes
+    from `0x00200000` as P1.
+  - When she is P2, `0x00290B10..0x00300000` is 455,920 bytes, and the stock
+    404,000 plus 43,623 would fit. But that slot is not established. Low RAM
+    also holds `CLDEMOW.Z` data at `0x002F6FF8` (D-032) and EXP-0025 code at
+    `0x002ECC48`, and the stock `PL10_CHA.BIN` (592,643 bytes) is larger than
+    the slot. CAM-017 must find where a P2 CHA loads and what else uses
+    `0x002F3530..0x00300000` before it grows the file.
+- **Pixel counts** come from Task 1's beret heuristic (rough, about 1 frame
+  in 5 wrong). A build needs
   hand-checked beret masks.
 
 Red ramps (`swatch-*.png` in `local/evidence/EXP-0049/`, and
@@ -275,7 +289,7 @@ not game captures, in `build/EXP-0049/mock/`:
 | second-sprite: R1 shaded red | `mock-second-sprite.png` | `5c3cc02c1e254632306a0fb87d5eb32377474c1b0c38e74785ce78c79d7d5843` |
 
 Evidence hashes: `local/evidence/EXP-0049/task2-hashes.sha256` (6 files),
-SHA-256 `0719d61b72d10b7e0b86a3f23732a91be22c82a3f2e5be497970acea8d96d60c`.
+SHA-256 `88f3ed3a14a3d30e8390b5dae1ac73351c02b7f4c1ea6d8beb34af01ae29c004`.
 
 ## Decision sheet for Colin (CAM-017 waits on this)
 
@@ -297,8 +311,8 @@ Choices:
      plus the outline 1 and dark skin 7.
    - **second-sprite** gives a shaded red, but needs a CRAM bank that no
      state left free, and an extra part per frame.
-   - **repaint-in-place** is the cheapest but also gives Alpha Cammy a red
-     beret, which breaks the plan's constraint.
+   - **repaint-in-place** needs no hook, but it rebuilds the whole CHA and
+     gives Alpha Cammy a red beret, which breaks the plan's constraint.
 2. **Ramp.** R1 (above). R2, the SSF2T red, needs one of these:
    - your OK to download the zytor `cammy/st01.gif` and read its palette;
    - the palette located in the SRC-003 ROMs.
@@ -311,8 +325,10 @@ Choices:
      its own art is changed too.
 
 Hook design for copy-to-D (CAM-017):
-- **Cells**: append the 471 repainted cells to `PL1E_CHA.BIN`, plus a
-  sparse remap (cell number to new offset, about 2.4 KB).
+- **Cells**: re-encode the 471 repainted cells as self-contained streams
+  (stock cells copy bytes from earlier cells, so their stock bytes cannot be
+  appended or patched), append them to `PL1E_CHA.BIN`, and add a sparse remap
+  (cell number to new offset, about 2.4 KB).
 - **Where to hook**: the decoder `0x06013B4A` takes the CHA base (R4), the
   offset table (R5) and the cell list (R6). It is reached through six
   literal-pool entries in `0.BIN` (`0x06010FBC`, `0x0601110C`, `0x06011448`,
@@ -321,8 +337,8 @@ Hook design for copy-to-D (CAM-017):
   H2/V3 use), it looks each cell up in the remap before decoding.
 - **Code space**: the runs from Task 1 step 7 (up to 104 bytes each in
   `PLAYER.Z`, 64–66 in `0.BIN`).
-- **RAM**: when Cammy is P2, her CHA slot ends at `0x00300000`; 404,000 +
-  37,318 fits there. Carts and the 4 MiB path load the same files, and the
+- **RAM**: not verified. See the price-list note: where a P2 CHA loads, and
+  what else uses low RAM up to `0x00300000`, must be checked first. Carts and the 4 MiB path load the same files, and the
   4 MiB path drew the same frames.
 
 ## Conclusion and uncertainty
@@ -334,7 +350,10 @@ for beret pixels) or extra drawing, not a colour-word redirect. The price list a
 above are for Colin; CAM-017 builds the chosen option.
 
 Uncertain:
-- The beret pixel counts come from a heuristic (±20%).
+- The beret pixel counts come from a heuristic (rough, about 1 frame in 5
+  wrong).
+- 325 frames is a lower bound (eight gaps in the entry block).
+- The CHA's RAM headroom for a larger file is not established.
 - The bank map covers one stage and no VDP2 layers.
 - Hit and throw poses were not dumped; the set walk covers their frames.
 - 33 cells are not reached by any found frame entry.

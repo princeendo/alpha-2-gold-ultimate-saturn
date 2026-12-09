@@ -200,3 +200,14 @@ def test_banks_used_span_8bpp_and_lookup_entries() -> None:
     assert fp.banks_used(v, [BANK4]) == {0x700}
     assert fp.banks_used(v, [BANK8]) == {0x700, 0x740}
     assert fp.banks_used(v, [LUT, RGB]) == {0x700}
+
+
+def test_encode_cell_round_trips_and_is_self_contained() -> None:
+    tile = bytes(range(1, 9)) + bytes(102) + bytes.fromhex("ABCD") * 9
+    stream = cha.encode_cell(tile)
+    assert cha.decode_cell(b"\x77" * 5 + stream, 5) == tile  # no bytes before it used
+    assert all(c < 0x80 for c in cha.controls(stream))  # no back-copies
+
+
+def test_encode_cell_zero_tile_is_one_run() -> None:
+    assert cha.encode_cell(bytes(128)) == bytes([0x40 + 63])

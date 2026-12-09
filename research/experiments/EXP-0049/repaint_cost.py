@@ -11,7 +11,9 @@ pixels}}``, with pixels as indices 0-255 in the cell's own (unflipped)
   and reached through a second cell-offset table that a classic-only hook in
   the cell decoder (``0x06013B4A``) selects. Alpha keeps the stock cells.
 - ``repaint-in-place``: the same pixels repainted in the stock cells. No
-  hook, but Alpha Cammy's beret turns red too (breaks the plan's constraint).
+  hook, but Alpha Cammy's beret turns red too (breaks the plan's constraint),
+  and since most cells copy bytes from earlier cells, the whole CHA must be
+  re-encoded and the offset table rewritten.
 - ``second-sprite``: a beret-only part drawn over each frame with its own
   colour word into a bank with red in 8-C (needs a free CRAM bank and a
   draw-loop hook, ``0x06011D44``).
@@ -25,7 +27,9 @@ from importlib import import_module
 from pathlib import Path
 
 
-def costs(rows: list[dict], cell_bytes: dict[int, int], table_entries: int) -> dict:
+def costs(rows: list[dict], cell_bytes: dict[int, int], reencode_delta: int) -> dict:
+    """``cell_bytes``: self-contained re-encoded size of each repainted copy;
+    ``reencode_delta``: CHA growth when every cell is re-encoded (in place)."""
     beret, other = {}, {}
     for row in rows:
         for cell, pix in row["beret"].items():
@@ -43,17 +47,17 @@ def costs(rows: list[dict], cell_bytes: dict[int, int], table_entries: int) -> d
     return {
         "copy-to-D": {
             **shared,
-            "disc_bytes": art + 3 * table_entries,
+            "disc_bytes": art + 5 * len(beret),  # sparse remap: cell (2) + offset (3)
             "changes_alpha": False,
             "needs_free_bank": False,
             "hook": "classic-only cell-table switch in the decoder 0x06013B4A",
         },
         "repaint-in-place": {
             **shared,
-            "disc_bytes": 0,
+            "disc_bytes": reencode_delta,
             "changes_alpha": True,
             "needs_free_bank": False,
-            "hook": "none",
+            "hook": "none; the whole CHA re-encoded and its offset table rewritten",
         },
         "second-sprite": {
             **shared,
@@ -99,12 +103,23 @@ def main() -> None:
     sc = import_module("research.experiments.EXP-0049.set_census")
     cc = import_module("research.experiments.EXP-0049.cha_codec")
     files = Path(sys.argv[1])
-    z, _cha, tiles, frames = sc.load(files)
-    offsets = cc.cell_offsets(z[cc.TABLE_OFFSET :], sc.CELLS + 1)  # + end sentinel
-    cell_bytes = {n: offsets[n + 1] - offsets[n] for n in range(sc.CELLS)}
-    for name, option in costs(
-        census_rows(z, tiles, frames), cell_bytes, sc.CELLS
-    ).items():
+    z, cha, tiles, frames = sc.load(files)
+    rows = census_rows(z, tiles, frames)
+    beret = {}
+    for row in rows:
+        for cell, pix in row["beret"].items():
+            beret.setdefault(cell, set()).update(pix)
+    cell_bytes = {}
+    for cell, pix in beret.items():  # repaint beret pixels to D, re-encode
+        t = bytearray(tiles[cell])
+        for i in pix:
+            t[i // 2] = (
+                (t[i // 2] & 0x0F | 0xD0) if i % 2 == 0 else (t[i // 2] & 0xF0 | 0xD)
+            )
+        cell_bytes[cell] = len(cc.encode_cell(bytes(t)))
+    whole = sum(len(cc.encode_cell(t)) for t in tiles)
+    print(f"stock CHA {len(cha)} self-contained re-encode of all cells {whole}")
+    for name, option in costs(rows, cell_bytes, whole - len(cha)).items():
         print(name, " ".join(f"{k}={v}" for k, v in option.items()))
 
 

@@ -1,8 +1,9 @@
 """Cammy's sprite frames from her move code (CAM-016, EXP-0049).
 
 A frame entry in ``PL1E0.Z`` (loaded at ``0x060A2C00``) is the cell total,
-a word (``0004`` in every entry seen), a pointer to a cell layout, then runs
-of two words until the runs add up to the total: ``w`` (cell number
+a flag word (``0004``, ``0104`` or ``0204``; ignored here), a pointer
+to a cell layout, then runs of two words until the runs add up to the
+total: ``w`` (cell number
 ``w & 0x3FFF`` of ``PL1E_CHA.BIN``; bit 14 flips horizontally, bit 15
 vertically, as the draw loop at ``0x06011D44`` reads them) and the run
 length minus 1 (cells ``w & 0x3FFF`` onward). A layout is ``x0, y0`` and a count
