@@ -1,0 +1,231 @@
+# EXP-0049 — How a Cammy fight frame is drawn (classic red beret)
+
+Task: CAM-016
+Status: IN_PROGRESS
+Confidence: SUPPORTED
+
+Plan: [CAM-016 red beret](../../../docs/superpowers/plans/2026-12-09-cam-016-red-beret.md).
+Task 1 (find) is recorded below. Task 2 (price) and Task 3 (decision sheet)
+follow.
+
+## Observation and hypothesis
+
+Classic Cammy (CAM-015) wears the G2 green on body indices 8–C, and that
+range also covers her beret and leg marks. The body bank `0x700` has no free
+index. A red beret is cheap only if her beret is drawn by sprite parts that
+carry their own colour word and hold no leotard pixel (case A). Otherwise
+(case B) a red beret needs repainted art or a second sprite.
+
+## Controlled change and prediction
+
+No image byte changed, and nothing was poked. EXP-0048's `Built` session
+does load checks only. Prediction: one of A or B holds for every frame of
+her set.
+
+## Inputs, tool versions, and configuration
+
+- Image: the CAM-015 default build `build/EXP-0048/image`, Track 1
+  `d6cc93eb0a3f187080895f927b58b375e30006f6e0c716b7e4d985814bab658c`.
+- Files read from it (`build/EXP-0048/image-files`):
+
+  | File | Bytes | SHA-256 |
+  |---|---:|---|
+  | `0.BIN` | 291,368 | `f0756dd777685a4fe326b813a9000b96f6492a65af1b9938773ef49d149801c5` |
+  | `PL1E0.Z` | 83,803 | `f8ce5abfb427e40cabacde861c6723b21a7524e07274d9957cb5e482b812203c` |
+  | `PL1E_CHA.BIN` | 404,000 | `26e375f4dab56c4601794c760a56f3671deb30bdde5f74afe4719db676a0c56f` |
+
+- Mednafen 1.32.1 agent build, launched by EXP-0028 `launch.sh` (always
+  `-sound.volume 0`, isolated profile). The cart is set by `GOLD_CART`:
+  `none` or `extram4`. Each run's `cart.txt` records `Cart: None` or
+  `Cart: 4MiB Extended RAM`.
+- NWD tools, read-only, rev `876cd71`: `tools/sh2/disasm.py`,
+  `tools/mednafen/agent.py`, `tools/memory/mcs_extract.py`.
+- New tools, all in this folder:
+  - `frame_parts.py`: VDP1 part pixels, colours, census, render, command walk,
+    body map, components, banks.
+  - `cha_codec.py`: the CHA cell decoder.
+  - `frame_set.py`: frame entries and layouts.
+  - `set_census.py`: validation and whole-set census.
+  - `contact.py`: beret contact sheets.
+  - `parts_leg.py`: the per-pose emulator leg.
+  - `colour_writer.py` and `watch.py`: breakpoint logs.
+  - `hook_space.py` and `bank_map.py`.
+- Tests: `tests/unit/test_exp0049_frame_parts.py`, `test_exp0049_frame_set.py`
+  and `test_exp0049_hook_space.py`. They use synthetic data only.
+
+## Procedure and exact commands
+
+```bash
+ev=$PWD/local/evidence/EXP-0049
+cue="$PWD/build/EXP-0048/image/Street Fighter Collection (USA) (Disc 2).cue"
+# Step 3: per-pose dumps, classic (no cart, 4 MiB) and Alpha (no cart).
+run() { R=$ev/$1; mkdir -p $R; GOLD_CART=$2 bash research/experiments/EXP-0028/launch.sh $R "$cue"; sleep 2
+        ./invenv.sh python -B research/experiments/EXP-0049/parts_leg.py $R $3 $4 > $R/$3.log 2>&1
+        kill $(cat $R/mednafen.pid) $(cat $R/fifo-holder.pid); grep -m1 "Cart:" $R/mednafen.log > $R/cart.txt; }
+run parts-none none P & run parts-4m extram4 P4 & run parts-alpha none PA alpha & wait
+# Step 4: the colour word's RAM copy and writer, then R11 at the builder.
+R=$ev/writer-none   # holds a copy of parts-none/P-idle.mc0 (and P-jump.mc0 etc.)
+./invenv.sh python -B research/experiments/EXP-0049/colour_writer.py $R P-idle.mc0 0080 3700 BE90 4
+./invenv.sh python -B research/experiments/EXP-0049/colour_writer.py $R P-idle.mc0 0080 3700 BE90 1 06011D2C
+./invenv.sh python -B research/experiments/EXP-0049/watch.py $R P-jump.mc0 60 read 00200000-00262A20
+./invenv.sh python ../night_warriors_deluxe/tools/sh2/disasm.py build/EXP-0048/image-files/0.BIN \
+    --base 0x06008000 --start 0x06011C40 --end 0x06011DB0      # and 0x06013AE0..0x06013CA0
+# Step 5: validate the walker on every dump and census the set; contact sheets.
+./invenv.sh python -B research/experiments/EXP-0049/set_census.py build/EXP-0048/image-files \
+    "$ev/parts-*/*.vdp1" > $ev/set-census.txt
+./invenv.sh python -B research/experiments/EXP-0049/contact.py build/EXP-0048/image-files build/EXP-0049/contact
+# Steps 6 and 7.
+./invenv.sh python -B research/experiments/EXP-0049/bank_map.py "$ev/parts-*/*.vdp1" > $ev/bank-map.txt
+./invenv.sh python -B research/experiments/EXP-0049/hook_space.py build/EXP-0048/image-files \
+    $ev/parts-none/P-spiral.mc0 > $ev/hook-space.txt
+```
+
+The poses are idle, crouch, jump, stand-x, stand-c, crouch-c, block, Spiral
+Arrow and Cannon Spike, in Training with Cammy on P1 against Ken.
+
+## Observed result and evidence
+
+### Step 1–2: the parser and the render
+
+`frame_parts` reads 4bpp colour-bank, 4bpp lookup-table and 8bpp parts. Two
+details differ from the plan:
+- The 8bpp bank masks follow the mode: mode 2 is `0x7C0`, 3 is `0x780`,
+  4 is `0x700`.
+- `draws()` drops the flip bits, so `walk()` returns each command's control
+  word in the same order.
+
+Cammy's crouch frame was rendered with the state's CRAM, with RGB555 levels
+scaled `<< 3` as Mednafen does. It matches the screenshot at all 2,091 of
+her pixels at offset (0, +8).
+
+### Step 3: the parts per pose
+
+- Every Cammy part is a 16×16 4bpp colour-bank tile with `pmod 0080` and
+  `colr 3700`, and every part in a frame carries the same colour word.
+- There are 17–30 parts per pose.
+- In 5 of 9 poses (jump, stand-x, stand-c, Spiral Arrow, Cannon Spike) a
+  tile that draws beret pixels also draws other 8–C pixels (case B).
+- No cart and 4 MiB draw the same frame in every pose. The one difference,
+  stand-c, is a neighbouring frame of the same move caught at a different
+  moment. Classic and Alpha Cammy draw the same frames.
+
+`Session.save()` runs, saves the state, then pauses, so 18 of 27 agent dumps
+are a frame later than their state. All 27 dumps, and all 27 state VDP1
+VRAMs, match a walked frame of the set (step 5). The 9 identical pairs show
+that the `mcs_extract` VDP1 extraction equals the agent read
+(`dump-vs-state.txt`).
+
+### Step 4: who sets the colour word
+
+- The VDP1 shadow command list is in work RAM H. Cammy's first tile record
+  is at `0x0605661C`.
+- `0x06011D94` (`mov.w r3,@r12`) writes its colour word every frame, called
+  from `0x06011984`.
+- The word is built once per object at `0x06011D2C`–`0x06011D40`:
+  `colr = obj+0x1C (0x3000) + ((obj+0x0B) & 31) * 16 + 0x600`, where obj is
+  the player object (R11).
+  - P1 `0x0604F584`: `+0x0B = 0x10`, giving `0x3700`.
+  - P2 `0x0604F984`: `+0x0B = 0x0B`, giving `0x36B0` (P2's body bank `0x6B0`).
+- The part loop (`0x06011D44`–`0x06011D96`) writes that same word into every
+  part of the frame. No frame or cell field selects a colour.
+
+Frame data is in the move code `PL1E0.Z`, loaded at `0x060A2C00`, not in
+`PL1E0.SET`:
+- **Frame entry** (read by the loop at `0x06011D44`): the cell total, a word
+  (`0004`), a pointer to a cell layout, then runs of
+  `(w, length − 1)` that add up to the total.
+  - Cell number: `w & 0x3FFF`.
+  - Bit 14 is an H-flip and bit 15 a V-flip (`>> 10 & 0x30`, into the
+    command's flip bits).
+- **Layout**: `x0, y0` and a count word, then `(dx, count word)` pairs.
+  - A count word adds `w >> 6` (signed) to y and draws `(w & 0x3F) + 1`
+    cells 16 px apart.
+  - Each later row starts `dx` from the previous row's last cell.
+- **Cells**: `PL1E_CHA.BIN` sits verbatim at low RAM `0x00200000`.
+  - Cell n's stream starts at the 24-bit big-endian offset at `PL1E0.Z`
+    `0x101F8 + 3n`. The table has 5,920 entries, ended by the file size,
+    `0x062A20`.
+  - The decoder `0x06013B4A` writes 64 words per cell to `0x06005000`
+    (control bytes: literal, zero run, or a 1–4 word copy from the
+    compressed stream). The words are then moved to VDP1. They are not CPU
+    writes: a write watch on the tile area logged none.
+  - `cha_codec.py` reads all 5,920 cells, and all 635 live Cammy tiles from
+    the 27 dumps equal a decoded cell.
+
+### Step 5: the whole set
+
+`frame_set.frames` finds 325 frames (307 layouts) that use 5,887 of the 5,920
+cells. Cells are shared between frames and are sometimes flipped. Every dump
+matches one walked frame in cells, relative positions and per-cell flips:
+27 of 27, and 27 of 27 again for the states' own VRAM.
+
+- **Census** (`set-census.txt`; the beret is estimated, see below):
+  - 293 of 325 frames have a beret candidate, 11,770 beret pixels in all
+    (median 38 per frame).
+  - 471 cells draw beret pixels. 239 of them also draw other 8–C pixels in
+    the same or another frame.
+  - 184 frames have such a mixed cell.
+- **How the beret was classified**: per frame, the 8–C component (8–150 px)
+  with the largest share of pixels next to hair (E–F).
+  - Contact sheets (`build/EXP-0049/contact/sheet-0..8.png`): beret red,
+    other 8–C white, hair yellow.
+  - Checked by eye on sheets 0–3 (160 frames): about 31 frames have the
+    candidate misplaced, mostly on a hip or arm in spins, or missed on front
+    views. Treat the totals as ±20%.
+  - The trench-coat intro frames draw the coat in 8–C and correctly get no
+    candidate.
+
+So the set is case B: the beret has no colour of its own in any frame (one
+word per player object), and its cells are shared with leotard pixels in
+most frames.
+
+### Step 6: banks (reduced; Training stage, 27 states)
+
+- VDP1 parts use banks `600 610 620 630 640 690 6B0 700 780 7B0`.
+- No 16-colour CRAM bank is zero in every state, and VDP2 layers were not
+  parsed. So no free bank is known.
+- P1's body is `0x700` and P2's is `0x6B0`, as step 4 found.
+
+### Step 7: hook space
+
+`hook-space.txt` lists runs of one fill byte (at least 64 bytes) in the built
+files, outside `0x0600B98C..BFFF`. Eight runs have no branch-shaped word and
+no aligned literal into them, and stay unchanged in a live round
+(`P-spiral.mc0`):
+
+| File | Range | Bytes | Fill |
+|---|---|---:|---|
+| `PLAYER.Z` | `06097E68–06097ECF` | 104 | `00` |
+| `PLAYER.Z` | `06097F13–06097F72` | 96 | `00` |
+| `PLAYER.Z` | `06098B00–06098B5F` | 96 | `FF` |
+| `PLAYER.Z` | `06098C60–06098CBF` | 96 | `FF` |
+| `PLAYER.Z` | `06098834–06098873` | 64 | `00` |
+| `PLAYER.Z` | `06099420–0609945F` | 64 | `00` |
+| `0.BIN` | `06049F6A–06049FAB` | 66 | `00` |
+| `0.BIN` | `060498DC–0604991B` | 64 | `00` |
+
+Eight other runs are referenced or in use. Indexed (table) access was not
+checked.
+
+Evidence hashes: `local/evidence/EXP-0049/task1-hashes.sha256` (22 files),
+SHA-256 `c9b6506399088b48149c1f40bc5bbeb3f5ff6efb286755a84f59cb92a77ea2d0`.
+
+## Conclusion and uncertainty
+
+Task 1 finds case B for her whole set. One colour word per player object
+(`0x06011D2C`) colours every part, and beret cells share 8–C with leotard
+pixels in most frames. A red beret therefore needs changed art (a new index
+for beret pixels) or extra drawing, not a colour-word redirect. Task 2 prices
+those options.
+
+Uncertain:
+- The beret pixel counts come from a heuristic (±20%).
+- The bank map covers one stage and no VDP2 layers.
+- Hit and throw poses were not dumped; the set walk covers their frames.
+- 33 cells are not reached by any found frame entry.
+
+## Reproduction
+
+Build the CAM-015 default image (EXP-0048), then run the commands above. The
+emulator legs need the agent build. `set_census.py`, `contact.py` and
+`hook_space.py` need only the built files and the saved dumps and states.

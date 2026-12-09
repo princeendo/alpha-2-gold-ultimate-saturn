@@ -1877,3 +1877,24 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   before the counter phase in every run; all four main runs were repeated.
 - zsh does not word-split unquoted `$x`; a first attract launch passed one
   argument and was discarded (no evidence kept).
+
+## 2026-12-09 — CAM-016 Task 1 — how a Cammy frame is drawn (EXP-0049)
+
+- Case B for her whole set: one colour word per player object
+  (`0x06011D2C`) colours every part, and beret cells share 8–C with leotard
+  pixels (239 of 471 beret cells). 325 frames walked from `PL1E0.Z`, cells
+  decoded from `PL1E_CHA.BIN` (decoder `0x06013B4A`).
+- Rejected: a frame draws consecutive cells from one start (true of idle by
+  chance; the entry holds runs with per-run flips, and cells are shared).
+  The first walker found 318 entries and matched 16 of 27 dumps; the run
+  walker matches 27 of 27.
+- Rejected: the beret is the topmost 8–C component that touches hair
+  (fails on rolls and upside-down frames; median right, top quarter wrong).
+  Replaced by the largest share of hair-adjacent pixels; still about 1 in 5
+  frames wrong by eye, so the census is an estimate.
+- Harness: `Session.save()` (run, save, pause) lets the emulator pass a frame
+  before the pause; 18 of 27 dumps differ from their states. Both sets
+  match walked frames. A watch on VDP1 tile writes saw none (the cells reach
+  VDP1 by DMA from `0x06005000`).
+- An edit to EXP-0040 `watch_writes.py` was reverted at once; EXP-0049 has
+  its own `watch.py`.
