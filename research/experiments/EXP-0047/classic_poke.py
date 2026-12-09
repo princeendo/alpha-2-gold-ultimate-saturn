@@ -1040,7 +1040,9 @@ def training_entry(s: Session, tag: str) -> None:
     s.entered("training")
 
 
-def versus_pick(s: Session, p2_classic: bool, bison: bool = False) -> None:
+def versus_pick(
+    s: Session, p2_classic: bool, bison: bool = False, press: bool = False
+) -> None:
     """Both sides on the CAMMY row. P2 classic: Form A mark poke before the confirm.
 
     The Versus list is not SELECT.Z (OPENING.Z is resident at 0x06068000 and
@@ -1072,7 +1074,11 @@ def versus_pick(s: Session, p2_classic: bool, bison: bool = False) -> None:
         f"0x06066000 {s.bus(0x06066000, 4).hex()} "
         f"0x06068000 {s.bus(0x06068000, 4).hex()}"
     )
-    if p2_classic and s.poke:
+    if p2_classic and press:
+        # CAM-015 built image: one real P2 Start press on the CAMMY row (V1-V3);
+        # the control makes the same press (stock row: still Alpha).
+        s.presses(1, side=2)
+    elif p2_classic and s.poke:
         old = s.bus(P2 + MARK, 1)
         s.agent.bus_write(P2 + MARK, b"\x01")
         s.out(
@@ -1104,15 +1110,17 @@ def leg_c(
     entry: bool = False,
     quit: bool = False,
     bison: bool = False,
+    press: bool = False,
 ) -> None:
-    """Versus mirror: P1 Alpha Cammy, P2 classic (mark set in RAM) or Alpha."""
+    """Versus mirror: P1 Alpha Cammy, P2 classic (mark set in RAM, or with
+    PRESS one Start press on the CAMMY row) or Alpha."""
     s.begin(f"{tag}-pick")
     ok = s.until(lambda m: m[:2] == (1, 1) and m[2] >= 1, 3000)
     s.advance(120)
     s.check("versus list", ok)
     if entry:
         s.entered("versus")
-    versus_pick(s, p2_classic, bison)
+    versus_pick(s, p2_classic, bison, press)
     classic = 2 if p2_classic and s.poke else None
     s.begin(f"{tag}-fight", classic=classic)
     s.check("live", s.until(ACTIVE, 4000, 5))
@@ -1319,7 +1327,7 @@ def leg_short(s: Session, tag: str) -> None:
     s.quit(training=True)
 
 
-def chain_main(s: Session) -> None:
+def chain_main(s: Session, press: bool = False) -> None:
     boot(s)
     leg_e(s)
     training_entry(s, "A")
@@ -1332,7 +1340,7 @@ def chain_main(s: Session) -> None:
     s.quit(training=True)
     s.begin("C-entry")
     s.enter("versus")
-    leg_c(s, "C", True, entry=True, quit=True)
+    leg_c(s, "C", True, entry=True, quit=True, press=press)
     training_entry(s, "T2")
     leg_short(s, "T2")
     s.begin("S-entry")
