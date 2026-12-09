@@ -106,3 +106,15 @@ conflict), 12 conflicting cells as EXP-0049. `masks.bin` is 26,528 bytes
 `c610f9f0ce74aa7afc6e0381183a5311e63e4f904b6ceaf453a45d392f03f696`.
 Colin's review of the sheet is pending (Step 5); a few frames show a small
 red patch at the hip to check.
+
+## Task 3: the arcade suit and bank `510`
+
+The PLAYER.Z round-init cave (EXP-0047 H4) had no free bytes, so its G2 copy
+became a call to a new hook, H2b, in the 64 zero bytes of `0.BIN` at
+`0x06049F6C` (`design_hooks.suit_cave`). For a classic object, H2b writes
+SUIT (`C735 B2B1 A22C 9188 8108`) into that side's save buffer, colours 8–C.
+It also writes R2 (`801F 801A 8015 8010 800A`) to bank `510`, colours 8–C,
+in both the shadow (`0x0605463C`) and the second copy (`0x0605563C`). It
+keeps r1, r2 and r14. `design_hooks.py` checks every hook's stock bytes
+against the default image; its branch and literal scan is unchanged.
+The hook list is now 14 hooks, 387 bytes, 347 of them changed.

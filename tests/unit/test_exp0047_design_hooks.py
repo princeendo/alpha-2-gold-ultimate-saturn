@@ -9,9 +9,9 @@ from importlib import import_module
 dh = import_module("research.experiments.EXP-0047.design_hooks")
 
 H4 = (
-    "A0266403881E0629901907EC27690E742778890D906400ECD50A20088D01E2027560C708"
-    "E7056605471025618FFB75022F26410B64E362F69002AF350E24011F00D20609F2B2AB08"
-    "A2869A0491828900E1023416891C903E00EC20088B1884E6600C88088914903701EC2118"
+    "A0266403881E0629901507EC27690E7427788909906400ECD50820088D01E2027560D006"
+    "400B00092F26410B64E362F69002AF390E24011F00D20609F2B206049F6C000900090009"
+    "0009000900090009E1023416891C903E00EC20088B1884E6600C88088914903701EC2118"
     "8B10705200EC8802890C903003ED6243720161234200321C420842083323890173010E35"
 )
 
@@ -48,3 +48,23 @@ def test_gain_cave() -> None:
 
 def test_h1d_is_not_a_hook() -> None:
     assert "versus" not in dh.STOCK
+
+
+def test_suit_cave_writes_suit_and_beret() -> None:
+    facts = import_module("research.experiments.EXP-0051.facts")
+    code = dh.suit_cave()
+    assert len(code) <= 64 and facts.CAVES[0][0] == dh.SUIT_CAVE
+    body = code.rstrip(b"\0")  # zero padding to the 64-byte cave
+    words = [int.from_bytes(body[i : i + 2], "big") for i in range(0, len(body), 2)]
+    tail = words[-10:]  # SUIT and BERET interleaved, colours 8-C
+    assert tuple(tail[0::2]) == dh.SUIT == (0xC735, 0xB2B1, 0xA22C, 0x9188, 0x8108)
+    assert tuple(tail[1::2]) == dh.BERET == (0x801F, 0x801A, 0x8015, 0x8010, 0x800A)
+    longs = {int.from_bytes(code[i : i + 4], "big") for i in range(0, len(code) - 3, 4)}
+    assert facts.COPY_SOURCE + 0xA20 + 16 in longs
+    assert facts.SHADOW + 0xA20 + 16 in longs
+
+
+def test_round_init_cave_calls_the_suit_cave() -> None:
+    code, _end = dh.refill_block()
+    assert dh.SUIT_CAVE.to_bytes(4, "big") in code
+    assert bytes.fromhex("AB08A286") not in code  # G2 is gone

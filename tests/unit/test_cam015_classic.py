@@ -12,9 +12,9 @@ build = import_module("research.experiments.EXP-0027.build_combined")
 NWD_ASM = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
 needs_nwd = pytest.mark.skipif(not NWD_ASM.exists(), reason="needs the NWD assembler")
 
-# EXP-0048 task1-golden.txt: the EXP-0047 hook list as committed at e4992f8.
-NEW_GOLDEN = "a2cd8d8f1cbf3234fa172073b943a8fd548aad276c3981b181369a78bb0d35f9"
-STOCK_GOLDEN = "16c101fb91f85bef2737f5db6e2feecc7082c02fc895ed34166bdcc95ed45c28"
+# The EXP-0047 hook list with CAM-017 H2b (SUIT and the bank 510 beret, EXP-0051).
+NEW_GOLDEN = "a56c13a15b2034deb8db4b12388826c40116dcd7df1d6e6b5f8624ac97e27864"
+STOCK_GOLDEN = "b77dc917380787ba1f4935f06facf5667edc5b448a88c11d74227940cb1d4bbe"
 
 SEL, PRG = classic.BASES["SELECT.Z"], classic.BASES["0.BIN"]
 HOOKS = [
@@ -76,9 +76,9 @@ def test_program_blocks_lists_only_program_hooks() -> None:
 @needs_nwd
 def test_classic_hooks_match_the_golden() -> None:
     hooks = classic.classic_hooks()
-    assert len(hooks) == 13
-    assert sum(len(h[4]) for h in hooks) == 323
-    assert sum(a != b for h in hooks for a, b in zip(h[3], h[4], strict=True)) == 291
+    assert len(hooks) == 14
+    assert sum(len(h[4]) for h in hooks) == 387
+    assert sum(a != b for h in hooks for a, b in zip(h[3], h[4], strict=True)) == 347
     assert hashlib.sha256(b"".join(h[4] for h in hooks)).hexdigest() == NEW_GOLDEN
     assert hashlib.sha256(b"".join(h[3] for h in hooks)).hexdigest() == STOCK_GOLDEN
 
@@ -87,6 +87,7 @@ def test_classic_hooks_match_the_golden() -> None:
 def test_program_blocks_of_the_real_list() -> None:
     assert classic.program_blocks(classic.classic_hooks()) == [
         (0x0600BBA0, 32),
+        (0x06049F6C, 64),
         (0x06047B8C, 4),
         (0x06047BD8, 4),
         (0x060155D2, 32),

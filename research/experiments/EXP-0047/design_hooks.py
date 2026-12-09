@@ -17,7 +17,7 @@ new bytes and a disassembly of the new bytes.
 Design (README Part 4): the chooser in ``SELECT.Z`` turns the marker grid
 byte ``MARK`` into ``1E`` and writes the per-side mark (slot ``+0x11F``:
 1 for classic Cammy, 0 for any other pick); the round init in ``PLAYER.Z``
-sets ``+0xD2`` = 2 and loads GREEN into the side's save buffer before the
+sets ``+0xD2`` = 2 and loads SUIT into the side's save buffer before the
 stock buffer-to-shadow copy when ``+0xA2`` = ``1E`` and the mark is 1, and
 clears the mark in any round whose ``+0xA2`` is not ``1E``; the
 meter-gain function and the Training refill skip a slot whose ``+0xD2`` is
@@ -53,7 +53,13 @@ CAMMY = 0x1E
 MARK = 0x9E  # Grid byte for classic Cammy (bit 7 set; no fighter uses it).
 MARK_OFFSET = 0x11F  # Per-side mark: slot +0x11F (P1 0x0604F6A3, P2 0x0604FAA3).
 CLASSIC_D2 = 2  # +0xD2 for classic Cammy; stock writes 0 or 1.
-GREEN = (0xAB08, 0xA286, 0x9A04, 0x9182, 0x8900)  # G2, colours 8-C.
+# CAM-017: the arcade suit greens (classic CPS 0462..0AC8) replace G2 in 8-C,
+# and the beret overlay bank 510 gets R2 (EXP-0049 mockup.py, EXP-0051).
+SUIT = (0xC735, 0xB2B1, 0xA22C, 0x9188, 0x8108)
+BERET = (0x801F, 0x801A, 0x8015, 0x8010, 0x800A)
+BANK510 = 0x06053C0C + 2 * 0x510 + 16  # CRAM shadow, colour 8 of bank 510
+BANK510_COPY = BANK510 + 0x1000  # the palette loader's second copy
+SUIT_CAVE = 0x06049F6C  # 64 zero bytes in 0.BIN (EXP-0049 step 7: unreferenced)
 BUFFER8 = 0x0609F2B2  # P1 colour 8 in the save buffer; P2 is +0x60.
 
 # Cammy's grid table in SELECT.Z: grid g, cell 17 (M. Bison) at
@@ -82,6 +88,7 @@ STOCK = {
     "round-init": (ROUND_INIT_HOOK, "D235420B64E364E3904F034CD033633C023C904B0424"),
     "gain-entry": (GAIN, "2FE6E0746E4300EC20088B4E"),
     "gain-cave": (GAIN_CAVE, "FF" * 32),
+    "suit-cave": (SUIT_CAVE, "00" * 64),
 }
 REFILL_STOCK = bytes.fromhex(
     "640324488B14906602EC22288B1084E6600C8808890C905F00EC20088B08905C"
@@ -184,7 +191,8 @@ def refill_block() -> tuple[bytes, int]:
     a.mov(0, 4)  # mov r0,r4 (stock: r4 = refill setting)
 
     # Round-init cave. In: r0 = r3 = ID, r2 = stock +0xD2 value, r1 = 0x0607CFB4,
-    # r14 = slot. Classic: r2 = 2 and GREEN into the side's buffer colours 8-C.
+    # r14 = slot. Classic: r2 = 2, SUIT into the side's buffer colours 8-C and
+    # BERET into bank 510 (suit_cave).
     # The mark is kept only for a 1E round: mark &= (ID == 1E), stored back,
     # so any non-Cammy round on that side clears it.
     a.label("round_init")
@@ -204,15 +212,9 @@ def refill_block() -> tuple[bytes, int]:
     a.mov_imm(CLASSIC_D2, 2)
     a.add_imm(0x60, 5)  # P2 buffer
     a.label("p1")
-    a.op(0xC700 | 0)  # mova green,r0 (patched below)
-    mova = a.size - 2
-    a.mov_imm(len(GREEN), 7)
-    a.label("loop")
-    a.op(0x6605)  # mov.w @r0+,r6
-    a.dt(7)
-    a.mov_w_store(6, 5)  # mov.w r6,@r5
-    a.branch("bf/s", "loop")
-    a.add_imm(2, 5)
+    a.mov_l_label("suit_cave", 0)
+    a.jsr(0)  # SUIT_CAVE (r5 = buffer colour 8)
+    a.nop()
     a.label("call")
     a.op(0x2F26)  # mov.l r2,@-r15
     a.jsr(1)  # 0x0607CFB4 (stock call)
@@ -228,8 +230,8 @@ def refill_block() -> tuple[bytes, int]:
     a.align4()
     a.label("buffer8")
     a.long(BUFFER8)
-    a.label("green")
-    a.data(struct.pack(">5H", *GREEN))
+    a.label("suit_cave")
+    a.long(SUIT_CAVE)
     while a.pc < REFILL_END - 64:
         a.nop()
     cave_end = a.pc
@@ -268,11 +270,7 @@ def refill_block() -> tuple[bytes, int]:
     a.branch("bt", "done")
     a.add_imm(1, 3)
     a.op(0x0E35)  # mov.w r3,@(r0,r14)
-    code = bytearray(a.assemble())
-    green = a.labels["green"]
-    disp, rest = divmod(green - (((REFILL + mova) & ~3) + 4), 4)
-    assert not rest and 0 <= disp <= 0xFF
-    code[mova : mova + 2] = (0xC700 | disp).to_bytes(2, "big")
+    code = a.assemble()
     if a.pc != REFILL_END:
         raise SystemExit(f"refill block ends at {a.pc:08X}")
     return bytes(code), cave_end
@@ -312,6 +310,47 @@ def gain_cave() -> bytes:
     return a.assemble()
 
 
+def suit_cave() -> bytes:
+    """r5 = side buffer colour 8: SUIT there, BERET into bank 510 (both copies).
+
+    Uses r0 r3-r7; keeps r1, r2 and r14 for the round-init cave.
+    """
+    a = Assembler(SUIT_CAVE)
+    a.op(0xC700)  # mova words,r0 (patched below)
+    a.mov_l_label("bank", 3)
+    a.mov_l_label("copy", 4)
+    a.mov_imm(len(SUIT), 7)
+    a.label("loop")
+    a.op(0x6605)  # mov.w @r0+,r6        suit
+    a.mov_w_store(6, 5)
+    a.add_imm(2, 5)
+    a.op(0x6605)  # mov.w @r0+,r6        beret
+    a.mov_w_store(6, 3)
+    a.add_imm(2, 3)
+    a.mov_w_store(6, 4)
+    a.dt(7)
+    a.branch("bf/s", "loop")
+    a.add_imm(2, 4)
+    a.op(0x000B)  # rts
+    a.nop()
+    a.align4()
+    a.label("bank")
+    a.long(BANK510)
+    a.label("copy")
+    a.long(BANK510_COPY)
+    a.label("words")
+    a.data(
+        struct.pack(
+            ">10H", *(w for pair in zip(SUIT, BERET, strict=True) for w in pair)
+        )
+    )
+    code = bytearray(a.assemble())
+    disp = (a.labels["words"] - (SUIT_CAVE & ~3) - 4) // 4
+    code[0:2] = (0xC700 | disp).to_bytes(2, "big")
+    code += bytes(64 - len(code))
+    return bytes(code)
+
+
 def listing(code: bytes, address: int) -> list[str]:
     lines, pc = [], address
     while pc < address + len(code):
@@ -342,6 +381,7 @@ REWRITTEN = (
     ("PLAYER.Z", 0x06076524, 0x060765B1),
     ("PLAYER.Z", 0x060807AE, 0x060807B7),
     ("0.BIN", GAIN_CAVE, GAIN_CAVE + 31),
+    ("0.BIN", SUIT_CAVE, SUIT_CAVE + 63),
 )
 # Branches the hooks themselves retarget or contain (from, to-range file).
 KNOWN_BRANCHES = {0x06068FE8, 0x06068FEC}
@@ -430,6 +470,7 @@ def code_hooks() -> list[tuple[str, str, int, bytes, bytes]]:
         ("H4 refill + round-init cave", "PLAYER.Z", REFILL, REFILL_STOCK, refill),
         ("H3a gain entry", "PLAYER.Z", GAIN, stock["gain-entry"], gain_entry()),
         ("H3b gain cave", "0.BIN", GAIN_CAVE, stock["gain-cave"], gain_cave()),
+        ("H2b suit cave", "0.BIN", SUIT_CAVE, stock["suit-cave"], suit_cave()),
     ):  # fmt: skip
         if len(old) != len(code):
             raise SystemExit(f"{title}: {len(code)} bytes, stock {len(old)}")
@@ -462,6 +503,7 @@ def main() -> None:
             "H2 round-init hook": "round-init",
             "H3a gain entry": "gain-entry",
             "H3b gain cave": "gain-cave",
+            "H2b suit cave": "suit-cave",
         }.get(title)
         if key:
             want = bytes.fromhex(STOCK[key][1])
