@@ -1918,3 +1918,13 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
 - Rejected: matching the GIF's colour order to the ROM (three beret colours
   in a row found nothing); the ROM block holds the same colours in another
   order.
+
+## 2026-12-09 — CAM-016 follow-up — classic palette, exact suit (EXP-0049)
+
+- Corrected: the first R2 (`0F52`) came from the Jab palette (blue-grey
+  suit). The classic green-suit palette (in SSF2 `ssfe-03b` and SSF2T
+  `sfxe.03c`/`sfxe.04a`) has beret `0F00` and suit greens `0440 0462 0684
+  08A6 0AC8`. R2 is now `0F00`; the exact suit (SUIT) replaces G2 for CAM-017
+  at Colin's request.
+- Colin's option order for CAM-017: the extra beret sprite if a bank can be
+  found, else classic-only copies; never repaint the stock cells.

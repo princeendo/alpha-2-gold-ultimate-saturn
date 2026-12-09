@@ -56,8 +56,15 @@ def test_cps_word_to_rgb555_levels() -> None:
     assert mk.cps_levels(0x0000) == (0, 0, 0)
 
 
-def test_r2_starts_at_the_ssf2t_beret_red_and_darkens() -> None:
+def test_r2_starts_at_the_classic_beret_red_and_darkens() -> None:
     levels = [(w & 31, w >> 5 & 31, w >> 10 & 31) for w in mk.R2]
-    assert levels[0] == (31, 10, 4)
+    assert levels[0] == (31, 0, 0)  # CPS 0F00, the classic palette's beret
     assert all(w & 0x8000 for w in mk.R2)
     assert [r for r, _, _ in levels] == sorted((r for r, _, _ in levels), reverse=True)
+
+
+def test_classic_suit_is_the_arcade_greens_brightest_first() -> None:
+    levels = [(w & 31, w >> 5 & 31, w >> 10 & 31) for w in mk.SUIT]
+    assert levels[0] == mk.cps_levels(0x0AC8) == (21, 25, 17)
+    assert levels[4] == mk.cps_levels(0x0440) == (8, 8, 0)
+    assert all(w & 0x8000 for w in mk.SUIT)

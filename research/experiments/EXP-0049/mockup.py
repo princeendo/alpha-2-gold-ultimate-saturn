@@ -11,7 +11,8 @@ variant 0) and the classic bank (stock with G2 in 8-C). Looks:
 - ``repaint-in-place``: Alpha variant 0 with the same D beret (the side
   effect of repainting the stock cells);
 - ``second-sprite``: classic, beret pixels shaded with R1 (a bank with red in
-  8-C); ``second-sprite-R2``: the same with R2.
+  8-C); ``second-sprite-R2``: the same with R2; ``exact-suit-R2`` and
+  ``exact-suit-copy-to-D``: the arcade suit greens (SUIT) with R2 or flat D.
 
 Poses: idle, crouch, stand-x (layouts 0xDC88, 0xDD16, 0xF6E6), 3x scale.
 """
@@ -27,10 +28,13 @@ mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
 G2 = (0xAB08, 0xA286, 0x9A04, 0x9182, 0x8900)  # Colin's G2, colours 8-C
 # R1: red at D's hue (gauntlets 815E = 30,10,0), lightness stepped like G2.
 R1 = (0x98DF, 0x909B, 0x88B6, 0x8471, 0x802C)
-# R2: the SSF2T beret red, CPS word 0x0F52 (ssf2t.zip sfxe.04a, byte-swapped
-# file offset 0x4482E, word 12; equals zytor cammy/st01.gif entry 11 f05020),
-# on index 8, then darker by G2's lightness steps.
-SSF2T_BERET = 0x0F52
+# The classic (green-suit) SSF2/SSF2T Cammy palette, CPS words: ssf2 ssfe-03b
+# 0x12EDE, ssf2t sfxe.03c 0x17FC4 and sfxe.04a 0x44D3E (byte-swapped files).
+CLASSIC_CPS = (0x0111, 0x0FEC, 0x0FD9, 0x0EB7, 0x0D96, 0x0B63, 0x0840, 0x0440)
+CLASSIC_CPS += (0x0462, 0x0684, 0x08A6, 0x0AC8, 0x0F00, 0x0FF0, 0x0FFF, 0x0000)
+# R2: its beret red (word 12, 0F00) on index 8, darker by G2's steps. (The
+# 0F52 first used was the Jab palette's beret, ssf2t sfxe.04a 0x4482E.)
+SSF2T_BERET = CLASSIC_CPS[12]
 STEPS = (1.0, 5 / 6, 2 / 3, 1 / 2, 1 / 3)  # G2's green levels 24, 20, 16, 12, 8
 
 
@@ -47,6 +51,11 @@ def _ramp(rgb: tuple[int, int, int]) -> tuple[int, ...]:
 
 
 R2 = _ramp(cps_levels(SSF2T_BERET))
+# The suit: its five greens (words 7-11, darkest first) on 8-C, brightest first.
+SUIT = tuple(
+    0x8000 | b << 10 | g << 5 | r
+    for r, g, b in (cps_levels(w) for w in reversed(CLASSIC_CPS[7:12]))
+)
 BODY_OFFSET, D = 0x5B2C, 13
 POSES = {"idle": 0xDC88, "crouch": 0xDD16, "stand-x": 0xF6E6}
 SCALE, CELL_W, CELL_H = 3, 128, 128
@@ -93,7 +102,9 @@ def main() -> None:
     print("classic", " ".join(f"{w:04X}" for w in classic))
     print("R1", " ".join(f"{w:04X} {pal.rgb555(w)}" for w in R1))
     print("R2", " ".join(f"{w:04X} {pal.rgb555(w)}" for w in R2))
-    for name, bank in (("stock", stock), ("classic-G2", classic)):
+    print("SUIT", " ".join(f"{w:04X} {pal.rgb555(w)}" for w in SUIT))
+    exact = stock[:8] + list(SUIT) + stock[13:]
+    for name, bank in (("stock", stock), ("classic-G2", classic), ("suit", exact)):
         block = b"".join(w.to_bytes(2, "big") for w in bank)
         pal.swatch(out / f"swatch-{name}.png", block)
     for name, ramp in (("R1", R1), ("R2", R2)):
@@ -109,9 +120,11 @@ def main() -> None:
         "repaint-in-place": (stock, "flat-D"),
         "second-sprite": (classic, "ramp"),
         "second-sprite-R2": (classic, "ramp"),
+        "exact-suit-R2": (exact, "ramp"),
+        "exact-suit-copy-to-D": (exact, "flat-D"),
     }
     for name, (bank, look) in looks.items():
-        ramp = R2 if name.endswith("R2") else R1
+        ramp = R2 if "R2" in name else R1
         w, h, rgb = image(z, tiles, frames, bank, look, ramp)
         (out / f"mock-{name}.png").write_bytes(mcs.encode_png(w, h, rgb))
         print("wrote", out / f"mock-{name}.png")
