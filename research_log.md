@@ -1928,3 +1928,12 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   at Colin's request.
 - Colin's option order for CAM-017: the extra beret sprite if a bank can be
   found, else classic-only copies; never repaint the stock cells.
+
+## 2026-12-09 — CAM-017 step 1 — free colour banks (EXP-0050)
+
+- Poked each of the 128 CRAM-shadow banks magenta for 6 frames in nine
+  Training fight states: 49 banks changed no pixel in any state and kept
+  the magenta, so the beret sprite has candidate banks. Only one stage and
+  6 frames are covered; whole-match checks come next.
+- Fixed in passing: mednafen will not overwrite an existing screenshot, so
+  the probe deletes the old one first.
