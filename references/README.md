@@ -30,6 +30,23 @@ predecessor of the Gold revisions. MAME 0.289 audited both sets successfully
 with shared QSound firmware. `BGM-001` will establish individual cue mappings
 to Saturn events. [MAME CPS-2 definitions][cps2] · [Gold version lineage][gold]
 
+## SSF2 and SSF2T Arcade Sets
+
+`SRC-003` is the CPS-2 *Super Street Fighter II* (`ssf2`) and *Super Street
+Fighter II Turbo* (`ssf2t`) parent sets with 29 clones, supplied by Colin on
+2026-12-09 as leads for custom Cammy sprites, colours and hitboxes. Sprite
+graphics (`ssf.13m`–`ssf.20m`, `sfx.11m`–`sfx.27m`) are only in the two
+parents; the clones carry program ROMs. They are kept in ignored
+`local/references/ssf2/`. Nothing from them is a finding until checked
+against this game's own data. Every ZIP and member, with byte size, CRC-32
+and SHA-256, is in [ssf2_roms.tsv](ssf2_roms.tsv); every stored CRC matched
+on read.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `ssf2.zip` | 10330846 | `51d045c96091f0f129838aa434b9350b6e68396559f95cdd0f22892cd4ecf8c6` |
+| `ssf2t.zip` | 11892505 | `359337a89e7ed65b63424dd3e90281db8b73db7add3d24278ec9918de449435e` |
+
 ## Input Inventory
 
 The original archives are from the supplied `alpha_2_base` folder, with
