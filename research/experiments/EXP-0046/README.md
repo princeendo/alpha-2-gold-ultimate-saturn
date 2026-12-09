@@ -102,16 +102,24 @@ the 70,185 differing bytes. The P1 slot differs in 30 bytes:
   `+0x132`…`+0x143`, which point into the overlay;
 - a few state bytes.
 
-Two ~5 KB runs at `0x060562E0` and `0x06057741`, and 66 bytes at
-`0x0606396A`, also differ. They were not identified, and the two dumps
-are 23 frames apart.
+The shared battle code `PLAYER.Z` (169,632 bytes) is verbatim at
+`0x06075C00` in both dumps, so the battle code itself does not differ.
+Two ~5 KB runs at `0x060562E0` and `0x06057741`, 66 bytes at `0x0606396A`,
+and about 990 bytes in smaller runs (for example `0x0600C006`, 109 bytes;
+`0x0605E2F5`; `0x0606325C`; `0x060FEB00`–`0x060FED3B`) also differ. None
+of them was identified.
 
 **Inputs (same timings, facing the dummy).**
 
 | Input | `0A` | `18` |
 | --- | --- | --- |
-| Charge away 70, toward + HP (Psycho Shot) | Psycho Shot fireball (`0A-special-f20.png`) | **A different move**: a Psycho Crusher-style rush (`18-special-f20.png`), his SFII move on that input |
-| Meter `0x90`, away 70, toward 6, away 6, toward + HP (Psycho Crusher super) | **Super**: the screen darkens (mean brightness 88 → 22–23 on frames 12–42) | **No super**: no darkening (89–91 throughout), the same rush again; no level gauge shown for P1 |
+| Charge away 70, toward + HP (Psycho Shot) | Psycho Shot fireball (`0A-special-f20.png`) | **A different move**: a rush across the screen (`18-special-f20.png`; slot X `+0x10` goes `0x01A8` → `0x025C`) |
+| Meter `0x90`, away 70, toward 6, away 6, toward + HP (Psycho Crusher super) | **Super**: the gauge shows MAX 3 (`0A-super-f00.png`) and the screen darkens (mean brightness 88 → 22–23 on frames 12–42) | **No super**: no gauge (`18-super-f00.png`) and no darkening (89–91). X stays `0x022A`; what move, if any, came out was not identified |
+
+The super inputs did not start from matched positions: `0A` began at X
+`0x01AD`, `18` at `0x022A`, where its rush had ended. Only `18` was tried
+for a super; other forms may differ. Brightness is the mean of all RGB
+bytes of every sixth frame (reproduction below).
 
 **Decision (plan Task 2):** a form is **new code** in its own fighter
 overlay (`PLxx0.Z`, here `PL180.Z`). It is loaded in place of the base
@@ -136,7 +144,7 @@ for this record.
 
 | Table | Entries | Readers | `0A` / `18` / `1E` / `1F` | Holds |
 | --- | --- | --- | --- | --- |
-| `0x06044770` (P1), `0x060447F8` (P2) | u32 × 22 | `0600DEC8`, `0600DF44` | `PL0A0.Z` / **`PL180.Z`** / `PL1E0.Z` / `PL1F0.Z` (checked) | the fighter overlay, `PLxx0.Z` / `PLxx1.Z` |
+| `0x06044770` (P1), `0x060447F8` (P2) | u32 × 34 | `0600DEC8`, `0600DF44` | `PL0A0.Z` / **`PL180.Z`** / `PL1E0.Z` / `PL1F0.Z` (checked) | the fighter overlay, `PLxx0.Z` / `PLxx1.Z` |
 | `0x06046064`, `0x060458D8` | u32 × 30 | `0600E2E2` | `BDMUS0A` / **`BDMUS18`** (checked) | pre-fight demo pack and its transfer list |
 | `0x06046D70`, `0x06046DE8` | u32 × 30 | `06014346`, `0601470C` | own record for `18` | per-ID records |
 | `0x060477FC`, `0x06047878` | u32 × 31 | `060156C8` | own record for `18` | 12-byte select-screen records |
@@ -170,10 +178,16 @@ something gates those two. That gate was not found.
 
 **Branches on the ID:**
 
-- The form range is `0x12 ≤ ID ≤ 0x1D` (`0x0601525C`/`0x06015262`,
-  checked; also `0x060153F2`). An ID outside it, including Cammy's `1E`,
-  is treated as a base fighter.
-- The palette comes from `0.BIN` for IDs ≥ `0x18` (above).
+- On the select screen, `0x0601525C`/`0x06015262` (checked; also
+  `0x060153F2`) treat only `0x12 ≤ ID ≤ 0x1D` as a form. For those IDs
+  they take a halfword from `0x06047B3E` indexed by the press count, and
+  for others one from `0x06047B3A` indexed by `+0xA1`. This is the only
+  range check found. Whether other code rejects `1E` as a form is not
+  known.
+- The palette comes from `0.BIN` for IDs ≥ `0x18` (above). Forms `12` and
+  `15`–`17` do not use this path.
+- `cmp/eq #0x1D` on `+0xA2` at `0x0601FC4E` and `0x0601FCDC` bumps per-ID
+  counters, next to the `0x13` and `0x0D` compares. Not traced.
 - There is one `cmp/eq #0x18` in code, at `0x06032494` (the ID is `0A` or
   `18`; then `+0x118` and `+0x114` are tested). Not traced.
 - Mirror-match remaps (`0x0600D9AA`–`DACA`, `0x0600DE22`–`DF3C`): `13→11`,
@@ -187,27 +201,36 @@ something gates those two. That gate was not found.
 **Space:** no ID in `12`–`1D` is unused. `12` and `15`–`1C` are roster
 forms, `13` is Gen's second style, `14` is Shin Akuma, and `1D` (`PL1D0.Z`,
 base `0D`) is a table form that the cold-boot survey did not reach. `1E` is Cammy,
-outside the form range. `1F`–`21` are mirror-match resources. The 30- and
-31-entry tables have no entry for `1E` or `1F`, the 22-entry resource
-tables end at `21`, and the base map wraps at `0x20` (`ID & 0x1F`).
+outside the select screen's form range. `1F`–`21` are mirror-match
+resources. The 30-entry tables have no entry for `1E`. The 31-entry tables
+have one for `1E` (`0x060477FC[1E]` = `0x06047664`) but none for `1F`. The
+34-entry resource tables end at `21`, and the base map wraps at `0x20`
+(`ID & 0x1F`). `1D` is "in use" only by its table row, its overlay
+`PL1D0.Z`, its base-map entry and the two compares above. It was never
+reached at runtime.
 
 **Decision (plan Task 3):** an EX Cammy ID needs entries in at least these
 tables: overlay names (2), CHA (2, could repeat `1E`'s), demo pack and
 list (2), per-ID records (2), select records (2), palette (1), base map
-(1), form table (1 row), plus the shared tables (about 15, which could
-repeat `1E`'s). There is no spare entry past `1F` in any of them. A new ID
-also has to pass the `12`–`1D` range check, or the check has to change.
+(1), form table (1 row), plus the shared tables (about 15 found, which could
+repeat `1E`'s). The list may be incomplete: the first scan cut some tables
+short (fixed after the final review; the rerun added one candidate,
+`0x0604EA0C`, whose index is a byte of a stack record `& 0x1F`, not traced
+to the fighter byte). No table has a spare entry past `21`. A new form ID
+also has to pass the select screen's `12`–`1D` check, or that check has to
+change.
 
 ## Task 4: decision sheet for Colin
 
 **How a stock form is built** (Tasks 2–3). It is a separate fighter ID in
 `12`–`1D`, with its **own SH-2 move overlay** (`PLxx0.Z`/`PLxx1.Z`, P1 and
 P2; `PL180.Z` is 62,287 bytes). It also has its own pre-fight demo pack,
-select and per-ID records, and a palette taken from `0.BIN`. It shares the
+select and per-ID records, and (for IDs ≥ `0x18`) a palette taken from
+`0.BIN`. It shares the
 base fighter's sprites (`CHA`), `SET`, win and loss packs, stage, course
 and rival. The same stick input does a different move (Bison's charge
-input gives the SFII Psycho Crusher), and on the super input `18` showed
-no super (no flash, no gauge). So a form is new **code** on top of
+input gives `18` a rush instead of a fireball), and on the super input
+`18` showed no super (no gauge, no darkening). Only `18` was traced. So a form is new **code** on top of
 **shared art**, not a data swap.
 
 **What EX Cammy could reuse.** Her sprites `PL1E_CHA.BIN` (404,000
@@ -218,23 +241,26 @@ rows and rival entry.
 code, built the way `PL180.Z` is for Bison. Her current overlay
 `PL1E0.Z` is 83,803 bytes, so expect tens of KB. This is by far the
 largest cost, and it lives on the disc, not in the nearly full `0.BIN`
-caves. She also needs a palette, a demo pack or a fallback, and table
-entries.
+caves. She also needs a palette (`1E` already has `0x0604F1AC` = `0600`),
+a demo pack or a fallback, and table entries.
 
 **Choices that are Colin's:**
 
 1. **Base game:** Super SFII (Cammy's debut) or Super Turbo. This decides
    which moveset the new overlay copies.
-2. **Supers and custom combos:** stock forms appear to have no super on
-   the input tested, and no gauge. Should EX Cammy follow that (classic,
+2. **Supers and custom combos:** Bison's form `18` had no super on the
+   input tested, and no gauge. The other forms were not tried. Should EX Cammy follow that (classic,
    no supers), or keep one?
 3. **Her own ID or a Start press on `1E`:**
    - A Start press on her cell needs a form ID. Every ID in `12`–`1D` is
-     taken, and `1E` itself is outside the range the form code accepts.
-     So this means either reusing `1D` (a gated stock form of `0D`),
-     or widening the range check and the per-ID tables.
-   - Her own ID ≥ `0x20` needs every per-ID table extended past its end,
-     and the `ID & 0x1F` base map changed.
+     taken, and the select screen treats only `12`–`1D` as forms. So this
+     means either reusing `1D` (a gated stock form of `0D`: its base-map
+     entry `0D`, its overlay entries, its two `cmp/eq #0x1D` branches and
+     its `0x0604F1AC` entry `0000` would all change), or widening the
+     select-screen check and the per-ID tables.
+   - Her own ID past `21` (`20` and `21` are mirror-match entries) needs
+     every per-ID table extended past its end, and the `ID & 0x1F` base
+     map changed.
    - Both are code and table work in `0.BIN`, and the caves are nearly
      full (`DEMO_CAVE` 214/220, `DEMO_CAVE2` 78/86).
 4. **A cheaper look-only option:** a palette swap of `1E` with her current
@@ -248,9 +274,9 @@ No build task is planned until Colin chooses.
 A stock alternate form is its own fighter ID in `12`–`1D`, chosen by Start
 presses from the 19-row table at `0x06047B44`. It runs its own SH-2 move
 overlay (`PLxx0.Z`/`PLxx1.Z`) on the base fighter's sprites and set, with
-its own demo pack, records and `0.BIN` palette. The same input gives a
-different move, and `18` showed no super on the super input. Every ID up
-to `21` has a use, so EX Cammy needs new move code and either a new ID
+its own demo pack and records, and (for IDs ≥ `0x18`) a `0.BIN` palette.
+The same input gives a different move, and `18` showed no super on the
+super input. Every ID up to `21` has a use (`1D` only statically), so EX Cammy needs new move code and either a new ID
 (tables extended) or a reused form slot. Scope: the stock image in
 Mednafen 1.32.1 with no cart, P1 (Bison's cell also P2), cold boot; one
 form (`18`) traced at runtime; the tables are from `0.BIN` only. Not
@@ -279,7 +305,8 @@ forms keep a super, 4 MiB and hardware. No image byte was changed.
 | `t2-18/trace.log` | 1699 | `1b6f700414a3bd735d948c874d5cadc4070b7234727e3156d7990a25c0c9a9d8` |
 | `t2-0A-intro/trace.log` | 1699 | `f585048bcdf63f94310738c8ccf30a3dd4f4ba42b167ad608da55c46807eb058` |
 | `t2-18-intro/trace.log` | 1699 | `98bb97283c43eeaf6267d541a35b0fc4857bc225e0f79b43c93ce22da7d28154` |
-| `scan_id.txt` | 54423 | `423814abac7049bbfca65da36e81441470d210048e08f72bf9a0af29421ccbf2` |
+| `scan_id.txt` | 54866 | `786b4e693c55e676d5bd34796789f177811d25a66eff4c780993557bcef1e6bf` |
+| `scan_id-v1.txt` (before the truncation fix) | 54423 | `423814abac7049bbfca65da36e81441470d210048e08f72bf9a0af29421ccbf2` |
 | `build/EXP-0046/ram-0A.bin` | 1048576 | `b1313e2bea72ddf63c276e80b08668fa3d2a9b7f72fc8ace6d8b5e8217eccb8a` |
 | `build/EXP-0046/ram-18.bin` | 1048576 | `dbd8efba89b355c41909c78a98ec34defa84f12a7edc2d4bb71899d4272462ea` |
 | `build/EXP-0041/files/PL0A0.Z` | 75847 | `b7435b396844021f1b54ee31a588957a16a94154d70458b6a7c6e89ebbc617b6` |
@@ -314,4 +341,14 @@ cp $ev/t2-checkpoint/bison-cell.mc0 $ev/t2-0A/; cp $ev/t2-checkpoint/bison-cell.
 $t $ev/t2-0A 0A bison-cell 0 > $ev/t2-0A/trace.log                             # stock CUE
 $t $ev/t2-18 18 bison-cell 1 > $ev/t2-18/trace.log                             # stock CUE
 python3 -I research/experiments/EXP-0046/scan_id.py build/EXP-0041/files/0.BIN > $ev/scan_id.txt
+# brightness of every sixth frame (Task 2 table)
+./invenv.sh python -B -c "
+import sys; sys.path.insert(0, 'research/experiments/EXP-0041'); import text_extent as t
+for l in ('0A', '18'):
+    for mv in ('special', 'super'):
+        out = []
+        for f in range(0, 61, 6):
+            rows = t.read_png(f'$ev/t2-{l}/{l}-{mv}-f{f:02d}.png')[-1]
+            out.append(sum(map(sum, rows)) // sum(map(len, rows)))
+        print(l, mv, out)"
 ```

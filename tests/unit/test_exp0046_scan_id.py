@@ -103,6 +103,14 @@ def test_disp_load_adds_a_shifted_base():
     assert table(tables, BASE + 0x48, 4).refs == [BASE]
 
 
+def test_disp_base_does_not_cut_the_literal_table_short():
+    # Final review: a displacement read must not end the table its literal
+    # names. 0x04 is an indexed read through r1, so base + 0x40 is a table.
+    data = long_table_program(0x20, (0x02, 0x5312), (0x04, 0x021E))
+    tables = scan_id.find_tables(data)
+    assert table(tables, BASE + 0x40, 4).count == 0x20
+
+
 def id_program(*words: tuple[int, int]) -> bytes:
     # 0x00: mov.w @(disp=0x20,PC),r0 -> literal at 0x00 + 4 + 0x40 = 0x44.
     # 0x02: mov.b @(r0,r14),r3 (0x03EC), the fighter byte read.

@@ -14,7 +14,8 @@ decoder ``literal_loads``, unchanged) with two scanners:
      halfwords < 0x1000 or >= 0xF000 (small signed); longs that are work-RAM
      pointers (0x06000000-0x060FFFFF, 0x00200000-0x002FFFFF) or small
      (< 0x10000 or >= 0xFFFF0000). The run also stops at the next address
-     any literal names (another table starts there) and at the end of 0.BIN.
+     any literal names (another table starts there; a literal +
+     displacement base does not end a run) and at the end of 0.BIN.
    - A run of at least ``MIN_ENTRIES`` (0x19, so entry 0x18 exists) is a
      candidate. ``indexed`` means a reader uses ``mov.x @(r0,Rm)`` or
      ``add`` with the literal register in the next ``READ_WINDOW``
@@ -154,19 +155,23 @@ def find_tables(data: bytes, min_entries: int = MIN_ENTRIES) -> list[Table]:
     end = BASE + len(data)
     refs: dict[int, set[int]] = defaultdict(set)
     flags: dict[int, list[bool]] = defaultdict(lambda: [False, False])
+    literals: set[int] = set()
     for pc, reg, address, size in scan_e4.literal_loads(data):
         value = u(data, address, size) if size == 4 else None
         if value is None or not BASE <= value < end:
             continue
+        literals.add(value)
         indexed, code, disps = reader_flags(data, pc, reg)
         for base in {value} | {value + d for d in disps}:
             refs[base].add(pc)
             flags[base][0] |= indexed
             flags[base][1] |= code
-    starts = sorted(refs)
+    bounds = sorted(literals)
     tables = []
-    for position, base in enumerate(starts):
-        limit = starts[position + 1] if position + 1 < len(starts) else end
+    for base in sorted(refs):
+        # Only a literal value ends a table: a literal + displacement base
+        # lies inside the table its literal names.
+        limit = next((b for b in bounds if b > base), end)
         for size in (1, 2, 4):
             first = u(data, base, size)
             kind = None if first is None else value_class(first, size)
