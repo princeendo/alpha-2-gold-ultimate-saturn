@@ -49,3 +49,15 @@ def test_recolour_maps_beret_pixels_only() -> None:
     beret = {(0, 0)}
     assert mk.recolour(pix, beret, "flat-D") == {(0, 0): 13, (1, 0): 9, (2, 0): 3}
     assert mk.recolour(pix, beret, "ramp") == {(0, 0): 16, (1, 0): 9, (2, 0): 3}
+
+
+def test_cps_word_to_rgb555_levels() -> None:
+    assert mk.cps_levels(0x0F52) == (31, 10, 4)
+    assert mk.cps_levels(0x0000) == (0, 0, 0)
+
+
+def test_r2_starts_at_the_ssf2t_beret_red_and_darkens() -> None:
+    levels = [(w & 31, w >> 5 & 31, w >> 10 & 31) for w in mk.R2]
+    assert levels[0] == (31, 10, 4)
+    assert all(w & 0x8000 for w in mk.R2)
+    assert [r for r, _, _ in levels] == sorted((r for r, _, _ in levels), reverse=True)

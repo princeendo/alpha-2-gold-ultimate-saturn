@@ -1908,3 +1908,13 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
 - Inconclusive: R2. Both SSF2T lead pages give Cammy's palettes only as
   GIF images; no values were taken from memory. Needs Colin's OK to fetch
   the GIF, or the palette located in SRC-003.
+
+## 2026-12-09 — CAM-016 follow-up — R2 from the SSF2T palette (EXP-0049)
+
+- With Colin's OK, read zytor's `cammy/st01.gif` (16-colour table) and
+  found the same palette in SRC-003 `ssf2t.zip` `sfxe.04a` (byte-swapped,
+  offset `0x4482E`; same in `ssf2td`). The beret red is CPS `0F52`; R2 is
+  that red on index 8, darkened by G2's steps for 9–C.
+- Rejected: matching the GIF's colour order to the ROM (three beret colours
+  in a row found nothing); the ROM block holds the same colours in another
+  order.

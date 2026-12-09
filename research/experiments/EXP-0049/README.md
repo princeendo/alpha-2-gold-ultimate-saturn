@@ -271,12 +271,29 @@ Red ramps (`swatch-*.png` in `local/evidence/EXP-0049/`, and
 - **R1** (new, made here): the gauntlets' red hue (D `815E` = 30, 10, 0) with
   lightness stepped like G2. `98DF (31,6,6) 909B (27,4,4) 88B6 (22,5,2)
   8471 (17,3,1) 802C (12,1,0)`.
-- **R2** (SSF2T beret red) is not derived yet. Colin's two lead pages give
-  Cammy's palettes only as GIF images, with no values in their text. The
-  default palette is presumably the Jab image (`images/cammy/st01.gif` on
-  zytor, by button order, not a label). Reading it means downloading that
-  GIF (needs Colin's OK) or finding the palette in the SRC-003 arcade
-  ROMs.
+- **R2** (SSF2T beret red), from two sources that agree (Colin approved the
+  download on 2026-12-09):
+  - **GIF**: `https://www.zytor.com/~johannax/jigsaw/sf/images/cammy/st01.gif`
+    (the Jab button on zytor's Cammy page, Colin's lead), 1,349 bytes,
+    SHA-256 `59b669081c0033402e7a2444d4838ef3c60fc0d9f5f5b4e886becdba4ff69ba5`,
+    kept in `local/evidence/EXP-0049/r2-gif/`. `gif_palette.py` decodes its
+    16-entry table and all 6,696 pixels. The beret's rows use entry 11
+    `f05020` (172 px, the beret's own red), plus entries 10 `b07050` and 12
+    `905040`, which are shared with skin shadows and outline.
+  - **ROM**: SRC-003 `ssf2t.zip` member `sfxe.04a` (524,288 bytes, SHA-256
+    `2b5b904a9c3bc948d6765895388e97913cd96953d2e7728c53787fbe6a4a4e1c`, as in
+    `references/ssf2_roms.tsv`). The file is byte-swapped. At swapped offset
+    `0x4482E` there is a 16-word CPS palette (`0RGB`): `0111 0FEC 0FD9 0EB7
+    0D96 0B75 0954 0458 0669 089A 09CA 0CEA 0F52 0FF8 0FFF 0000`. It holds
+    all 15 GIF colours (GIF value = level × 16), in a different order. The
+    decrypted `ssf2td` `sfxed.04a` has the same block at the same offset.
+    The beret red is word 12, `0F52`.
+  - **Derivation**: `0F52`'s 4-bit levels scaled to 5 bits give (31, 10, 4)
+    for index 8. Indices 9–C are darker by G2's lightness steps (1, 5/6,
+    2/3, 1/2, 1/3), because the arcade's own darker beret tones are skin
+    browns that this bank cannot share. `915F (31,10,4) 8D1A (26,8,3) 8CF5
+    (21,7,3) 88B0 (16,5,2) 846A (10,3,1)`. R2 is more orange than R1 and
+    close to the gauntlets' red, as in SSF2T.
 
 Mock-ups are recoloured renders of walked frames (idle, crouch, stand-x),
 not game captures, in `build/EXP-0049/mock/`:
@@ -287,9 +304,10 @@ not game captures, in `build/EXP-0049/mock/`:
 | copy-to-D: flat gauntlet red | `mock-copy-to-D.png` | `172f3615d3f7bd0a819e71211b6dac558fb5bd8c8d0949c0ed067e8f5128d3fa` |
 | repaint-in-place: Alpha variant 0 gets the red beret too | `mock-repaint-in-place.png` | `67c5705fb3a43a4e533b5939291e68ca1999327213dbf7d5fc51ff9281092fbf` |
 | second-sprite: R1 shaded red | `mock-second-sprite.png` | `5c3cc02c1e254632306a0fb87d5eb32377474c1b0c38e74785ce78c79d7d5843` |
+| second-sprite: R2 (SSF2T) shaded red | `mock-second-sprite-R2.png` | `b3317f1da7efb31d1191d811fb751c4e60db00fa1ed9beaf704af35b1bcfff0d` |
 
-Evidence hashes: `local/evidence/EXP-0049/task2-hashes.sha256` (6 files),
-SHA-256 `88f3ed3a14a3d30e8390b5dae1ac73351c02b7f4c1ea6d8beb34af01ae29c004`.
+Evidence hashes: `local/evidence/EXP-0049/task2-hashes.sha256` (7 files, with the GIF),
+SHA-256 `6c711d061630e75f0a87501394b03db4f46729388bdfe4b8236718914288697d`.
 
 ## Decision sheet for Colin (CAM-017 waits on this)
 
@@ -313,9 +331,11 @@ Choices:
      state left free, and an extra part per frame.
    - **repaint-in-place** needs no hook, but it rebuilds the whole CHA and
      gives Alpha Cammy a red beret, which breaks the plan's constraint.
-2. **Ramp.** R1 (above). R2, the SSF2T red, needs one of these:
-   - your OK to download the zytor `cammy/st01.gif` and read its palette;
-   - the palette located in the SRC-003 ROMs.
+2. **Ramp.** R1 (a pure red, made here) or R2 (the SSF2T beret red `0F52`,
+   found in both the zytor GIF and the SRC-003 ROM). Compare
+   `mock-second-sprite.png` with `mock-second-sprite-R2.png`, and
+   `swatch-R1.png` with `swatch-R2.png`. R2 sits close to the gauntlets'
+   orange-red.
 3. **Accept or drop these consequences:**
    - With a red beret, classic Cammy no longer looks like kick-button Alpha
      Cammy (lime green) in a mirror match. That settles CAM-015's open design
