@@ -269,6 +269,28 @@ a demo pack or a fallback, and table entries.
 
 No build task is planned until Colin chooses.
 
+### Colin's choices (2026-12-08)
+
+1. **Base game:** Super Street Fighter II.
+2. **Supers:** none, and no super meter at all, as with Bison's `18`.
+3. **Selection:** one more Start press on the M. Bison cell. No press gives
+   M. Bison (`0A`), one gives classic M. Bison (`18`), two give Alpha Cammy
+   (`1E`, as now), and three give classic Cammy.
+4. **What classic Cammy is:** essentially Cammy who cannot build super
+   meter, with her own colours (green is her SSFII default, not blue). No
+   new moveset is asked for.
+
+So the build reuses Cammy's moves and art. It changes her palette, removes
+or disables her meter, and adds a fourth step to the Bison cell's Start
+cycle. That is much smaller than the new-overlay cost above. Facts for the
+plan:
+- Stock row `0x0A` of `0x06047B44` is `0A 18 FF FF`, the same in the
+  default image, so the default image's `1E` step comes from EXP-0029's
+  code, not this row.
+- The select screen treats `1E` as a base fighter.
+- Whether classic Cammy needs her own ID, or can be `1E` with a flag, is
+  the first design question. Every ID up to `21` is in use.
+
 ## Conclusion
 
 A stock alternate form is its own fighter ID in `12`–`1D`, chosen by Start

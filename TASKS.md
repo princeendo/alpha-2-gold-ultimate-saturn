@@ -46,8 +46,9 @@ Physical Saturn sign-off is Colin's. CAM-010 (Shin Akuma) is blocked.
 CAM-012 (the EX Cammy survey) is done
 ([EXP-0046](research/experiments/EXP-0046/README.md), D-062): a stock form is
 its own ID with its own move overlay on the base fighter's art, and no ID up
-to `21` is free. EX Cammy waits on Colin's choices in the EXP-0046 decision
-sheet. CAM-013
+to `21` is free. Colin chose (2026-12-08): classic Cammy is Cammy with her SSFII
+green colours and no super meter, reached by a third Start press on the
+Bison cell (`0A`, `18`, `1E`, classic). It is not planned yet (CAM-014). CAM-013
 is done ([EXP-0045](research/experiments/EXP-0045/README.md), D-061): in the
 default image Cammy's course rows hold Rose (`09`) where they held Dhalsim, so
 he appears only as the inserted rival and the course then resumes (Mednafen, P1,
@@ -112,7 +113,7 @@ checkpoints.
 | Candidate | First bounded question | Starting evidence |
 | --- | --- | --- |
 | Same-pair Versus rematch | Can one action at the post-match list repeat the pair and settings while preserving the tally, mirror and mixed loads, and ordinary reselection? | [Ranked QoL candidates](research/experiments/EXP-0022/README.md#prototype-order) |
-| EX Cammy | Surveyed by CAM-012 (D-062, EXP-0046). A stock form is its own ID (`12`–`1D`) with its own SH-2 move overlay (`PLxx0.Z`) on the base fighter's sprites and set, its own demo pack, records and palette; the same input gives a different move, and Bison's form showed no super. EX Cammy needs a new overlay (her `PL1E0.Z` is 83,803 bytes) and either a new ID past `21` (every per-ID table extended, the `ID & 0x1F` map changed) or a reused form slot (`1D`) with the `12`–`1D` range check widened; the `0.BIN` caves are nearly full. Waiting on Colin's choices: Super SFII or Super Turbo, supers, own ID or Start press, or a palette-only look. | [Decision sheet](research/experiments/EXP-0046/README.md#task-4-decision-sheet-for-colin) · [Bison cell `0A 18 1E`](research/experiments/EXP-0029/README.md) · [Per-ID tables](research/experiments/EXP-0042/README.md) |
+| EX Cammy | Surveyed by CAM-012 (D-062, EXP-0046). A stock form is its own ID (`12`–`1D`) with its own SH-2 move overlay (`PLxx0.Z`) on the base fighter's sprites and set, its own demo pack, records and palette; the same input gives a different move, and Bison's form showed no super. EX Cammy needs a new overlay (her `PL1E0.Z` is 83,803 bytes) and either a new ID past `21` (every per-ID table extended, the `ID & 0x1F` map changed) or a reused form slot (`1D`) with the `12`–`1D` range check widened; the `0.BIN` caves are nearly full. Colin chose (2026-12-08, EXP-0046): SSFII base; no supers and no super meter; a third Start press on the Bison cell (none `0A`, one `18`, two `1E`, three classic Cammy); classic Cammy is Cammy's moves with her SSFII green palette and no meter, so no new overlay. Next: plan CAM-014 (own ID or `1E` with a flag first). | [Decision sheet](research/experiments/EXP-0046/README.md#task-4-decision-sheet-for-colin) · [Bison cell `0A 18 1E`](research/experiments/EXP-0029/README.md) · [Per-ID tables](research/experiments/EXP-0042/README.md) |
 | Broader soundtrack | Which arcade cue matches one additional Saturn event? Establish the source, loop, transition, and stock fallback before extending the selector. | [Saturn stream map](research/experiments/EXP-0004/README.md) · [Gen comparison](research/experiments/EXP-0005/README.md) |
 | Broader fighter coverage | For one additional move or sound event, does a matched stock mirror/mixed comparison show a reproducible difference? | [Stock Zangief](research/experiments/EXP-0003/README.md) · [Stock Rose](research/experiments/EXP-0008/README.md) |
 
