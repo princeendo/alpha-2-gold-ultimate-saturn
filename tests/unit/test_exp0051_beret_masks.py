@@ -26,3 +26,8 @@ def test_conflicts_counts_cells_with_beret_and_other_on_one_pixel() -> None:
         {"frame": 1, "beret": {}, "other": {3: {5}}},
     ]
     assert bm.conflicts(rows) == 1
+
+
+def test_unpack_inverts_pack() -> None:
+    m = {1: bytes([1]) * 32, 3: bytes([2]) * 32}
+    assert bm.unpack(bm.pack(m, ncells=5), ncells=5) == m

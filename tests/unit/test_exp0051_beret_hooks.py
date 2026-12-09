@@ -1,0 +1,118 @@
+"""Synthetic checks for the EXP-0051 beret overlay (CAM-017 Task 4)."""
+
+import struct
+from importlib import import_module
+from pathlib import Path
+
+import pytest
+
+NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
+needs_nwd = pytest.mark.skipif(not NWD.exists(), reason="needs the NWD assembler")
+
+bh = (
+    import_module("research.experiments.EXP-0051.beret_hooks") if NWD.exists() else None
+)
+fs = import_module("research.experiments.EXP-0049.frame_set")
+cc = import_module("research.experiments.EXP-0049.cha_codec")
+facts = import_module("research.experiments.EXP-0051.facts")
+
+
+@needs_nwd
+def test_layout_encoding_round_trips() -> None:
+    pos = [(-23, -108), (-7, -108), (9, -108), (-39, -92), (5, -60), (5, -60)]
+    data = bh.encode_layout(pos)
+    assert fs.layout(data, 0, len(pos)) == pos
+
+
+@needs_nwd
+def test_run_entry_gains_overlay_runs_with_the_part_flips() -> None:
+    entry = struct.pack(">HHI", 3, 4, 0x060B0000) + struct.pack(
+        ">4H", 0x4010, 1, 0x20, 0
+    )
+    parsed = bh.parse_entry(entry, 0)
+    assert parsed.cells == ((0x10, 1), (0x11, 1), (0x20, 0)) and parsed.size == 16
+    new = bh.new_entry(parsed, {0x11: 5921}, 0x060B1000)
+    assert struct.unpack(">HHI", new[:8]) == (4, 4, 0x060B1000)
+    assert new[8:16] == entry[8:16] and new[16:20] == struct.pack(
+        ">2H", 0x4000 | 5921, 0
+    )
+
+
+@needs_nwd
+def test_cell_list_entry_pads_to_four_cells() -> None:
+    entry = struct.pack(">HHI", 2, 0, 0x060B0000) + struct.pack(
+        ">4H", 0x8030, 0x31, 0x31, 0x31
+    )
+    parsed = bh.parse_entry(entry, 0)
+    assert parsed.cells == ((0x30, 2), (0x31, 0)) and parsed.size == 16
+
+
+@needs_nwd
+def test_grow_z_relocates_a_referenced_entry() -> None:
+    base = 0x06100000
+    z = bytearray(0x38)
+    z[0:4] = (base + 0x38).to_bytes(4, "big")  # table descriptor
+    z[4:8] = (base + 0x10).to_bytes(4, "big")  # record array pointer
+    z[0x10:0x16] = struct.pack(">HHh", 1, 0x8000, 0)
+    z[0x20:0x2C] = struct.pack(">HHI2H", 1, 4, base + 0x30, 0x4005, 0)
+    z[0x30:0x36] = struct.pack(">3h", -8, -16, 0)
+    z += b"".join(o.to_bytes(3, "big") for o in [*range(0, 1024, 128), 1024])
+    new = bh.grow_z(
+        bytes(z),
+        base,
+        {5: 9},
+        [1024],
+        1100,
+        frames=(0x20, 0x2C),
+        records=(0x10, 0x20),
+        descriptor=0,
+        table=0x38,
+        ncells=8,
+    )
+    assert new[4:0x38] == z[4:0x10] + new[0x10:0x16] + z[0x16:0x38]
+    at = 0x20 + struct.unpack_from(">h", new, 0x14)[0]
+    entry = bh.parse_entry(new, at)
+    assert at == 0x38 and entry.cells == ((5, 1), (9, 1))
+    assert fs.layout(new, entry.layout - base, 2) == [(-8, -16), (-8, -16)]
+    table = int.from_bytes(new[0:4], "big") - base
+    offsets = [
+        int.from_bytes(new[table + 3 * i : table + 3 * i + 3], "big") for i in range(11)
+    ]
+    assert offsets[8:] == [1024, 1024, 1100] and len(new) == table + 33
+
+
+@needs_nwd
+def test_dispatcher_recolours_only_new_cells() -> None:
+    code = bh.dispatcher()
+    assert len(code) == 64 and facts.CAVES[1][0] == bh.DISPATCH
+    text = "\n".join(bh.listing(code, bh.DISPATCH))
+    assert "cmp/hs r0,r8" in text and "jmp" not in text and "jsr" not in text
+    words = {int.from_bytes(code[i : i + 2], "big") for i in range(0, 64, 2)}
+    assert bh.FIRST_NEW in words
+    longs = {int.from_bytes(code[i : i + 4], "big") for i in range(0, 64, 4)}
+    assert facts.P1_OBJECT + 0x11F in longs
+
+
+@needs_nwd
+def test_emit_hook_replaces_the_tail_in_place() -> None:
+    new = bh.emit_hook()
+    assert len(new) == len(bh.EMIT_STOCK) == 0x06011E9C - facts.EMIT_HOOK
+    assert bh.EMIT_STOCK[:18] == facts.EMIT_STOCK
+    assert new[-4:] == bh.DISPATCH.to_bytes(4, "big")
+    text = "\n".join(bh.listing(new, facts.EMIT_HOOK))
+    for want in ("mov.w r8,@(r0,r3)", "jsr @r1", "bra 0x06011D82", "dt r3"):
+        assert want in text, want
+
+
+@needs_nwd
+def test_overlay_tile_keeps_only_masked_pixels() -> None:
+    out = bh.overlay_tile(bytes([0x89]) * 128, bytes([0b1000_0001]) + bytes(31))
+    assert out[0] == 0x80 and out[3] == 0x09 and not any(out[4:])
+
+
+@needs_nwd
+def test_cha_tail_holds_the_overlay_cells() -> None:
+    cha = bytes(1024)
+    new, first = bh.grow_cha(cha, {3: bytes([0xAA]) * 128}, {3: bytes([0xFF]) * 32})
+    assert new[:1024] == cha and first == {3: 1024}
+    assert cc.decode_cell(new, 1024) == bytes([0xAA]) * 128

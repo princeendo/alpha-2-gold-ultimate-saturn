@@ -118,3 +118,87 @@ in both the shadow (`0x0605463C`) and the second copy (`0x0605563C`). It
 keeps r1, r2 and r14. `design_hooks.py` checks every hook's stock bytes
 against the default image; its branch and literal scan is unchanged.
 The hook list is now 14 hooks, 387 bytes, 347 of them changed.
+
+## Task 4: the overlay parts and hooks
+
+```bash
+./invenv.sh python -B research/experiments/EXP-0051/beret_hooks.py build/EXP-0048/image-files build/EXP-0051/masks/masks.bin build/EXP-0051/grown
+./invenv.sh python -B research/experiments/EXP-0051/poke_overlay.py RUN P-idle.mc0 build/EXP-0051/grown
+```
+
+The plan's blob (overlay parts added at draw time by a routine) failed its
+RAM proof. A first build put the routine in the CHA tail. In `P-idle` the
+beret came out red with R2 shading, but later parts were scrambled: 3,703
+changed pixels in the idle snap, and a boot part out of place in the crouch.
+The slot allocator `0x060135C0` sizes its blocks from the frame entry's
+total before the part loop, so parts added during the loop overflow it.
+The overlay parts therefore go into Cammy's frame data:
+
+- `PL1E_CHA.BIN` gains 459 pre-masked cells (only the beret pixels of each
+  beret cell) after the stock end, 11,719 bytes. They are cells 5921 to 6379
+  in a grown cell table.
+- `PL1E0.Z` and `PL1E1.Z` hold 376 frame entries (`0xB640`–`0xDC4C`): 336 in
+  run format (flags `0004`, `0104` and `0204`) and 40 cell lists (flag
+  `0000`, one word per cell, padded to 4 cells).
+- Animation records are 12 bytes: a count, flags (bit 15 ends the array),
+  and a signed 16-bit frame offset from `0xB640`. They lie in
+  `0x5EA0`–`0xB640` and are found from absolute pointers and chaining.
+  The walk found 1,040 records, including all 9 runtime samples.
+- Every flag-`0004` beret entry that a record reaches gets a relocated copy
+  with one single-cell run per beret cell, appended with the same flip, and
+  a layout that repeats that part's position. No overlay pixel is covered
+  by a later part in any of the 325 frames, so appending keeps the draw
+  order. That is 265 of the 278 such entries.
+- Records hold 16-bit offsets, so the copies go where the cell table was
+  (`0x101F8`). The new layouts follow, then the grown table. The table
+  descriptor at Z `0x5E98` (copied to `0x0600C06C` and `0x0600C16C`) is
+  repointed.
+- 922 records are repointed. The largest frame has 37 parts, and each Z
+  file is 101,423 bytes (room `0x1D000`). The two Z files still differ
+  only by the `0x1D000` rebase.
+- Not covered: the 13 other flag-`0004` beret entries, the 15 in
+  `0104`/`0204` entries (no record found) and the 30 in cell lists (drawn
+  by variant D, which the hook does not reach). These keep the stock beret.
+
+Hooks in `0.BIN`:
+
+- B1, at `0x06011E6A` (50 bytes, in place): the stock decode-list append,
+  a call to B2, then the stock run and part loops, rewritten shorter.
+  New bytes:
+  `85fc53f5300c038540017001d108410b81fc63f143102f318d027801af7c000985f420088901af680009a1060009060498dc`.
+- B2, in the cave at `0x060498DC` (64 bytes). It acts only when the cell is
+  5921 or later, the part's SRCA base is a fighter side (`0xB000` or
+  `0xD800`), and that side's mark `+0x11F` is 1. It then sets COLR to
+  `(stock & 0xF800) | 0x0510`. New bytes:
+  `901b38028b1750f440194009882c8d03e10088368b0fe104d20860134018002c88018b0862c372e660214019c9f8cb054018cb102201000b000917210604f6a3`.
+- Alpha Cammy (mark 0) draws the overlay parts in her own bank, which gives
+  the same pixels. Each overlay costs one extra decoded and drawn part.
+
+Outputs (SHA-256):
+
+- `PL1E_CHA.BIN`: 415,719 bytes,
+  `64af379bdeb9e0f9ef1aebb2ebcd4e046bb09bd6c54f7b804cbf79cda986e817`.
+- `PL1E0.Z`: `31ca470b63e50fdfd7f7513912856ff9115a887eee50e2f0bf2f949325603e0b`.
+- `PL1E1.Z`: `75ad987324acd22535f324ad438d0d9cdf3a8fe3e89787abc6532752edf30403`.
+
+RAM proof (no cartridge, P1 Cammy, Training; stock Mednafen through EXP-0028
+with `-sound.volume 0`). `poke_overlay.py` pokes into RAM:
+
+- the two hooks;
+- the CHA tail;
+- the changed Z bytes (skipping the runtime-mutable `0x533F`–`0x5356`) and
+  the Z tail;
+- the table pointer;
+- mark 1;
+- R2 in bank 510.
+
+Results:
+
+- `P-idle` (crouch, idle and stand-x snaps): 46, 47 and 40 pixels changed,
+  each within a beret-sized box of about 12 × 6 px. The beret is red with
+  R2 shading, and nothing else moves (`poke3-idle/compare.png`, SHA-256
+  `33d34227b4cd4db5e6a27c452d560afff1e8cb08a38702ea342d94ba0c40bd98`).
+- `P-spiral`: 0, 0, 22 and 63 pixels changed. The first two snaps reuse the
+  frame cached before the poke.
+
+Evidence: `local/evidence/EXP-0051/poke3-*`.

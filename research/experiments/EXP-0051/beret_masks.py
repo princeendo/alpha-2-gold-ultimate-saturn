@@ -59,6 +59,16 @@ def pack(masks: dict[int, bytes], ncells: int) -> bytes:
     return head + b"".join(masks[c] for c in sorted(masks))
 
 
+def unpack(data: bytes, ncells: int) -> dict[int, bytes]:
+    index = [int.from_bytes(data[2 * c : 2 * c + 2], "big") for c in range(ncells)]
+    at = 2 * ncells
+    return {
+        c: data[at + 32 * n : at + 32 * n + 32]
+        for c, n in enumerate(index)
+        if n != 0xFFFF
+    }
+
+
 def contact(z, tiles, frames, m: dict[int, bytes], words: list[int]) -> bytes:
     rows = -(-len(frames) // COLS)
     w = W * COLS

@@ -1,0 +1,361 @@
+"""Classic Cammy's beret overlay: hooks and grown files (CAM-017 Task 4).
+
+usage: beret_hooks.py IMAGE-FILES-DIR MASKS-BIN OUT-DIR
+
+Each beret cell gets a pre-masked copy (its beret pixels only) appended to
+``PL1E_CHA.BIN`` as cell ``FIRST_NEW`` onward. In ``PL1E0.Z`` and ``PL1E1.Z``
+every run-format frame entry (flag ``xx04``, drawn by variant C) that an
+animation record reaches and that holds beret cells gets a relocated copy
+with one extra part per beret cell, at the end and at the same position and
+flip (no overlay pixel is covered by a later part in any of 325 frames).
+The copies go where the cell table was (records hold signed 16-bit offsets
+from the first entry, ``FRAMES``); new layouts and the grown cell table
+follow, and the table descriptor (``DESCRIPTOR``, copied to ``0x0600C06C``
+and ``0x0600C16C``) is repointed. The slot allocator and decode list are
+sized from the entry total, so the parts are real parts of the frame.
+
+Per part drawn by variant C (EXP-0051 Task 1):
+
+1. ``emit_hook`` (in place at ``0x06011E6A``, 50 bytes): the stock decode-list
+   append, a call to ``dispatcher``, and the stock run and part loops,
+   rewritten shorter.
+2. ``dispatcher`` (``0.BIN`` cave ``0x060498DC``): returns unless the cell is
+   ``FIRST_NEW`` or later, the side (from the SRCA base, ``0xB000`` P1,
+   ``0xD800`` P2) is a fighter and that side's mark ``+0x11F`` is 1 (classic);
+   then sets the part's COLR to bank 510 (``(stock & 0xF800) | 0x510``).
+   Alpha Cammy (mark 0) draws the overlay in her own bank: the same pixels.
+"""
+
+import struct
+import sys
+from importlib import import_module
+from pathlib import Path
+from typing import NamedTuple
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/sh2"))
+Assembler = import_module("asm").Assembler
+decode = import_module("disasm").decode
+cc = import_module("research.experiments.EXP-0049.cha_codec")
+sc = import_module("research.experiments.EXP-0049.set_census")
+fs = import_module("research.experiments.EXP-0049.frame_set")
+f = import_module("research.experiments.EXP-0051.facts")
+
+NCELLS = 5920
+FIRST_NEW = NCELLS + 1  # entry 5920 is the stock end entry (404,000)
+DISPATCH = 0x060498DC
+EMIT_END = 0x06011E9C  # variant D starts here
+EMIT_STOCK = bytes.fromhex(
+    "85fc700181fc53f570ff600d4000303c208163f173ff2f31633f23388d027801"
+    "af7a000985f420088901af660009a1040009"
+)
+FRAMES = (0xB640, 0xDC4C)  # Z offsets of the frame entries
+RECORDS = (0x5EA0, 0xB640)  # animation records lie here
+DESCRIPTOR = 0x5E98  # absolute long: the cell table
+Z_BASES = (0x060A2C00, 0x060BFC00)  # PL1E0.Z (P1), PL1E1.Z (P2)
+Z_ROOM = 0x1D000
+SLOT_MARK = f.P1_OBJECT + 0x11F
+COLR_KEEP, COLR_BANK = 0xF800, 0x0510
+
+
+def emit_hook() -> bytes:
+    a = Assembler(f.EMIT_HOOK)
+    for name, address in (
+        ("part", 0x06011D82),
+        ("run", 0x06011D64),
+        ("done", 0x060120A4),
+    ):
+        a.labels[name] = address
+    a.op(0x85FC)  # mov.w @(24,r15),r0   decode count
+    a.op(0x53F5)  # mov.l @(20,r15),r3   decode list
+    a.op(0x300C)  # add r0,r0
+    a.op(0x0385)  # mov.w r8,@(r0,r3)    list[count] = cell (stock)
+    a.op(0x4001)  # shlr r0
+    a.add_imm(1, 0)
+    a.mov_l_label("dispatch", 1)
+    a.jsr(1)
+    a.op(0x81FC)  # mov.w r0,@(24,r15)   count + 1 (delay slot)
+    a.op(0x63F1)  # mov.w @r15,r3        cells left in the run
+    a.dt(3)
+    a.op(0x2F31)  # mov.w r3,@r15
+    a.branch("bt/s", "next_run")
+    a.add_imm(1, 8)  # next cell (stock delay slot)
+    a.branch("bra", "part")
+    a.nop()
+    a.label("next_run")
+    a.op(0x85F4)  # mov.w @(8,r15),r0    parts left
+    a.tst(0, 0)
+    a.branch("bt", "end")
+    a.branch("bra", "run")
+    a.nop()
+    a.label("end")
+    a.branch("bra", "done")
+    a.nop()
+    a.label("dispatch")
+    a.long(DISPATCH)
+    code = a.assemble()
+    assert a.pc == EMIT_END, hex(a.pc)
+    return code
+
+
+def dispatcher() -> bytes:
+    """r8 = cell, r12 = the next command; uses r0-r2."""
+    a = Assembler(DISPATCH)
+    a.mov_w_label("first", 0)
+    a.op(0x3802)  # cmp/hs r0,r8
+    a.branch("bf", "ret")
+    a.op(0x50F4)  # mov.l @(16,r15),r0   SRCA base
+    a.op(0x4019)  # shlr8 r0
+    a.op(0x4009)  # shlr2 r0
+    a.op(0x8800 | 0xB000 >> 10)  # cmp/eq #0x2C,r0   P1
+    a.branch("bt/s", "side")
+    a.mov_imm(0, 1)
+    a.op(0x8800 | 0xD800 >> 10)  # cmp/eq #0x36,r0   P2
+    a.branch("bf", "ret")
+    a.mov_imm(4, 1)
+    a.label("side")  # r1 = side * 4
+    a.mov_l_label("mark", 2)
+    a.mov(1, 0)
+    a.shll8(0)  # side * 0x400
+    a.op(0x002C)  # mov.b @(r0,r2),r0    mark
+    a.op(0x8801)  # cmp/eq #1,r0
+    a.branch("bf", "ret")
+    a.mov(12, 2)
+    a.add_imm(6 - 32, 2)  # the part's COLR
+    a.op(0x6021)  # mov.w @r2,r0
+    a.op(0x4019)  # shlr8 r0
+    a.op(0xC900 | COLR_KEEP >> 8)  # and #0xF8,r0
+    a.op(0xCB00 | COLR_BANK >> 8)  # or #0x05,r0
+    a.shll8(0)
+    a.op(0xCB00 | COLR_BANK & 0xFF)  # or #0x10,r0
+    a.op(0x2201)  # mov.w r0,@r2
+    a.label("ret")
+    a.rts()
+    a.nop()
+    a.label("first")
+    a.word(FIRST_NEW)
+    a.align4()
+    a.label("mark")
+    a.long(SLOT_MARK)
+    code = a.assemble()
+    assert len(code) == 64, len(code)
+    return code
+
+
+def overlay_tile(tile: bytes, mask: bytes) -> bytes:
+    out = bytearray(128)
+    for i in range(256):
+        if mask[i // 8] & 0x80 >> i % 8:
+            out[i // 2] |= tile[i // 2] & (0xF0 if i % 2 == 0 else 0x0F)
+    return bytes(out)
+
+
+def encode_layout(pos: list[tuple[int, int]]) -> bytes:
+    """A layout (``frame_set.layout``) yielding ``pos``: rows of cells 16 px apart."""
+    rows: list[list[tuple[int, int]]] = []
+    for x, y in pos:
+        row = rows[-1] if rows else None
+        if row and len(row) < 64 and (x, y) == (row[-1][0] + 16, row[-1][1]):
+            row.append((x, y))
+        else:
+            rows.append([(x, y)])
+    (x0, y0), out = rows[0][0], b""
+    last, y = (x0, y0), y0
+    for i, row in enumerate(rows):
+        dy, w = row[0][1] - y, len(row) - 1
+        assert -512 <= dy < 512
+        if i == 0:
+            out += struct.pack(">3h", x0, y0, w)
+        else:
+            out += struct.pack(">hH", row[0][0] - last[0], (dy << 6 | w) & 0xFFFF)
+        last, y = row[-1], row[0][1]
+    return out
+
+
+class Entry(NamedTuple):
+    total: int
+    flag: int
+    layout: int  # absolute
+    cells: tuple[tuple[int, int], ...]  # (cell, flip bits 14-15)
+    size: int
+    body: bytes  # the bytes after the 8-byte head
+
+
+def parse_entry(data: bytes, at: int) -> Entry:
+    total, flag, layout = struct.unpack_from(">HHI", data, at)
+    if flag & 0xFF == 4:  # runs of (first cell | flips, length - 1)
+        run_at, cells = at + 8, []
+        while len(cells) < total:
+            w, last = struct.unpack_from(">HH", data, run_at)
+            run_at += 4
+            cells += [(c, w >> 14) for c in range(w & 0x3FFF, (w & 0x3FFF) + last + 1)]
+        assert len(cells) == total
+        return Entry(
+            total, flag, layout, tuple(cells), run_at - at, data[at + 8 : run_at]
+        )
+    assert flag == 0, hex(flag)  # one word per cell, padded to 4 cells
+    words = struct.unpack_from(f">{total}H", data, at + 8)
+    cells = [(w & 0x3FFF, w >> 14) for w in words]
+    size = 8 + 2 * (-(-total // 4) * 4)
+    return Entry(total, flag, layout, tuple(cells), size, data[at + 8 : at + size])
+
+
+def new_entry(entry: Entry, new_cells: dict[int, int], layout: int) -> bytes:
+    """Run-format ``entry`` plus one single-cell run per overlaid cell, at the end."""
+    assert entry.flag & 0xFF == 4
+    extra = [(new_cells[c], flip) for c, flip in entry.cells if c in new_cells]
+    head = struct.pack(">HHI", entry.total + len(extra), entry.flag, layout)
+    runs = b"".join(struct.pack(">HH", flip << 14 | c, 0) for c, flip in extra)
+    return head + entry.body + runs
+
+
+def find_records(
+    z: bytes, base: int, starts: set[int], frames: int, region
+) -> list[int]:
+    """Animation records: 12 bytes, ``count, flags, frame offset (signed, from
+    ``frames``)``, chained until flag bit 15; arrays found from absolute longs
+    into ``region`` and from the end of a found array."""
+    lo, hi = region
+
+    def walk(p):
+        rows = []
+        while p + 12 <= hi and len(rows) < 64:
+            count, flags, offset = struct.unpack_from(">HHh", z, p)
+            if not (1 <= count <= 0xFFF and frames + offset in starts):
+                return None
+            rows.append(p)
+            if flags & 0x8000:
+                return rows
+            p += 12
+        return None
+
+    longs = (
+        int.from_bytes(z[x : x + 4], "big") - base for x in range(0, len(z) - 3, 2)
+    )
+    todo = sorted({p for p in longs if lo <= p < hi and p % 4 == 0})
+    arrays: dict[int, list[int]] = {}
+    while todo:
+        p = todo.pop()
+        if p not in arrays and (rows := walk(p)):
+            arrays[p] = rows
+            todo.append(rows[-1] + 12)
+    return sorted({r for rows in arrays.values() for r in rows})
+
+
+def grow_cha(cha: bytes, tiles, masks) -> tuple[bytes, dict[int, int]]:
+    """(new CHA, stock cell -> overlay stream offset), streams after the stock end."""
+    out, offsets = bytearray(cha), {}
+    for cell in sorted(masks):
+        offsets[cell] = len(out)
+        out += cc.encode_cell(overlay_tile(tiles[cell], masks[cell]))
+    return bytes(out), offsets
+
+
+def grow_z(
+    z,
+    base,
+    new_cells,
+    cha_offsets,
+    cha_len,
+    *,
+    frames=FRAMES,
+    records=RECORDS,
+    descriptor=DESCRIPTOR,
+    table=cc.TABLE_OFFSET,
+    ncells=NCELLS,
+) -> bytes:
+    """Z with relocated beret entries, new layouts and the grown table (module doc)."""
+    assert int.from_bytes(z[descriptor : descriptor + 4], "big") == base + table
+    assert len(z) == table + 3 * (ncells + 1)
+    entries, at = {}, frames[0]
+    while at < frames[1]:
+        entries[at] = parse_entry(z, at)
+        at += entries[at].size
+    assert at == frames[1]
+    recs = find_records(z, base, set(entries), frames[0], records)
+    reached = {frames[0] + struct.unpack_from(">h", z, r + 4)[0] for r in recs}
+    moved = [
+        a
+        for a in sorted(reached)
+        if entries[a].flag & 0xFF == 4
+        and any(c in new_cells for c, _ in entries[a].cells)
+    ]
+    new_at, at = {}, table
+    for a in moved:
+        new_at[a] = at
+        e = entries[a]
+        at += e.size + 4 * sum(c in new_cells for c, _ in e.cells)
+    assert at - frames[0] <= 0x7FFF, hex(at)
+    layouts: dict[bytes, int] = {}
+    out, tail = bytearray(z[:table]), bytearray()
+    for a in moved:
+        e = entries[a]
+        pos = fs.layout(z, e.layout - base, e.total)
+        pos += [p for p, (c, _) in zip(pos, e.cells, strict=True) if c in new_cells]
+        lay = encode_layout(pos)
+        if lay not in layouts:
+            layouts[lay] = at + len(tail)
+            tail += lay + bytes(-len(lay) % 4)
+        out += new_entry(e, new_cells, base + layouts[lay])
+    assert len(out) == at
+    out += tail
+    new_table = len(out)
+    out += z[table:]
+    out += b"".join(o.to_bytes(3, "big") for o in [*cha_offsets, cha_len])
+    for r in recs:
+        old = frames[0] + struct.unpack_from(">h", z, r + 4)[0]
+        if old in new_at:
+            struct.pack_into(">h", out, r + 4, new_at[old] - frames[0])
+    for x in range(0, frames[0] - 3, 2):  # absolute longs to a moved entry
+        old = int.from_bytes(z[x : x + 4], "big") - base
+        if old in new_at:
+            out[x : x + 4] = (base + new_at[old]).to_bytes(4, "big")
+    out[descriptor : descriptor + 4] = (base + new_table).to_bytes(4, "big")
+    return bytes(out)
+
+
+def grow(cha, zs, tiles, masks):
+    """(new CHA, new Z files) for ``zs`` = [(data, load base)]."""
+    new_cha, offsets = grow_cha(cha, tiles, masks)
+    new_cells = {c: FIRST_NEW + k for k, c in enumerate(sorted(offsets))}
+    cha_offsets = [offsets[c] for c in sorted(offsets)]
+    return new_cha, [grow_z(z, b, new_cells, cha_offsets, len(new_cha)) for z, b in zs]
+
+
+def hooks() -> list[tuple[str, str, int, bytes, bytes]]:
+    """(title, file, address, stock, new), as ``design_hooks.hooks``."""
+    return [
+        ("B1 variant C emit hook", "0.BIN", f.EMIT_HOOK, EMIT_STOCK, emit_hook()),
+        ("B2 overlay dispatcher", "0.BIN", DISPATCH, bytes(64), dispatcher()),
+    ]
+
+
+def listing(code: bytes, address: int) -> list[str]:
+    return [
+        decode(code, address, pc)[1] for pc in range(address, address + len(code), 2)
+    ]
+
+
+def main() -> None:
+    files, masks_bin, out = (Path(p) for p in sys.argv[1:4])
+    out.mkdir(parents=True, exist_ok=True)
+    bm = import_module("research.experiments.EXP-0051.beret_masks")
+    masks = bm.unpack(masks_bin.read_bytes(), NCELLS)
+    z, cha, tiles, _frames = sc.load(files)
+    z1 = (files / "PL1E1.Z").read_bytes()
+    new_cha, (new_z0, new_z1) = grow(
+        cha, list(zip([z, z1], Z_BASES, strict=True)), dict(enumerate(tiles)), masks
+    )
+    assert max(len(new_z0), len(new_z1)) <= Z_ROOM
+    for name, data in (
+        ("PL1E_CHA.BIN", new_cha),
+        ("PL1E0.Z", new_z0),
+        ("PL1E1.Z", new_z1),
+    ):
+        (out / name).write_bytes(data)
+        print(name, len(data), "bytes")
+    print("overlay cells", len(masks), "tail", len(new_cha) - len(cha))
+
+
+if __name__ == "__main__":
+    main()
