@@ -1777,3 +1777,37 @@ Emulator and static only, no cart, no RAM poke.
   `1E` round (same 76-byte cave, re-laid out). Still open for Task 5:
   the Versus CAMMY row (with H1d), attract, a no-press continue confirm,
   and mode entry other than ARCADE.
+
+
+## 2026-12-09 — CAM-014 Task 5 — classic Cammy poke proof (EXP-0047 Part 5)
+
+- Rejected: H1d (`SELECT.Z` `0x06068FE4` `8B02` → `0009`) offers classic
+  Cammy in Versus. Versus never loads `SELECT.Z`: on the Versus list
+  `0x06066000` reads `4F22E063` (then `2FE6E308`), `OPENING.Z` is at
+  `0x06068000`, and `0.BIN` (`0x0601520E`, `0x060155C6`) writes `+0xA2`.
+  After a Versus match the game returns to the same list. The Versus flag
+  `0x0604F3B3` is `01` there, and the chooser's Versus branch was not
+  reached in any run (`task5-vexplore`). Colin then dropped H1d.
+- Rejected: port 2 drives the Training dummy. `2left` for 30 frames left
+  its X at 752 (`task5-acexplore`), so the Alpha Counter check moved to
+  Versus.
+- Rejected: Alpha Cammy's Alpha Counter is forward, down-forward, down (or
+  down, down-forward, forward; or down, down-back, back) + kick. On stock
+  P2 blocking P1's Z, only back, down-back, down + kick fired (meter
+  `0090` → `0048`, P1 hit), and only at some gaps (1 and 9 frames after
+  the press, not 5).
+- Inconclusive: the Training gauge setting `0x060536B8`. With 200 frames
+  per setting, 0 gave no refill and 1 and 2 both stopped at `0x30`, on
+  stock and poked runs alike (`task5-B-ctl`), not the `0x30`/`0x60`/`0x90`
+  per setting that Parts 2 and 4 read from the code. The Task 5 check
+  became the matched one (Alpha refills, classic stays `0000`).
+- Noted for the Versus CAMMY-row design: the Versus list never writes
+  `+0x11F`. With P2's mark set for one Versus match, P2's next CAMMY-row
+  pick in the same session was classic again (mark `01`, `+0xD2` `02`,
+  G2, no meter; `task5-vdbg` and `task5-main`, leg C+). The round init keeps the mark in a
+  `1E` round, so a Versus hook must write the mark on every list confirm.
+- Noted: on the continue roster with no press the fighter was `0A` (the
+  press count restarts), with the old mark `01`; the round init cleared it
+  in the `0A` round (leg E+).
+- Driver: on the challenger roster P1's SPEED box is also open, so the
+  roster waits for P1's confirm too (first challenger runs timed out).
