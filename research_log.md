@@ -1821,3 +1821,45 @@ Emulator and static only, no cart, no RAM poke.
   Counter that KO'd P1 took it from `0005` to `FFFF`; an unsigned compare
   read that as no hit (`task5r0-main-ctl`, discarded; the test is now
   signed and needs P2's meter to drop too).
+
+## 2026-12-09 — CAM-014 Task 4b — Versus: the CAMMY row (EXP-0047 Part 4b)
+
+Colin's decision (2026-12-08): Bison's Versus cell gives no Cammy and H1d is
+dropped; classic Cammy in Versus comes from one Start press on the CAMMY list
+row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
+
+- **The Versus CAMMY row goes through the `SELECT.Z` chooser** (the brief's
+  lead and Part 4's H1d premise). Rejected: `SELECT.Z` is not resident in
+  Versus, and `0x06068F9A` had no hit in the probe. Versus uses the `0.BIN`
+  list and table `0x06047B44`. H1d therefore cannot change Versus mode.
+  Its `0x0604F3B3` test matters only if the chooser runs while that byte
+  is set (not seen; open).
+- **A PC-relative `mov.w` in the `jmp` delay slot of V2** (first V2,
+  run `task4b-proof-try1`). Rejected by an SH-2 rule, not a Mednafen
+  fault: a PC-relative load in a delay slot computes its address from the
+  branch target (or the delay-slot address), not from the slot's own
+  position as the assembler assumed (SH-1/SH-2 programming manual,
+  delayed-branch rules; to verify against the manual). `+0xA2` stayed
+  `5E` with mark 0, and the stores went to wrong offsets (the run then
+  corrupted RAM). V2 now loads `0x51` with `mov #imm`, and V3 doubles it.
+- **The list setup resets the press count after a match** (the template
+  copy at `0x06014CEC`). Rejected: rows and counts survive the return
+  (P2 `1B`, count 1).
+- Driver faults (not image faults): `fight()` first held punch and walk
+  together and landed no hits (`try2`). The meter then read 0 for both
+  sides, so the leg was rewritten as walk-in exchanges. Kick (A) confirms
+  gave P1 variant 1 (lime), which looks like G2 (`try4`), so confirms
+  became X. Runs `try3` and `control-try5` were killed by an outside
+  SIGTERM (another session's emulator cleanup) and repeated.
+
+## 2026-12-09 — CAM-014 Task 6 — closeout (EXP-0047)
+
+- Closed CAM-014 as done (emulator only, RAM-poke proofs, no image byte
+  changed). Part 4b was merged into the EXP-0047 README after Part 4.
+- Corrected: Part 1 of the README called `0x060536B8` the Training meter
+  setting. It is the refill's base pointer; the GAUGE setting is
+  `0x060536C1` (Part 5).
+- Left open (known_unknowns): the Alpha Counter's own refusal check (only
+  the zero meter was shown), H4 for fighters other than Cammy and for P2, a
+  4 MiB write-watch on the two `0.BIN` caves, whether attract ever stages a
+  fight, and the Arcade starting-meter writers (seen storing 0).
