@@ -57,7 +57,9 @@ reading the fighter byte (`0x0604F626`, P2 `0x0604FA26`) after each press.
   So the table is not per side. In Training, P2's Start does not join.
 - Every cycle wraps after its last form. Ryu and Chun-Li have two forms.
 - Colin's lead holds on the stock roster: all seven SFII fighters have a
-  form, and Akuma (`02`) has none.
+  form, and Akuma (`02`) has none within four presses. (Correction,
+  EXP-0047: the count runs to 5, and a fifth press gives Shin Akuma `14`
+  on his cell and `1D` on cell `0D`.)
 - The default image differs only on the Bison cell (`0A 18 1E 0A 18`,
   Cammy's `1E`), as in EXP-0029.
 - Each form changes the roster portrait or the small sprite. `1B`, `18`
@@ -72,6 +74,8 @@ reading the fighter byte (`0x0604F626`, P2 `0x0604FA26`) after each press.
 **IDs `12`–`1F`:** `12 15 16 17 18 19 1A 1B 1C` are roster forms. `13` was
 seen as Gen's second style mid-fight (EXP-0045), `14` is the stock Shin
 Akuma challenger, and `1E` is Cammy. `1D` and `1F` are not seen as forms.
+(Correction, EXP-0047: a fifth Start press gives `14` on the Akuma cell and
+`1D` on cell `0D`. This survey pressed four times.)
 The disc still has `PL1D0.Z` and `PL1F0.Z` (Task 3). "Not seen" is not
 "free". Task 3 settles which IDs have table entries.
 
@@ -173,8 +177,9 @@ whose bytes have bit 7 set (`83 83`, `85 85`, …) is a cell with no form;
 the Cammy cell `12` is `9E 9E`. An alternative table `0x06047B90`, chosen
 by a per-side byte at `0x06046310` whose writer was not found, keeps only
 `02 14` and `04 12`. The cold-boot survey saw neither `02 → 14` (Akuma →
-Shin Akuma) nor `0D → 1D`, although both rows are in the table, so
-something gates those two. That gate was not found.
+Shin Akuma) nor `0D → 1D` in four presses. EXP-0047 found that a fifth
+press selects them: the roster's Start-press count indexes six grids in
+`SELECT.Z`, and only the sixth has `14` and `1D`.
 
 **Branches on the ID:**
 
@@ -200,14 +205,14 @@ something gates those two. That gate was not found.
 
 **Space:** no ID in `12`–`1D` is unused. `12` and `15`–`1C` are roster
 forms, `13` is Gen's second style, `14` is Shin Akuma, and `1D` (`PL1D0.Z`,
-base `0D`) is a table form that the cold-boot survey did not reach. `1E` is Cammy,
+base `0D`) is the fifth-press form of cell `0D` (EXP-0047). `1E` is Cammy,
 outside the select screen's form range. `1F`–`21` are mirror-match
 resources. The 30-entry tables have no entry for `1E`. The 31-entry tables
 have one for `1E` (`0x060477FC[1E]` = `0x06047664`) but none for `1F`. The
 34-entry resource tables end at `21`, and the base map wraps at `0x20`
 (`ID & 0x1F`). `1D` is "in use" only by its table row, its overlay
-`PL1D0.Z`, its base-map entry and the two compares above. It was never
-reached at runtime.
+`PL1D0.Z`, its base-map entry and the two compares above. This survey
+did not reach it; a fifth Start press on cell `0D` selects it (EXP-0047).
 
 **Decision (plan Task 3):** an EX Cammy ID needs entries in at least these
 tables: overlay names (2), CHA (2, could repeat `1E`'s), demo pack and
@@ -254,7 +259,7 @@ a demo pack or a fallback, and table entries.
 3. **Her own ID or a Start press on `1E`:**
    - A Start press on her cell needs a form ID. Every ID in `12`–`1D` is
      taken, and the select screen treats only `12`–`1D` as forms. So this
-     means either reusing `1D` (a gated stock form of `0D`: its base-map
+     means either reusing `1D` (the fifth-press form of `0D`, EXP-0047: its base-map
      entry `0D`, its overlay entries, its two `cmp/eq #0x1D` branches and
      its `0x0604F1AC` entry `0000` would all change), or widening the
      select-screen check and the per-ID tables.
@@ -298,11 +303,12 @@ presses from the 19-row table at `0x06047B44`. It runs its own SH-2 move
 overlay (`PLxx0.Z`/`PLxx1.Z`) on the base fighter's sprites and set, with
 its own demo pack and records, and (for IDs ≥ `0x18`) a `0.BIN` palette.
 The same input gives a different move, and `18` showed no super on the
-super input. Every ID up to `21` has a use (`1D` only statically), so EX Cammy needs new move code and either a new ID
+super input. Every ID up to `21` has a use (`1D` is the fifth-press form of
+`0D`, EXP-0047), so EX Cammy needs new move code and either a new ID
 (tables extended) or a reused form slot. Scope: the stock image in
 Mednafen 1.32.1 with no cart, P1 (Bison's cell also P2), cold boot; one
 form (`18`) traced at runtime; the tables are from `0.BIN` only. Not
-covered: the gate on `02 → 14` and `0D → 1D`, the writer of
+covered: the writer of
 `0x06046310`, the battle-overlay tables at `0x0609EFEC`, whether other
 forms keep a super, 4 MiB and hardware. No image byte was changed.
 

@@ -1677,3 +1677,26 @@ nothing happened. They are kept as `t2-*-intro`. The first P2 legs walked
 the wrong path and then crashed twice; these are kept under
 `stock-p2/first/`. Not explained: the gate on `02 → 14` and `0D → 1D`.
 Emulator and static only, no cart. Colin now chooses the EX Cammy design.
+
+## 2026-12-08 — CAM-014 Task 1 — The press count (EXP-0047 Part 1)
+
+The plan's lead held. On the default image's Training roster, P1's select
+state is at `0x06051134`, and `state+0x64` counts Start presses: 1 to 5,
+then 0, and a cursor move resets it. The Bison cell gave
+`0A 18 1E 0A 18 1E 0A` over presses 0–6. On the stock image a fifth press
+gave `14` on the Akuma cell and `1D` on cell `0D`, so EXP-0046's "gated"
+reading was wrong: its survey stopped at four presses. EXP-0046, D-062 and
+the CAM-012 unknowns row are corrected.
+
+Rejected hypothesis: the count (or the grid number) reaches the fight.
+Three matched legs selected `1E` from 2, 5 and 8 presses and ran to the
+live round. The select screen cleared the count at main state `1.1.6.4`,
+and no work RAM H byte held 2/5 or the grid offsets. `0x060494A7` rose by
+one per press without wrapping (a total, not the count). So `CARRY` is
+none, and the classic mark must be made at selection time.
+
+Process notes: a single `idle 1800` step exceeded the agent's 30 s step
+timeout, so the checkpoint boot was redone in three `idle 600` steps. A
+read-watch check was started while an earlier background command was
+about to kill the same emulator; it hung and was rerun in a fresh launch.
+Emulator and static only, no cart, no RAM poke.
