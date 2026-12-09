@@ -331,7 +331,7 @@ Choices:
      state left free, and an extra part per frame.
    - **repaint-in-place** needs no hook, but it rebuilds the whole CHA and
      gives Alpha Cammy a red beret, which breaks the plan's constraint.
-2. **Ramp.** R1 (a pure red, made here) or R2 (the SSF2T beret red `0F52`,
+2. **Ramp. Chosen: R2 (Colin, 2026-12-09).** The candidates were R1 (a pure red, made here) and R2 (the SSF2T beret red `0F52`,
    found in both the zytor GIF and the SRC-003 ROM). Compare
    `mock-second-sprite.png` with `mock-second-sprite-R2.png`, and
    `swatch-R1.png` with `swatch-R2.png`. R2 sits close to the gauntlets'
