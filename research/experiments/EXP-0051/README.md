@@ -178,8 +178,8 @@ Outputs (SHA-256):
 
 - `PL1E_CHA.BIN`: 415,719 bytes,
   `64af379bdeb9e0f9ef1aebb2ebcd4e046bb09bd6c54f7b804cbf79cda986e817`.
-- `PL1E0.Z`: `31ca470b63e50fdfd7f7513912856ff9115a887eee50e2f0bf2f949325603e0b`.
-- `PL1E1.Z`: `75ad987324acd22535f324ad438d0d9cdf3a8fe3e89787abc6532752edf30403`.
+- `PL1E0.Z`: `c2b2d0637af3da681384c05db88d1f5712a5d9ceb47d6a7774559c52644d0585`.
+- `PL1E1.Z`: `77de3cb42b1cb3c07abe898bc96df4a34e466b394e76acb549381269ea983b5c`.
 
 RAM proof (no cartridge, P1 Cammy, Training; stock Mednafen through EXP-0028
 with `-sound.volume 0`). `poke_overlay.py` pokes into RAM:
@@ -236,3 +236,26 @@ for n in image no-classic; do ./invenv.sh python -m tools.disc.iso9660 "build/EX
   a hook, and the three grown files equal `classic_files` of the control's
   files.
 - All 204,949 Track 1 sectors pass `tools.disc.sector.is_valid`.
+
+### Fix: the frame-entry base stays put (Task 6)
+
+The first Task 5 image reset the console to the BIOS CD player about 23
+frames after round init in every Cammy Training fight, Alpha and classic, at
+both cart settings. The causes ruled out, one test each:
+
+- the relocation itself: an image that relocates the unchanged files plays
+  normally;
+- the load: all five fight files match the disc in RAM before round init;
+- the records: putting all 1,824 repointed record bytes back to stock in RAM
+  before round init does not help.
+
+The cause: `grow_z` also repointed every absolute long equal to a moved
+entry's address. The only such long was `PL1E0.Z` `0x5E9C`, the frame-entry
+base `0x060AE240` (copied to `0x0600C070`) that every record's 16-bit offset
+is added to. The first entry (`0xB640`) moved, so the base moved to the old
+table position and every frame resolved to the wrong bytes. That pass is
+removed (`test_grow_z_relocates_a_referenced_entry` now also pins a frame-base
+long). After the fix, classic and Alpha Training fights go live in a cold
+boot (`fight_state.py`, no cart), the static gate passes and all 204,949
+sectors are valid. The new Z hashes are above; the CHA is unchanged.
+`fight_state.py` is the cold-boot load watcher used to find this.

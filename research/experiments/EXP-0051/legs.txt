@@ -1,0 +1,25 @@
+image none main-none main main
+no-classic none main-none-ctl ctl main --control
+image extram4 main-4m main4 main
+no-classic extram4 main-4m-ctl ctl4 main --control
+image none training-none tr training
+no-classic none training-none-ctl trctl training --control
+image extram4 training-4m tr4 training
+no-classic extram4 training-4m-ctl trctl4 training --control
+image none versus-none vr versus
+no-classic none versus-none-ctl vrctl versus --control
+image extram4 versus-4m vr4 versus
+no-classic extram4 versus-4m-ctl vrctl4 versus --control
+image none challenger-none chal challenger
+no-classic none challenger-none-ctl chalctl challenger --control
+image extram4 challenger-4m chal4 challenger
+no-classic extram4 challenger-4m-ctl chalctl4 challenger --control
+image none refill-none R refill
+no-classic none refill-none-ctl Rctl refill --control
+image extram4 refill-4m R4 refill
+no-classic extram4 refill-4m-ctl Rctl4 refill --control
+image none mirror-none M mirror
+no-classic none mirror-none-ctl Mctl mirror --control
+image extram4 mirror-4m M4 mirror
+no-classic extram4 mirror-4m-ctl Mctl4 mirror --control
+image extram4 watch-4m W watch

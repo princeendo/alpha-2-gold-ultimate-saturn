@@ -53,6 +53,7 @@ def test_grow_z_relocates_a_referenced_entry() -> None:
     z = bytearray(0x38)
     z[0:4] = (base + 0x38).to_bytes(4, "big")  # table descriptor
     z[4:8] = (base + 0x10).to_bytes(4, "big")  # record array pointer
+    z[8:12] = (base + 0x20).to_bytes(4, "big")  # frame base: offsets add to it
     z[0x10:0x16] = struct.pack(">HHh", 1, 0x8000, 0)
     z[0x20:0x2C] = struct.pack(">HHI2H", 1, 4, base + 0x30, 0x4005, 0)
     z[0x30:0x36] = struct.pack(">3h", -8, -16, 0)
@@ -70,6 +71,7 @@ def test_grow_z_relocates_a_referenced_entry() -> None:
         ncells=8,
     )
     assert new[4:0x38] == z[4:0x10] + new[0x10:0x16] + z[0x16:0x38]
+    assert new[8:12] == (base + 0x20).to_bytes(4, "big")  # the base stays
     at = 0x20 + struct.unpack_from(">h", new, 0x14)[0]
     entry = bh.parse_entry(new, at)
     assert at == 0x38 and entry.cells == ((5, 1), (9, 1))

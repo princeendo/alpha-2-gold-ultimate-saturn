@@ -306,10 +306,6 @@ def grow_z(
         old = frames[0] + struct.unpack_from(">h", z, r + 4)[0]
         if old in new_at:
             struct.pack_into(">h", out, r + 4, new_at[old] - frames[0])
-    for x in range(0, frames[0] - 3, 2):  # absolute longs to a moved entry
-        old = int.from_bytes(z[x : x + 4], "big") - base
-        if old in new_at:
-            out[x : x + 4] = (base + new_at[old]).to_bytes(4, "big")
     out[descriptor : descriptor + 4] = (base + new_table).to_bytes(4, "big")
     return bytes(out)
 

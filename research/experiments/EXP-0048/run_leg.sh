@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # One EXP-0048 leg: run_leg.sh IMAGE(image|no-classic) CART(none|extram4) DIR LABEL CHAIN [ARGS]
 # Launches the EXP-0028 agent build (muted, -sound.volume 0), runs built_legs.py, stops it.
+# LEG_EXP (default EXP-0048) names the experiment whose build/ images and evidence dir are used.
 set -uo pipefail
 image=$1 cart=$2 dir=$3 label=$4; shift 4
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
-run=$repo/local/evidence/EXP-0048/$dir
-cue="$repo/build/EXP-0048/$image/Street Fighter Collection (USA) (Disc 2).cue"
+exp=${LEG_EXP:-EXP-0048}
+run=$repo/local/evidence/$exp/$dir
+cue="$repo/build/$exp/$image/Street Fighter Collection (USA) (Disc 2).cue"
 mkdir -p "$run"
 cd "$repo"
 GOLD_CART=$cart bash research/experiments/EXP-0028/launch.sh "$run" "$cue"
