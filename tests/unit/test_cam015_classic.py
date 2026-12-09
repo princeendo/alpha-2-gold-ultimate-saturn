@@ -12,9 +12,10 @@ build = import_module("research.experiments.EXP-0027.build_combined")
 NWD_ASM = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
 needs_nwd = pytest.mark.skipif(not NWD_ASM.exists(), reason="needs the NWD assembler")
 
-# The EXP-0047 hook list with CAM-017 H2b (SUIT and the bank 510 beret, EXP-0051).
-NEW_GOLDEN = "a56c13a15b2034deb8db4b12388826c40116dcd7df1d6e6b5f8624ac97e27864"
-STOCK_GOLDEN = "b77dc917380787ba1f4935f06facf5667edc5b448a88c11d74227940cb1d4bbe"
+# The EXP-0047 hook list with CAM-017 H2b (SUIT and the bank 510 beret) and
+# the beret overlay hooks B1 and B2 (EXP-0051).
+NEW_GOLDEN = "452f3775b0eb49d7dfc4052a6bd9f6617b1f9f1d6c976fed3bf0a4efa99eff52"
+STOCK_GOLDEN = "7ceda68a93de43a0f3d31dfb6fbd3a87c1bc5480c206fa365015f6d43519d5bd"
 
 SEL, PRG = classic.BASES["SELECT.Z"], classic.BASES["0.BIN"]
 HOOKS = [
@@ -76,9 +77,10 @@ def test_program_blocks_lists_only_program_hooks() -> None:
 @needs_nwd
 def test_classic_hooks_match_the_golden() -> None:
     hooks = classic.classic_hooks()
-    assert len(hooks) == 14
-    assert sum(len(h[4]) for h in hooks) == 387
-    assert sum(a != b for h in hooks for a, b in zip(h[3], h[4], strict=True)) == 347
+    assert len(hooks) == 16
+    assert [h[0][:2] for h in hooks[-2:]] == ["B1", "B2"]
+    assert sum(len(h[4]) for h in hooks) == 501
+    assert sum(a != b for h in hooks for a, b in zip(h[3], h[4], strict=True)) == 448
     assert hashlib.sha256(b"".join(h[4] for h in hooks)).hexdigest() == NEW_GOLDEN
     assert hashlib.sha256(b"".join(h[3] for h in hooks)).hexdigest() == STOCK_GOLDEN
 
@@ -92,6 +94,8 @@ def test_program_blocks_of_the_real_list() -> None:
         (0x06047BD8, 4),
         (0x060155D2, 32),
         (0x0600B9A4, 32),
+        (0x06011E6A, 50),
+        (0x060498DC, 64),
     ]
 
 
@@ -107,3 +111,43 @@ def test_classic_with_the_skip_rule_is_refused() -> None:
         build.resolve_classic("skip", "on")
     with pytest.raises(ValueError, match="classic"):
         build.resolve_classic("final", "maybe")
+
+
+class FakeTrack:
+    def __init__(self, sectors: dict[int, bytes]) -> None:
+        self.sectors = sectors
+
+    def read(self, lba: int) -> bytes:
+        return self.sectors.get(lba, bytes(2048))
+
+    def write(self, lba: int, data: bytes) -> None:
+        self.sectors[lba] = data.ljust(2048, b"\0")
+
+
+def record(name: bytes, lba: int, size: int) -> bytes:
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    body = bytes(1) + arcade.both_endian(lba) + arcade.both_endian(size) + bytes(7)
+    body += bytes(3) + b"\x01\x00\x00\x01" + bytes([len(name)]) + name
+    body += bytes(len(body) % 2 == 0)
+    return bytes([len(body) + 1]) + body
+
+
+def test_append_files_relocates_a_grown_stock_file(monkeypatch) -> None:
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    for name, value in (
+        ("PVD", 1), ("DIRECTORY", range(2, 3)), ("TAIL", 10),
+        ("TRACK_END", 11), ("VOLUME_END", 11),
+    ):  # fmt: skip
+        monkeypatch.setattr(arcade, name, value)
+    pvd = bytearray(2048)
+    pvd[80:88] = arcade.both_endian(11)
+    rows = record(b"A.Z;1", 5, 3) + record(b"B.Z;1", 6, 2)
+    track = FakeTrack({1: bytes(pvd), 2: rows.ljust(2048, b"\0"), 5: b"abc"})
+    starts = build.append_files(track, [], {"A.Z": b"x" * 3000})
+    assert starts == {"A.Z": 10}
+    got = list(arcade.directory_records(track.read(2)))
+    assert [arcade.identifier(r) for r in got] == [b"A.Z;1", b"B.Z;1"]
+    assert got[0][2:18] == arcade.both_endian(10) + arcade.both_endian(3000)
+    assert got[1] == record(b"B.Z;1", 6, 2)
+    assert track.read(10) == b"x" * 2048 and track.read(11)[:952] == b"x" * 952
+    assert track.read(1)[80:88] == arcade.both_endian(13)

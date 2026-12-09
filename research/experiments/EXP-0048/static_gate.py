@@ -3,9 +3,10 @@
 usage: static_gate.py OLD-FILES NEW-FILES
 
 Both are directories made by ``tools.disc.iso9660 --extract``. Exit 0 only
-if the only differing files are 0.BIN, SELECT.Z and PLAYER.Z, every
-differing byte lies in a hook and equals its ``new`` byte, every hook's
-bytes in NEW equal ``new`` in full, and 291 bytes differ.
+if ``PL1E_CHA.BIN``, ``PL1E0.Z`` and ``PL1E1.Z`` equal ``classic.classic_files``
+of OLD (CAM-017), the only other differing files are 0.BIN, SELECT.Z and
+PLAYER.Z, every differing byte lies in a hook and equals its ``new`` byte,
+every hook's bytes in NEW equal ``new`` in full, and 448 bytes differ.
 """
 
 import sys
@@ -14,13 +15,20 @@ from pathlib import Path
 
 classic = import_module("research.experiments.EXP-0048.classic")
 
-DIFFERING = 291
+DIFFERING = 448  # every changed byte of the 16 hooks (CAM-017 adds H2b, B1, B2)
 
 
 def check(
-    old: dict[str, bytes], new: dict[str, bytes], hooks: list[classic.Hook]
+    old: dict[str, bytes],
+    new: dict[str, bytes],
+    hooks: list[classic.Hook],
+    grown: dict[str, bytes] | None = None,
 ) -> list[str]:
+    """``grown``: files that must equal these bytes in NEW (CAM-017)."""
     problems = []
+    for name, data in (grown or {}).items():
+        if new.get(name) != data:
+            problems.append(f"{name} is not the grown file")
     if set(old) != set(new):
         problems.append(f"file sets differ: {sorted(set(old) ^ set(new))}")
     expected: dict[str, dict[int, int]] = {}
@@ -31,7 +39,7 @@ def check(
         for i, byte in enumerate(code):
             expected.setdefault(name, {})[off + i] = byte
     differing = 0
-    for name in sorted(set(old) & set(new)):
+    for name in sorted(set(old) & set(new) - set(grown or {})):
         a, b = old[name], new[name]
         if len(a) != len(b):
             problems.append(f"{name} changes length")
@@ -61,7 +69,7 @@ def main() -> None:
     for title, name, address, stock, code in hooks:
         n = sum(x != y for x, y in zip(stock, code, strict=True))
         print(f"{title}: {name} {address:08X} {len(code)} bytes, {n} differ")
-    problems = check(old, new, hooks)
+    problems = check(old, new, hooks, classic.classic_files(old))
     for problem in problems:
         print(f"FAIL {problem}")
     print("static gate: " + ("FAIL" if problems else "PASS"))

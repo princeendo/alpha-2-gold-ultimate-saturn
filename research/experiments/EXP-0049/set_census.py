@@ -28,7 +28,12 @@ HAIR = (0xE, 0xF)
 
 
 def load(files: Path):
-    z, cha = (files / "PL1E0.Z").read_bytes(), (files / "PL1E_CHA.BIN").read_bytes()
+    return from_bytes(
+        (files / "PL1E0.Z").read_bytes(), (files / "PL1E_CHA.BIN").read_bytes()
+    )
+
+
+def from_bytes(z: bytes, cha: bytes):
     offsets = cc.cell_offsets(z[cc.TABLE_OFFSET :], CELLS)
     tiles = [cc.decode_cell(cha, o) for o in offsets]
     return z, cha, tiles, fs.frames(z, BASE, CELLS)

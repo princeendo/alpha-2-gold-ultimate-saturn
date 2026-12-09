@@ -49,4 +49,13 @@ def test_extra_changed_file_fails(monkeypatch) -> None:
 
 def test_wrong_count_fails() -> None:
     problems = gate.check(files(), files(patched()), HOOKS)
-    assert any("expected 291" in p for p in problems)
+    assert any("expected 448" in p for p in problems)
+
+
+def test_grown_file_must_equal_its_expected_bytes(monkeypatch) -> None:
+    monkeypatch.setattr(gate, "DIFFERING", 2)
+    old, new = files(), files(patched())
+    new["A.Z"] = b"abcdef"
+    assert gate.check(old, new, HOOKS, {"A.Z": b"abcdef"}) == []
+    problems = gate.check(old, new, HOOKS, {"A.Z": b"abcdeX"})
+    assert any("A.Z is not the grown file" in p for p in problems)

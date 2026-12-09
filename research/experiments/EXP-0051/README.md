@@ -202,3 +202,37 @@ Results:
   frame cached before the poke.
 
 Evidence: `local/evidence/EXP-0051/poke3-*`.
+
+## Task 5: build integration
+
+```sh
+ev=local/evidence/EXP-0051
+B() { name=$1; shift; ./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 python -B \
+  -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us build/EXP-0051/$name \
+  local/evidence/EXP-0003/track1-files.json local/evidence/EXP-0005/final-isolated/run.wav \
+  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin "$@" > $ev/build-$name.log 2>&1; }
+B image; B no-classic --classic-cammy off
+T="Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
+for n in image no-classic; do ./invenv.sh python -m tools.disc.iso9660 "build/EXP-0051/$n/$T" \
+  --extract build/EXP-0051/$n-files > build/EXP-0051/$n-track1.json; done
+./invenv.sh python -B research/experiments/EXP-0048/static_gate.py build/EXP-0051/no-classic-files build/EXP-0051/image-files
+```
+
+- `classic.classic_hooks()` now ends with B1 and B2: 16 hooks, 501 bytes,
+  448 of them changed.
+- `classic.classic_files()` runs the census on the build's own `PL1E0.Z`
+  and `PL1E_CHA.BIN` and grows the three files. The builder calls it after
+  the merge, because the merge refuses length changes.
+- The grown files do not fit their stock extents. `append_files` writes
+  them after the added files and repoints their own directory records, and
+  the stock sectors are left unused. This replaces the plan's
+  `CAMBRT.BIN`, which went away with the blob.
+- Image (exit 0): `PL1E0.Z` at LBA 204496, `PL1E1.Z` at 204546 and
+  `PL1E_CHA.BIN` at 204596, with the same SHA-256 values as Task 4.
+- Control (`--classic-cammy off`, exit 0): Track 1 SHA-256
+  `b39f1bc24e7e6e1d454262f8e3db38de38fac9477cae4bf4e58e074d43304853`, the
+  same as EXP-0045.
+- Static gate against the control: PASS. 448 bytes differ, every one inside
+  a hook, and the three grown files equal `classic_files` of the control's
+  files.
+- All 204,949 Track 1 sectors pass `tools.disc.sector.is_valid`.

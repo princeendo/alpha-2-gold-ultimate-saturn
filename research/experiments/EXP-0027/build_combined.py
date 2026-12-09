@@ -87,6 +87,7 @@ WANTED = {
     "PL1F0.Z",
     "PL09_CHA.BIN",
     *CAMMY_FILES,
+    "PL1E_CHA.BIN",  # classic Cammy's beret (CAM-017, EXP-0051)
     "CDMWUS0A.PAK",
     "BDMUS09.PAK",  # cammy demo (CAM-008): Rose's and Bison's packs
     "BDMUS0A.PAK",
@@ -396,8 +397,16 @@ def build_components(
     ]
 
 
-def append_files(track, additions: list[tuple[str, bytes, str]]) -> dict[str, int]:
-    """Append root files after the stock data in one directory rewrite."""
+def append_files(
+    track,
+    additions: list[tuple[str, bytes, str]],
+    relocations: dict[str, bytes] | None = None,
+) -> dict[str, int]:
+    """Append root files after the stock data in one directory rewrite.
+
+    ``relocations`` are stock files grown past their extents (CAM-017): each
+    is written after the additions and its own directory record repointed;
+    the stock sectors stay unread."""
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     volume = bytearray(track.read(arcade.PVD))
     if volume[80:88] != arcade.both_endian(arcade.VOLUME_END):
@@ -434,6 +443,18 @@ def append_files(track, additions: list[tuple[str, bytes, str]]) -> dict[str, in
             len(rows),
         )
         rows.insert(position, bytes(entry))
+        starts[name] = lba
+        for offset in range(0, len(payload), USER):
+            track.write(lba, payload[offset : offset + USER])
+            lba += 1
+    for name, payload in sorted((relocations or {}).items()):
+        article = f"{name};1".encode()
+        index = next(
+            i for i, row in enumerate(rows) if arcade.identifier(row) == article
+        )
+        entry = bytearray(rows[index])
+        entry[2:18] = arcade.both_endian(lba) + arcade.both_endian(len(payload))
+        rows[index] = bytes(entry)
         starts[name] = lba
         for offset in range(0, len(payload), USER):
             track.write(lba, payload[offset : offset + USER])
@@ -502,6 +523,10 @@ def main() -> None:
     stocks = {name: files[name] for component in components for name in component.files}
     merged = merge(stocks, components)
     additions = [entry for component in components for entry in component.additions]
+    grown = {}
+    if classic:
+        patch = import_module("research.experiments.EXP-0048.classic")
+        grown = patch.classic_files({n: merged.get(n, files[n]) for n in patch.GROWN})
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]
@@ -512,8 +537,9 @@ def main() -> None:
         with (args.output / build_noop.COMPONENTS[0].filename).open("r+b") as handle:
             track = arcade.Track(handle)
             for name, data in merged.items():
-                track.replace_file(lbas[name], files[name], data)
-            starts = append_files(track, additions)
+                if name not in grown:
+                    track.replace_file(lbas[name], files[name], data)
+            starts = append_files(track, additions, grown)
     except BaseException:
         shutil.rmtree(args.output)
         raise
@@ -522,6 +548,9 @@ def main() -> None:
     for name, data, _ in sorted(additions):
         digest = hashlib.sha256(data).hexdigest()
         print(f"added {name} LBA {starts[name]} {len(data)} {digest}")
+    for name, data in sorted(grown.items()):
+        digest = hashlib.sha256(data).hexdigest()
+        print(f"relocated {name} LBA {starts[name]} {len(data)} {digest}")
     print(cue)
 
 
