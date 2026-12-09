@@ -210,6 +210,73 @@ checked.
 Evidence hashes: `local/evidence/EXP-0049/task1-hashes.sha256` (22 files),
 SHA-256 `c9b6506399088b48149c1f40bc5bbeb3f5ff6efb286755a84f59cb92a77ea2d0`.
 
+## Task 2: the price list (branch B)
+
+Task 1 found case B, so there is no RAM-poke proof. No colour word can turn
+the beret red without turning the leotard too. Commands:
+
+```bash
+./invenv.sh python -B research/experiments/EXP-0049/repaint_cost.py build/EXP-0048/image-files \
+    > local/evidence/EXP-0049/repaint-cost.txt
+./invenv.sh python -B research/experiments/EXP-0049/mockup.py build/EXP-0048/image-files build/EXP-0049/mock \
+    > local/evidence/EXP-0049/mockup.txt
+```
+
+`repaint_cost.costs` merges each cell's beret pixels across all 325 frames,
+in the cell's own unflipped space. A cell's disc size is the gap between its
+offset and the next one in the cell table.
+
+| Option | Frames | Cells | Pixels | Disc bytes | Alpha changes | Needs | Hook |
+|---|---:|---:|---:|---:|---|---|---|
+| copy-to-D: classic-only copies of beret cells, beret to index D | 293 | 471 | 9,691 | 55,078 | no | — | classic-only cell-table switch in the decoder `0x06013B4A` |
+| repaint-in-place: stock cells, beret to D | 293 | 471 | 9,691 | 0 | **yes** (breaks the plan's constraint) | — | none |
+| second-sprite: a beret-only part per frame, own colour word | 293 | 471 | 9,691 | 40,834 | no | a free CRAM bank (none found, Task 1 step 6) | extra part per frame in the draw loop `0x06011D44`, classic only |
+
+Notes on the price list:
+- **Conflicts**: 12 cells have a pixel that is beret in one frame and other
+  8–C in another. They need per-use copies; most are likely heuristic misses.
+  Elsewhere beret pixels never overlap leotard pixels within a cell. So a
+  per-cell repaint is consistent, although 239 cells hold both.
+- **copy-to-D disc bytes**: 37,318 bytes of copied cells plus a full
+  5,920-entry offset table (17,760 bytes). A sparse remap of only the 471
+  cells (about 5 bytes each, 2.4 KB) is the smaller choice for CAM-017.
+  - Low RAM limits the CHA's size, not the disc. P2's CHA loads at
+    `0x00290B10` (EXP-0035), which leaves Cammy 592,656 bytes from
+    `0x00200000` as P1.
+  - When she is P2, her slot ends at `0x00300000`: 452,336 bytes. The stock
+    404,000 plus 37,318 of copies fits there; a full table appended as well
+    does not.
+- **Pixel counts** come from Task 1's beret heuristic (±20%). A build needs
+  hand-checked beret masks.
+
+Red ramps (`swatch-*.png` in `local/evidence/EXP-0049/`, and
+`build/EXP-0049/mock/`):
+- **Stock body** (`PL1E0.Z` `0x5B2C`, Alpha variant 0): `B20C 8842 D35E C2DE
+  B25C A198 9110 808A FB0C E28C CA08 B184 A100 815E DBDE 83DE`.
+- **Classic**: G2 in 8–C, `AB08 A286 9A04 9182 8900`.
+- **R1** (new, made here): the gauntlets' red hue (D `815E` = 30, 10, 0) with
+  lightness stepped like G2. `98DF (31,6,6) 909B (27,4,4) 88B6 (22,5,2)
+  8471 (17,3,1) 802C (12,1,0)`.
+- **R2** (SSF2T beret red) is not derived yet. Colin's two lead pages give
+  Cammy's palettes only as GIF images, with no values in their text. The
+  default palette is presumably the Jab image (`images/cammy/st01.gif` on
+  zytor, by button order, not a label). Reading it means downloading that
+  GIF (needs Colin's OK) or finding the palette in the SRC-003 arcade
+  ROMs.
+
+Mock-ups are recoloured renders of walked frames (idle, crouch, stand-x),
+not game captures, in `build/EXP-0049/mock/`:
+
+| Look | File | SHA-256 |
+|---|---|---|
+| Control: classic, green beret | `mock-control.png` | `f7c3c52a0de235f9d7fe81e712c73e49e5ffe1bf1f40251509c11d37d63ada09` |
+| copy-to-D: flat gauntlet red | `mock-copy-to-D.png` | `172f3615d3f7bd0a819e71211b6dac558fb5bd8c8d0949c0ed067e8f5128d3fa` |
+| repaint-in-place: Alpha variant 0 gets the red beret too | `mock-repaint-in-place.png` | `67c5705fb3a43a4e533b5939291e68ca1999327213dbf7d5fc51ff9281092fbf` |
+| second-sprite: R1 shaded red | `mock-second-sprite.png` | `5c3cc02c1e254632306a0fb87d5eb32377474c1b0c38e74785ce78c79d7d5843` |
+
+Evidence hashes: `local/evidence/EXP-0049/task2-hashes.sha256` (6 files),
+SHA-256 `0719d61b72d10b7e0b86a3f23732a91be22c82a3f2e5be497970acea8d96d60c`.
+
 ## Conclusion and uncertainty
 
 Task 1 finds case B for her whole set. One colour word per player object

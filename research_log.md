@@ -1898,3 +1898,13 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   VDP1 by DMA from `0x06005000`).
 - An edit to EXP-0040 `watch_writes.py` was reverted at once; EXP-0049 has
   its own `watch.py`.
+
+## 2026-12-09 — CAM-016 Task 2 — red beret price list (EXP-0049)
+
+- Branch B (Task 1 found case B): no RAM-poke proof is possible with a
+  colour word; priced copy-to-D (55 KB with a full table, ~40 KB with a
+  sparse remap), repaint-in-place (changes Alpha), second sprite (needs a
+  free CRAM bank; none found). Mock-ups are renders, not captures.
+- Inconclusive: R2. Both SSF2T lead pages give Cammy's palettes only as
+  GIF images; no values were taken from memory. Needs Colin's OK to fetch
+  the GIF, or the palette located in SRC-003.
