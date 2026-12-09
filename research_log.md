@@ -1755,3 +1755,19 @@ Emulator and static only, no cart, no RAM poke.
 - Inconclusive: the round-start copy of the body banks into the shadow.
   It was not a CPU write to the shadow word and not a `0x06037E34` copy.
 
+
+## 2026-12-08 — CAM-014 Task 4 — classic Cammy design (EXP-0047 Part 4)
+
+- Rejected: a classic mark in the slot tail `+0x340..+0x3FF`. The
+  game-init clear `0x0601BF72` (from `0x0601BB58`) zeroes `+0x120..+0x3FF`
+  of both slots after the select and before every round init
+  (`task4-arcade2`).
+- Rejected as the chooser's slot source: the caller's registers. The
+  Arcade handler has it in `r11`, the Training copy in `r13`; the stock
+  literal `0x06069018` (`0x06053974`) serves both.
+- Noted: P2's CRAM shadow body bank is `0x0605496C`
+  (`0x06053C0C + 0xC00 + 0x160`, from `0x0607CFB4` and the run's `R5`);
+  the hook writes only the buffer, so it needs no shadow address.
+- Not tested, left to Task 5: Versus (H1d), the CAMMY list row after a
+  classic pick on the same side, P2, 4 MiB, the gain and refill gates as
+  code.

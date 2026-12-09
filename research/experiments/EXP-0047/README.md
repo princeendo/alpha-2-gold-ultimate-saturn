@@ -2,7 +2,8 @@
 
 Task: CAM-014
 Status: IN_PROGRESS
-Confidence: CONFIRMED for Parts 1–3 (emulator and static; scope in each part)
+Confidence: CONFIRMED for Parts 1–3 (emulator and static; scope in each part);
+Part 4 is a design (its checked points are listed there)
 
 Plan: [CAM-014](../../../docs/superpowers/plans/2026-12-08-cam-014-classic-cammy.md).
 No image or disc byte is changed in this experiment. Part 1 makes no RAM
@@ -1146,3 +1147,421 @@ Colin chose **G2 classic** (mid green; RGB555 levels (8,24,10) (6,20,8)
 column of the poke table above). The beret stays on indices 8–C, so it is
 green too. Colin asked for a red beret as a later task (CAM-016 in
 `TASKS.md`).
+
+## Part 4 — Design (CAM-014 Task 4)
+
+Status: design ready; Versus (H1d) and the plan's "meter poked to `0x90`"
+check need Colin's call (see Consequences). No image or disc byte is
+changed. The emulator checks below use RAM pokes only where a design point
+needed them; each is recorded under "Design-point checks".
+
+### The design in one table
+
+| Item | Ruling |
+| --- | --- |
+| Selection | `CARRY` is none, so Bison's grid bytes in Cammy's table `0x06082978` become `0A 18 1E 9E 0A 18`. `MARK` = `9E` (bit 7 set; no fighter ID or stock grid byte uses it). The chooser `0x06068F9A` returns `1E` for `9E` and writes the mark. |
+| Mark byte | slot `+0x11F`: P1 `0x0604F6A3`, P2 `0x0604FAA3`. 1 = classic, 0 = anything else. |
+| Mark set and clear | Every chooser call (each Start press and each cursor move on the roster, both handler copies) writes the mark of the side whose handler runs: 1 if the grid byte is `9E`, else 0. The same call gives `+0xA2`, so Alpha Cammy, any other fighter and the random cells leave 0. Mode entry zeroes both whole slots (`0x0601BB46` → `0x0601BF2E`). |
+| `NO_METER` | The round init stores `+0xD2` = 2 (in place of the table's `00`) when `+0xA2` = `1E` and the mark is 1. Every `+0xD2` reader tests zero / non-zero, so 2 hides the gauge like 1. The gain function `0x060807AC` and the Training refill skip a slot whose `+0xD2` is 2, so `+0xBE` stays 0 (the round and match setup writers `0x0601E91C` and `0x06021C54` store `r13`, which is 0 from `0x0601E84A` / `0x06021C1A`; static). |
+| `GREEN` | Same condition: the round init writes G2 (`AB08 A286 9A04 9182 8900`) to the side's save-buffer colours 8–C (P1 `0x0609F2B2`, P2 `+0x60`) just before the stock buffer-to-shadow copy `0x0607CFB4`, which copies them to the CRAM shadow and sets the upload flag. Every round repeats it. |
+| Space | `SELECT.Z`: 30 bytes `0x06068FF0..0x0606900D` (22 unreachable `nop`s plus the 8-byte tail that moves into the hook). `PLAYER.Z` has no free bytes, so the Training refill `0x06076522..0x060765B1` (144 bytes) is rewritten with the same rule in 68 bytes; the 76 bytes it frees (`0x06076526..0x06076571`) hold the round-init code. `0.BIN`: 32 `FF` bytes `0x0600BBA0..0x0600BBBF` (EXP-0027 "unclaimed") hold the gain code. |
+| Bytes | 251 rewritten (253 with H1d): `SELECT.Z` 41 (43), `PLAYER.Z` 178, `0.BIN` 32. |
+
+### Hooks
+
+`design_hooks.py` assembles every hook with the Night Warriors Deluxe
+assembler (`../night_warriors_deluxe/tools/sh2/asm.py`, revision
+`876cd71`, MIT, read-only import, unchanged), checks the stock or free
+bytes at each target and the stock pool literals the new code reads, and
+prints the bytes and a disassembly. File offsets are from the load
+addresses (`SELECT.Z` `0x06066000`, `PLAYER.Z` `0x06075C00`, `0.BIN`
+`0x06008000`).
+
+| Hook | File | Address (file offset) | Stock | New | Bytes | Code lives |
+| --- | --- | --- | --- | --- | ---: | --- |
+| H1a grid bytes | `SELECT.Z` | `060829C5` (`1C9C5`), `060829D9` (`1C9D9`), `060829ED` (`1C9ED`) | `0A`, `18`, `1E` | `9E`, `0A`, `18` | 3 | data |
+| H1b chooser branches | `SELECT.Z` | `06068FE8` (`2FE8`) | `A00D 0009 A00B 6543` | `A002 0009 A000 6543` | 8 (2 words change) | in place |
+| H1c chooser join | `SELECT.Z` | `06068FF0` (`2FF0`) | 11 × `0009`, `606C 005C 000B 6EF6` | listing below | 30 | in place (free `nop`s) |
+| H1d Versus (optional) | `SELECT.Z` | `06068FE4` (`2FE4`) | `8B02` | `0009` | 2 | in place |
+| H2 round-init hook | `PLAYER.Z` | `060763B4` (`7B4`) | `D235 420B 64E3 64E3 904F 034C D033 633C 023C 904B 0424` | `9053 03EC D035 633C 023C D133 A0B1 6033 0009 0009 0009` | 22 | in place; branches to the cave at `06076526` |
+| H3a gain entry | `PLAYER.Z` | `060807AC` (`ABAC`) | `2FE6 E074 6E43 00EC 2008 8B4E` | `2FE6 D001 402B 6E43 0600 BBA0` | 12 | in place; jumps to `0600BBA0` |
+| H3b gain cave | `0.BIN` | `0600BBA0` (`3BA0`) | 32 × `FF` | `E074 01EC 2118 D204 8B04 705E 00EC 8802 8900 D202 422B 0009 0608 0856 0608 07B8` | 32 | free run |
+| H4 refill + round-init cave | `PLAYER.Z` | `06076522` (`922`) | the three refill blocks | listing below | 144 | in place |
+
+H1 (chooser; `r5` = table, `r6` = grid offset; both table branches now
+meet here; the stock literal `0x06069018` = `0x06053974` gives the slot
+the caller stores `+0xA2` into):
+
+```text
+06068FF0 606C extu.b r6,r0
+06068FF2 005C mov.b  @(r0,r5),r0     ; grid byte (stock)
+06068FF4 D108 mov.l  @(06069018),r1  ; 0x06053974
+06068FF6 6112 mov.l  @r1,r1          ; current slot
+06068FF8 889E cmp/eq #0x9E,r0
+06068FFA 0229 movt   r2              ; mark = (byte == 9E)
+06068FFC 8B00 bf     06069000
+06068FFE E01E mov    #0x1E,r0        ; 9E -> 1E
+06069000 9303 mov.w  @(0606900A),r3  ; 0x011F
+06069002 313C add    r3,r1
+06069004 2120 mov.b  r2,@r1          ; slot+0x11F = mark
+06069006 000B rts
+06069008 6EF6 mov.l  @r15+,r14       ; stock
+0606900A 011F .word  0x011F
+0606900C 0009 nop                    ; pad to the stock pool at 0606900E
+```
+
+H2 (in place; `r14` = slot) and the round-init cave in H4:
+
+```text
+060763B4 9053 mov.w  @(0607645E),r0  ; 0xA2 (stock pool)
+060763B6 03EC mov.b  @(r0,r14),r3    ; ID
+060763B8 D035 mov.l  @(06076490),r0  ; 0x06097248 (+0xD2 per ID)
+060763BA 633C extu.b r3,r3
+060763BC 023C mov.b  @(r0,r3),r2     ; stock +0xD2 value
+060763BE D133 mov.l  @(0607648C),r1  ; 0x0607CFB4 (stock call)
+060763C0 A0B1 bra    06076526
+060763C2 6033 mov    r3,r0
+060763C4..C9  nop x3 (not reached)
+
+06076526 881E cmp/eq #0x1E,r0
+06076528 8B11 bf     0607654E        ; not Cammy: stock path
+0607652A 9017 mov.w  @(0607655C),r0  ; 0x011F
+0607652C 00EC mov.b  @(r0,r14),r0    ; mark
+0607652E 8801 cmp/eq #1,r0
+06076530 8B0D bf     0607654E        ; Alpha Cammy: stock path
+06076532 9066 mov.w  @(06076602),r0  ; 0xA1 (stock pool)
+06076534 00EC mov.b  @(r0,r14),r0    ; side
+06076536 D50A mov.l  @(06076560),r5  ; 0x0609F2B2 (P1 buffer colour 8)
+06076538 2008 tst    r0,r0
+0607653A 8D01 bt/s   06076540
+0607653C E202 mov    #2,r2           ; classic +0xD2
+0607653E 7560 add    #0x60,r5        ; P2 buffer
+06076540 C708 mova   @(06076564),r0  ; GREEN
+06076542 E705 mov    #5,r7
+06076544 6605 mov.w  @r0+,r6         ; loop: 5 words
+06076546 4710 dt     r7
+06076548 2561 mov.w  r6,@r5
+0607654A 8FFB bf/s   06076544
+0607654C 7502 add    #2,r5
+0607654E 2F26 mov.l  r2,@-r15
+06076550 410B jsr    @r1             ; 0x0607CFB4 buffer -> shadow (stock)
+06076552 64E3 mov    r14,r4
+06076554 62F6 mov.l  @r15+,r2
+06076556 9002 mov.w  @(0607655E),r0  ; 0xD2
+06076558 AF37 bra    060763CA        ; stock continuation
+0607655A 0E24 mov.b  r2,@(r0,r14)    ; +0xD2 (stock store)
+0607655C 011F 00D2 / 06076560 0609F2B2 / 06076564 AB08 A286 9A04 9182 8900
+0607656E 0009 0009                   ; pad
+```
+
+H4 entry and refill (the stock rule: setting 0, 1, 2 raise `+0xBE` by 1
+a frame up to `0x30`, `0x60`, `0x90`, unless `+0x15D` ≠ 0, `+6` = 8 or
+`+0x80` ≠ 0; plus the new `+0xD2` = 2 skip). `r5` (= `G`, read at
+`0x060765D2`) is not touched; `r1`–`r3` are set before use after
+`0x060765B2`:
+
+```text
+06076522 A026 bra    06076572
+06076524 6403 mov    r0,r4           ; stock: r4 = setting
+06076572 E102 mov    #2,r1
+06076574 3416 cmp/hi r1,r4           ; setting > 2: no refill
+06076576 891C bt     060765B2
+06076578 903E mov.w  @(060765F8),r0  ; 0x15D
+0607657A 00EC mov.b  @(r0,r14),r0
+0607657C 2008 tst    r0,r0
+0607657E 8B18 bf     060765B2
+06076580 84E6 mov.b  @(6,r14),r0
+06076582 600C extu.b r0,r0
+06076584 8808 cmp/eq #8,r0
+06076586 8914 bt     060765B2
+06076588 9037 mov.w  @(060765FA),r0  ; 0x80
+0607658A 01EC mov.b  @(r0,r14),r1
+0607658C 2118 tst    r1,r1
+0607658E 8B10 bf     060765B2
+06076590 7052 add    #0x52,r0        ; 0xD2
+06076592 00EC mov.b  @(r0,r14),r0
+06076594 8802 cmp/eq #2,r0           ; classic: no refill
+06076596 890C bt     060765B2
+06076598 9030 mov.w  @(060765FC),r0  ; 0xBE
+0607659A 03ED mov.w  @(r0,r14),r3
+0607659C 6243 mov    r4,r2
+0607659E 7201 add    #1,r2
+060765A0 6123 mov    r2,r1
+060765A2 4200 shll   r2
+060765A4 321C add    r1,r2
+060765A6 4208 shll2  r2
+060765A8 4208 shll2  r2              ; cap = 0x30 * (setting + 1)
+060765AA 3323 cmp/ge r2,r3
+060765AC 8901 bt     060765B2
+060765AE 7301 add    #1,r3
+060765B0 0E35 mov.w  r3,@(r0,r14)    ; falls into 060765B2 (stock)
+```
+
+H3 (gain; `r4` = slot, the entry keeps the stock `r14` push and copy; the
+cave keeps the stock `+0x74` exit and adds the `+0xD2` = 2 exit. The exit
+`0x06080856` is the stock `rts; mov.l @r15+,r14`; `0x060807B8` reloads
+`r0` first. `r1`/`r2` are scratch at entry; the stock exits leave `r0`
+with unrelated values, so the function's `r0` is not a result):
+
+```text
+060807AC 2FE6 mov.l  r14,@-r15
+060807AE D001 mov.l  @(060807B4),r0  ; 0x0600BBA0
+060807B0 402B jmp    @r0
+060807B2 6E43 mov    r4,r14
+060807B4 0600BBA0
+
+0600BBA0 E074 mov    #0x74,r0
+0600BBA2 01EC mov.b  @(r0,r14),r1    ; +0x74 (stock test)
+0600BBA4 2118 tst    r1,r1
+0600BBA6 D204 mov.l  @(0600BBB8),r2  ; 0x06080856 exit
+0600BBA8 8B04 bf     0600BBB4
+0600BBAA 705E add    #0x5E,r0        ; 0xD2
+0600BBAC 00EC mov.b  @(r0,r14),r0
+0600BBAE 8802 cmp/eq #2,r0
+0600BBB0 8900 bt     0600BBB4
+0600BBB2 D202 mov.l  @(0600BBBC),r2  ; 0x060807B8 stock body
+0600BBB4 422B jmp    @r2
+0600BBB6 0009 nop
+0600BBB8 06080856 060807B8
+```
+
+Static checks (`design_hooks.py` and a branch/literal scan of `0.BIN`,
+`PLAYER.Z`, `SELECT.Z` and every `*.Z`): no branch from outside lands in
+`0x06076524..0x060765B1`, `0x060807AE..0x060807B7`,
+`0x060763B6..0x060763C9`, `0x06068FF0..0x0606900D` (other than the two
+chooser `bra`s, which H1b retargets) or `0x0600BBA0..0x0600BBBF`. The
+literal-shaped words found are data in other files (`ST04.Z`,
+`OPENING.Z`, the `PLAYER.Z` table at `0x06077126`).
+
+### The mark byte and its proof
+
+- Static: the word `0x011F` is not a `mov.w` literal anywhere in `0.BIN`
+  or any `*.Z` (only `+0x106`, `+0x109`, `+0x11E` and `+0x11F` of
+  `+0x80..+0x11F` are unused that way), and no long literal points at
+  either slot's `+0x80..+0x11F`. `+0x11C` is a byte field (byte loads in
+  `0.BIN`); `+0x104` is a long (it covers `+0x106`).
+- Emulator (run `task4-mark`, default image, no cart, P1): a write watch
+  on both slots' `+0x108..+0x10B` and `+0x11C..+0x11F` from Mode Select
+  through ARCADE, the roster, Cammy (two presses), match 1 against `0C`
+  (two rounds won on time), match 2 against `06` (two rounds lost),
+  Continue, the roster, M. Bison form `18`, and the next live round.
+  The only writes: the whole-slot clear `0x0601BF3C..48` (both slots, all
+  eight bytes, `00`, frames 604–605 when ARCADE is entered) and byte
+  stores of `00` to `+0x11C` by `0x0601D53C` (P1) and `0x0601E3EC` (both).
+  `+0x11F` is written only by the mode-entry clear.
+- Why not the tail: run `task4-arcade` watched `+0x340..+0x3FF` and run
+  `task4-arcade2` logged the clears. `0x0601BF72` (from `0x0601BB58`)
+  zeroes `+0x120..+0x3FF` of both slots after the select (main `1.2.1.0`
+  and `1.2.1.1`, before a match's first round init), one frame before the
+  round init of each later round (`1.2.2.0`), at the continue and at mode
+  entry, so a mark there is gone before the round
+  init reads it. `+0x378`/`+0x379` (P1) are also written in the fights
+  (2,686 times each) by `0x0607DD0C`/`0x0607DD40`.
+- The whole-slot clear `0x0601BF2E` ran when ARCADE was chosen (main
+  `0.0.0.0` → `1.0.0.0`) and not at the continue (`1.1.0.0` ran only
+  `0x0601BB58`). So the mark lasts from the pick through every round and
+  match of that game, and the continue's select rewrites it at its first
+  press or cursor move.
+- The chooser's slot: both callers store `+0xA2` through `@0x06053974`
+  (`r11` in `0x060682C6`, loaded at `0x060682E2`; `r13` in the Training
+  copy, loaded at `0x0606B2F4`). The chooser log in `task4-arcade` shows
+  `R13` = `0x0604F584` and `R11` = `0x06053974` at all 28 calls (first
+  handler, Arcade). (Its
+  `[06053974]` column was read when the events were drained, later than
+  the hit, and is not the call-time value; the script now labels it
+  `@drain`.)
+
+Not covered by the proof: Versus, Training, Survival, Akuma, attract,
+endings, a P2 human or challenger, other fighters' overlays (only Cammy,
+`18`, `0C` and `06` ran), 4 MiB, hardware.
+
+### Design-point checks (emulator)
+
+Mednafen 1.32.1 agent build via EXP-0028 `launch.sh` (`-sound.volume 0`),
+default image `build/EXP-0045/image/Street Fighter Collection (USA)
+(Disc 2).cue`, no cart. Tool: `design_check.py` (new).
+
+| Run | What | Result |
+| --- | --- | --- |
+| `task4-palette` `ctl` | Training, P1 Cammy (2 presses), no poke; PCs of the round init and palette path, writes to P1 colour 8 in the shadow and buffer | Round init (frame 1693): overlay entry → shadow-to-buffer save (`0x06076372`) → `0x0607CFB4` buffer-to-shadow → `+0xD2` writer. Colour 8 written only by the fade (`0x06023704`/`0x06023798`), the restore copy `0x0602A53C` and the copy `0x06028554`. CRAM stays blue. |
+| `task4-palette` `g2` | `ctl` plus pokes after the `+0xD2` writer (shadow + buffer + flag) | CRAM bank `0x700` words 8–C = G2 live and 300 frames later; no game write follows the poke; `g2-f300.png` green Cammy and green HUD face. |
+| `task4-buffer` `buf` | `ctl` plus G2 into the buffer only, before `0x0607CFB4` (the H2 form; no shadow or flag poke) | The stock copy `0x06028554` writes `AB08` to the shadow; CRAM words 8–C = G2 live and at +300; `buf-live.png` and `buf-f300.png` are byte-identical to `g2-live.png` / `g2-f300.png`. |
+| `task4-arcade` `mark` | Arcade route below, watch `+0x340..+0x3FF` | Tail writes only by the clears and `0x0607DD0C`/`DD40` (P1 `+0x378`/`+0x379`). |
+| `task4-arcade2` `clear` | same route, PCs `0x0601BB58`, `0x0601BF2E`, `0x0601BF72` | Clear timing as above. |
+| `task4-mark` `mark` | same route, `--mark` watch | `+0x11F` proof above. |
+
+Arcade route (all three Arcade runs): from `EXP-0046/default-p1/modeselect.mc0`,
+A (ARCADE), roster, cursor to the Bison cell, 2 Start presses (`1E`), X ×3;
+match 1 against `0C`, match 2 against `06`; Continue (Start until the
+roster), Bison cell 1 press (`18`), X ×3, next round live.
+
+RAM pokes made in Task 4 (none change the image):
+
+| Run | Address | Old | New | When | Purpose |
+| --- | --- | --- | --- | --- | --- |
+| `task4-palette` `g2` | `0x06054A1C` (P1 shadow colours 8–C) | `FB0C E28C CA08 B184 A100` | `AB08 A286 9A04 9182 8900` | onhit PC `0x060763CA`, frame 5285, both slot passes | GREEN after the `+0xD2` writer |
+| `task4-palette` `g2` | `0x0609F2B2` (P1 buffer colours 8–C) | same | same | same | same |
+| `task4-palette` `g2` | `0x06053C06` (upload flag) | not read (the copy sets it to `01` in the same pass) | `01` | same | same |
+| `task4-buffer` `buf` | `0x0609F2B2` | `FB0C E28C CA08 B184 A100` (the save at `0x06028554`) | `AB08 A286 9A04 9182 8900` | onhit PC `0x060763B4` (action at `0x060763B6`), frame 1661, both slot passes | GREEN into the buffer before the copy |
+| Arcade runs, rounds 1–2 | `0x0604F9E0` (P2 life) | `0090 0090` | `0001 0001` | 20 frames after each round goes live | end the round |
+| Arcade runs, rounds 1–2 | `0x0604F3CD` (timer) | the running timer | `01` | same | time over |
+| Arcade runs, rounds 3–4 | `0x0604F5E0` (P1 life) | `0090 0090` | `0001 0001` | same | lose the round |
+
+The life and timer pokes only drive the route; the watched bytes are not
+among them.
+
+### Task 5: emulating the hooks with RAM pokes
+
+Slot addresses: P1 `0x0604F584`, P2 `0x0604F984`. Per side: `+0xA2` ID
+(`0604F626` / `0604FA26`), `+0xBE` meter word (`0604F642` / `0604FA42`),
+`+0xD2` (`0604F656` / `0604FA56`), `+0x11F` mark (`0604F6A3` /
+`0604FAA3`), buffer colour 8 (`0609F2B2` / `0609F312`).
+
+**Form B — code pokes (preferred; runs the exact hook bytes).** Use the
+`new` bytes `design_hooks.py` prints.
+
+1. `0.BIN` (resident from boot): write H3b at `0x0600BBA0` once.
+2. `SELECT.Z` (reloaded for every roster): when the roster is up and
+   `0x06066000` reads `D03DD23E`, before the first press or cursor move on
+   that screen, write H1a (three bytes), H1b at `0x06068FE8`, H1c at
+   `0x06068FF0`, and H1d at `0x06068FE4` if Versus is wanted. Re-apply at
+   every roster.
+3. `PLAYER.Z` (reloaded after the select): onhit at PC `0x0607616E`
+   (round-init entry; runs before `0x060763B4` in the same pass) writes
+   H2 at `0x060763B4`, H4 at `0x06076522` and H3a at `0x060807AC`. The
+   writes are idempotent; keep the onhit for every pass.
+4. Confirm that the new code runs: log PCs `0x06068FF0` (each roster
+   press), `0x06076526` (each round init), `0x06076572` (Training refill)
+   and `0x0600BBA0` (each gain call). The SH-2 cache could keep stale code
+   for a line that ran before the poke; poking before the first press and
+   at the round-init entry avoids that for the lines here, and the PC logs
+   show it.
+
+**Form A — effect pokes (no code; what each hook does).**
+
+1. Selection: two Start presses on the Bison cell (stock `1E`), then
+   write `01` to the side's mark before the confirm (classic), or leave it
+   `00` (Alpha Cammy).
+2. Round init: onhit PC `0x060763B4` writes `AB08 A286 9A04 9182 8900` to
+   the classic side's buffer colour 8; onhit PC `0x060763CA` writes `02` to
+   that side's `+0xD2`. Both PCs pass once per slot per round, P1 first;
+   write only the classic side's addresses.
+3. Meter: hold the classic side's `+0xBE` at `0000` every frame from the
+   round start (as run L in Part 2).
+
+Form A cannot show the chooser (`9E` → `1E`, the mark clearing for plan
+leg D) or the gates themselves. Form A palette and `+0xD2` pokes are the
+two checked in this part (`buf`; Part 2 runs C and L).
+
+Checks for Task 5 beyond the plan's legs: Versus with H1d, classic Cammy
+on P2, then the CAMMY list row on the same side must give blue Alpha
+Cammy (the row may set `+0xA2` without a chooser call); a 2P challenger
+who picks classic Cammy, then a later CPU `1E` on that side (if the CPU
+course can give `1E`); the mark after Versus and Training entry (whether
+those also run `0x0601BF2E`); `+0xBE` stays 0 through hits, specials and
+a Training refill setting of 2; P2's buffer offset `+0x60`; 4 MiB.
+
+### Consequences for Colin
+
+- **No Dhalsim rival:** the rival counter `+0xE4` rises only for a
+  super-combo KO (D-060), and classic Cammy has no supers.
+- **The wrap:** on the Bison cell the presses give `0A`, `18`, `1E`,
+  classic, `0A`, `18`, then the sixth press wraps the count to grid 0
+  (`0A`). After classic the cycle is `0A 18 0A …`, not `0A 18 1E`.
+- **Modes:** Arcade and Training only. Survival and Akuma keep the stock
+  table (the 2026-12-05 mode rule). Versus uses the stock table too, so
+  classic Cammy is not in Versus unless H1d is added; with H1d, Versus's
+  Bison cell also gives Alpha Cammy at press 2 (as Arcade does), besides
+  the CAMMY list row. Plan leg C (Versus P2) needs H1d.
+- **The plan's leg A "even with `+0xBF` poked to `0x90`":** this design
+  keeps the meter at 0; it does not gate the super and custom-combo starts.
+  With the meter poked to `0x90`, supers would come out (Part 2 runs B and
+  C). To keep that clause, add gates at `0x06080680` (super start, a
+  `+0x80` test then `rts; mov #0,r0`) and `0x060806F0` (same form), about
+  12 bytes in place and 24 bytes of cave each; the remaining free space is
+  `0.BIN` `0x0600B9A4..B9C3` (32, inside EXP-0026's old claim) and the
+  small runs EXP-0027 lists. Otherwise drop the clause.
+- **No roster cue:** portraits, name and the select screen stay Alpha
+  Cammy's; only the fight is green. The HUD face uses the same bank and
+  turns green; so does the beret (indices 8–C; red beret is CAM-016).
+- **Kick variant:** a kick confirm gives variant 1 (lime). H2 writes G2
+  over colours 8–C, so the body is G2 either way, but colours 7 and D keep
+  variant 1's `800A` and `80DE` (variant 0: `808A`, `815E`).
+- **Mirror matches:** the mirror rule gives the second Cammy variant 1.
+  Classic against Alpha Cammy: G2 against lime. Classic against classic:
+  both G2, differing only in colours 7 and D.
+- **Meter:** no gauge, no meter, no MAX cue, no supers, no custom combo;
+  the Training refill skips her. Spiral Arrow and Cannon Spike are
+  unchanged (Part 2 run L).
+- **Same as Alpha Cammy:** ID `1E`, so her course, demos, quotes, ending
+  and opponent loads are Alpha Cammy's.
+- **Known leak edge:** the mark is per slot and only the chooser and the
+  mode-entry clear write it. A side whose human picked classic Cammy keeps
+  the mark until that side's next roster press or the next mode entry, so
+  a later `1E` on that side chosen without the chooser (a CPU `1E`, or the
+  Versus CAMMY row) would be classic. Whether either can happen is a
+  Task 5 check.
+
+### Rejected options
+
+| Option | Why rejected |
+| --- | --- |
+| `CARRY`: keep grid 3 at `1E` and read the press count at the round | No byte carries the count (Part 1). |
+| A new fighter ID for classic Cammy | Excluded by the plan (no new ID). |
+| Mark in the slot tail `+0x340..+0x3FF` | `0x0601BF72` zeroes `+0x120..+0x3FF` after the select and before every round (`task4-arcade2`). |
+| Mark in a global `FF` byte of `0.BIN` (for example `0x0600B98C`) | Works, but both hooks then need the side index (more bytes), and nothing clears it at mode entry. |
+| The chooser's slot from the caller's `r11`/`r13` | Each caller uses a different register; the stock literal `0x06069018` serves both. |
+| GREEN by poking the shadow, the buffer and the upload flag after the `+0xD2` writer | Works (`g2`), but needs two destinations and the flag: about 20 bytes more than the buffer-only form, which gives the same pixels (`buf`). |
+| GREEN by editing set 0 in `PL1E0.Z`/`PL1E1.Z` (Part 3's `0x5B3C`) | Alpha Cammy would turn green too. |
+| GREEN through the loader `0x0608168E` | It runs only when `+0xC5` ≠ 0 (Part 3). |
+| Meter: set `+0x74` (the gain function's first exit) | `+0x74` has other readers (`0x0607B450`, `0x06081840`, `0x06085228`, `0.BIN` `0x0600FCE2`, `0x0601F2B2`) of unknown purpose. |
+| Meter: change the refill's pool word `0x060765FA` (`0x0080`) to `0x00D2` | Drops the `+0x80` rule and stops the refill for every `+0xD2` = 1 fighter, including `1F`, which has Alpha meter code. |
+| Meter: a per-frame clamp in the gauge update | The gauge update is skipped when `+0xD2` ≠ 0, and a clamp elsewhere needs another hook; the two gates are exact. |
+| Code space: grow `PLAYER.Z` | RAM after it (`0x0609F2A2`) is the palette save buffer. |
+| Code space: grow `PL1E0.Z`/`PL1E1.Z` into their last-sector slack (165 bytes) | The EXP-0025 builder's `replace_file` refuses a length change; it would need a directory-size step. |
+| Code space: the dead `+0xD2` writer `0x060764C8..D7` (16 bytes) | Too small, and a `0.BIN` data word (`0x06046240` = `0x060764D0`) points into it. |
+| Code space: `DEMO_CAVE` / `DEMO_CAVE2` | 214/220 and 78/86 bytes used. |
+
+### Commands
+
+```sh
+E=$PWD/local/evidence/EXP-0047
+DEF="$PWD/build/EXP-0045/image/Street Fighter Collection (USA) (Disc 2).cue"
+# one run: RUN=$E/DIR; mkdir -p $RUN; cp CHECKPOINT $RUN/
+#   bash research/experiments/EXP-0028/launch.sh $RUN "$DEF" & sleep 5
+#   ./invenv.sh python -B research/experiments/EXP-0047/design_check.py LEG $RUN LABEL STATE [FLAG] > $RUN/LABEL.log
+#   kill "$(cat $RUN/mednafen.pid)" "$(cat $RUN/fifo-holder.pid)"
+# DIR            CHECKPOINT                                  LEG      LABEL STATE               FLAG
+# task4-palette  $E/checkpoints/bison-cell-default.mc0       palette  ctl   bison-cell-default
+# task4-palette  (same run, after ctl)                       palette  g2    bison-cell-default  --green
+# task4-buffer   $E/checkpoints/bison-cell-default.mc0       palette  buf   bison-cell-default  --buffer
+# task4-arcade   local/evidence/EXP-0046/default-p1/modeselect.mc0  arcade  mark  modeselect
+# task4-arcade2  (same modeselect.mc0)                       arcade   clear modeselect
+# task4-mark     (same modeselect.mc0)                       arcade   mark  modeselect          --mark
+./invenv.sh python -B research/experiments/EXP-0047/design_hooks.py   # hooks, bytes, checks
+```
+
+`task4-arcade` ran before the clear PCs were added to `design_check.py`
+(its log has no `0601BB58`/`0601BF2E`/`0601BF72` lines).
+
+### Evidence (`local/evidence/EXP-0047/`)
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `checkpoints/bison-cell-default.mc0` (= `task4-palette/`, `task4-buffer/` copies) | 2032166 | `3ae3f2afddca645c290c1348df471930a071debe2c2db17204866a70280a9aa3` |
+| `local/evidence/EXP-0046/default-p1/modeselect.mc0` (= `task4-*/modeselect.mc0`) | 1573456 | `bb2f4473d2c81d89955faaef2770de158af42cbb4ea4e71da6a815758b84a23d` |
+| `task4-palette/ctl.log` | 3312 | `8389a08339efe272ea286848c93d3a27cdb80611bb7c9d0e283aff8b4e3b3027` |
+| `task4-palette/ctl-live.png` | 31868 | `5913faf816d520155dd73aee57fe5b604b93c0d73bcda880ca81073546bccadf` |
+| `task4-palette/ctl-f300.png` | 31834 | `925f818242adf198427f0c03f08af33974d89f3414cf5d4587e6ccfe808f63ab` |
+| `task4-palette/g2.log` | 4299 | `12c15f48e2226cdb52d370c19a65016997aaa4fd3f1b9fc9f5465adab52885f5` |
+| `task4-palette/g2-live.png` (= `task4-buffer/buf-live.png`) | 31855 | `4db409d2fffcd88ae9508e1b43058955d3a187e95ce64605c7a218b537953da1` |
+| `task4-palette/g2-f300.png` (= `task4-buffer/buf-f300.png`) | 31819 | `56c3fef064dc695d2bf597c090e82188f93b2d967e103e821a8e71d602ff4ac7` |
+| `task4-buffer/buf.log` | 4197 | `84b9a40f7eced8a0db688b061e4f99419c1c2dc7b808840d834cd4eaf54c1654` |
+| `task4-arcade/mark.log` | 60871 | `d7f7ce50726170cf98eccf1fed6dc2d07952cab0c3a54f413fa4985bbda218fb` |
+| `task4-arcade2/clear.log` | 66910 | `ef53d35a0611f4ee457a4a4c8c2c0763ba90e338fe669bc258c74926caa42bb2` |
+| `task4-mark/mark.log` | 25715 | `e67defde813a8ec70f2174265e2632aa77e395235c108324170f2462e6bf6efe` |
+
+Inputs: `build/EXP-0045/image-files/0.BIN` and `PLAYER.Z` as in the Part 3
+hash table, and `SELECT.Z` (152232 bytes, SHA-256
+`32733960c0472c4b7383d5fa7f1db5abfbb0080855d88da1e4124f165b1242f6`);
+`design_hooks.py` checks all three.

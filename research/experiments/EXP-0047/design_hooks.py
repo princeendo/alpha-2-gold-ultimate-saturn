@@ -1,0 +1,383 @@
+"""Assemble and check the classic-Cammy hooks of the Part 4 design (EXP-0047).
+
+usage: design_hooks.py [IMAGE-FILES-DIR]
+
+IMAGE-FILES-DIR defaults to ``build/EXP-0045/image-files`` (the default
+image's extracted files). The script changes no file. For each hook it
+checks the stock bytes (or the free bytes) at the target in the default
+image, assembles the new bytes with the Night Warriors Deluxe assembler,
+and prints the file, bus address, file offset, byte count, stock bytes,
+new bytes and a disassembly of the new bytes.
+
+Design (README Part 4): the chooser in ``SELECT.Z`` turns the marker grid
+byte ``MARK`` into ``1E`` and writes the per-side mark (slot ``+0x11F``:
+1 for classic Cammy, 0 for any other pick); the round init in ``PLAYER.Z``
+sets ``+0xD2`` = 2 and loads GREEN into the side's save buffer before the
+stock buffer-to-shadow copy when ``+0xA2`` = ``1E`` and the mark is 1; the
+meter-gain function and the Training refill skip a slot whose ``+0xD2`` is
+2. The refill is rewritten in place in fewer bytes; the round-init code
+lives in the bytes this frees. The gain code lives in a free ``0.BIN`` run.
+H1d (optional, for Versus) makes Versus use Cammy's table: ``nop`` in place
+of the chooser's Versus branch.
+"""
+
+import hashlib
+import struct
+import sys
+from importlib import import_module
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/sh2"))
+Assembler = import_module("asm").Assembler
+decode = import_module("disasm").decode
+
+BASES = {"0.BIN": 0x06008000, "SELECT.Z": 0x06066000, "PLAYER.Z": 0x06075C00}
+DIGESTS = {
+    "0.BIN": "6e7889b54688b5a19e47fe289c4c99f69fb19f6a677a15489522b613e77a6c95",
+    "PLAYER.Z": "0c66d56cfb78f3ba7949cbbd14bfe68f8c3b5118727700fc5d2c3ce0ee88e197",
+    "SELECT.Z": "32733960c0472c4b7383d5fa7f1db5abfbb0080855d88da1e4124f165b1242f6",
+}
+
+CAMMY = 0x1E
+MARK = 0x9E  # Grid byte for classic Cammy (bit 7 set; no fighter uses it).
+MARK_OFFSET = 0x11F  # Per-side mark: slot +0x11F (P1 0x0604F6A3, P2 0x0604FAA3).
+CLASSIC_D2 = 2  # +0xD2 for classic Cammy; stock writes 0 or 1.
+GREEN = (0xAB08, 0xA286, 0x9A04, 0x9182, 0x8900)  # G2, colours 8-C.
+BUFFER8 = 0x0609F2B2  # P1 colour 8 in the save buffer; P2 is +0x60.
+
+# Cammy's grid table in SELECT.Z: grid g, cell 17 (M. Bison) at
+# 0x06082978 + 20 * g + 17. Bison's six bytes 0A 18 1E 0A 18 1E become
+# 0A 18 1E MARK 0A 18.
+GRID_BYTES = (
+    (0x060829C5, 0x0A, MARK),
+    (0x060829D9, 0x18, 0x0A),
+    (0x060829ED, 0x1E, 0x18),
+)
+
+CHOOSER_JOIN = 0x06068FF0  # Start of the 30 bytes the chooser hook rewrites.
+SLOT_POINTER_LITERAL = 0x06069018  # Stock literal 0x06053974 (current slot cell).
+ROUND_INIT_HOOK = 0x060763B4  # 22 bytes: the buffer-to-shadow call and +0xD2 writer.
+ROUND_INIT_RESUME = 0x060763CA
+REFILL = 0x06076522  # 144 bytes: the three Training refill blocks.
+REFILL_END = 0x060765B2
+GAIN = 0x060807AC  # 12 bytes: the gain function's entry.
+GAIN_BACK = 0x060807B8
+GAIN_EXIT = 0x06080856
+GAIN_CAVE = 0x0600BBA0  # 32 free FF bytes in 0.BIN (EXP-0027: unclaimed).
+
+STOCK = {
+    "versus": (0x06068FE4, "8B02"),
+    "chooser-branches": (0x06068FE8, "A00D0009A00B6543"),
+    "chooser-join": (CHOOSER_JOIN, "0009" * 11 + "606C005C000B6EF6"),
+    "round-init": (ROUND_INIT_HOOK, "D235420B64E364E3904F034CD033633C023C904B0424"),
+    "gain-entry": (GAIN, "2FE6E0746E4300EC20088B4E"),
+    "gain-cave": (GAIN_CAVE, "FF" * 32),
+}
+# Literals the new code reads from stock pools (address: value).
+POOL = {
+    "SELECT.Z": {SLOT_POINTER_LITERAL: (4, 0x06053974)},
+    "PLAYER.Z": {
+        0x0607645E: (2, 0x00A2),
+        0x06076490: (4, 0x06097248),
+        0x0607648C: (4, 0x0607CFB4),
+        0x060765F8: (2, 0x015D),
+        0x060765FA: (2, 0x0080),
+        0x060765FC: (2, 0x00BE),
+        0x06076602: (2, 0x00A1),
+    },
+}
+
+
+def ext(a, name: str, address: int) -> None:
+    """Name a stock address so the assembler can reach it."""
+    a.labels[name] = address
+
+
+def chooser_branches() -> bytes:
+    a = Assembler(0x06068FE8)
+    ext(a, "join", CHOOSER_JOIN)
+    a.branch("bra", "join")  # Cammy's table (r5 set at 0x06068FE6).
+    a.nop()
+    a.branch("bra", "join")  # Stock table.
+    a.mov(4, 5)
+    return a.assemble()
+
+
+def chooser_join() -> bytes:
+    """r5 = table, r6 = grid offset. Returns the fighter in r0; writes the mark."""
+    a = Assembler(CHOOSER_JOIN)
+    ext(a, "slot_pointer", SLOT_POINTER_LITERAL)
+    a.extu_b(6, 0)
+    a.op(0x005C)  # mov.b @(r0,r5),r0     grid byte (stock)
+    a.mov_l_label("slot_pointer", 1)  # 0x06053974
+    a.mov_l_load(1, 1)  # mov.l @r1,r1          current slot
+    a.op(0x8800 | MARK)  # cmp/eq #MARK,r0
+    a.op(0x0229)  # movt r2               mark = 1 if MARK
+    a.branch("bf", "store")
+    a.mov_imm(CAMMY, 0)  # MARK -> 1E
+    a.label("store")
+    a.mov_w_label("mark_offset", 3)
+    a.add(3, 1)
+    a.mov_b_store(2, 1)  # mov.b r2,@r1         slot+0x11F = mark
+    a.rts()
+    a.op(0x6EF6)  # mov.l @r15+,r14 (stock)
+    a.label("mark_offset")
+    a.word(MARK_OFFSET)
+    a.nop()  # Pad to the stock pool at 0x0606900E.
+    return a.assemble()
+
+
+def round_init_hook(cave: int) -> bytes:
+    """In place of the stock call and +0xD2 writer; r14 = slot."""
+    a = Assembler(ROUND_INIT_HOOK)
+    ext(a, "w_a2", 0x0607645E)
+    ext(a, "table", 0x06076490)
+    ext(a, "copy", 0x0607648C)
+    ext(a, "cave", cave)
+    a.mov_w_label("w_a2", 0)  # 0xA2
+    a.op(0x03EC)  # mov.b @(r0,r14),r3    ID
+    a.mov_l_label("table", 0)  # 0x06097248 (per-ID +0xD2)
+    a.extu_b(3, 3)
+    a.op(0x023C)  # mov.b @(r0,r3),r2     stock +0xD2 value
+    a.mov_l_label("copy", 1)  # 0x0607CFB4 (buffer-to-shadow copy)
+    a.branch("bra", "cave")
+    a.mov(3, 0)
+    for _ in range(3):
+        a.nop()  # Not reached.
+    return a.assemble()
+
+
+def refill_block() -> tuple[bytes, int]:
+    """The rewritten refill (same rule, plus +0xD2 = 2 skips) and the round-init cave.
+
+    Layout: 0x06076522 bra to the refill; the round-init cave; the refill,
+    which ends at 0x060765B2 (stock continuation).
+    """
+    a = Assembler(REFILL)
+    for name, address in (
+        ("done", REFILL_END),
+        ("resume", ROUND_INIT_RESUME),
+        ("w_15d", 0x060765F8),
+        ("w_80", 0x060765FA),
+        ("w_be", 0x060765FC),
+        ("w_a1", 0x06076602),
+    ):
+        ext(a, name, address)
+    a.branch("bra", "refill")
+    a.mov(0, 4)  # mov r0,r4 (stock: r4 = refill setting)
+
+    # Round-init cave. In: r0 = r3 = ID, r2 = stock +0xD2 value, r1 = 0x0607CFB4,
+    # r14 = slot. Classic: r2 = 2 and GREEN into the side's buffer colours 8-C.
+    a.label("round_init")
+    a.op(0x8800 | CAMMY)  # cmp/eq #0x1E,r0
+    a.branch("bf", "call")
+    a.mov_w_label("w_mark", 0)
+    a.op(0x00EC)  # mov.b @(r0,r14),r0    mark
+    a.op(0x8801)  # cmp/eq #1,r0
+    a.branch("bf", "call")
+    a.mov_w_label("w_a1", 0)
+    a.op(0x00EC)  # mov.b @(r0,r14),r0    side
+    a.mov_l_label("buffer8", 5)
+    a.tst(0, 0)
+    a.branch("bt/s", "p1")
+    a.mov_imm(CLASSIC_D2, 2)
+    a.add_imm(0x60, 5)  # P2 buffer
+    a.label("p1")
+    a.op(0xC700 | 0)  # mova green,r0 (patched below)
+    mova = a.size - 2
+    a.mov_imm(len(GREEN), 7)
+    a.label("loop")
+    a.op(0x6605)  # mov.w @r0+,r6
+    a.dt(7)
+    a.mov_w_store(6, 5)  # mov.w r6,@r5
+    a.branch("bf/s", "loop")
+    a.add_imm(2, 5)
+    a.label("call")
+    a.op(0x2F26)  # mov.l r2,@-r15
+    a.jsr(1)  # 0x0607CFB4 (stock call)
+    a.mov(14, 4)
+    a.op(0x62F6)  # mov.l @r15+,r2
+    a.mov_w_label("w_d2", 0)
+    a.branch("bra", "resume")
+    a.op(0x0E24)  # mov.b r2,@(r0,r14)   +0xD2 (stock store)
+    a.label("w_mark")
+    a.word(MARK_OFFSET)
+    a.label("w_d2")
+    a.word(0x00D2)
+    a.align4()
+    a.label("buffer8")
+    a.long(BUFFER8)
+    a.label("green")
+    a.data(struct.pack(">5H", *GREEN))
+    while a.pc < REFILL_END - 64:
+        a.nop()
+    cave_end = a.pc
+
+    # Refill: r4 = setting (0, 1, 2 refill to 0x30, 0x60, 0x90; others none).
+    a.label("refill")
+    a.mov_imm(2, 1)
+    a.op(0x3416)  # cmp/hi r1,r4
+    a.branch("bt", "done")
+    a.mov_w_label("w_15d", 0)
+    a.op(0x00EC)  # mov.b @(r0,r14),r0
+    a.tst(0, 0)
+    a.branch("bf", "done")
+    a.op(0x84E6)  # mov.b @(6,r14),r0
+    a.extu_b(0, 0)
+    a.op(0x8808)  # cmp/eq #8,r0
+    a.branch("bt", "done")
+    a.mov_w_label("w_80", 0)
+    a.op(0x01EC)  # mov.b @(r0,r14),r1   +0x80
+    a.tst(1, 1)
+    a.branch("bf", "done")
+    a.add_imm(0x52, 0)  # r0 = 0xD2
+    a.op(0x00EC)  # mov.b @(r0,r14),r0
+    a.op(0x8800 | CLASSIC_D2)  # cmp/eq #2,r0
+    a.branch("bt", "done")
+    a.mov_w_label("w_be", 0)
+    a.op(0x03ED)  # mov.w @(r0,r14),r3   meter
+    a.mov(4, 2)
+    a.add_imm(1, 2)
+    a.mov(2, 1)
+    a.shll(2)
+    a.add(1, 2)
+    a.op(0x4208)  # shll2 r2
+    a.op(0x4208)  # shll2 r2             cap = 0x30 * (setting + 1)
+    a.op(0x3323)  # cmp/ge r2,r3
+    a.branch("bt", "done")
+    a.add_imm(1, 3)
+    a.op(0x0E35)  # mov.w r3,@(r0,r14)
+    code = bytearray(a.assemble())
+    green = a.labels["green"]
+    disp, rest = divmod(green - (((REFILL + mova) & ~3) + 4), 4)
+    assert not rest and 0 <= disp <= 0xFF
+    code[mova : mova + 2] = (0xC700 | disp).to_bytes(2, "big")
+    if a.pc != REFILL_END:
+        raise SystemExit(f"refill block ends at {a.pc:08X}")
+    return bytes(code), cave_end
+
+
+def gain_entry() -> bytes:
+    a = Assembler(GAIN)
+    a.op(0x2FE6)  # mov.l r14,@-r15 (stock)
+    a.mov_l_label("cave", 0)
+    a.op(0x402B)  # jmp @r0
+    a.op(0x6E43)  # mov r4,r14 (stock)
+    a.label("cave")
+    a.long(GAIN_CAVE)
+    return a.assemble()
+
+
+def gain_cave() -> bytes:
+    """Stock +0x74 test, then skip the whole function when +0xD2 = 2."""
+    a = Assembler(GAIN_CAVE)
+    a.mov_imm(0x74, 0)
+    a.op(0x01EC)  # mov.b @(r0,r14),r1   +0x74
+    a.tst(1, 1)
+    a.mov_l_label("exit", 2)
+    a.branch("bf", "go")
+    a.add_imm(0x5E, 0)  # r0 = 0xD2
+    a.op(0x00EC)  # mov.b @(r0,r14),r0
+    a.op(0x8800 | CLASSIC_D2)  # cmp/eq #2,r0
+    a.branch("bt", "go")
+    a.mov_l_label("back", 2)
+    a.label("go")
+    a.op(0x422B)  # jmp @r2
+    a.nop()
+    a.label("exit")
+    a.long(GAIN_EXIT)
+    a.label("back")
+    a.long(GAIN_BACK)
+    return a.assemble()
+
+
+def listing(code: bytes, address: int) -> list[str]:
+    lines, pc = [], address
+    while pc < address + len(code):
+        _size, text = decode(code, address, pc)
+        word = code[pc - address : pc - address + 2].hex().upper()
+        lines.append(f"  {pc:08X}: {word}  {text}")
+        pc += 2
+    return lines
+
+
+def load(files: Path) -> dict[str, bytes]:
+    data = {name: (files / name).read_bytes() for name in BASES}
+    for name, digest in DIGESTS.items():
+        if hashlib.sha256(data[name]).hexdigest() != digest:
+            raise SystemExit(f"{name} is not the default image's")
+    for name, pool in POOL.items():
+        for address, (size, value) in pool.items():
+            off = address - BASES[name]
+            if int.from_bytes(data[name][off : off + size], "big") != value:
+                raise SystemExit(f"{name} literal {address:08X} != {value:X}")
+    return data
+
+
+def main() -> None:
+    files = (
+        Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/EXP-0045/image-files"
+    )
+    data = load(files)
+    refill, cave_end = refill_block()
+    stock_refill = data["PLAYER.Z"][
+        REFILL - BASES["PLAYER.Z"] : REFILL_END - BASES["PLAYER.Z"]
+    ]
+    hooks = [
+        ("H1a grid bytes", "SELECT.Z", None, None),
+        ("H1b chooser branches", "SELECT.Z", 0x06068FE8, chooser_branches()),
+        ("H1d Versus (optional)", "SELECT.Z", 0x06068FE4, bytes.fromhex("0009")),
+        ("H1c chooser join", "SELECT.Z", CHOOSER_JOIN, chooser_join()),
+        (
+            "H2 round-init hook",
+            "PLAYER.Z",
+            ROUND_INIT_HOOK,
+            round_init_hook(REFILL + 4),
+        ),
+        ("H3a gain entry", "PLAYER.Z", GAIN, gain_entry()),
+        ("H3b gain cave", "0.BIN", GAIN_CAVE, gain_cave()),
+        ("H4 refill + round-init cave", "PLAYER.Z", REFILL, refill),
+    ]
+    total = 0
+    for title, name, address, code in hooks:
+        base = BASES[name]
+        if code is None:
+            for grid_address, old, new in GRID_BYTES:
+                off = grid_address - base
+                if data[name][off] != old:
+                    raise SystemExit(f"grid byte {grid_address:08X} != {old:02X}")
+                where = f"{name} {grid_address:08X} (file 0x{off:X})"
+                print(f"{title}: {where} {old:02X} -> {new:02X}")
+                total += 1
+            continue
+        off = address - base
+        stock = data[name][off : off + len(code)]
+        key = {
+            "H1b chooser branches": "chooser-branches",
+            "H1d Versus (optional)": "versus",
+            "H1c chooser join": "chooser-join",
+            "H2 round-init hook": "round-init",
+            "H3a gain entry": "gain-entry",
+            "H3b gain cave": "gain-cave",
+        }.get(title)
+        if key:
+            want = bytes.fromhex(STOCK[key][1])
+            if STOCK[key][0] != address or stock != want:
+                raise SystemExit(f"{title}: stock bytes differ: {stock.hex()}")
+        elif stock != stock_refill:
+            raise SystemExit("refill bytes differ")
+        changed = sum(1 for x, y in zip(stock, code, strict=True) if x != y)
+        total += len(code)
+        span = f"{address:08X}-{address + len(code) - 1:08X} (file 0x{off:X})"
+        print(f"{title}: {name} {span} {len(code)} bytes, {changed} differ")
+        print(f"  stock {stock.hex().upper()}")
+        print(f"  new   {code.hex().upper()}")
+        print("\n".join(listing(code, address)))
+    size = cave_end - REFILL - 4
+    print(f"round-init cave {REFILL + 4:08X}-{cave_end - 1:08X} ({size} bytes)")
+    print(f"bytes rewritten in all: {total}")
+
+
+if __name__ == "__main__":
+    main()
