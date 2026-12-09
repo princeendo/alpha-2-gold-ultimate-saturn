@@ -2,6 +2,11 @@
 
 usage: design_hooks.py [IMAGE-FILES-DIR]
 
+It also scans ``0.BIN`` and every ``*.Z`` for branches and literal-shaped
+words into the rewritten ranges and for any use of the mark offset
+``0x011F`` (``scan:`` lines; data words that only look like literals are
+listed too).
+
 IMAGE-FILES-DIR defaults to ``build/EXP-0045/image-files`` (the default
 image's extracted files). The script changes no file. For each hook it
 checks the stock bytes (or the free bytes) at the target in the default
@@ -13,7 +18,8 @@ Design (README Part 4): the chooser in ``SELECT.Z`` turns the marker grid
 byte ``MARK`` into ``1E`` and writes the per-side mark (slot ``+0x11F``:
 1 for classic Cammy, 0 for any other pick); the round init in ``PLAYER.Z``
 sets ``+0xD2`` = 2 and loads GREEN into the side's save buffer before the
-stock buffer-to-shadow copy when ``+0xA2`` = ``1E`` and the mark is 1; the
+stock buffer-to-shadow copy when ``+0xA2`` = ``1E`` and the mark is 1, and
+clears the mark in any round whose ``+0xA2`` is not ``1E``; the
 meter-gain function and the Training refill skip a slot whose ``+0xD2`` is
 2. The refill is rewritten in place in fewer bytes; the round-init code
 lives in the bytes this frees. The gain code lives in a free ``0.BIN`` run.
@@ -169,13 +175,17 @@ def refill_block() -> tuple[bytes, int]:
 
     # Round-init cave. In: r0 = r3 = ID, r2 = stock +0xD2 value, r1 = 0x0607CFB4,
     # r14 = slot. Classic: r2 = 2 and GREEN into the side's buffer colours 8-C.
+    # The mark is kept only for a 1E round: mark &= (ID == 1E), stored back,
+    # so any non-Cammy round on that side clears it.
     a.label("round_init")
     a.op(0x8800 | CAMMY)  # cmp/eq #0x1E,r0
-    a.branch("bf", "call")
+    a.op(0x0629)  # movt r6               r6 = (ID == 1E)
     a.mov_w_label("w_mark", 0)
-    a.op(0x00EC)  # mov.b @(r0,r14),r0    mark
-    a.op(0x8801)  # cmp/eq #1,r0
-    a.branch("bf", "call")
+    a.op(0x07EC)  # mov.b @(r0,r14),r7    mark
+    a.op(0x2769)  # and r6,r7
+    a.op(0x0E74)  # mov.b r7,@(r0,r14)    mark = mark & (ID == 1E)
+    a.tst(7, 7)
+    a.branch("bt", "call")  # not classic: stock path
     a.mov_w_label("w_a1", 0)
     a.op(0x00EC)  # mov.b @(r0,r14),r0    side
     a.mov_l_label("buffer8", 5)
@@ -315,6 +325,58 @@ def load(files: Path) -> dict[str, bytes]:
     return data
 
 
+# Rewritten ranges (file, first, last): branches and literals into them are scanned.
+REWRITTEN = (
+    ("SELECT.Z", 0x06068FF0, 0x0606900D),
+    ("PLAYER.Z", 0x060763B6, 0x060763C9),
+    ("PLAYER.Z", 0x06076524, 0x060765B1),
+    ("PLAYER.Z", 0x060807AE, 0x060807B7),
+    ("0.BIN", GAIN_CAVE, GAIN_CAVE + 31),
+)
+# Branches the hooks themselves retarget or contain (from, to-range file).
+KNOWN_BRANCHES = {0x06068FE8, 0x06068FEC}
+
+
+def scan(files: Path) -> None:
+    """Print branches into the rewritten ranges from outside them, literal-shaped
+    words that point into them, and every use of 0x011F as a mov.w literal or
+    an absolute slot+0x11F long, in 0.BIN and every *.Z file."""
+    paths = [*sorted(files.glob("*.Z")), files / "0.BIN"]
+    for name, first, last in REWRITTEN:
+        data = (files / name).read_bytes()
+        base = BASES[name]
+        for off in range(0, len(data) - 1, 2):
+            op = int.from_bytes(data[off : off + 2], "big")
+            pc = base + off
+            if op >> 12 in (0xA, 0xB):
+                disp = (op & 0xFFF) - (0x1000 if op & 0x800 else 0)
+            elif op >> 8 in (0x89, 0x8B, 0x8D, 0x8F):
+                disp = (op & 0xFF) - (0x100 if op & 0x80 else 0)
+            else:
+                continue
+            target = pc + 4 + 2 * disp
+            inside = first - 2 <= pc <= last  # 0x06076522 is the refill entry
+            if first <= target <= last and not inside and pc not in KNOWN_BRANCHES:
+                print(f"scan: branch-shaped word at {name} {pc:08X} -> {target:08X}")
+    slots = {0x0604F584 + MARK_OFFSET, 0x0604F984 + MARK_OFFSET}
+    for path in paths:
+        data = path.read_bytes()
+        for off in range(0, len(data) - 3, 2):
+            value = int.from_bytes(data[off : off + 4], "big")
+            for _name, first, last in REWRITTEN:
+                if first <= value <= last:
+                    print(f"scan: literal-shaped {value:08X} at {path.name} +{off:X}")
+            if value in slots and off % 4 == 0:
+                print(f"scan: slot+0x11F long {value:08X} at {path.name} +{off:X}")
+        for off in range(0, len(data) - 1, 2):
+            op = int.from_bytes(data[off : off + 2], "big")
+            if op >> 12 == 9:
+                at = off + 4 + (op & 0xFF) * 2
+                if data[at : at + 2] == MARK_OFFSET.to_bytes(2, "big"):
+                    print(f"scan: mov.w literal 0x011F at {path.name} +{off:X}")
+    print("scan: done")
+
+
 def main() -> None:
     files = (
         Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/EXP-0045/image-files"
@@ -339,7 +401,7 @@ def main() -> None:
         ("H3b gain cave", "0.BIN", GAIN_CAVE, gain_cave()),
         ("H4 refill + round-init cave", "PLAYER.Z", REFILL, refill),
     ]
-    total = 0
+    total = differ = 0
     for title, name, address, code in hooks:
         base = BASES[name]
         if code is None:
@@ -350,6 +412,7 @@ def main() -> None:
                 where = f"{name} {grid_address:08X} (file 0x{off:X})"
                 print(f"{title}: {where} {old:02X} -> {new:02X}")
                 total += 1
+                differ += 1
             continue
         off = address - base
         stock = data[name][off : off + len(code)]
@@ -369,6 +432,7 @@ def main() -> None:
             raise SystemExit("refill bytes differ")
         changed = sum(1 for x, y in zip(stock, code, strict=True) if x != y)
         total += len(code)
+        differ += changed
         span = f"{address:08X}-{address + len(code) - 1:08X} (file 0x{off:X})"
         print(f"{title}: {name} {span} {len(code)} bytes, {changed} differ")
         print(f"  stock {stock.hex().upper()}")
@@ -376,7 +440,8 @@ def main() -> None:
         print("\n".join(listing(code, address)))
     size = cave_end - REFILL - 4
     print(f"round-init cave {REFILL + 4:08X}-{cave_end - 1:08X} ({size} bytes)")
-    print(f"bytes rewritten in all: {total}")
+    print(f"bytes rewritten in all: {total}, differing: {differ}")
+    scan(files)
 
 
 if __name__ == "__main__":

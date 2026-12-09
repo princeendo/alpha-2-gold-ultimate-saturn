@@ -253,8 +253,7 @@ def palette(run: Path, label: str, checkpoint: str, green: bool, buffer: bool) -
     late = leg.save(f"{label}-f300")
     print(f"{label} f300 cram E00 {bank(late)}", flush=True)
     agent.command("bp pc", "bp write", "bp read")
-    if green:
-        agent.onhit_clear()
+    agent.onhit_clear()  # Every leg ends with no onhit left, poked or not.
     leg.summary()
 
 
@@ -343,6 +342,7 @@ def arcade(run: Path, label: str, modeselect: str, green: bool, mark: bool) -> N
         d2 = agent.bus_read(s + 0xD2, 1).hex()
         print(f"{label} end +A0..+A3 {s:08X} {head} +D2 {d2}")
     agent.command("bp pc", "bp write")
+    agent.onhit_clear()
     leg.summary()
 
 

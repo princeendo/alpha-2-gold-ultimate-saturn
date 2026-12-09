@@ -1161,11 +1161,11 @@ needed them; each is recorded under "Design-point checks".
 | --- | --- |
 | Selection | `CARRY` is none, so Bison's grid bytes in Cammy's table `0x06082978` become `0A 18 1E 9E 0A 18`. `MARK` = `9E` (bit 7 set; no fighter ID or stock grid byte uses it). The chooser `0x06068F9A` returns `1E` for `9E` and writes the mark. |
 | Mark byte | slot `+0x11F`: P1 `0x0604F6A3`, P2 `0x0604FAA3`. 1 = classic, 0 = anything else. |
-| Mark set and clear | Every chooser call (each Start press and each cursor move on the roster, both handler copies) writes the mark of the side whose handler runs: 1 if the grid byte is `9E`, else 0. The same call gives `+0xA2`, so Alpha Cammy, any other fighter and the random cells leave 0. Mode entry zeroes both whole slots (`0x0601BB46` → `0x0601BF2E`). |
+| Mark set and clear | Every chooser call (each Start press and each cursor move on the roster, both handler copies) writes the mark of the side whose handler runs: 1 if the grid byte is `9E`, else 0. The same call gives `+0xA2`, so Alpha Cammy, any other fighter and the random cells leave 0. Mode entry zeroes both whole slots (`0x0601BB46` → `0x0601BF2E`). Every round init keeps the mark only if that side's `+0xA2` is `1E` (mark = mark AND (ID = `1E`), stored back), so any non-Cammy round on a side clears its mark. |
 | `NO_METER` | The round init stores `+0xD2` = 2 (in place of the table's `00`) when `+0xA2` = `1E` and the mark is 1. Every `+0xD2` reader tests zero / non-zero, so 2 hides the gauge like 1. The gain function `0x060807AC` and the Training refill skip a slot whose `+0xD2` is 2, so `+0xBE` stays 0 (the round and match setup writers `0x0601E91C` and `0x06021C54` store `r13`, which is 0 from `0x0601E84A` / `0x06021C1A`; static). |
 | `GREEN` | Same condition: the round init writes G2 (`AB08 A286 9A04 9182 8900`) to the side's save-buffer colours 8–C (P1 `0x0609F2B2`, P2 `+0x60`) just before the stock buffer-to-shadow copy `0x0607CFB4`, which copies them to the CRAM shadow and sets the upload flag. Every round repeats it. |
 | Space | `SELECT.Z`: 30 bytes `0x06068FF0..0x0606900D` (22 unreachable `nop`s plus the 8-byte tail that moves into the hook). `PLAYER.Z` has no free bytes, so the Training refill `0x06076522..0x060765B1` (144 bytes) is rewritten with the same rule in 68 bytes; the 76 bytes it frees (`0x06076526..0x06076571`) hold the round-init code. `0.BIN`: 32 `FF` bytes `0x0600BBA0..0x0600BBBF` (EXP-0027 "unclaimed") hold the gain code. |
-| Bytes | 251 rewritten (253 with H1d): `SELECT.Z` 41 (43), `PLAYER.Z` 178, `0.BIN` 32. |
+| Bytes | Rewritten (stock bytes replaced, counting unchanged ones inside a block): 251, or 253 with H1d — `SELECT.Z` 41 (43), `PLAYER.Z` 178, `0.BIN` 32. Bytes that differ from stock: 227, or 229 with H1d — `SELECT.Z` 34 (36), `PLAYER.Z` 161, `0.BIN` 32. |
 
 ### Hooks
 
@@ -1177,16 +1177,16 @@ prints the bytes and a disassembly. File offsets are from the load
 addresses (`SELECT.Z` `0x06066000`, `PLAYER.Z` `0x06075C00`, `0.BIN`
 `0x06008000`).
 
-| Hook | File | Address (file offset) | Stock | New | Bytes | Code lives |
+| Hook | File | Address (file offset) | Stock | New | Rewritten / differ | Code lives |
 | --- | --- | --- | --- | --- | ---: | --- |
-| H1a grid bytes | `SELECT.Z` | `060829C5` (`1C9C5`), `060829D9` (`1C9D9`), `060829ED` (`1C9ED`) | `0A`, `18`, `1E` | `9E`, `0A`, `18` | 3 | data |
-| H1b chooser branches | `SELECT.Z` | `06068FE8` (`2FE8`) | `A00D 0009 A00B 6543` | `A002 0009 A000 6543` | 8 (2 words change) | in place |
-| H1c chooser join | `SELECT.Z` | `06068FF0` (`2FF0`) | 11 × `0009`, `606C 005C 000B 6EF6` | listing below | 30 | in place (free `nop`s) |
-| H1d Versus (optional) | `SELECT.Z` | `06068FE4` (`2FE4`) | `8B02` | `0009` | 2 | in place |
-| H2 round-init hook | `PLAYER.Z` | `060763B4` (`7B4`) | `D235 420B 64E3 64E3 904F 034C D033 633C 023C 904B 0424` | `9053 03EC D035 633C 023C D133 A0B1 6033 0009 0009 0009` | 22 | in place; branches to the cave at `06076526` |
-| H3a gain entry | `PLAYER.Z` | `060807AC` (`ABAC`) | `2FE6 E074 6E43 00EC 2008 8B4E` | `2FE6 D001 402B 6E43 0600 BBA0` | 12 | in place; jumps to `0600BBA0` |
-| H3b gain cave | `0.BIN` | `0600BBA0` (`3BA0`) | 32 × `FF` | `E074 01EC 2118 D204 8B04 705E 00EC 8802 8900 D202 422B 0009 0608 0856 0608 07B8` | 32 | free run |
-| H4 refill + round-init cave | `PLAYER.Z` | `06076522` (`922`) | the three refill blocks | listing below | 144 | in place |
+| H1a grid bytes | `SELECT.Z` | `060829C5` (`1C9C5`), `060829D9` (`1C9D9`), `060829ED` (`1C9ED`) | `0A`, `18`, `1E` | `9E`, `0A`, `18` | 3 / 3 | data |
+| H1b chooser branches | `SELECT.Z` | `06068FE8` (`2FE8`) | `A00D 0009 A00B 6543` | `A002 0009 A000 6543` | 8 / 2 | in place |
+| H1c chooser join | `SELECT.Z` | `06068FF0` (`2FF0`) | 11 × `0009`, `606C 005C 000B 6EF6` | listing below | 30 / 29 | in place (free `nop`s) |
+| H1d Versus (optional) | `SELECT.Z` | `06068FE4` (`2FE4`) | `8B02` | `0009` | 2 / 2 | in place |
+| H2 round-init hook | `PLAYER.Z` | `060763B4` (`7B4`) | `D235 420B 64E3 64E3 904F 034C D033 633C 023C 904B 0424` | `9053 03EC D035 633C 023C D133 A0B1 6033 0009 0009 0009` | 22 / 22 | in place; branches to the cave at `06076526` |
+| H3a gain entry | `PLAYER.Z` | `060807AC` (`ABAC`) | `2FE6 E074 6E43 00EC 2008 8B4E` | `2FE6 D001 402B 6E43 0600 BBA0` | 12 / 10 | in place; jumps to `0600BBA0` |
+| H3b gain cave | `0.BIN` | `0600BBA0` (`3BA0`) | 32 × `FF` | `E074 01EC 2118 D204 8B04 705E 00EC 8802 8900 D202 422B 0009 0608 0856 0608 07B8` | 32 / 32 | free run |
+| H4 refill + round-init cave | `PLAYER.Z` | `06076522` (`922`) | the three refill blocks | listing below | 144 / 129 | in place |
 
 H1 (chooser; `r5` = table, `r6` = grid offset; both table branches now
 meet here; the stock literal `0x06069018` = `0x06053974` gives the slot
@@ -1224,34 +1224,36 @@ H2 (in place; `r14` = slot) and the round-init cave in H4:
 060763C4..C9  nop x3 (not reached)
 
 06076526 881E cmp/eq #0x1E,r0
-06076528 8B11 bf     0607654E        ; not Cammy: stock path
-0607652A 9017 mov.w  @(0607655C),r0  ; 0x011F
-0607652C 00EC mov.b  @(r0,r14),r0    ; mark
-0607652E 8801 cmp/eq #1,r0
-06076530 8B0D bf     0607654E        ; Alpha Cammy: stock path
-06076532 9066 mov.w  @(06076602),r0  ; 0xA1 (stock pool)
-06076534 00EC mov.b  @(r0,r14),r0    ; side
-06076536 D50A mov.l  @(06076560),r5  ; 0x0609F2B2 (P1 buffer colour 8)
-06076538 2008 tst    r0,r0
-0607653A 8D01 bt/s   06076540
-0607653C E202 mov    #2,r2           ; classic +0xD2
-0607653E 7560 add    #0x60,r5        ; P2 buffer
-06076540 C708 mova   @(06076564),r0  ; GREEN
-06076542 E705 mov    #5,r7
-06076544 6605 mov.w  @r0+,r6         ; loop: 5 words
-06076546 4710 dt     r7
-06076548 2561 mov.w  r6,@r5
-0607654A 8FFB bf/s   06076544
-0607654C 7502 add    #2,r5
-0607654E 2F26 mov.l  r2,@-r15
-06076550 410B jsr    @r1             ; 0x0607CFB4 buffer -> shadow (stock)
-06076552 64E3 mov    r14,r4
-06076554 62F6 mov.l  @r15+,r2
-06076556 9002 mov.w  @(0607655E),r0  ; 0xD2
-06076558 AF37 bra    060763CA        ; stock continuation
-0607655A 0E24 mov.b  r2,@(r0,r14)    ; +0xD2 (stock store)
-0607655C 011F 00D2 / 06076560 0609F2B2 / 06076564 AB08 A286 9A04 9182 8900
-0607656E 0009 0009                   ; pad
+06076528 0629 movt   r6              ; r6 = (ID == 1E)
+0607652A 9019 mov.w  @(06076560),r0  ; 0x011F
+0607652C 07EC mov.b  @(r0,r14),r7    ; mark
+0607652E 2769 and    r6,r7
+06076530 0E74 mov.b  r7,@(r0,r14)    ; mark = mark AND (ID == 1E)
+06076532 2778 tst    r7,r7
+06076534 890D bt     06076552        ; not classic: stock path
+06076536 9064 mov.w  @(06076602),r0  ; 0xA1 (stock pool)
+06076538 00EC mov.b  @(r0,r14),r0    ; side
+0607653A D50A mov.l  @(06076564),r5  ; 0x0609F2B2 (P1 buffer colour 8)
+0607653C 2008 tst    r0,r0
+0607653E 8D01 bt/s   06076544
+06076540 E202 mov    #2,r2           ; classic +0xD2
+06076542 7560 add    #0x60,r5        ; P2 buffer
+06076544 C708 mova   @(06076568),r0  ; GREEN
+06076546 E705 mov    #5,r7
+06076548 6605 mov.w  @r0+,r6         ; loop: 5 words
+0607654A 4710 dt     r7
+0607654C 2561 mov.w  r6,@r5
+0607654E 8FFB bf/s   06076548
+06076550 7502 add    #2,r5
+06076552 2F26 mov.l  r2,@-r15
+06076554 410B jsr    @r1             ; 0x0607CFB4 buffer -> shadow (stock)
+06076556 64E3 mov    r14,r4
+06076558 62F6 mov.l  @r15+,r2
+0607655A 9002 mov.w  @(06076562),r0  ; 0xD2
+0607655C AF35 bra    060763CA        ; stock continuation
+0607655E 0E24 mov.b  r2,@(r0,r14)    ; +0xD2 (stock store)
+06076560 011F 00D2 / 06076564 0609F2B2 / 06076568 AB08 A286 9A04 9182 8900
+                                     ; ends at 06076571; the refill starts at 06076572
 ```
 
 H4 entry and refill (the stock rule: setting 0, 1, 2 raise `+0xBE` by 1
@@ -1325,20 +1327,25 @@ with unrelated values, so the function's `r0` is not a result):
 0600BBB8 06080856 060807B8
 ```
 
-Static checks (`design_hooks.py` and a branch/literal scan of `0.BIN`,
-`PLAYER.Z`, `SELECT.Z` and every `*.Z`): no branch from outside lands in
+Static checks (`design_hooks.py`; its `scan:` lines are the branch and
+literal scan of `0.BIN` and every `*.Z`, including `PLAYER.Z` and
+`SELECT.Z`): no branch from outside lands in
 `0x06076524..0x060765B1`, `0x060807AE..0x060807B7`,
 `0x060763B6..0x060763C9`, `0x06068FF0..0x0606900D` (other than the two
 chooser `bra`s, which H1b retargets) or `0x0600BBA0..0x0600BBBF`. The
-literal-shaped words found are data in other files (`ST04.Z`,
-`OPENING.Z`, the `PLAYER.Z` table at `0x06077126`).
+literal-shaped words found are data: `PLAYER.Z` `0x06077136` (a table of
+`0x0607xxxx` longs from `0x06077126`, decoded as a `bsr`), `OPENING.Z`
+`+0xE238` and six words in `ST04.Z` (`+0xF2C`..`+0xF88`), which are loaded
+when `SELECT.Z` and `PLAYER.Z` code is not at those addresses.
 
 ### The mark byte and its proof
 
 - Static: the word `0x011F` is not a `mov.w` literal anywhere in `0.BIN`
-  or any `*.Z` (only `+0x106`, `+0x109`, `+0x11E` and `+0x11F` of
-  `+0x80..+0x11F` are unused that way), and no long literal points at
-  either slot's `+0x80..+0x11F`. `+0x11C` is a byte field (byte loads in
+  or any `*.Z`, and no long literal is either slot's `+0x11F`
+  (`design_hooks.py`, `scan:` lines). A one-off Task 4 scan, not kept,
+  found that only `+0x106`, `+0x109`, `+0x11E` and `+0x11F` of
+  `+0x80..+0x11F` are never `mov.w` literals and that no long literal
+  points at either slot's `+0x80..+0x11F`. `+0x11C` is a byte field (byte loads in
   `0.BIN`); `+0x104` is a long (it covers `+0x106`).
 - Emulator (run `task4-mark`, default image, no cart, P1): a write watch
   on both slots' `+0x108..+0x10B` and `+0x11C..+0x11F` from Mode Select
@@ -1425,7 +1432,10 @@ Slot addresses: P1 `0x0604F584`, P2 `0x0604F984`. Per side: `+0xA2` ID
    `0x06066000` reads `D03DD23E`, before the first press or cursor move on
    that screen, write H1a (three bytes), H1b at `0x06068FE8`, H1c at
    `0x06068FF0`, and H1d at `0x06068FE4` if Versus is wanted. Re-apply at
-   every roster.
+   every roster. If a press or cursor move came first (its chooser call
+   ran the stock code: no `0x06068FF0` hit for it), the mark for that pick
+   is not written: leave the roster and enter it again (which reloads
+   `SELECT.Z`) and poke before the first press.
 3. `PLAYER.Z` (reloaded after the select): onhit at PC `0x0607616E`
    (round-init entry; runs before `0x060763B4` in the same pass) writes
    H2 at `0x060763B4`, H4 at `0x06076522` and H3a at `0x060807AC`. The
@@ -1435,7 +1445,8 @@ Slot addresses: P1 `0x0604F584`, P2 `0x0604F984`. Per side: `+0xA2` ID
    and `0x0600BBA0` (each gain call). The SH-2 cache could keep stale code
    for a line that ran before the poke; poking before the first press and
    at the round-init entry avoids that for the lines here, and the PC logs
-   show it.
+   show it. After a non-`1E` round on the classic side, its mark must read
+   `00` (the round-init clear).
 
 **Form A — effect pokes (no code; what each hook does).**
 
@@ -1450,16 +1461,30 @@ Slot addresses: P1 `0x0604F584`, P2 `0x0604F984`. Per side: `+0xA2` ID
    round start (as run L in Part 2).
 
 Form A cannot show the chooser (`9E` → `1E`, the mark clearing for plan
-leg D) or the gates themselves. Form A palette and `+0xD2` pokes are the
+leg D), the round-init mark clear or the gates themselves. Form A palette and `+0xD2` pokes are the
 two checked in this part (`buf`; Part 2 runs C and L).
 
-Checks for Task 5 beyond the plan's legs: Versus with H1d, classic Cammy
-on P2, then the CAMMY list row on the same side must give blue Alpha
-Cammy (the row may set `+0xA2` without a chooser call); a 2P challenger
-who picks classic Cammy, then a later CPU `1E` on that side (if the CPU
-course can give `1E`); the mark after Versus and Training entry (whether
-those also run `0x0601BF2E`); `+0xBE` stays 0 through hits, specials and
-a Training refill setting of 2; P2's buffer offset `+0x60`; 4 MiB.
+Checks for Task 5 beyond the plan's legs: `+0xBE` stays 0 through hits,
+specials and Training refill settings 0, 1 and 2 (the rewritten refill
+also still refills Alpha Cammy and other fighters to `0x30`/`0x60`/`0x90`);
+P2's buffer offset `+0x60`; 4 MiB; and the open leak paths below.
+
+#### Paths by which a classic mark could reach a `1E` not picked as classic
+
+The mark is written by the chooser (every roster press and cursor move,
+the side's own pick), zeroed by the mode-entry clear (`0x0601BF2E`), and
+cleared by the round init in any round where that side's `+0xA2` is not
+`1E`. (Colin's ruling: Cammy as a CPU opponent is out of scope; no course
+includes `1E`.)
+
+| Path | Status | Closed by, or the Task 5 leg that rules it out |
+| --- | --- | --- |
+| Arcade continue: the same side picks again | Closed when the pick has a press or cursor move (chooser). Open only if the player confirms the continue roster with no press: then the mark is the last pick's. | Leg E+: lose with classic Cammy, continue, confirm with no press; record `+0xA2` and the mark (classic again is the same pick; a `1E` with mark 1 after an Alpha pick would be a leak). Then continue again with two presses (Alpha): blue, meter back. |
+| A new game or another mode after a classic game | Closed by the mode-entry clear, seen for ARCADE only. Open for Training, Versus, Survival and Akuma entry. | Legs A, C: log PC `0x0601BF2E` and both marks at each mode entry after a classic game. |
+| P2 challenger picks classic Cammy, loses, P2 goes back to CPU | Closed: the next CPU opponent is not `1E` (Colin's ruling), so its round init clears P2's mark; the next challenger pick goes through the chooser. | Leg G (new): P1 Arcade, P2 joins and picks classic Cammy, P2 loses; at the next CPU round init P2's `+0x11F` reads `00`. |
+| Versus: classic Cammy (with H1d), then the CAMMY list row on the same side in the same Versus session | Open: the row may set `1E` without a chooser call, and the round-init clear does not fire for a `1E` round. Without H1d it cannot happen in Versus (the stock table never gives `9E`, and every chooser call there writes 0). | Leg C+: Versus with H1d, P2 classic Cammy, rematch, P2 moves to the CAMMY row and confirms: P2 must be blue with a gauge and meter; log `0x06068FF0` hits on the way to the row and P2's mark. |
+| Attract or demo fights after a classic game | Open: whether attract runs `0x0601BF2E` and whether any attract fight uses `1E` are unknown. A non-`1E` attract round clears that side's mark. | Leg F (new): after a classic Arcade game over, let the title attract run through its fights; log `0x0601BF2E`, `0x06076526` and both marks; any `1E` fighter must be blue. |
+| Training dummy on P2 after a P2 classic pick | Closed: the dummy pick goes through the chooser on P2's slot (Training copy of the handler). | Leg A covers it if the dummy is picked; else no action. |
 
 ### Consequences for Colin
 
@@ -1495,12 +1520,11 @@ a Training refill setting of 2; P2's buffer offset `+0x60`; 4 MiB.
   unchanged (Part 2 run L).
 - **Same as Alpha Cammy:** ID `1E`, so her course, demos, quotes, ending
   and opponent loads are Alpha Cammy's.
-- **Known leak edge:** the mark is per slot and only the chooser and the
-  mode-entry clear write it. A side whose human picked classic Cammy keeps
-  the mark until that side's next roster press or the next mode entry, so
-  a later `1E` on that side chosen without the chooser (a CPU `1E`, or the
-  Versus CAMMY row) would be classic. Whether either can happen is a
-  Task 5 check.
+- **Leak paths:** the round-init clear closes every path where a side
+  plays a non-`1E` round. Still open, for Task 5: the Versus CAMMY row in
+  the same Versus session (only with H1d), attract fights, a no-press
+  confirm on the continue roster, and mode entry other than ARCADE (table
+  above).
 
 ### Rejected options
 

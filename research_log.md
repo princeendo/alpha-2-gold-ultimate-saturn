@@ -1771,3 +1771,9 @@ Emulator and static only, no cart, no RAM poke.
 - Not tested, left to Task 5: Versus (H1d), the CAMMY list row after a
   classic pick on the same side, P2, 4 MiB, the gain and refill gates as
   code.
+- Review fix: the chooser and mode-entry clear alone left the mark on a
+  side after a classic game, so any later `1E` there picked without the
+  chooser would be classic. The round init now keeps the mark only in a
+  `1E` round (same 76-byte cave, re-laid out). Still open for Task 5:
+  the Versus CAMMY row (with H1d), attract, a no-press continue confirm,
+  and mode entry other than ARCADE.
