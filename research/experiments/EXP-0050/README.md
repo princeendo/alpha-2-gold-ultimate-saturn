@@ -2,7 +2,7 @@
 
 Task: CAM-017
 Status: DONE
-Confidence: SUPPORTED (one stage, Training mode, P1 side only)
+Confidence: SUPPORTED (one arcade run, P1 Cammy, no cart)
 
 ## Observation and hypothesis
 
@@ -53,24 +53,60 @@ all nine states (`repeatable True`). Then all 128 banks `000`–`7F0`.
 - Four bank/state pairs were overwritten by the game within 6 frames
   (`uploaded False`, all also visible): `090 270 280` in jump, `130` in
   spike. They are live, not candidates.
-- Evidence: `local/evidence/EXP-0050/probe-*/probe.txt`; hashes in
-  `local/evidence/EXP-0050/hashes.sha256` (18 files), SHA-256
-  `1217fecef8b59e3f35041f50fdcad33d0b5ebd337a62d890cf33955b6d23c2a8`.
+- Evidence: `local/evidence/EXP-0050/`; hashes in `hashes.sha256` (28
+  files), SHA-256 `5e0a380258cf34009fa296943683a2f14d3fe3defee4c971671445fbc0f1cfd8`.
+
+### Step 2: whole arcade run (Colin asked to check `7F0`)
+
+Still frames miss colours that only appear on events, so `watch_banks.py`
+fills each candidate bank with its own magenta shade (B 31, R 30–31, G =
+index), logs CPU writes to those shadow bytes and writes the shade back
+after one, wins each round on time (EXP-0041 `demo_trace.py win`), and
+screenshots every 30 frames. Start: EXP-0043 `cammy-none-clear/fight1-active.mc0`
+(Cammy vs Birdie, arcade, no cart; image `build/EXP-0043/image`, Track 1
+`effdbe1fe68fe8543d8533ae7906b43feab495a75d9c2e5e35b5b8c7d9db907f`), SHA-256
+`58dc9d709f1cb9fc4ce49d178409921fadfb8d6389be6374ee86673f6b8beeb3`.
+
+```bash
+./invenv.sh python -B research/experiments/EXP-0050/watch_banks.py RUN fight1-active FRAMES BANK...
+```
+
+- Controls: `watch_7f0` (since generalised) on P2's body `6B0` saw writes
+  and 4,747 magenta pixels; on `7F0` it saw 308 magenta pixels at frame
+  1,348: **the round timer's digits** (`wb`/`w7f0-002.png`), used while the
+  timer flashes at low time and at round end. Training mode has no timer,
+  so step 1 missed it. `7F0` is not free.
+- The 49 step-1 banks in a live arcade round (`probe-arcade`): all 49
+  still changed no pixel, so event-driven use needs the long watch.
+- 3,000 frames, all 49 banks (`watch-arcade`): 28 seen on screen, mostly
+  stage backgrounds and round-transition screens.
+- 20,000 frames (1,077 s), the other 21 (`watch-arcade-21`): opponents
+  Birdie `06`, Gen `11`, `13`, Ken `01`, Dhalsim `0F`, `08`, `0E`, `03`,
+  and Bison `0A` (about 840 frames of that fight). Seen: `260 360 490 4A0
+  4D0 540 550 590 5A0 5B0 5C0 5D0 5E0 660 710`. `710` (next to P1's body)
+  first at frame 3,587, fight 3. `540`–`5E0` together at fight 7, a stage
+  background. `660` overwritten at four opponent loads, seen at frame
+  17,947.
+- **Never on screen and never written: `1E0 4F0 510 5F0 6A0`.** `190` was
+  never seen but was overwritten once (at Gen's load), so it is riskier.
 
 ## Conclusion and uncertainty
 
-The extra beret sprite is not blocked on colour: 49 banks change no pixel
-in any of the nine fight states, and the game leaves them alone for 6
-frames. `7F0` (last bank) and `710`–`7A0` (next to P1's body bank) are
-the nearest candidates.
+Colour is not ruled out for the extra beret sprite, but the candidates are
+few. Of 128 banks, five (`1E0 4F0 510 5F0 6A0`) stayed off screen and
+unwritten through nine Training states and one arcade run of nine
+opponents. `7F0`, the first pick, is the round timer's flashing colour.
 
-Not covered: other stages (VDP2 backgrounds may use these banks), round
-start and KO, super-move flashes, hit sparks other than those in these
-states, P2 side and mirror matches, and Alpha (kick) Cammy. A bank also
-needs to stay untouched for a whole match, not 6 frames. The next step is
-to pick one bank and watch its shadow words for writes across a full match
-on several stages.
+Not covered: the rest of the Bison fight and the ending; Cammy's own supers
+(rounds are won on time); P2-side Cammy and mirror matches; the 4 MiB cart;
+other modes (Versus, Survival); and a second run with other opponents and
+stages. A 30-frame screenshot interval can miss a use lasting under half
+a second (hit sparks, super flashes). The next step is to put the beret
+sprite in one of the five (`6A0` is nearest the body banks) and watch for
+magenta in those cases, or keep copy-to-D as the fallback.
 
 ## Reproduction
 
-As above, for each of the nine states. Each run takes about 2 minutes.
+Step 1: as above, for each of the nine states, about 2 minutes each.
+Step 2: the `watch_banks.py` command above, one run per bank list; 20,000
+frames take about 18 minutes.

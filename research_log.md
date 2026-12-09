@@ -1937,3 +1937,13 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   6 frames are covered; whole-match checks come next.
 - Fixed in passing: mednafen will not overwrite an existing screenshot, so
   the probe deletes the old one first.
+
+## 2026-12-09 — CAM-017 step 2 — whole arcade run (EXP-0050)
+
+- Rejected: `7F0` as the beret bank. It is the round timer's flashing
+  colour, which Training mode never shows. Step 1's still-frame probe
+  missed event-driven colours, so a 49-bank "free" list was far too
+  generous.
+- `watch_banks.py` (one magenta shade per bank, writes logged, screenshot
+  every 30 frames, rounds won on time) over a nine-opponent arcade run
+  left five banks never seen or written: `1E0 4F0 510 5F0 6A0`.

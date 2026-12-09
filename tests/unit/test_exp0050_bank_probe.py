@@ -23,3 +23,19 @@ def test_bank_in_cram_checks_all_sixteen_words() -> None:
     assert bp.bank_in_cram(bytes(cram), 0x010)
     cram[0x3E] = 0
     assert not bp.bank_in_cram(bytes(cram), 0x010)
+
+
+wb = import_module("research.experiments.EXP-0050.watch_banks")
+
+
+def test_each_bank_gets_its_own_magenta_shade() -> None:
+    colours = [wb.tag(i) for i in range(64)]
+    assert len(set(colours)) == 64
+    assert all(c >> 10 & 31 == 31 and c & 31 >= 30 for c in colours)
+
+
+def test_seen_banks_maps_screenshot_levels_back_to_banks() -> None:
+    banks = [0x170, 0x7F0]
+    level = wb.level(wb.tag(1))  # 7F0's shade as Mednafen saves it (<<3)
+    rows = [bytes([0, 0, 0]) + level + level]
+    assert wb.seen_banks(rows, 3, banks) == {0x7F0: 2}
