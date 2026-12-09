@@ -25,7 +25,7 @@ selector at 0x0600BD00. Every other address is the prototype's.
 
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
-                         [--cammy-demo RULE]
+                         [--cammy-demo RULE] [--classic-cammy {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
@@ -47,6 +47,13 @@ loudness to the Saturn body. ``--gen-limiter`` (the default) limits the few
 peaks the gain pushes past -0.1 dBFS. With ``--no-gen-limiter`` a gain that
 would clip any sample stops the build before output. ``--gen-gain 0``
 reproduces the EXP-0032 image.
+``--classic-cammy on`` (the default with ``--cammy-demo final``) adds
+classic Cammy (CAM-015, EXP-0048): the EXP-0047 hooks in ``0.BIN``,
+``SELECT.Z`` and ``PLAYER.Z``, applied inside the cammy component after
+the unlock. It needs ``--cammy-demo final``, which claims only the 20-byte
+demo guard and leaves 0x0600B9A4..0x0600B9C3 for the Versus cave. Classic
+with ``skip`` is refused. ``--classic-cammy off`` reproduces the EXP-0045
+image.
 """
 
 import argparse
@@ -86,6 +93,7 @@ WANTED = {
     "BDMUS08.PAK",  # Birdie's pack, the base of Cammy's (CAM-009, EXP-0043)
     "BDMUS0F.PAK",  # Dhalsim's pack (checked against Birdie's chunk 3)
     "CLDEMOW.Z",
+    "PLAYER.Z",  # classic Cammy (CAM-015, EXP-0048)
     *STAGE_FILES,
 }
 
@@ -110,6 +118,19 @@ CAMMY_DEMO = ("final", "skip")
 # body's BS.1770 loudness, with the peak limiter for the peaks it clips.
 GEN_GAIN = 10.41
 GEN_LIMITER = True
+
+# Classic Cammy (CAM-015, EXP-0048): on by default with --cammy-demo final.
+CLASSIC_CAMMY = ("on", "off")
+
+
+def resolve_classic(demo: str, classic: str | None) -> bool:
+    if classic is None:
+        return demo == "final"
+    if classic not in CLASSIC_CAMMY:
+        raise ValueError(f"unknown classic Cammy rule {classic!r}")
+    if classic == "on" and demo != "final":
+        raise ValueError("classic Cammy needs --cammy-demo final")
+    return classic == "on"
 
 
 @dataclass
@@ -258,9 +279,12 @@ def cammy(
     unlock: str,
     rule: str = CAMMY_MUSIC[0],
     demo: str = CAMMY_DEMO[0],
+    classic: bool = False,
 ) -> Component:
     if demo not in CAMMY_DEMO:
         raise ValueError(f"unknown Cammy demo rule {demo!r}")
+    if classic and demo != "final":
+        raise ValueError("classic Cammy needs --cammy-demo final")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     clear = import_module("research.experiments.EXP-0026.build_clear")
     opened = import_module("research.experiments.EXP-0029.build_unlock")
@@ -276,6 +300,7 @@ def cammy(
     victory, _ = arcade.victory_cave(xfer)
     extra_files = []
     extra_blocks = []
+    guard_length = len(clear.DEMO_GUARD_CODE)
     if demo == "final":
         pack_demo = import_module("research.experiments.EXP-0042.demo_pack")
         build_demo = import_module("research.experiments.EXP-0042.build_demo")
@@ -304,6 +329,8 @@ def cammy(
         # The EXP-0042 patch starts from the stock program and includes
         # EXP-0026's; the later patches touch other bytes (merge checks).
         program = build_demo.patch_program(files[PROGRAM], addresses)
+        # The rest of the 52-byte guard is stock FF; the Versus cave may use it.
+        guard_length = len(build_demo.GUARD_CODE)
     else:
         program = clear.patch_program(files[PROGRAM])
     patched = {
@@ -324,11 +351,18 @@ def cammy(
         extra = [(staged.BRANCH, len(staged.HOOK)), (staged.CAVE, len(staged.CODE))]
     elif rule != "theme":
         raise ValueError(f"unknown Cammy music rule {rule!r}")
+    if classic:
+        # Last, after the unlock: H1b/H1c rewrite SELECT.Z bytes it changes.
+        patch = import_module("research.experiments.EXP-0048.classic")
+        hooks = patch.classic_hooks()
+        names = (PROGRAM, arcade.SELECT, "PLAYER.Z")
+        patched.update(patch.apply({n: patched.get(n, files[n]) for n in names}, hooks))
+        extra.extend(patch.program_blocks(hooks))
     blocks = [
         (arcade.CAVE, len(victory)),
         (clear.CLEAR_CAVE, len(clear.CLEAR_CODE)),
         (clear.GUARD, len(clear.GUARD_CODE)),
-        (clear.DEMO_GUARD, len(clear.DEMO_GUARD_CODE)),
+        (clear.DEMO_GUARD, guard_length),
         (clear.CREDITS_SETUP, len(clear.CREDITS_SETUP_CODE)),
         *extra,
         *extra_blocks,
@@ -351,13 +385,14 @@ def build_components(
     cammy_demo: str = CAMMY_DEMO[0],
     gen_gain: float = GEN_GAIN,
     gen_limiter: bool = GEN_LIMITER,
+    classic_cammy: bool = False,
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
         rose(files),
         animation(files, probe, wrapper),
         music(files, wav, gen_gain, gen_limiter),
-        cammy(files, portrait, unlock, cammy_music, cammy_demo),
+        cammy(files, portrait, unlock, cammy_music, cammy_demo, classic_cammy),
     ]
 
 
@@ -437,7 +472,12 @@ def main() -> None:
     parser.add_argument(
         "--gen-limiter", action=argparse.BooleanOptionalAction, default=GEN_LIMITER
     )
+    parser.add_argument("--classic-cammy", choices=CLASSIC_CAMMY, default=None)
     args = parser.parse_args()
+    try:
+        classic = resolve_classic(args.cammy_demo, args.classic_cammy)
+    except ValueError as error:
+        parser.error(str(error))
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
@@ -454,6 +494,7 @@ def main() -> None:
         args.cammy_demo,
         args.gen_gain,
         args.gen_limiter,
+        classic,
     )
     for component in components:
         for address, length in component.blocks:

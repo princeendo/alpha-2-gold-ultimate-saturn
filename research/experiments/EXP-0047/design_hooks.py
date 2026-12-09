@@ -83,6 +83,13 @@ STOCK = {
     "gain-entry": (GAIN, "2FE6E0746E4300EC20088B4E"),
     "gain-cave": (GAIN_CAVE, "FF" * 32),
 }
+REFILL_STOCK = bytes.fromhex(
+    "640324488B14906602EC22288B1084E6600C8808890C905F00EC20088B08905C"
+    "E23003ED33238903905701ED71010E15604388018B14904E00EC20088B1084E6"
+    "600C8808890C904700EC20088B089044E26003ED33238903903F01ED71010E15"
+    "604388028B14903600EC20088B1084E6600C8808890C902F00EC20088B08902C"
+    "03ED922B33238903902701ED71010E15"
+)  # 144 stock bytes at REFILL (default image)
 # Literals the new code reads from stock pools (address: value).
 POOL = {
     "SELECT.Z": {SLOT_POINTER_LITERAL: (4, 0x06053974)},
@@ -397,26 +404,36 @@ def hooks(files: Path | None = None) -> list[tuple[str, str, int, bytes, bytes]]
     component, after ``build_unlock``, not as a separate component.
     """
     data = load(files or ROOT / "build/EXP-0045/image-files")
+    out = code_hooks()
+    for title, file, address, stock, _new in out:
+        off = address - BASES[file]
+        if data[file][off : off + len(stock)] != stock:
+            raise SystemExit(f"{title}: stock bytes differ at {address:08X}")
+    return out
+
+
+def code_hooks() -> list[tuple[str, str, int, bytes, bytes]]:
+    """The ``hooks()`` list with the stock bytes from constants (no file read)."""
     out = [
         ("H1a grid bytes", "SELECT.Z", address, bytes([old]), bytes([new]))
         for address, old, new in GRID_BYTES
     ]
     refill, _cave_end = refill_block()
-    for title, file, address, code in (
-        ("H1b chooser branches", "SELECT.Z", 0x06068FE8, chooser_branches()),
-        ("H1c chooser join", "SELECT.Z", CHOOSER_JOIN, chooser_join()),
-        (
-            "H2 round-init hook",
-            "PLAYER.Z",
-            ROUND_INIT_HOOK,
-            round_init_hook(REFILL + 4),
-        ),
-        ("H4 refill + round-init cave", "PLAYER.Z", REFILL, refill),
-        ("H3a gain entry", "PLAYER.Z", GAIN, gain_entry()),
-        ("H3b gain cave", "0.BIN", GAIN_CAVE, gain_cave()),
-    ):
-        off = address - BASES[file]
-        out.append((title, file, address, data[file][off : off + len(code)], code))
+    stock = {key: bytes.fromhex(hexes) for key, (_a, hexes) in STOCK.items()}
+    for title, file, address, old, code in (
+        ("H1b chooser branches", "SELECT.Z", 0x06068FE8, stock["chooser-branches"],
+         chooser_branches()),
+        ("H1c chooser join", "SELECT.Z", CHOOSER_JOIN, stock["chooser-join"],
+         chooser_join()),
+        ("H2 round-init hook", "PLAYER.Z", ROUND_INIT_HOOK, stock["round-init"],
+         round_init_hook(REFILL + 4)),
+        ("H4 refill + round-init cave", "PLAYER.Z", REFILL, REFILL_STOCK, refill),
+        ("H3a gain entry", "PLAYER.Z", GAIN, stock["gain-entry"], gain_entry()),
+        ("H3b gain cave", "0.BIN", GAIN_CAVE, stock["gain-cave"], gain_cave()),
+    ):  # fmt: skip
+        if len(old) != len(code):
+            raise SystemExit(f"{title}: {len(code)} bytes, stock {len(old)}")
+        out.append((title, file, address, old, code))
     return out
 
 

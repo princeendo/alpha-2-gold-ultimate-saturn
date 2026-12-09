@@ -1,0 +1,39 @@
+"""Apply the EXP-0047 classic-Cammy hooks to stock files (CAM-015, EXP-0048).
+
+A hook is ``(title, file, address, stock, new)``. ``apply`` checks every
+site's stock bytes and returns only the files it changed; ``program_blocks``
+lists the ``0.BIN`` code a builder component must claim. ``classic_hooks``
+is EXP-0047's single list: ``design_hooks.code_hooks()`` (H1a x3, H1b, H1c,
+H2, H4, H3a, H3b) then ``versus_hooks.all_hooks()`` (V1, V1b, V2, V3).
+"""
+
+from importlib import import_module
+
+Hook = tuple[str, str, int, bytes, bytes]
+
+BASES = {"0.BIN": 0x06008000, "SELECT.Z": 0x06066000, "PLAYER.Z": 0x06075C00}
+
+
+def apply(files: dict[str, bytes], hooks: list[Hook]) -> dict[str, bytes]:
+    out: dict[str, bytearray] = {}
+    for title, name, address, stock, new in hooks:
+        off = address - BASES[name]
+        data = out.setdefault(name, bytearray(files[name]))
+        if off < 0 or off + len(new) > len(data):
+            raise ValueError(f"{title} at {address:08X} is outside {name}")
+        if data[off : off + len(stock)] != stock:
+            raise ValueError(f"{title} at {address:08X}: stock bytes differ")
+        data[off : off + len(new)] = new
+    return {name: bytes(data) for name, data in out.items()}
+
+
+def program_blocks(hooks: list[Hook]) -> list[tuple[int, int]]:
+    return [
+        (address, len(new)) for _t, name, address, _s, new in hooks if name == "0.BIN"
+    ]
+
+
+def classic_hooks() -> list[Hook]:
+    design = import_module("research.experiments.EXP-0047.design_hooks")
+    versus = import_module("research.experiments.EXP-0047.versus_hooks")
+    return design.code_hooks() + versus.all_hooks()

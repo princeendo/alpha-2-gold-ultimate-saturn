@@ -38,7 +38,10 @@ COURSE_SITES = tuple(
 )
 DEMO_SITES = ((0x0604B5CE, 1), (0x06024440, 4), (0x0601EABC, 4), *COURSE_SITES)
 # Other claimed 0.BIN blocks outside the free run: EXP-0030's branch hook.
-OUTSIDE_SITES = (*DEMO_SITES, (staged.BRANCH, len(staged.HOOK)))
+# Classic Cammy (CAM-015): V1, V1b and V2, all outside the free run.
+CLASSIC_SITES = ((0x06047B8C, 4), (0x06047BD8, 4), (0x060155D2, 32))
+OUTSIDE_SITES = (*DEMO_SITES, (staged.BRANCH, len(staged.HOOK)), *CLASSIC_SITES)
+NWD_ASM = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
 STOCK = bytes([0xFF]) * 64 + bytes(range(64))
 
 
@@ -80,12 +83,21 @@ def test_runs_group_consecutive_offsets() -> None:
     assert list(build.runs([])) == []
 
 
-def spans(layout: str) -> list[tuple[str, int, int]]:
+def spans(layout: str, classic: bool = False) -> list[tuple[str, int, int]]:
     """Program blocks by start and end, with the recorded block lengths."""
     probe, wrapper = build.LAYOUTS[layout]
+    extra = (
+        [
+            ("cammy classic versus", 0x0600B9A4, 32),
+            ("cammy classic gain", 0x0600BBA0, 32),
+        ]
+        if classic
+        else []
+    )
     return sorted(
         [
-            ("cammy demo", 0x0600B990, 52),
+            ("cammy demo", 0x0600B990, 20 if classic else 52),
+            *extra,
             ("cammy credits", 0x0600B9C4, 56),
             ("rose", 0x0600BA00, 416),
             ("animation probe", probe, 56),
@@ -102,9 +114,9 @@ def spans(layout: str) -> list[tuple[str, int, int]]:
     )
 
 
-def overlaps(layout: str) -> list[tuple[str, str]]:
+def overlaps(layout: str, classic: bool = False) -> list[tuple[str, str]]:
     found = []
-    blocks = spans(layout)
+    blocks = spans(layout, classic)
     for index, (name, start, length) in enumerate(blocks):
         for other, other_start, _ in blocks[index + 1 :]:
             if other_start < start + length:
@@ -128,10 +140,23 @@ def test_combined_layout_is_disjoint_and_inside_the_free_run() -> None:
     assert probe % 4 == 0 and wrapper % 4 == 0
 
 
+def test_classic_layout_is_disjoint_and_inside_the_free_run() -> None:
+    assert overlaps("combined", classic=True) == []
+    blocks = spans("combined", classic=True)
+    assert blocks[0][1] >= 0x0600B98C
+    assert blocks[-1][1] + blocks[-1][2] <= 0x0600C000
+
+
+@pytest.mark.skipif(not NWD_ASM.exists(), reason="needs the NWD assembler")
+def test_demo_guard_is_twenty_bytes() -> None:
+    build_demo = import_module("research.experiments.EXP-0042.build_demo")
+    assert len(build_demo.GUARD_CODE) == 20
+
+
 def test_single_sites_are_outside_every_span_and_disjoint() -> None:
     for layout in build.LAYOUTS:
         for site, length in OUTSIDE_SITES:
-            for name, start, size in spans(layout):
+            for name, start, size in spans(layout, classic=True):
                 assert site + length <= start or start + size <= site, name
     sites = sorted(OUTSIDE_SITES)
     for (site, length), (other, _) in pairwise(sites):

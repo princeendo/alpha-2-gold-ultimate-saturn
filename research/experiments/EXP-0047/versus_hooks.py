@@ -181,6 +181,16 @@ def data_hooks() -> list[tuple[str, int, bytes, bytes]]:
     ]
 
 
+def all_hooks() -> list[tuple[str, str, int, bytes, bytes]]:
+    """V1, V1b, V2 and V3 as (title, file, address, stock, new), all in 0.BIN."""
+    cave = cave_code()
+    return [
+        *[(title, "0.BIN", a, old, new) for title, a, old, new in data_hooks()],
+        ("V2 join", "0.BIN", JOIN, JOIN_STOCK, join_code()),
+        ("V3 cave", "0.BIN", CAVE, b"\xff" * len(cave), cave),
+    ]
+
+
 # The low halves of the Gen Music pool longs 0x0600BE0C and 0x0600BE18
 # (0.BIN 0x0600BD88/8C) decode as bsr into the cave; they are data.
 ALLOWED = {
