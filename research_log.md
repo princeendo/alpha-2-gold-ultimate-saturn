@@ -1863,3 +1863,17 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   the zero meter was shown), H4 for fighters other than Cammy and for P2, a
   4 MiB write-watch on the two `0.BIN` caves, whether attract ever stages a
   fight, and the Arcade starting-meter writers (seen storing 0).
+
+## 2026-12-09 — CAM-015 — classic Cammy built (EXP-0048)
+
+- Built classic Cammy into the default image (`--classic-cammy on`); static
+  gate and the emulator gate passed (D-066).
+- Rejected (plan expectation): leg R expected both sides to reach the stock
+  cap in Training. Stock never refills the dummy (refill entry runs only for
+  P1); built and control agree sample for sample, so the three P2 checks fail
+  on both images. Not a hook fault.
+- Harness: the first 4 MiB main control derailed when its Alpha Counter KO'd
+  P1 (life `FFFF`) and the Quit missed. `built_legs.py` now fills P1's life
+  before the counter phase in every run; all four main runs were repeated.
+- zsh does not word-split unquoted `$x`; a first attract launch passed one
+  argument and was discarded (no evidence kept).

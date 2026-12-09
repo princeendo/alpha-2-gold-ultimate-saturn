@@ -131,6 +131,20 @@ class Built(cp.Session):
             )
 
 
+_alpha_counter = cp.alpha_counter
+
+
+def alpha_counter(s: Built, tag: str, classic_side: int | None) -> None:
+    """EXP-0047's counter phase, with P1's life filled first (both images):
+    a control counter that KOs P1 ends the round and the Quit misses
+    (EXP-0048 run main-4m-ctl, first try)."""
+    s.route_write(P1 + cp.LIFE, b"\0\x90\0\x90", "P1 life full before the counter")
+    _alpha_counter(s, tag, classic_side)
+
+
+cp.alpha_counter = alpha_counter  # leg_c calls it by module name
+
+
 def chain_refill(s: Built) -> None:
     """Leg R: P1 Ryu, both meters 0 at each gauge level, 240 frames."""
     cp.boot(s)

@@ -1,8 +1,9 @@
 # EXP-0048 — Classic Cammy built into the default image
 
 Task: CAM-015
-Status: IN_PROGRESS
-Confidence: CONFIRMED for the build and static gate (Task 3); emulator gate below
+Status: DONE
+Confidence: CONFIRMED (static gate; Mednafen 1.32.1 emulator gate with no cart and 4 MiB
+against matched controls). Nothing was run on a physical Saturn: sign-off is Colin's.
 
 Plan: [CAM-015](../../../docs/superpowers/plans/2026-12-09-cam-015-classic-cammy-build.md).
 Spec: the CAM-015 row in [TASKS.md](../../../TASKS.md) and EXP-0047 Parts 4,
@@ -174,11 +175,108 @@ The sector check and rescan were short scratch scripts; their outputs are
 
 ## Observed result and evidence
 
-Task 4 (emulator gate) results follow when the runs finish.
+### Emulator gate (Task 4)
+
+Every run is a cold boot of `build/EXP-0048/image` (built) or
+`build/EXP-0048/no-classic` (control, = EXP-0045's default image), except leg
+F, which restores the same run's own `E-fight1-live` state. Nothing is poked
+into code. At each point where EXP-0047 poked (the title for `0.BIN`, each
+roster before its first press for `SELECT.Z`, each live round for
+`PLAYER.Z`), a `load` CHECK reads every hook target: `new` on the built
+image, `stock` on the control. Classic picks are real presses: three on the
+Bison cell, and one P2 Start press on the Versus CAMMY row in leg C (V1–V3,
+not EXP-0047's Form A mark poke). Controls make the same inputs (two Bison
+presses plus the third press's frames; the same CAMMY-row press, which the
+stock row ignores). Route pokes (life and timer to end rounds, meters to 0
+before a refill window, P1's life to full before the Alpha Counter phase) are
+logged as `route poke`. `cart.txt` in each run directory holds the
+`mednafen.log` cart line.
+
+| Leg | Runs (built / control) | Checks (built; control) | Result |
+| --- | --- | --- | --- |
+| main: E, E+, A, D, A2, C (real P2 press), Alpha Counter, T2, S, T3, K, mode entries | `main-none`, `main-4m` / `main-none-ctl`, `main-4m-ctl` | 156/156 each; 135/135 each; 24 `load` checks each | pass |
+| training (B with 4 MiB): A and D at GAUGE LEVEL2, 3, 1 | `training-{none,4m}` / `-ctl` | 52/52; 48/48 | pass |
+| versus (C+) | `versus-{none,4m}` / `-ctl` | 40/40; 37/37 | pass |
+| challenger (G) | `challenger-{none,4m}` / `-ctl` | 37/37; 34/34 | pass |
+| attract (F) | `attract-{none,4m}` / `-ctl` | 0 failures in all four | pass |
+| refill (R, new) | `refill-{none,4m}` / `-ctl` | 24/27 in all four (the same 3 fail in built and control: see below) | pass against the control; plan expectation for P2 wrong |
+| mirror (M, new) | `mirror-{none,4m}` / `-ctl` | 34/34; 30/30 | pass |
+| write watch (W, new, 4 MiB built only) | `watch-4m` | 52/52 | pass |
+
+Key observations (built image; the control's in brackets):
+
+- Leg C: one P2 press on the CAMMY row gives `1E` with mark `01` (V3); live,
+  P2 mark `01`, `+0xD2` `02`, G2 at shadow `0xD70`, `0000` in 213 samples
+  (212 with 4 MiB); P1 Alpha, blue, meter `0037`. Alpha Counter: 0 of 2,
+  P2 meter `0000`, P1 life unchanged [fires 2 of 2, P2 meter `0090` →
+  `0048` → `0000`].
+- Leg M: both sides one press on the CAMMY row: both mark `01`, `+0xD2` `02`,
+  G2 for P1 at `0xE10` and for P2 elsewhere, CRAM equal to the shadow, both
+  meters `0000` in every sample (248 in the fight) through 5 hits each and a
+  two-round match [two blue Alpha Cammys, meters `002D` and `0014`].
+- Leg R (P1 Ryu `00`, dummy Ken `01`): P1's meter, sampled every 30 frames
+  after both meters were set to 0, is identical in all four runs: LEVEL2
+  `1e 3c 5a 60 60 60 60 60`, LEVEL3 `1e 3c 5a 78 90 90 90 90`, LEVEL1
+  `1e 30 30 30 30 30 30 30`. P2 stays `0` in all four runs; the refill entry
+  `0x06076522` ran about 240 times a window, always with R14 = P1. So stock
+  never refills the Training dummy, and H4 does not change that. The plan's
+  expectation "both sides reach the stock cap" was wrong for stock; the three
+  P2 checks fail identically on the control image.
+- Leg W (4 MiB, `Cart: 4MiB Extended RAM`): a logging write watch on
+  `0x0600B98C..0x0600BFFF`, armed at the title (frame 1970), saw no write
+  through a Training classic pick, live round, hits and Quit, and a Versus
+  classic mirror match (every phase's check passes). The same watch command
+  logged the meter and mark writes, so it was live.
+- Leg F: at game over P1's mark was `01` (the round-init cave keeps it in a
+  `1E` round: `0x06076530` stored `01`); the game-over slot clear zeroed both.
+  No attract round init ran in 20,000 frames (as in EXP-0047), so leg F is
+  closed by the same invariant.
+
+### Harness fix during the runs
+
+The first `main-4m-ctl` run derailed: the control's Alpha Counter KO'd P1
+(life `0002` → `FFFF`), the round ended, the pause-menu Quit missed, and the
+chain stopped at T2 (`cursor never reached 0a`). It is EXP-0047's recorded
+hazard and is not a hook fault: the built runs never counter. `built_legs.py`
+now fills P1's life (route poke `00900090`) before the counter phase, in
+built and control runs alike, and all four main runs were repeated with it
+(first runs kept under `local/evidence/EXP-0048/superseded/`, not used).
+
+### Evidence
+
+`local/evidence/EXP-0048/task4-hashes.sha256` (103,036 bytes,
+`4220b47a051aa3b6ae846bd2abb3b3fb161489de42da8e860b8acf18bdc19a40`) lists the
+SHA-256 of all 1,036 logs, screenshots, states, meter tables and cart lines
+of the gate runs (the superseded runs and emulator profiles excluded).
+Run lines: `legs.txt` (first matrix) and `legs-r2.txt` (main re-runs); the
+attract legs ran as `run_leg.sh IMAGE CART attract-… LABEL attract
+[--control] --from DIR/from-E-fight1-live.mc0`, each with a copy of its own
+main run's `E-fight1-live.mc0`.
 
 ## Conclusion and uncertainty
 
-Pending the emulator gate.
+CAM-015's acceptance holds in Mednafen. The builder's default image
+(Track 1 `d6cc93eb…658c`) carries classic Cammy: exactly the 291 hook bytes
+(323 rewritten) differ from EXP-0045's default, in `0.BIN`, `SELECT.Z` and
+`PLAYER.Z`; `--classic-cammy off` reproduces `b39f1bc2…4853`, the release
+reproduces `7671b4fd…8136`, the prototype layout still exits 1, and classic
+with `skip` is refused. With no cart and with 4 MiB, on the built image with
+no pokes, every Part 5 leg and C+ pass against matched controls on the `off`
+image, legs M and R pass against their controls, and nothing writes
+`0x0600B98C..0x0600BFFF` after boot in leg W.
+
+Design review answers: Alpha Cammy and the other picks behave as on the
+control (legs D, C+, G, S, K and every control); H4's shared refill gives Ryu
+on P1 the stock caps sample for sample, and stock never refills the Training
+dummy, so H4 cannot differ there; classic against classic in Versus works
+(both green, no gauge, meter `0000`).
+
+Not covered: other cartridges (1 MiB and others), a P2 refill for a human
+side (Training has only a dummy), a challenger who wins the mirror, the
+Alpha Counter's own refusal check (counters fail because the meter is 0), an
+attract fight (none staged in 20,000 frames), and the physical Saturn, which
+is Colin's. The open mirror-colour note (a kick-button Alpha Cammy is also
+green) stays with Colin and CAM-016.
 
 ## Reproduction
 
