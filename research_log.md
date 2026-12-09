@@ -1712,3 +1712,46 @@ timeout, so the checkpoint boot was redone in three `idle 600` steps. A
 read-watch check was started while an earlier background command was
 about to kill the same emulator; it hung and was rerun in a fresh launch.
 Emulator and static only, no cart, no RAM poke.
+
+## 2026-12-08 — CAM-014 Task 2 — the forms' no-meter switch (EXP-0047)
+
+- **H1 (`+0x0D2 = 01` removes gauge, meter gain and supers): partly
+  rejected.** It removes the gauge only (runs B and C against A). Meter
+  gain and the `0A` super and custom combo continue.
+- **"`18` gains no meter": rejected.** Stock `18`'s `+0xBE` rises
+  `0x30` → `0x90` in Training, the same as `0A` (run D). Only the display
+  is missing.
+- **`+0x039 = 03`, `+0x03A = 80`, `+0x07D = 20` (the `18` values) on
+  `0A`, poked at the live round: no effect on meter gain, the super or the
+  custom combo, and the gauge bar kept updating (E, F, H).** The gauge
+  frame is drawn once at round start (`0x060256D0`), before a live poke,
+  so whether these bytes could hide it was not tested. They look like
+  per-move state: P2 (Ken in both runs) also differs at `+0x077` and
+  `+0x07D` between the EXP-0046 dumps.
+- **`+0x077 = 02` on `0A`: rejected, crashes** (SH-2 exception
+  `0x06036EB4` at the poke frame, run G).
+- **Custom combo input X+Y+A and X+A+B: no activation** on `0A` with a
+  full meter; Y+Z+C activated it (`task2-cc-explore`). L, R and L+R did
+  nothing. So X+Y+A is not a custom combo input here.
+- **`0x06079EEC` (`+0xD2` reader) is the custom-combo gate: rejected**:
+  the custom combo works on `0A` with `+0xD2 = 01`.
+- **Cammy inputs with 2-frame steps, or with the kick pressed together
+  with the last direction right after a neutral frame: no special** (a
+  standing kick). Holding the last direction 4 frames first works
+  (`task2-move-explore`; first K/L runs).
+
+
+## 2026-12-08 — CAM-014 Task 3 — Cammy's fight palette and green candidates (EXP-0047)
+
+- Rejected: the agent's `physical` space reads VDP2 colour RAM. It returns
+  zeros for 0x05F00000 and every other address tried.
+- Rejected: `0x06043DA0`/`0x06043E00` (the ID ≥ `0x18` table) is Cammy's
+  fight palette. Those blocks are not in live CRAM. The fight bank comes
+  from `PL1E0.Z` `0x5B2C`/`0x5C8C`.
+- Rejected: each of the six confirm buttons gives its own colour. Punches
+  give variant 0 and kicks give variant 1.
+- Rejected: `0x0608168E` loads the fight palette in Training. It was not
+  called; it runs only from the overlay entry when `slot+0xC5` is set.
+- Inconclusive: the round-start copy of the body banks into the shadow.
+  It was not a CPU write to the shadow word and not a `0x06037E34` copy.
+
