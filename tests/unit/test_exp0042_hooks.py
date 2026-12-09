@@ -308,6 +308,7 @@ STOCK_SITES = (
     (c.RIVAL_ENTRY, bytes([c.RIVAL_ENTRY_STOCK])),
     (c.RIVAL_SCENE_LITERAL, literal(c.BASE_MAP)),
     (c.RIVAL_LITERAL, literal(c.GUARD)),  # EXP-0026's value.
+    *((address, bytes([c.DHALSIM])) for address in c.COURSE_SITES),  # CAM-013
 )
 FILL = 0xA5
 
@@ -361,6 +362,7 @@ def test_patch_sites(no_exp0026: list[bytes]) -> None:
         c.RIVAL_ENTRY: bytes([c.DHALSIM]),
         c.RIVAL_SCENE_LITERAL: literal(c.DEMO_GUARD_CODE),
         c.RIVAL_LITERAL: literal(labels["challenger_guard"]),
+        **{address: bytes([c.COURSE_SUBSTITUTE]) for address in c.COURSE_SITES},
     }
     rebuilt = bytearray(program)
     for at, data in expected.items():

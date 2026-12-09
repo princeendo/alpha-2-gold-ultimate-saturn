@@ -22,7 +22,11 @@ def course_rows(program: bytes, fighter: int) -> list[bytes]:
 
 
 def course_patch(program: bytes) -> list[tuple[int, int, int]]:
-    """(address, old, new) for each Dhalsim byte in Cammy's rows."""
+    """(address, old, new) for each Dhalsim byte in Cammy's rows.
+
+    Raises ValueError unless the Dhalsim bytes are exactly the ten stock
+    sites ``COURSE_SITES``, or if a row that holds one already holds Rose.
+    """
     patch = []
     for k, row in enumerate(course_rows(program, c.CAMMY)):
         if c.DHALSIM not in row:
@@ -33,4 +37,9 @@ def course_patch(program: bytes) -> list[tuple[int, int, int]]:
             if fighter == c.DHALSIM:
                 address = c.CAMMY_COURSES + c.COURSE_ROW * k + position
                 patch.append((address, c.DHALSIM, c.COURSE_SUBSTITUTE))
+    found = tuple(address for address, _, _ in patch)
+    if found != c.COURSE_SITES:
+        raise ValueError(
+            f"Dhalsim course bytes {[hex(a) for a in found]} are not the stock sites"
+        )
     return patch

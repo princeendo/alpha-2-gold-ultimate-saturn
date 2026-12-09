@@ -9,14 +9,18 @@ course = import_module("research.experiments.EXP-0042.course")
 
 SIZE = c.CAMMY_COURSES + c.COURSE_ROW * c.COURSE_ROWS - c.PROGRAM
 BISON = 0x0A
+# Stock (row offset, position) of each 0F in Cammy's rows (EXP-0044 scan).
+STOCK_DHALSIM = (
+    (0x00, 1), (0x08, 5), (0x18, 3), (0x20, 3), (0x28, 5),
+    (0x38, 1), (0x40, 4), (0x50, 0), (0x58, 5), (0x68, 4),
+)  # fmt: skip
 
 
-def program(rows: dict[int, bytes], fighter: int = c.CAMMY) -> bytearray:
-    """0xFF filler with chosen course rows (row offset -> 8 bytes)."""
+def program() -> bytearray:
+    """0xFF filler with 0F at Cammy's ten stock Dhalsim sites."""
     data = bytearray(b"\xff" * SIZE)
-    base = c.COURSES + 0x80 * fighter - c.PROGRAM
-    for offset, row in rows.items():
-        data[base + offset : base + offset + len(row)] = row
+    for address in c.COURSE_SITES:
+        data[address - c.PROGRAM] = c.DHALSIM
     return data
 
 
@@ -28,34 +32,50 @@ def apply(data: bytes, patch: list[tuple[int, int, int]]) -> bytes:
     return bytes(out)
 
 
-ROWS = {
-    0x00: bytes.fromhex("010F080E040B030A"),
-    0x10: bytes.fromhex("040C11080510030A"),
-    0x18: bytes.fromhex("050D080F0711030A"),
-}
+def test_course_sites_are_the_stock_dhalsim_bytes() -> None:
+    stock = tuple(c.CAMMY_COURSES + o + p for o, p in STOCK_DHALSIM)
+    assert stock == c.COURSE_SITES
+    assert c.CAMMY_COURSES == 0x0604B2EF
+    assert c.COURSE_SUBSTITUTE == 0x09
 
 
 def test_patch_replaces_each_dhalsim_with_rose() -> None:
-    assert course.course_patch(bytes(program(ROWS))) == [
-        (c.CAMMY_COURSES + 0x00 + 1, 0x0F, 0x09),
-        (c.CAMMY_COURSES + 0x18 + 3, 0x0F, 0x09),
+    assert course.course_patch(bytes(program())) == [
+        (address, 0x0F, 0x09) for address in c.COURSE_SITES
     ]
 
 
 def test_patch_refuses_row_with_rose_already() -> None:
+    data = program()
+    data[c.CAMMY_COURSES + 0x08 - c.PROGRAM] = c.COURSE_SUBSTITUTE
     with pytest.raises(ValueError):
-        course.course_patch(bytes(program({0x08: bytes.fromhex("020E0710090F030A")})))
+        course.course_patch(bytes(data))
+
+
+def test_patch_refuses_dhalsim_off_the_pinned_sites() -> None:
+    data = program()
+    data[c.CAMMY_COURSES + 0x10 - c.PROGRAM] = c.DHALSIM
+    with pytest.raises(ValueError):
+        course.course_patch(bytes(data))
+
+
+def test_patch_refuses_a_missing_dhalsim() -> None:
+    data = program()
+    data[c.COURSE_SITES[4] - c.PROGRAM] = 0x0E
+    with pytest.raises(ValueError):
+        course.course_patch(bytes(data))
 
 
 def test_rows_after_patch_hold_no_rival() -> None:
-    data = bytes(program(ROWS))
+    data = bytes(program())
     patched = apply(data, course.course_patch(data))
-    assert all(c.DHALSIM not in row for row in course.course_rows(patched, c.CAMMY))
-    assert course.course_rows(patched, c.CAMMY)[0] == bytes.fromhex("0109080E040B030A")
+    rows = course.course_rows(patched, c.CAMMY)
+    assert all(c.DHALSIM not in row for row in rows)
+    assert rows[0][1] == c.COURSE_SUBSTITUTE
 
 
 def test_other_fighters_rows_untouched() -> None:
-    data = program(ROWS)
+    data = program()
     bison_row = bytes.fromhex("020E0710040F0900")
     base = c.COURSES + 0x80 * BISON - c.PROGRAM
     data[base : base + 8] = bison_row
@@ -65,12 +85,7 @@ def test_other_fighters_rows_untouched() -> None:
 
 
 def test_course_rows_shape() -> None:
-    rows = course.course_rows(bytes(program(ROWS)), c.CAMMY)
+    rows = course.course_rows(bytes(program()), c.CAMMY)
     assert len(rows) == c.COURSE_ROWS
     assert all(len(row) == c.COURSE_ROW for row in rows)
-    assert rows[3] == ROWS[0x18]
-
-
-def test_constants_match_the_survey() -> None:
-    assert c.CAMMY_COURSES == 0x0604B2EF
-    assert c.COURSE_SUBSTITUTE == 0x09
+    assert rows[3][3] == c.DHALSIM

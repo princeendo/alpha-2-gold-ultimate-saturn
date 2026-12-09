@@ -96,6 +96,18 @@ tests that failed before `course.py` existed. The INT-001 layout test
 (`test_exp0033_level.py` is left out because numpy is not installed in
 the project environment).
 
+After the final review (2026-12-08), `course_patch` also refuses unless the
+Dhalsim bytes are exactly the ten stock sites, now pinned as
+`constants.COURSE_SITES`. Before this, an extra or missing `0F` would have
+been patched silently, because the old byte is read from the buffer itself.
+The EXP-0042 synthetic `patch_program` test (`test_exp0042_hooks.py`) now
+places `0F` at the ten sites and expects `09`. Before, it filled them with
+`A5`, so it still passed with the course loop deleted. It was checked to
+fail with the loop removed. `test_patch_needs_stock_bytes` now covers each
+course site. `test_cam013_course.py` has 8 tests, including a moved and a
+missing `0F`. Suite: 390 passed, 1 skipped. A rebuild of the default image
+after the fix gave the same Track 1 hash.
+
 ## Task 3: build and static gate
 
 Built through the normal entry point (`build_combined`), with the same
@@ -227,6 +239,7 @@ is `09`): `0A` 16, `0B` 10, the rest 5–8. Physical Saturn sign-off is Colin's.
 | `build-release.log` | 12458 | `0a8e1eb412046c22c409babd3bb121698fc710674b70a179c541d9cbc101864c` |
 | `build-prototype.log` | 11265 | `e58438c0fbeddeaa2e6e025785ad3de76d5a6d237695cefe07de6172944c7ac6` |
 | `course-scan.txt` | 327 | `be62bf2b33f5a7cbe8984549e2e73ffb0b4f7cda577535fa51da49da0dc9686d` |
+| `build-image-recheck.log` | 12629 | `4deb80d2b0ba29f63fc74895eb85523c95a55cf20d58bd0656813fb250a2dfa0` |
 | `sel-none.log` | 989 | `7000eae302f7c200571b041ac941aca45d596ed88217cc411c6ba34cbda1cd52` |
 | `sel-4m.log` | 1279 | `e35db80c3903e42254f8b239253034d54a2f651fb86107742a4c0449af6b9e74` |
 | `sel-none-6/select.log` | 146 | `f18b65d9083f87cf93518f970b55976a15453162e847fb0b1cc94ef458451e88` |

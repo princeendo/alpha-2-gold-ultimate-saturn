@@ -102,7 +102,7 @@ and Colin's lead recorded in commit `d447245`.
 **Files:**
 - Create: `research/experiments/EXP-0046/form_map.py`
 - Create: `research/experiments/EXP-0046/README.md` (from the experiment template)
-- Test: `tests/unit/test_exp0045_form_map.py`
+- Test: `tests/unit/test_exp0046_form_map.py`
 
 **Interfaces:**
 - Produces: `cycle(bytes_seen: list[int]) -> list[int]`, which returns the
@@ -129,7 +129,7 @@ def test_form_table_drops_bases_without_forms():
 
 - [ ] **Step 2: Run them and check that they fail**
 
-Run: `./invenv.sh pytest -q tests/unit/test_exp0045_form_map.py`
+Run: `./invenv.sh pytest -q tests/unit/test_exp0046_form_map.py`
 Expected: FAIL (module not found).
 
 - [ ] **Step 3: Implement `cycle`, `form_table` and the emulator leg in `form_map.py`**
@@ -142,7 +142,7 @@ times, read `0x0604F626` (P2 `0x0604FA26`) after each press, and save
 
 - [ ] **Step 4: Run the tests and check that they pass**
 
-Run: `./invenv.sh pytest -q tests/unit/test_exp0045_form_map.py` and
+Run: `./invenv.sh pytest -q tests/unit/test_exp0046_form_map.py` and
 `./invenv.sh ruff check research/experiments/EXP-0046/`
 Expected: 4 passed; ruff clean.
 

@@ -103,4 +103,12 @@ COURSE_ROW = 8
 COURSE_ROWS = 16
 CAMMY_COURSES = COURSES + 0x80 * CAMMY  # 0x0604B2EF, stock bytes.
 COURSE_SUBSTITUTE = RIVAL_ENTRY_STOCK  # Rose: her stock rival, in none of her rows.
+# The ten stock 0F bytes in Cammy's rows: (row offset, position), EXP-0044.
+COURSE_SITES = tuple(
+    CAMMY_COURSES + offset + position
+    for offset, position in (
+        (0x00, 1), (0x08, 5), (0x18, 3), (0x20, 3), (0x28, 5),
+        (0x38, 1), (0x40, 4), (0x50, 0), (0x58, 5), (0x68, 4),
+    )
+)  # fmt: skip
 RIVAL_SCENE_LITERAL = 0x06024440  # Stock value BASE_MAP, to become DEMO_GUARD_CODE.
