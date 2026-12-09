@@ -292,8 +292,29 @@ Red ramps (`swatch-*.png` in `local/evidence/EXP-0049/`, and
     for index 8. Indices 9–C are darker by G2's lightness steps (1, 5/6,
     2/3, 1/2, 1/3), because the arcade's own darker beret tones are skin
     browns that this bank cannot share. `915F (31,10,4) 8D1A (26,8,3) 8CF5
-    (21,7,3) 88B0 (16,5,2) 846A (10,3,1)`. R2 is more orange than R1 and
-    close to the gauntlets' red, as in SSF2T.
+    (21,7,3) 88B0 (16,5,2) 846A (10,3,1)`.
+  - **Correction (same day): that was the wrong palette.** `st01.gif` and the
+    `0x4482E` block are the Jab palette, with a blue-grey suit. A search of
+    both sets for every 16-word block with Cammy's skin words (`0111 0FEC
+    0FD9 0EB7 0D96` at the start) finds five palettes. The classic one,
+    with a green suit, is the only one also in the original SSF2:
+    - `ssf2.zip` `ssfe-03b` swapped offset `0x12EDE`;
+    - `ssf2t.zip` `sfxe.03c` `0x17FC4` and `sfxe.04a` `0x44D3E` (the same in
+      `ssf2td`).
+
+    The palette: `0111 0FEC 0FD9 0EB7 0D96 0B63 0840 | 0440 0462 0684 08A6
+    0AC8 | 0F00 | 0FF0 0FFF 0000`. Words 7–11 are the five suit greens
+    (darkest first) and word 12 is the beret, pure red `0F00`. The others are
+    Jab (`0F52` beret), a purple suit (`0F56`), and a copy of the classic
+    with a `0B0A` beret.
+  - **R2 is now the classic beret red**: `0F00` → (31, 0, 0) on index 8,
+    darker by G2's steps: `801F (31,0,0) 801A (26,0,0) 8015 (21,0,0)
+    8010 (16,0,0) 800A (10,0,0)`.
+  - **Exact suit (SUIT)**: the five arcade greens on 8–C, brightest first:
+    `C735 (21,25,17) B2B1 (17,21,12) A22C (12,17,8) 9188 (8,12,4)
+    8108 (8,8,0)`. They are paler and more olive than G2 (`AB08 A286 9A04
+    9182 8900`). Skin, hair and outline keep the Saturn stock words; the
+    arcade's skin shadows (`0B63`, `0840`) differ and are not matched.
 
 Mock-ups are recoloured renders of walked frames (idle, crouch, stand-x),
 not game captures, in `build/EXP-0049/mock/`:
@@ -304,10 +325,12 @@ not game captures, in `build/EXP-0049/mock/`:
 | copy-to-D: flat gauntlet red | `mock-copy-to-D.png` | `172f3615d3f7bd0a819e71211b6dac558fb5bd8c8d0949c0ed067e8f5128d3fa` |
 | repaint-in-place: Alpha variant 0 gets the red beret too | `mock-repaint-in-place.png` | `67c5705fb3a43a4e533b5939291e68ca1999327213dbf7d5fc51ff9281092fbf` |
 | second-sprite: R1 shaded red | `mock-second-sprite.png` | `5c3cc02c1e254632306a0fb87d5eb32377474c1b0c38e74785ce78c79d7d5843` |
-| second-sprite: R2 (SSF2T) shaded red | `mock-second-sprite-R2.png` | `b3317f1da7efb31d1191d811fb751c4e60db00fa1ed9beaf704af35b1bcfff0d` |
+| second-sprite: R2 (classic `0F00`) on the G2 suit | `mock-second-sprite-R2.png` | `28e6a51b0d9b737d0ec45b0fbc75d7beb63f62a86bb55e5e3bbe8ee7de149de6` |
+| exact: arcade suit greens and R2 | `mock-exact-suit-R2.png` | `09031d4b9b0c9f1daa5d56e4a6c4f81a7e5e3238967e036a3d67136976172886` |
+| exact suit, fallback beret (flat D) | `mock-exact-suit-copy-to-D.png` | `1a67e31fe60cbc7034ddb19231abc70c7fd3006c9a241c45d3494fd967352909` |
 
-Evidence hashes: `local/evidence/EXP-0049/task2-hashes.sha256` (7 files, with the GIF),
-SHA-256 `6c711d061630e75f0a87501394b03db4f46729388bdfe4b8236718914288697d`.
+Evidence hashes: `local/evidence/EXP-0049/task2-hashes.sha256` (8 files, with the GIF),
+SHA-256 `028f7fa630a0165331fdf10fb2cd92d9b8a357781015636e82c31c9965c59718`.
 
 ## Decision sheet for Colin (CAM-017 waits on this)
 
@@ -323,7 +346,8 @@ Swatches are in `local/evidence/EXP-0049/swatch-*.png`.
 
 Choices:
 
-1. **Option.**
+1. **Option. Chosen (Colin, 2026-12-09): second-sprite if CAM-017 can find
+   a CRAM bank for it; otherwise copy-to-D. Never repaint the stock cells.**
    - **copy-to-D** needs no free bank and leaves Alpha unchanged, but gives
      one flat red. A variant to judge in CAM-017: shade the copies with D
      plus the outline 1 and dark skin 7.
@@ -331,11 +355,16 @@ Choices:
      state left free, and an extra part per frame.
    - **repaint-in-place** needs no hook, but it rebuilds the whole CHA and
      gives Alpha Cammy a red beret, which breaks the plan's constraint.
-2. **Ramp. Chosen: R2 (Colin, 2026-12-09).** The candidates were R1 (a pure red, made here) and R2 (the SSF2T beret red `0F52`,
-   found in both the zytor GIF and the SRC-003 ROM). Compare
-   `mock-second-sprite.png` with `mock-second-sprite-R2.png`, and
-   `swatch-R1.png` with `swatch-R2.png`. R2 sits close to the gauntlets'
-   orange-red.
+2. **Ramp. Chosen: R2, the SSF2T red (Colin, 2026-12-09).** Colin chose it
+   from the `0F52` mock-up. That turned out to be the Jab palette's beret,
+   so R2 now means the classic palette's beret, pure red `0F00` (above).
+   Colin also asked for the suit to match exactly, so CAM-017 uses SUIT in
+   place of G2. See `mock-exact-suit-R2.png`.
+   - With the copy-to-D fallback, the beret is the gauntlets' `815E`
+     (orange-red), not `0F00`, because the bank has no free index for an
+     exact red.
+   - SUIT changes classic Cammy's leotard from CAM-015's G2. It is the same
+     hook and the same five words, with different values.
 3. **Accept or drop these consequences:**
    - With a red beret, classic Cammy no longer looks like kick-button Alpha
      Cammy (lime green) in a mirror match. That settles CAM-015's open design
