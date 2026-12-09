@@ -1,8 +1,8 @@
 # EXP-0046 — How stock alternate forms work (EX Cammy survey)
 
 Task: CAM-012
-Status: IN_PROGRESS
-Confidence: HYPOTHESIS
+Status: DONE
+Confidence: CONFIRMED (emulator and static; scope in the conclusion)
 
 Plan: [CAM-012](../../../docs/superpowers/plans/2026-12-08-cam-012-ex-cammy-forms.md).
 No image byte is changed in this experiment.
@@ -30,6 +30,10 @@ reuses the base fighter's data, or new code, and which IDs are free.
   (Task 2; EXP-0028 `pads.py` and the EXP-0044 `e4_trace.py` move timings).
   Tests: `tests/unit/test_exp0046_form_map.py` (4 synthetic tests, written
   first and seen to fail).
+- `scan_id.py` (Task 3; static, Python 3 standard library, imports EXP-0044
+  `scan_e4.py` unchanged). Disassembly: NWD `tools/sh2/disasm.py`
+  (read-only). Tests: `tests/unit/test_exp0046_scan_id.py` (12 synthetic
+  tests, seen to fail first).
 
 ## Task 1: the form map (stock, Arcade and Training, P1; Bison cell on P2)
 
@@ -116,6 +120,144 @@ same input gives a different move, with no super on this input. Task 3
 finds which tables map `18` to Bison's graphics, and whether code branches
 on the ID.
 
+## Task 3: where `18` diverges (static, stock `0.BIN`)
+
+`scan_id.py` extends EXP-0044 `scan_e4.py` (it imports its literal decoder,
+unchanged). It lists candidate ID-indexed tables (long literals into
+`0.BIN` followed by an indexed read) and immediate compares with `12`–`1F`
+after a read of the fighter byte. Its heuristics are in the docstring, and
+`tests/unit/test_exp0046_scan_id.py` has 12 synthetic tests. The output is
+`scan_id.txt`, and two runs give the same bytes. Each reader below was
+disassembled to check that its index is the fighter byte `+0xA2`, or comes
+straight from it. The rows marked (checked) were read again from `0.BIN`
+for this record.
+
+**Tables where `18` has its own entry (the form's own resources):**
+
+| Table | Entries | Readers | `0A` / `18` / `1E` / `1F` | Holds |
+| --- | --- | --- | --- | --- |
+| `0x06044770` (P1), `0x060447F8` (P2) | u32 × 22 | `0600DEC8`, `0600DF44` | `PL0A0.Z` / **`PL180.Z`** / `PL1E0.Z` / `PL1F0.Z` (checked) | the fighter overlay, `PLxx0.Z` / `PLxx1.Z` |
+| `0x06046064`, `0x060458D8` | u32 × 30 | `0600E2E2` | `BDMUS0A` / **`BDMUS18`** (checked) | pre-fight demo pack and its transfer list |
+| `0x06046D70`, `0x06046DE8` | u32 × 30 | `06014346`, `0601470C` | own record for `18` | per-ID records |
+| `0x060477FC`, `0x06047878` | u32 × 31 | `060156C8` | own record for `18` | 12-byte select-screen records |
+| `0x0604F1AC` | u16 × 32 | `0602ABEC`, `0602AA0A` | – / **`0240`** / `0600` / `0000` | palette offset into `0x060437A0`, used only when the ID ≥ `0x18` (`0x0602A9FC`, `0x0602AA80`, `0x0602ABD2`) |
+
+**Tables where `18` repeats `0A` (shared with the base):** the CHA
+graphics name and size (`0x06044648`, `0x06044880`: `PL0A_CHA.BIN` for
+both, checked); the win and loss packs and their transfer lists
+(`0x06045F20`, `0x06045F98`, `0x06045438`, `0x060454B0`, `0x06045EA8`,
+`0x06045E30`); the stage `0x0604B452`; the tables `0x0604B434`,
+`0x0604B492`, `0x0604C844`, `0x0604C8C4`, `0x0604DA20`, `0x06046E64` and
+`0x06047A94`; and the earlier known tables (`0x0604B472`, `0x0604EDF4`,
+`0x0604ECC0`, the rival table `0x0604B5B0` and the course rows). The SET
+file `PL0A0.SET` is shared too (Task 2).
+
+**Form → base map `0x06046FB4`** (u8, index `ID & 0x1F`, read at
+`060140B4`, written back to `+0xA2`; checked):
+`12→04 13→11 14→02 15→10 16→0F 17→00 18→0A 19→0B 1A→01 1B→00 1C→04
+1D→0D 1E→00 1F→00`. A second base map `0x060494A9` (`0A`/`0A`/`1E`/`1F`)
+is read for a mirror-match check (`06019224`, `060174BC`).
+
+**Start-press form table `0x06047B44`** (19 rows of 4 bytes, one per
+roster cell `00`–`12`, read at `06015544`; checked): `00 1B 17`, `01 1A`,
+`02 14`, `04 12 1C`, `0A 18`, `0B 19`, `0D 1D`, `0F 16`, `10 15`. A row
+whose bytes have bit 7 set (`83 83`, `85 85`, …) is a cell with no form;
+the Cammy cell `12` is `9E 9E`. An alternative table `0x06047B90`, chosen
+by a per-side byte at `0x06046310` whose writer was not found, keeps only
+`02 14` and `04 12`. The cold-boot survey saw neither `02 → 14` (Akuma →
+Shin Akuma) nor `0D → 1D`, although both rows are in the table, so
+something gates those two. That gate was not found.
+
+**Branches on the ID:**
+
+- The form range is `0x12 ≤ ID ≤ 0x1D` (`0x0601525C`/`0x06015262`,
+  checked; also `0x060153F2`). An ID outside it, including Cammy's `1E`,
+  is treated as a base fighter.
+- The palette comes from `0.BIN` for IDs ≥ `0x18` (above).
+- There is one `cmp/eq #0x18` in code, at `0x06032494` (the ID is `0A` or
+  `18`; then `+0x118` and `+0x114` are tested). Not traced.
+- Mirror-match remaps (`0x0600D9AA`–`DACA`, `0x0600DE22`–`DF3C`): `13→11`,
+  and in a mirror `10→1F`, `11→20`, `15→21`. So `1F`–`21` are mirror-match
+  resources: `PL1F0.Z`, `PL200.Z`, `PL210.Z`, `PP10/11/15_CHA.BIN`.
+- Cammy: `0x0601F8D4`/`DE` use index `0x14` when either fighter is `1E`,
+  and `0x0601518A` turns cell `0x12` into `1E` (the EXP-0029 change).
+- Character groups: `{02,14,17}` at `0x06028440`, `{0F,16}` at
+  `0x060282D0`/`E4`, `{11,13}` at `0x06021C94`.
+
+**Space:** no ID in `12`–`1D` is unused. `12` and `15`–`1C` are roster
+forms, `13` is Gen's second style, `14` is Shin Akuma, and `1D` (`PL1D0.Z`,
+base `0D`) is a table form that the cold-boot survey did not reach. `1E` is Cammy,
+outside the form range. `1F`–`21` are mirror-match resources. The 30- and
+31-entry tables have no entry for `1E` or `1F`, the 22-entry resource
+tables end at `21`, and the base map wraps at `0x20` (`ID & 0x1F`).
+
+**Decision (plan Task 3):** an EX Cammy ID needs entries in at least these
+tables: overlay names (2), CHA (2, could repeat `1E`'s), demo pack and
+list (2), per-ID records (2), select records (2), palette (1), base map
+(1), form table (1 row), plus the shared tables (about 15, which could
+repeat `1E`'s). There is no spare entry past `1F` in any of them. A new ID
+also has to pass the `12`–`1D` range check, or the check has to change.
+
+## Task 4: decision sheet for Colin
+
+**How a stock form is built** (Tasks 2–3). It is a separate fighter ID in
+`12`–`1D`, with its **own SH-2 move overlay** (`PLxx0.Z`/`PLxx1.Z`, P1 and
+P2; `PL180.Z` is 62,287 bytes). It also has its own pre-fight demo pack,
+select and per-ID records, and a palette taken from `0.BIN`. It shares the
+base fighter's sprites (`CHA`), `SET`, win and loss packs, stage, course
+and rival. The same stick input does a different move (Bison's charge
+input gives the SFII Psycho Crusher), and on the super input `18` showed
+no super (no flash, no gauge). So a form is new **code** on top of
+**shared art**, not a data swap.
+
+**What EX Cammy could reuse.** Her sprites `PL1E_CHA.BIN` (404,000
+bytes), her `PL1E0.SET`/`PL1E1.SET`, win and loss packs, stage, course
+rows and rival entry.
+
+**What would be new.** The move overlay: an SFII-style moveset is new SH-2
+code, built the way `PL180.Z` is for Bison. Her current overlay
+`PL1E0.Z` is 83,803 bytes, so expect tens of KB. This is by far the
+largest cost, and it lives on the disc, not in the nearly full `0.BIN`
+caves. She also needs a palette, a demo pack or a fallback, and table
+entries.
+
+**Choices that are Colin's:**
+
+1. **Base game:** Super SFII (Cammy's debut) or Super Turbo. This decides
+   which moveset the new overlay copies.
+2. **Supers and custom combos:** stock forms appear to have no super on
+   the input tested, and no gauge. Should EX Cammy follow that (classic,
+   no supers), or keep one?
+3. **Her own ID or a Start press on `1E`:**
+   - A Start press on her cell needs a form ID. Every ID in `12`–`1D` is
+     taken, and `1E` itself is outside the range the form code accepts.
+     So this means either reusing `1D` (a gated stock form of `0D`),
+     or widening the range check and the per-ID tables.
+   - Her own ID ≥ `0x20` needs every per-ID table extended past its end,
+     and the `ID & 0x1F` base map changed.
+   - Both are code and table work in `0.BIN`, and the caves are nearly
+     full (`DEMO_CAVE` 214/220, `DEMO_CAVE2` 78/86).
+4. **A cheaper look-only option:** a palette swap of `1E` with her current
+   moves. By this plan's definition that is not a form (the fighter byte
+   does not change), but it needs no new overlay.
+
+No build task is planned until Colin chooses.
+
+## Conclusion
+
+A stock alternate form is its own fighter ID in `12`–`1D`, chosen by Start
+presses from the 19-row table at `0x06047B44`. It runs its own SH-2 move
+overlay (`PLxx0.Z`/`PLxx1.Z`) on the base fighter's sprites and set, with
+its own demo pack, records and `0.BIN` palette. The same input gives a
+different move, and `18` showed no super on the super input. Every ID up
+to `21` has a use, so EX Cammy needs new move code and either a new ID
+(tables extended) or a reused form slot. Scope: the stock image in
+Mednafen 1.32.1 with no cart, P1 (Bison's cell also P2), cold boot; one
+form (`18`) traced at runtime; the tables are from `0.BIN` only. Not
+covered: the gate on `02 → 14` and `0D → 1D`, the writer of
+`0x06046310`, the battle-overlay tables at `0x0609EFEC`, whether other
+forms keep a super, 4 MiB and hardware. No image byte was changed.
+
 ## Evidence (`local/evidence/EXP-0046/` unless the path says otherwise)
 
 | File | Bytes | SHA-256 |
@@ -137,6 +279,7 @@ on the ID.
 | `t2-18/trace.log` | 1699 | `1b6f700414a3bd735d948c874d5cadc4070b7234727e3156d7990a25c0c9a9d8` |
 | `t2-0A-intro/trace.log` | 1699 | `f585048bcdf63f94310738c8ccf30a3dd4f4ba42b167ad608da55c46807eb058` |
 | `t2-18-intro/trace.log` | 1699 | `98bb97283c43eeaf6267d541a35b0fc4857bc225e0f79b43c93ce22da7d28154` |
+| `scan_id.txt` | 54423 | `423814abac7049bbfca65da36e81441470d210048e08f72bf9a0af29421ccbf2` |
 | `build/EXP-0046/ram-0A.bin` | 1048576 | `b1313e2bea72ddf63c276e80b08668fa3d2a9b7f72fc8ace6d8b5e8217eccb8a` |
 | `build/EXP-0046/ram-18.bin` | 1048576 | `dbd8efba89b355c41909c78a98ec34defa84f12a7edc2d4bb71899d4272462ea` |
 | `build/EXP-0041/files/PL0A0.Z` | 75847 | `b7435b396844021f1b54ee31a588957a16a94154d70458b6a7c6e89ebbc617b6` |
@@ -170,4 +313,5 @@ cp $ev/stock-p1-first/roster-training.mc0 $ev/t2-checkpoint/                   #
 cp $ev/t2-checkpoint/bison-cell.mc0 $ev/t2-0A/; cp $ev/t2-checkpoint/bison-cell.mc0 $ev/t2-18/
 $t $ev/t2-0A 0A bison-cell 0 > $ev/t2-0A/trace.log                             # stock CUE
 $t $ev/t2-18 18 bison-cell 1 > $ev/t2-18/trace.log                             # stock CUE
+python3 -I research/experiments/EXP-0046/scan_id.py build/EXP-0041/files/0.BIN > $ev/scan_id.txt
 ```

@@ -1660,3 +1660,20 @@ the unpoked runs behaved as follows:
 The selection gate and stock Bison's Charlie rival pass. Gen's second
 round showed ids `(1E,13)` (presumably his other style); this was noted
 and not investigated. Emulator only.
+
+## 2026-12-08 — CAM-012 — How stock alternate forms work (EXP-0046)
+
+The survey for EX Cammy. On a cold-booted stock image, Start presses gave
+forms on seven cells (`00`, `01`, `04`, `0A`, `0B`, `0F`, `10`) and none on
+the rest, including Akuma. This matches Colin's lead for the stock roster.
+P2 matched P1 on Bison's cell. A matched Training trace showed that
+Bison's `18` loads its own `PL180.Z` code overlay on his sprites and set.
+The same charge input gives a different move, and the super input gave no
+super. A static scan found the 19-row form table, the `12`–`1D` range
+check and the form-to-base map, and found no free ID up to `21`.
+
+The first trace attempts entered the moves during the FIGHT! intro, so
+nothing happened. They are kept as `t2-*-intro`. The first P2 legs walked
+the wrong path and then crashed twice; these are kept under
+`stock-p2/first/`. Not explained: the gate on `02 → 14` and `0D → 1D`.
+Emulator and static only, no cart. Colin now chooses the EX Cammy design.
