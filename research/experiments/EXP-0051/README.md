@@ -91,3 +91,18 @@ of Cammy's P2 slot, so a demo or winner screen could overwrite the masks
 of a P2 Cammy.
 
 Evidence: `local/evidence/EXP-0051/` (`trace-*`, `ram-*`).
+
+## Task 2: beret masks
+
+```bash
+./invenv.sh python -B research/experiments/EXP-0051/beret_masks.py build/EXP-0048/image-files build/EXP-0051/masks
+```
+
+325 frames, 459 masked cells (of the 471 beret cells; 12 lose every pixel or
+conflict), 12 conflicting cells as EXP-0049. `masks.bin` is 26,528 bytes
+(5,920 u16 index entries, then 459 × 32-byte masks), SHA-256
+`004db039b02ddbcfc1b0432ae5bbbd04b6ecf20f818163bbf9ad21a8533d44d2`.
+`contact-R2.png` (2880 × 2992, SUIT body, masked pixels in R2) SHA-256
+`c610f9f0ce74aa7afc6e0381183a5311e63e4f904b6ceaf453a45d392f03f696`.
+Colin's review of the sheet is pending (Step 5); a few frames show a small
+red patch at the hip to check.
