@@ -1,6 +1,6 @@
 # EXP-0047 Part 3: Cammy's fight palette and green candidates (CAM-014 Task 3)
 
-Status: candidates ready. `GREEN` is pending Colin's choice.
+Status: candidates ready. `GREEN` is Colin chose G2 (2026-12-08).
 
 ## Question
 
@@ -191,7 +191,7 @@ control at the same moment), `green-g1-kick.png`, `green-g2-classic.png`,
 `0x700`, white bar under changed colours, words in `-swatch.txt`), and
 `green-sheet.png` (stock, G1, G2, G3 side by side).
 
-GREEN: pending Colin's choice.
+GREEN: Colin chose G2 (2026-12-08).
 
 ## Limits
 
@@ -254,3 +254,11 @@ GREEN: pending Colin's choice.
 
 Paths without a directory are under `local/evidence/EXP-0047/`. The other
 live states, logs, swatches and zooms are in the same directories.
+
+### GREEN (Colin's choice, 2026-12-08)
+
+Colin chose **G2 classic** (mid green; RGB555 levels (8,24,10) (6,20,8)
+(4,16,6) (2,12,4) (0,8,2) on body indices 8–C; the words are in the G2
+column of the poke table above). The beret stays on indices 8–C, so it is
+green too. Colin asked for a red beret as a later task (CAM-016 in
+`TASKS.md`).
