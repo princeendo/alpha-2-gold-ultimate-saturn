@@ -1,8 +1,8 @@
 # EXP-0045 — Keep Dhalsim off Cammy's course rows
 
 Task: CAM-013
-Status: IN_PROGRESS
-Confidence: HYPOTHESIS
+Status: DONE
+Confidence: SUPPORTED (static read; Mednafen, P1, no cart and 4 MiB, unpoked counter; emulator only)
 
 Plan: [CAM-013](../../../docs/superpowers/plans/2026-12-08-cam-013-cammy-course-rival.md).
 
@@ -190,6 +190,31 @@ Bison's). This is unrelated to this change and not investigated.
 Not covered: physical Saturn; P2; the other eight changed rows. They differ
 only in where Rose replaces Dhalsim, and the selector and progression read
 them the same way (Task 1).
+
+## Conclusion and uncertainty
+
+The default image (`--cammy-demo final`) now gives Cammy the stock course
+rule: her rival is in none of her 16 course rows. Ten `0.BIN` bytes change,
+from `0F` to `09`, and nothing else in the image changes. The release image
+(`--cammy-demo skip`) is unchanged at `7671b4fd…c8136`. The rival fight is
+inserted and consumes no course slot. The next opponent is always the first
+unbeaten entry of the row (`0x06023408`). So after the Dhalsim fight, won or
+lost and continued, the course resumes at the entry that was next. Without
+five counted super finishes she never meets Dhalsim. In Mednafen with no
+cart and 4 MiB, P1, the scene, the fight, the time-over control, the loss
+and continue, the selection gate and the stock Bison rival all behaved as
+predicted.
+
+Failure cases: `--layout prototype` still exits 1 with the INT-001
+conflict and writes nothing (Task 3). The control short of five (B) chose
+no rival and never showed `(1E,0F)`.
+
+Uncertainty: emulator only. P2 and other cartridges were not run. Two of
+the ten changed rows ran in the emulator; the other eight rely on the same
+selector path. Rose, Cammy's stock rival, now appears on 10 of her rows as
+an ordinary course opponent. In stock `0.BIN`, `09` is in 5 to 16 of
+the 16 rows of every fighter `00`–`11` except `09` itself and `07` (whose rival
+is `09`): `0A` 16, `0B` 10, the rest 5–8. Physical Saturn sign-off is Colin's.
 
 ## Evidence (`local/evidence/EXP-0045/`)
 

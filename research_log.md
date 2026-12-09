@@ -1641,3 +1641,22 @@ course rows contain its rival, but Cammy's stock rows hold Dhalsim (her
 rival since CAM-009) in 10 of 16, three of them before the rival can
 trigger. Colin proposed removing him from her courses (2026-12-08). Not
 done; it needs a plan and a gate.
+
+## 2026-12-08 — CAM-013 — Dhalsim off Cammy's course rows (EXP-0045)
+
+Colin asked for Dhalsim to be removed from Cammy's course rows, because no
+stock fighter's course holds its own rival. A static read showed why this
+is safe. The next opponent is the first unbeaten entry of the row
+(`0x06023408`), so an inserted rival takes no course slot. The default
+image now has `09` (Rose) in place of the ten `0F` bytes. The release image
+is unchanged. In Mednafen, with no cart (row `00`) and 4 MiB (row `38`),
+the unpoked runs behaved as follows:
+
+- five super finishes inserted Dhalsim, and the course then resumed at the
+  next entry;
+- an all-time-over run never met him;
+- a loss and continue on him resumed at the displaced entry.
+
+The selection gate and stock Bison's Charlie rival pass. Gen's second
+round showed ids `(1E,13)` (presumably his other style); this was noted
+and not investigated. Emulator only.
