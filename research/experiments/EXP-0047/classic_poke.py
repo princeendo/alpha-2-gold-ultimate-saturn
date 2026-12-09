@@ -169,37 +169,11 @@ class MeterLog:
 
 
 def hooks(files: Path | None = None) -> list[tuple[str, str, int, bytes, bytes]]:
-    """Every hook as (title, file, address, stock, new), from ``design_hooks.py``.
-
-    The stock bytes come from the default image's extracted files, which
-    ``design_hooks.load`` checks by SHA-256.
-    """
+    """Every hook as (title, file, address, stock, new): ``design_hooks.hooks``."""
     sys.path.insert(0, str(HERE))
     import design_hooks as dh
 
-    data = dh.load(files or ROOT / "build/EXP-0045/image-files")
-    out = [
-        ("H1a grid bytes", "SELECT.Z", address, bytes([old]), bytes([new]))
-        for address, old, new in dh.GRID_BYTES
-    ]
-    refill, _cave_end = dh.refill_block()
-    for title, file, address, code in (
-        ("H1b chooser branches", "SELECT.Z", 0x06068FE8, dh.chooser_branches()),
-        ("H1d Versus (optional)", "SELECT.Z", 0x06068FE4, bytes.fromhex("0009")),
-        ("H1c chooser join", "SELECT.Z", dh.CHOOSER_JOIN, dh.chooser_join()),
-        (
-            "H2 round-init hook",
-            "PLAYER.Z",
-            dh.ROUND_INIT_HOOK,
-            dh.round_init_hook(dh.REFILL + 4),
-        ),
-        ("H4 refill + round-init cave", "PLAYER.Z", dh.REFILL, refill),
-        ("H3a gain entry", "PLAYER.Z", dh.GAIN, dh.gain_entry()),
-        ("H3b gain cave", "0.BIN", dh.GAIN_CAVE, dh.gain_cave()),
-    ):
-        off = address - dh.BASES[file]
-        out.append((title, file, address, data[file][off : off + len(code)], code))
-    return out
+    return dh.hooks(files)
 
 
 def versus_pokes() -> list[tuple[str, str, int, bytes, bytes]]:

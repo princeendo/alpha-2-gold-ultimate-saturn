@@ -903,7 +903,7 @@ python3 -I ../night_warriors_deluxe/tools/sh2/disasm.py $F/PLAYER.Z --base 0x060
 
 ## Part 3 — Cammy's fight palette and green candidates (CAM-014 Task 3)
 
-Status: candidates ready. `GREEN` is Colin chose G2 (2026-12-08).
+Status: candidates ready. `GREEN` is G2, which Colin chose (2026-12-08).
 
 ### Question
 
@@ -1154,8 +1154,9 @@ green too. Colin asked for a red beret as a later task (CAM-016 in
 
 ## Part 4 — Design (CAM-014 Task 4)
 
-Status: design ready; Versus (H1d) and the plan's "meter poked to `0x90`"
-check need Colin's call (see Consequences). Colin's calls (2026-12-08, Part 5): H1d is
+Status: design ready (superseded: Colin settled both calls on 2026-12-08;
+Versus is Part 4b). Originally, Versus (H1d) and the plan's "meter poked to
+`0x90`" check needed Colin's call (see Consequences). Colin's calls (2026-12-08, Part 5): H1d is
 dropped (Versus never loads `SELECT.Z`, so it could not act there), and
 the `0x90` clause is replaced by "meter stays 0, no super, custom combo
 or Alpha Counter". No image or disc byte is
@@ -1171,10 +1172,17 @@ needed them; each is recorded under "Design-point checks".
 | Mark set and clear | Every chooser call (each Start press and each cursor move on the roster, both handler copies) writes the mark of the side whose handler runs: 1 if the grid byte is `9E`, else 0. The same call gives `+0xA2`, so Alpha Cammy, any other fighter and the random cells leave 0. Mode entry zeroes both whole slots (`0x0601BB46` → `0x0601BF2E`). Every round init keeps the mark only if that side's `+0xA2` is `1E` (mark = mark AND (ID = `1E`), stored back), so any non-Cammy round on a side clears its mark. |
 | `NO_METER` | The round init stores `+0xD2` = 2 (in place of the table's `00`) when `+0xA2` = `1E` and the mark is 1. Every `+0xD2` reader tests zero / non-zero, so 2 hides the gauge like 1. The gain function `0x060807AC` and the Training refill skip a slot whose `+0xD2` is 2, so `+0xBE` stays 0 (the round and match setup writers `0x0601E91C` and `0x06021C54` store `r13`, which is 0 from `0x0601E84A` / `0x06021C1A`; static). |
 | `GREEN` | Same condition: the round init writes G2 (`AB08 A286 9A04 9182 8900`) to the side's save-buffer colours 8–C (P1 `0x0609F2B2`, P2 `+0x60`) just before the stock buffer-to-shadow copy `0x0607CFB4`, which copies them to the CRAM shadow and sets the upload flag. Every round repeats it. |
-| Space | `SELECT.Z`: 30 bytes `0x06068FF0..0x0606900D` (22 unreachable `nop`s plus the 8-byte tail that moves into the hook). `PLAYER.Z` has no free bytes, so the Training refill `0x06076522..0x060765B1` (144 bytes) is rewritten with the same rule in 68 bytes; the 76 bytes it frees (`0x06076526..0x06076571`) hold the round-init code. `0.BIN`: 32 `FF` bytes `0x0600BBA0..0x0600BBBF` (EXP-0027 "unclaimed") hold the gain code. |
-| Bytes | Rewritten (stock bytes replaced, counting unchanged ones inside a block): 251, or 253 with H1d — `SELECT.Z` 41 (43), `PLAYER.Z` 178, `0.BIN` 32. Bytes that differ from stock: 227, or 229 with H1d — `SELECT.Z` 34 (36), `PLAYER.Z` 161, `0.BIN` 32. |
+| Space | `SELECT.Z`: 30 bytes `0x06068FF0..0x0606900D` (22 unreachable `nop`s plus the 8-byte tail that moves into the hook). `PLAYER.Z` has no free bytes, so the Training refill `0x06076522..0x060765B1` (144 bytes) is rewritten with the same rule in 68 bytes; the 76 bytes it frees (`0x06076526..0x06076571`) hold the round-init code. `0.BIN`: 32 `FF` bytes `0x0600BBA0..0x0600BBBF` (EXP-0027 "unclaimed") hold the gain code. `SELECT.Z` ownership: H1b and H1c sit inside the cammy component's span (see Hooks), so they are applied there, after `build_unlock`. |
+| Bytes | Rewritten (stock bytes replaced, counting unchanged ones inside a block): 251 (253 with the dropped H1d) — `SELECT.Z` 41 (43), `PLAYER.Z` 178, `0.BIN` 32. Bytes that differ from stock: 227 (229 with the dropped H1d) — `SELECT.Z` 34 (36), `PLAYER.Z` 161, `0.BIN` 32. |
 
 ### Hooks
+
+SELECT.Z ownership (CAM-015): the stock bytes of H1b and H1c below are the
+default image's (EXP-0029), not SRC-001's. The cammy component (EXP-0025 +
+EXP-0029 `build_unlock`) already changes `SELECT.Z` `0x06068FCE..0x06069005`
+(EXP-0027 README gives `0x06068FD2..9005`), and `build_combined.merge` raises
+`Conflict` when a second component changes those bytes. So H1b and H1c
+must be applied inside the cammy component, after `build_unlock`.
 
 `design_hooks.py` assembles every hook with the Night Warriors Deluxe
 assembler (`../night_warriors_deluxe/tools/sh2/asm.py`, revision
@@ -1189,7 +1197,7 @@ addresses (`SELECT.Z` `0x06066000`, `PLAYER.Z` `0x06075C00`, `0.BIN`
 | H1a grid bytes | `SELECT.Z` | `060829C5` (`1C9C5`), `060829D9` (`1C9D9`), `060829ED` (`1C9ED`) | `0A`, `18`, `1E` | `9E`, `0A`, `18` | 3 / 3 | data |
 | H1b chooser branches | `SELECT.Z` | `06068FE8` (`2FE8`) | `A00D 0009 A00B 6543` | `A002 0009 A000 6543` | 8 / 2 | in place |
 | H1c chooser join | `SELECT.Z` | `06068FF0` (`2FF0`) | 11 × `0009`, `606C 005C 000B 6EF6` | listing below | 30 / 29 | in place (free `nop`s) |
-| H1d Versus (optional) | `SELECT.Z` | `06068FE4` (`2FE4`) | `8B02` | `0009` | 2 / 2 | in place |
+| H1d Versus (optional; DROPPED, superseded: Part 4b / Colin 2026-12-08) | `SELECT.Z` | `06068FE4` (`2FE4`) | `8B02` | `0009` | 2 / 2 | in place |
 | H2 round-init hook | `PLAYER.Z` | `060763B4` (`7B4`) | `D235 420B 64E3 64E3 904F 034C D033 633C 023C 904B 0424` | `9053 03EC D035 633C 023C D133 A0B1 6033 0009 0009 0009` | 22 / 22 | in place; branches to the cave at `06076526` |
 | H3a gain entry | `PLAYER.Z` | `060807AC` (`ABAC`) | `2FE6 E074 6E43 00EC 2008 8B4E` | `2FE6 D001 402B 6E43 0600 BBA0` | 12 / 10 | in place; jumps to `0600BBA0` |
 | H3b gain cave | `0.BIN` | `0600BBA0` (`3BA0`) | 32 × `FF` | `E074 01EC 2118 D204 8B04 705E 00EC 8802 8900 D202 422B 0009 0608 0856 0608 07B8` | 32 / 32 | free run |
@@ -1438,7 +1446,8 @@ Slot addresses: P1 `0x0604F584`, P2 `0x0604F984`. Per side: `+0xA2` ID
 2. `SELECT.Z` (reloaded for every roster): when the roster is up and
    `0x06066000` reads `D03DD23E`, before the first press or cursor move on
    that screen, write H1a (three bytes), H1b at `0x06068FE8`, H1c at
-   `0x06068FF0`, and H1d at `0x06068FE4` if Versus is wanted. Re-apply at
+   `0x06068FF0`, and (H1d at `0x06068FE4` for Versus: dropped, superseded by Part 4b / Colin
+   2026-12-08). Re-apply at
    every roster. If a press or cursor move came first (its chooser call
    ran the stock code: no `0x06068FF0` hit for it), the mark for that pick
    is not written: leave the roster and enter it again (which reloads
@@ -1489,7 +1498,7 @@ includes `1E`.)
 | Arcade continue: the same side picks again | Closed when the pick has a press or cursor move (chooser). Open only if the player confirms the continue roster with no press: then the mark is the last pick's. | Leg E+: lose with classic Cammy, continue, confirm with no press; record `+0xA2` and the mark (classic again is the same pick; a `1E` with mark 1 after an Alpha pick would be a leak). Then continue again with two presses (Alpha): blue, meter back. |
 | A new game or another mode after a classic game | Closed by the mode-entry clear, seen for ARCADE only. Open for Training, Versus, Survival and Akuma entry. | Legs A, C: log PC `0x0601BF2E` and both marks at each mode entry after a classic game. |
 | P2 challenger picks classic Cammy, loses, P2 goes back to CPU | Closed: the next CPU opponent is not `1E` (Colin's ruling), so its round init clears P2's mark; the next challenger pick goes through the chooser. | Leg G (new): P1 Arcade, P2 joins and picks classic Cammy, P2 loses; at the next CPU round init P2's `+0x11F` reads `00`. |
-| Versus: classic Cammy (with H1d), then the CAMMY list row on the same side in the same Versus session | Open: the row may set `1E` without a chooser call, and the round-init clear does not fire for a `1E` round. Without H1d it cannot happen in Versus (the stock table never gives `9E`, and every chooser call there writes 0). | Leg C+: Versus with H1d, P2 classic Cammy, rematch, P2 moves to the CAMMY row and confirms: P2 must be blue with a gauge and meter; log `0x06068FF0` hits on the way to the row and P2's mark. |
+| Versus: classic Cammy (with H1d; superseded: H1d is dropped, Part 4b's V1-V3 closed this, see the C+ re-run), then the CAMMY list row on the same side in the same Versus session | Open (at the time): the row may set `1E` without a chooser call, and the round-init clear does not fire for a `1E` round. Without H1d it cannot happen in Versus (the stock table never gives `9E`, and every chooser call there writes 0). | Leg C+: Versus with H1d, P2 classic Cammy, rematch, P2 moves to the CAMMY row and confirms: P2 must be blue with a gauge and meter; log `0x06068FF0` hits on the way to the row and P2's mark. |
 | Attract or demo fights after a classic game | Open: whether attract runs `0x0601BF2E` and whether any attract fight uses `1E` are unknown. A non-`1E` attract round clears that side's mark. | Leg F (new): after a classic Arcade game over, let the title attract run through its fights; log `0x0601BF2E`, `0x06076526` and both marks; any `1E` fighter must be blue. |
 | Training dummy on P2 after a P2 classic pick | Closed: the dummy pick goes through the chooser on P2's slot (Training copy of the handler). | Leg A covers it if the dummy is picked; else no action. |
 
@@ -1504,7 +1513,9 @@ includes `1E`.)
   table (the 2026-12-05 mode rule). Versus uses the stock table too, so
   classic Cammy is not in Versus unless H1d is added; with H1d, Versus's
   Bison cell also gives Alpha Cammy at press 2 (as Arcade does), besides
-  the CAMMY list row. Plan leg C (Versus P2) needs H1d.
+  the CAMMY list row. Plan leg C (Versus P2) needs H1d. (Superseded, Part
+  4b / Colin 2026-12-08: the H1d claim is false because Versus never
+  loads `SELECT.Z`; H1d is dropped and Versus uses V1-V3.)
 - **The plan's leg A "even with `+0xBF` poked to `0x90`":** this design
   keeps the meter at 0; it does not gate the super and custom-combo starts.
   With the meter poked to `0x90`, supers would come out (Part 2 runs B and
@@ -1512,7 +1523,10 @@ includes `1E`.)
   `+0x80` test then `rts; mov #0,r0`) and `0x060806F0` (same form), about
   12 bytes in place and 24 bytes of cave each; the remaining free space is
   `0.BIN` `0x0600B9A4..B9C3` (32, inside EXP-0026's old claim) and the
-  small runs EXP-0027 lists. Otherwise drop the clause.
+  small runs EXP-0027 lists. Otherwise drop the clause. (Superseded, Part
+  4b: V3 now uses `0x0600B9A4..B9C3`; no 32-byte `0.BIN` run is left, the
+  largest leftovers are about 8 bytes, `0x0600BBF8` and the cave tails.
+  The clause was dropped, Colin 2026-12-08.)
 - **No roster cue:** portraits, name and the select screen stay Alpha
   Cammy's; only the fight is green. The HUD face uses the same bank and
   turns green; so does the beret (indices 8–C; red beret is CAM-016).
@@ -1521,7 +1535,8 @@ includes `1E`.)
   variant 1's `800A` and `80DE` (variant 0: `808A`, `815E`).
 - **Mirror matches:** the mirror rule gives the second Cammy variant 1.
   Classic against Alpha Cammy: G2 against lime. Classic against classic:
-  both G2, differing only in colours 7 and D.
+  both G2, differing only in colours 7 and D (static reading; no leg ran
+  classic against classic, so this is untested).
 - **Meter:** no gauge, no meter, no MAX cue, no supers, no custom combo;
   the Training refill skips her. Spiral Arrow and Cannon Spike are
   unchanged (Part 2 run L).
@@ -1529,7 +1544,8 @@ includes `1E`.)
   and opponent loads are Alpha Cammy's.
 - **Leak paths:** the round-init clear closes every path where a side
   plays a non-`1E` round. Still open, for Task 5: the Versus CAMMY row in
-  the same Versus session (only with H1d), attract fights, a no-press
+  the same Versus session (only with H1d; superseded: H1d is dropped,
+  Part 4b), attract fights, a no-press
   confirm on the continue roster, and mode entry other than ARCADE (table
   above).
 
@@ -1773,7 +1789,7 @@ Route pokes (both legs, so the matches end): P2 life `0x0604F9E0`
 
 ### Proof legs
 
-Mednafen 1.32.1 agent build (SHA-256 `2fc3d547…aeaf`), started by EXP-0028
+Mednafen 1.32.1 agent build (SHA-256 `2fc3d547…aeaaf`), started by EXP-0028
 `launch.sh` (`-sound.volume 0`, SDL dummy). Default image Track 1
 `b39f1bc2…4853`, no cart. Each leg starts from
 `local/evidence/EXP-0046/default-p1/modeselect.mc0` and enters VERSUS.
@@ -2075,7 +2091,8 @@ H1d nothing sets the mark in Versus, and the Versus entry, the Training
 Quit and the Arcade game over all clear it). It is a requirement on the
 CAMMY-row design: its hook must write the side's mark (1 or 0) on every
 Versus list confirm, or the round init must not trust the mark in Versus.
-What would change: the Versus hook, not H1–H4.
+What would change: the Versus hook, not H1–H4. Resolved by V3: see the
+"C+ (re-run with the Versus hook)" row above.
 
 ### Alpha Counter
 
@@ -2285,7 +2302,8 @@ scripts of `task5r-*`, `task5r0-*` (the discarded attempt) and
 Scope: Mednafen only (no physical Saturn), the default image, no cart
 and the 4 MiB Expansion RAM cart (Training legs only; other carts not
 run). Classic Cammy was played by P1 in Training and Arcade and by P2 in
-the Arcade challenger and Versus; P1 in Versus was only Alpha Cammy. The
+the Arcade challenger and Versus; P1 classic in Versus was also live in
+Part 4b's M2 (mark 1, `+0xD2` 2, G2, no gauge). The
 Versus route is Part 4b's hook (V1, V1b, V2, V3: a Start press on the
 CAMMY list row; Bison's Versus cell gives no Cammy and H1d is dropped),
 proved by Task 4b's legs and by Part 5's C+ re-run with Part 4's hooks. No
@@ -2296,8 +2314,9 @@ Confirmed:
 - The Bison cell's Start-press count picks one of six `SELECT.Z` grids
   and does not reach the fight (Part 1). Classic Cammy is `1E` plus a
   per-side mark `+0x11F`.
-- `+0xD2` non-zero is the switch that removes the gauge, meter gain and
-  supers (Part 2); the design's value 2 behaves like 1 in every reader.
+- `+0xD2` non-zero removes the gauge only (Part 2: "+0x0D2 alone is
+  gauge-only"); meter gain and supers stop because of H3/H4 and the zero
+  meter. The design's value 2 behaves like 1 in every reader.
 - G2 is written to the side's save-buffer colours 8–C at each round init
   and reaches CRAM (Parts 3–5).
 - The Part 4 hooks H1a–H1c, H2, H3a, H3b and H4, run as Form B code
@@ -2307,7 +2326,8 @@ Confirmed:
   Counter, Spiral Arrow and Cannon Spike unchanged. The Arcade course
   matched Alpha Cammy's for the two opponents fought (`0C`, `06`) and the
   file loads. Two presses still give Alpha Cammy, blue with a working
-  meter, in the same session. Results are the same with 4 MiB.
+  meter, in the same session. Only the Training chain ran with 4 MiB (leg B: legs A and D and the
+  refill); the other legs ran with no cart only.
 - The rewritten Training refill (H4) refills Alpha Cammy (P1) to `0x60`
   at GAUGE LEVEL2, `0x90` at LEVEL3 and `0x30` at LEVEL1, as stock does,
   with the level set in the Training menu; classic Cammy stays `0000` at
@@ -2318,13 +2338,15 @@ Confirmed:
   blue, meter). Bison's Versus row stays stock.
 - Leak paths closed in the emulator: the Arcade continue (no press gives
   `0A` and the round init clears the mark), every mode entry after a
-  classic game (the Quit and game-over slot clears), attract (cleared at
-  game over; no attract fight in 20,000 frames), the challenger who loses
-  (the next CPU round init clears the mark).
+  classic game (the Quit and game-over slot clears), the challenger who
+  loses (the next CPU round init clears the mark). Attract is closed by
+  invariant, not by observation: the game-over clear, the round-init
+  clear-only rule, and only the chooser or V3 set a mark; no attract
+  fight was observed in 20,000 frames.
 
 Not proved, for CAM-015 and Colin:
 
-- Versus beyond the C+ re-run: P1 classic in Versus, a P2 pick with two
+- Versus beyond the C+ re-run: a P2 pick with two
   or three presses, and the Alpha Counter with the V1–V3 route (leg C set
   the mark in RAM). Task 4b's own proof covers some of these
   ([Part 4b](#part-4b--versus-the-cammy-row-task-4b)).
@@ -2336,9 +2358,15 @@ Not proved, for CAM-015 and Colin:
 - The build itself (CAM-015): the same bytes written into `SELECT.Z`,
   `PLAYER.Z` and `0.BIN` in the image, then these legs re-run on the
   built image, including a cache check (Form B poked before the code ran).
+- A classic vs classic mirror match and the challenger-wins case (no leg
+  ran either).
 - Survival and Akuma keep the stock table (no classic Cammy there).
 - What refuses classic Cammy's Alpha Counter (only her zero meter was
   shown). Colin decided the counter must fail for classic Cammy, and it
   does because her meter is 0. If it must also fail with meter, it needs
   its own gate near `0x06080476`.
 - 1 MiB and other carts; a physical Saturn run (Colin's).
+- For Colin (CAM-015): the fallback "super-start gates (about 72 bytes)"
+  no longer has a 32-byte `0.BIN` run, because V3 took it. H3b also skips
+  the meter spend, so if classic Cammy ever had meter, her counters would
+  not drain it.

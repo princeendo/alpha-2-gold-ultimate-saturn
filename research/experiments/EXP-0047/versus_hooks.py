@@ -100,8 +100,9 @@ def join_code() -> bytes:
     a.labels["sound"] = 0x0601560C
     a.mov_l_label("cave", 3)
     a.op(0x432B)  # jmp @r3
-    # Delay slot: no PC-relative load here (run task4b-proof-try1: Mednafen
-    # did not read the pool word the delay slot's own address gives).
+    # Delay slot: no PC-relative load here. SH-2 rule (to verify against the
+    # manual): a PC-relative load in a delay slot does not address from the
+    # slot's own position as the assembler assumes (run task4b-proof-try1).
     a.mov_imm(0xA2 >> 1, 0)  # r0 = 0x51; the cave doubles it
     a.label("cave")
     a.long(CAVE)

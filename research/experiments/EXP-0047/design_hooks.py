@@ -23,8 +23,12 @@ clears the mark in any round whose ``+0xA2`` is not ``1E``; the
 meter-gain function and the Training refill skip a slot whose ``+0xD2`` is
 2. The refill is rewritten in place in fewer bytes; the round-init code
 lives in the bytes this frees. The gain code lives in a free ``0.BIN`` run.
-H1d (optional, for Versus) makes Versus use Cammy's table: ``nop`` in place
-of the chooser's Versus branch.
+H1d (the optional Versus hook) is dropped (Colin, 2026-12-08): Versus never
+loads SELECT.Z (Part 4b).
+
+CAM-015 SELECT.Z ownership: H1b/H1c rewrite SELECT.Z bytes the cammy
+component (EXP-0025 + EXP-0029 ``build_unlock``) already changes, so they
+belong inside that component, after ``build_unlock`` (see ``hooks``).
 """
 
 import hashlib
@@ -73,7 +77,6 @@ GAIN_EXIT = 0x06080856
 GAIN_CAVE = 0x0600BBA0  # 32 free FF bytes in 0.BIN (EXP-0027: unclaimed).
 
 STOCK = {
-    "versus": (0x06068FE4, "8B02"),
     "chooser-branches": (0x06068FE8, "A00D0009A00B6543"),
     "chooser-join": (CHOOSER_JOIN, "0009" * 11 + "606C005C000B6EF6"),
     "round-init": (ROUND_INIT_HOOK, "D235420B64E364E3904F034CD033633C023C904B0424"),
@@ -377,19 +380,30 @@ def scan(files: Path) -> None:
     print("scan: done")
 
 
-def main() -> None:
-    files = (
-        Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/EXP-0045/image-files"
-    )
-    data = load(files)
-    refill, cave_end = refill_block()
-    stock_refill = data["PLAYER.Z"][
-        REFILL - BASES["PLAYER.Z"] : REFILL_END - BASES["PLAYER.Z"]
+def hooks(files: Path | None = None) -> list[tuple[str, str, int, bytes, bytes]]:
+    """Every hook as (title, file, address, stock, new): the single hook list.
+
+    ``classic_poke.py`` and the CAM-015 builder import this. H1d (the
+    optional Versus hook) is dropped (Colin, 2026-12-08): Versus never
+    loads SELECT.Z (README Part 4b), so there is no H1d hook.
+
+    The stock bytes come from the default image's extracted files
+    (``load`` checks them by SHA-256) and are the DEFAULT image's (EXP-0029)
+    bytes, not SRC-001's. CAM-015 note: H1b and H1c rewrite SELECT.Z bytes
+    that the cammy component (EXP-0025 + EXP-0029 ``build_unlock``) already
+    changes (about 0x06068FCE..0x06069005; EXP-0027 gives 0x06068FD2..9005),
+    and ``build_combined.merge`` raises ``Conflict`` when a second component
+    changes the same bytes. So H1b and H1c must be applied inside the cammy
+    component, after ``build_unlock``, not as a separate component.
+    """
+    data = load(files or ROOT / "build/EXP-0045/image-files")
+    out = [
+        ("H1a grid bytes", "SELECT.Z", address, bytes([old]), bytes([new]))
+        for address, old, new in GRID_BYTES
     ]
-    hooks = [
-        ("H1a grid bytes", "SELECT.Z", None, None),
+    refill, _cave_end = refill_block()
+    for title, file, address, code in (
         ("H1b chooser branches", "SELECT.Z", 0x06068FE8, chooser_branches()),
-        ("H1d Versus (optional)", "SELECT.Z", 0x06068FE4, bytes.fromhex("0009")),
         ("H1c chooser join", "SELECT.Z", CHOOSER_JOIN, chooser_join()),
         (
             "H2 round-init hook",
@@ -397,28 +411,36 @@ def main() -> None:
             ROUND_INIT_HOOK,
             round_init_hook(REFILL + 4),
         ),
+        ("H4 refill + round-init cave", "PLAYER.Z", REFILL, refill),
         ("H3a gain entry", "PLAYER.Z", GAIN, gain_entry()),
         ("H3b gain cave", "0.BIN", GAIN_CAVE, gain_cave()),
-        ("H4 refill + round-init cave", "PLAYER.Z", REFILL, refill),
-    ]
+    ):
+        off = address - BASES[file]
+        out.append((title, file, address, data[file][off : off + len(code)], code))
+    return out
+
+
+def main() -> None:
+    files = (
+        Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/EXP-0045/image-files"
+    )
+    data = load(files)
+    _refill, cave_end = refill_block()
+    print("H1d Versus: dropped (Colin, 2026-12-08); Versus never loads SELECT.Z")
     total = differ = 0
-    for title, name, address, code in hooks:
+    for title, name, address, stock, code in hooks(files):
         base = BASES[name]
-        if code is None:
-            for grid_address, old, new in GRID_BYTES:
-                off = grid_address - base
-                if data[name][off] != old:
-                    raise SystemExit(f"grid byte {grid_address:08X} != {old:02X}")
-                where = f"{name} {grid_address:08X} (file 0x{off:X})"
-                print(f"{title}: {where} {old:02X} -> {new:02X}")
-                total += 1
-                differ += 1
-            continue
         off = address - base
-        stock = data[name][off : off + len(code)]
+        if title == "H1a grid bytes":
+            where = f"{name} {address:08X} (file 0x{off:X})"
+            if data[name][off] != stock[0]:
+                raise SystemExit(f"grid byte {address:08X} != {stock[0]:02X}")
+            print(f"{title}: {where} {stock[0]:02X} -> {code[0]:02X}")
+            total += 1
+            differ += 1
+            continue
         key = {
             "H1b chooser branches": "chooser-branches",
-            "H1d Versus (optional)": "versus",
             "H1c chooser join": "chooser-join",
             "H2 round-init hook": "round-init",
             "H3a gain entry": "gain-entry",
@@ -428,7 +450,7 @@ def main() -> None:
             want = bytes.fromhex(STOCK[key][1])
             if STOCK[key][0] != address or stock != want:
                 raise SystemExit(f"{title}: stock bytes differ: {stock.hex()}")
-        elif stock != stock_refill:
+        elif stock != data[name][REFILL - base : REFILL_END - base]:
             raise SystemExit("refill bytes differ")
         changed = sum(1 for x, y in zip(stock, code, strict=True) if x != y)
         total += len(code)

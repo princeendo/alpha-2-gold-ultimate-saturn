@@ -172,7 +172,7 @@ is read for a mirror-match check (`06019224`, `060174BC`).
 
 **Form table `0x06047B44`** (19 rows of 4 bytes, one per
 roster cell `00`–`12`, read at `06015544`; checked; this survey took it for
-the Start-press table, but that is superseded for the roster by D-063/EXP-0047: the roster reads the `SELECT.Z` grids; what reads `0x06047B44` is unknown): `00 1B 17`, `01 1A`,
+the Start-press table, but that is superseded for the roster by D-063/EXP-0047: the roster reads the `SELECT.Z` grids; what reads `0x06047B44` is unknown (resolved: the Versus list, see D-064)): `00 1B 17`, `01 1A`,
 `02 14`, `04 12 1C`, `0A 18`, `0B 19`, `0D 1D`, `0F 16`, `10 15`. A row
 whose bytes have bit 7 set (`83 83`, `85 85`, …) is a cell with no form;
 the Cammy cell `12` is `9E 9E`. An alternative table `0x06047B90`, chosen
@@ -304,7 +304,7 @@ plan:
 
 A stock alternate form is its own fighter ID in `12`–`1D`, chosen by Start
 presses. This survey named the 19-row table at `0x06047B44` as the source;
-that is superseded for the roster by D-063/EXP-0047: the roster reads the `SELECT.Z` grids; what reads `0x06047B44` is unknown. It runs its own SH-2 move
+that is superseded for the roster by D-063/EXP-0047: the roster reads the `SELECT.Z` grids; what reads `0x06047B44` is unknown (resolved: the Versus list, see D-064). It runs its own SH-2 move
 overlay (`PLxx0.Z`/`PLxx1.Z`) on the base fighter's sprites and set, with
 its own demo pack and records, and (for IDs ≥ `0x18`) a `0.BIN` palette.
 The same input gives a different move, and `18` showed no super on the
