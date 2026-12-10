@@ -2038,3 +2038,19 @@ no hashes are new. Evidence tier: static repository check only.
 Smallest decision: approve a CAM-006 plan (`/plan CAM-006`) whose first
 task is the ledger's next check, tracing Bison's routine `0x060699CC` from
 the EXP-0039 ending state, and which names the gate and the failure case.
+
+## 2026-12-10 — CAM-006 — where a 31st ending would be read (EXP-0052)
+
+Continuing the goal run with the ledger's next check. A literal scan of
+stock `0.BIN` and `ENDING.Z` (`EXP-0052/tables.py`, self-checking) finds
+five 30-entry per-fighter tables, each loaded through one PC-relative
+literal, read at six fixed sites; entry `1E` of each lands on adjacent data.
+A stock Bison clear checkpoint replayed with log-mode PC breakpoints
+(quiet profile, no cart) shows each site firing with ID `0A`, except the
+second sound read `0602FC70`, which did not fire in 1,800 frames. Bison's
+routine is a two-level step machine; its callees were not decoded.
+
+Rejected: appending a 31st entry to the stock tables (each entry `1E` is
+another table's data). No binary changed. Evidence tier: static read plus
+Mednafen trace, no cart, emulator only. CAM-006 stays blocked; the
+smallest decision is the table route in a CAM-006 plan (D-069).
