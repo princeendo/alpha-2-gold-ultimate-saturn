@@ -1999,3 +1999,14 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
 - Rejected: a rule for the last visible green berets. In six frames the
   beret merges with the suit, is under 8 px, or misses the hair; a hand
   list of boxes (`BERET_BOX`) covers them. `CC30`/`D32C` stay stock (unclear).
+
+## 2026-12-10 — CAM-017 gate re-measure (EXP-0051)
+
+- Rejected: "equal round timing" from the Task 6 mirror leg. It compared
+  classic against an Alpha control, and its round ends are poke-driven. A
+  fixed-input Versus fight (`perf_leg.py`) against the CAM-015 image gives
+  equal timer steps and life in all 1,800 frames.
+- Rejected: "Alpha pixel-identical" as a VRAM claim. Alpha draws the
+  overlays in her own bank (D-068), so VDP1 VRAM differs; her screens match.
+- Confirmed on the final image: the 14 built-image legs at EXP-0048 counts; Ryu–Bison VRAM
+  identical; command peak 292 of 1,025.

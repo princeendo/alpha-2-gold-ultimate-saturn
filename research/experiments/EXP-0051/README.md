@@ -491,3 +491,60 @@ Emulator (Mednafen 1.32.1 agent build, `-sound.volume 0`, runs `*-box` and
   (`build/EXP-0051/beret5-poses-zoom.png`).
 - Legs: mirror and P2 slot, no cart and 4 MiB, 0 failures. The other legs
   were not rerun (overlay data only, as in "Cell lists").
+
+## Gate re-measure (final image)
+
+Question (Colin, 2026-12-10): an adversarial gate review found four claims
+the final image (`fce0813b…2b37`) had not measured: the 25 legs, speed, the
+VDP1 command peak, and Alpha and other-fighter identity. It also found the
+"Speed" bullet above compared unmatched fights (classic against an Alpha
+control; the 622/911 frames are poke-driven round ends, not speed). Alpha
+idle in Task 6 differed from CAM-015 by 229 HUD pixels, not zero.
+
+Mednafen 1.32.1 agent build (EXP-0028 `launch.sh`, `-sound.volume 0`).
+
+```sh
+LEG_EXP=EXP-0051 xargs -P 6 -L 1 bash research/experiments/EXP-0048/run_leg.sh < local/evidence/EXP-0051/legs-final.txt
+xargs -P 4 -L 1 bash research/experiments/EXP-0051/run_perf.sh < local/evidence/EXP-0051/perf.txt
+./invenv.sh python -B research/experiments/EXP-0051/perf_compare.py local/evidence/EXP-0051/perf-alpha-none-c015 local/evidence/EXP-0051/perf-alpha-none
+```
+
+`legs-final.txt` is the 14 built-image lines of `legs.txt` and `legs-p2.txt`
+with `-final` run directories. `perf_leg.py` plays a Versus fight from the
+live frame for 1,800 frames with the same scripted inputs on both pads
+(walk, Spiral Arrow and Cannon Spike motions, punch, crouch kick, jump; P2
+mirrored half a 150-frame cycle later) and logs per frame the round timer,
+both life words, the drawn VDP1 commands (`frame_parts.walk` on VDP1 VRAM)
+and SHA-256 of the commands and of all VDP1 VRAM. Each pair ran on
+`build/EXP-0048/image` (CAM-015, `-c015`) and the final image, no cart and
+4 MiB.
+
+- **Legs** (`*-final`): every count equals EXP-0048 on both carts — main
+  156, training 52, versus 40, challenger 37, mirror 34, watch 52, P2 slot
+  21; refill 24/27 (the known dummy expectation). 0 other failures.
+- **Speed.** Classic mirror: the round timer steps at the same 37 relative
+  frames (99 to 62, 47–48 frames a step) on CAM-015 and the final image, and
+  both life words are equal in all 1,800 frames, on both carts. A repeat of
+  the final no-cart run is identical in every column (VRAM included), so the
+  runs are deterministic. The fight goes live 65 frames later (4779 against
+  4714; the grown files load from the end of the disc).
+- **Carts.** Final image, no cart against 4 MiB: all VDP1 VRAM equal in all
+  1,800 frames for every pair.
+- **Other fighters.** Ryu (P1) against Bison (P2): all VDP1 VRAM equal to
+  CAM-015 in all 1,800 frames on both carts, screenshots 0 px.
+- **Alpha** (P1 variant 1, P2 variant 0): VRAM differs every frame, as
+  designed (D-068): Alpha draws the overlay parts in her own bank, 1–8 more
+  commands a frame, the same spread as classic. Screens equal CAM-015 at
+  300, 600, …, 1800 (0 px) on both carts; the live shot differs in 994 px,
+  all in the drifting cloud by the moon (x 122–351, y 50–77), the 65-frame
+  offset; both fighters equal. Timer and life equal in all frames.
+- **Command peak.** Most drawn in one frame: 292 (Ryu–Bison, both builds),
+  206 Alpha mirror, 204 classic mirror (199 on CAM-015). `CMD_CAPACITY` is
+  1,025, so `PEAK_COMMANDS` (292) plus 10 overlays fits; `facts.py` and its
+  test now carry it. No super was drawn (classic has no meter; the scripted
+  Alpha fight raised none).
+
+Not covered: supers, continues, arcade scene changes on the final image
+(Task 6 build only), Alpha single-pose pixel diffs (the fight replaces them),
+P2 `Z_ROOM` past `0x060DB774` and slot sharing between the two fighters
+(static review, open), physical Saturn.

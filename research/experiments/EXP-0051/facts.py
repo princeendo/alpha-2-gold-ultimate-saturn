@@ -23,6 +23,9 @@ CMD_COUNT = 0x06056034  # u16 commands this frame; each object adds its parts
 CMD_BUFFER = 0x06056038  # 32-byte commands, DMA'd to VDP1 VRAM 0x25C00000
 CMD_BUFFER_END = 0x0605E074  # the decode list follows
 CMD_CAPACITY = (CMD_BUFFER_END - CMD_BUFFER) // 32
+# Most VDP1 commands drawn in one frame, CAM-015 image, no super (EXP-0051
+# "Gate re-measure": Ryu vs Bison, 1,800 fixed-input frames).
+PEAK_COMMANDS = 292
 
 # Decode: after the part loop, 0x06010F6E calls the decoder (R4 CHA base,
 # R5 offset table, R6 decode list, R7 count) through this literal; it writes

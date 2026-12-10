@@ -7,7 +7,7 @@ f = import_module("research.experiments.EXP-0051.facts")
 
 def test_overlays_fit_the_slots_and_the_command_buffer() -> None:
     assert f.MAX_PARTS + f.MAX_BERET_CELLS <= f.SLOTS
-    assert 2 * f.MAX_BERET_CELLS < f.CMD_CAPACITY
+    assert f.PEAK_COMMANDS + 2 * f.MAX_BERET_CELLS <= f.CMD_CAPACITY
 
 
 def test_emit_hook_replaces_exactly_the_stock_append() -> None:
