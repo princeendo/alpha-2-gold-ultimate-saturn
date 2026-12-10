@@ -34,16 +34,18 @@ PACK = "ENDING0A.PAK"
 NAMES, TRANSFERS, LAYOUTS, ROUTINES, SOUNDS = (
     0x060461B4, 0x06045CB0, 0x0604622C, 0x0604EBF4, 0x0604EC6C,
 )  # fmt: skip
-# Layer priorities (NBG0..NBG3 bytes), read by the ending init at 0x0602F86E
-# through 0x0602F8FC; EXP-0052 missed it (EXP-0054 gate run 1).
+# Layer priorities (NBG0..NBG3 bytes per fighter), read by the ending init
+# at 0x0602F86E through 0x0602F8FC; EXP-0052 missed it (EXP-0054 run 1). The
+# read comes while ENDING.Z is still loading (run 2), so a copy appended to
+# ENDING.Z is not there yet: the routine copy writes Bison's values instead.
 PRIORITIES = 0x0604EAD0
+PRIORITY_SHADOW = 0x060539C0 + 0xF8  # PRINA, PRINB
 TABLES = (
     (NAMES, 4, (0x0600E534,)),
     (TRANSFERS, 4, (0x0600E540,)),
     (LAYOUTS, 4, (0x0600E54C,)),
     (ROUTINES, 4, (0x0602FA48,)),
     (SOUNDS, 2, (0x0602FA24, 0x0602FD00)),
-    (PRIORITIES, 4, (0x0602F8FC,)),
 )
 STOCK_ENTRIES = 30
 
@@ -64,14 +66,39 @@ FADE_IN_LITERAL, FADE_IN = 0x0602FA44, 0x0601ACF2
 # The ending NBG0 plane: VDP2 VRAM 0x18000 = pack chunk 2 offset 0x10000.
 CELL_VRAM, PAGE_VRAM, PLANE_VRAM = 0x20000, 0x08000, 0x18000
 PANEL_COLS, PANEL_ROWS, TILE = 12, 7, 16
-# NBG0 wraps at 512 rows: a scene shows rows (scroll y + 264) mod 512 + 0..111.
+# NBG0 wraps at 512 rows: screen row y shows plane row (y + 776 - scroll y)
+# mod 512 (fits scenes 1-3 stock and run 2's 0x270), so the window's top
+# row 24 shows (800 - scroll) mod 512.
 PANEL_ORIGINS = ((96, 288), (96, 32), (96, 400))  # plane (x, y) per scene
 # Scene 3's NBG0 y scroll (0x06069CAC): 0x200 shows rows 288 (panel 1's).
-SCENE3_SCROLL, CAMMY_SCENE3_SCROLL = 0x02000000, 0x02700000
+SCENE3_SCROLL, CAMMY_SCENE3_SCROLL = 0x02000000, 0x01900000
 # Banks used only by Bison's NBG0 pictures (0x20-0x2F) or sprites
-# (0x60-0x7F), or by no stock page; 0x40-0x42 stay NBG1's.
-FREE_BANKS = (*range(0x20, 0x40), *range(0x43, 0x80))
+# (0x60-0x7F), or by no stock page, less those the ending animates or
+# objects load (run 2 CRAM: 0x20, 0x22, 0x2F, 0x6C-0x72, 0x76-0x78, 0x7F);
+# 0x40-0x42 stay NBG1's.
+ANIMATED = {0x20, 0x22, 0x2F, *range(0x6C, 0x73), 0x76, 0x77, 0x78, 0x7F}
+FREE_BANKS = tuple(
+    b for b in (*range(0x20, 0x40), *range(0x43, 0x80)) if b not in ANIMATED
+)
 PANEL_PALETTES = len(FREE_BANKS) // 3
+
+# Step 0 of the routine copy (scene 1's setup, after ENDING.Z is loaded):
+# Bison's code at 0x06069A14 spawns object 63/26, whose sprites covered the
+# window in stock and, blank, leave a gradient over panel 1 (run 2). The copy
+# writes Bison's layer priorities instead, through the spawn's literal slot
+# 0x06069AA4, then skips the object's setup.
+STEP0_PATCH = 0x06069A14
+STEP0_STOCK = bytes.fromhex("D323 430B 0425 2008 8D06 6403")
+STEP0_CODE = bytes.fromhex(
+    "0425"  # mov.w r2,@(r0,r4)  (the jsr's delay slot: shadow +0x20 = 15)
+    "D323"  # mov.l @(0x06069AA4),r3  (now the priority words)
+    "E07C"  # mov #124,r0
+    "707C"  # add #124,r0  (r0 = 0xF8)
+    "0436"  # mov.l r3,@(r0,r4)  (PRINA, PRINB)
+    "A005"  # bra 0x06069A2C  (the step's epilogue)
+)
+STEP0_LITERAL = 0x06069AA4
+BISON_PRIORITIES = 0x02030704  # 0x0604EAD0[0x0A] as PRINA, PRINB
 
 # Colin's text (docs/cammy_arcade_scripts.md#ending-cam-006) with the
 # two typos fixed ("Psycho", "exceeded"), one tuple of lines per message.
@@ -249,7 +276,18 @@ def build_pack(program: bytes, stock: bytes, panels) -> tuple[bytes, bytes]:
     stock_list = [(d & 0x7FFFFFFF, data) for d, data in split]
     tail_pack, tail_list = join_pack(tail)
     _, stock_transfers = join_pack(stock_list)
-    return stock + tail_pack, stock_transfers + tail_list
+    # Bison's list must also read the tail: stopping after the six stock
+    # chunks hung his ending at (1,5,1,0) (run 2). His tail goes to the VRAM
+    # only Cammy's cells use, each chunk over the last.
+    spare = cell_dest + len(stock_cells)
+    bison_tail = [(spare, data) for _, data in tail]
+    bison_tail[-1] = (spare | 0x80000000, bison_tail[-1][1])
+    _, bison_tail_list = join_pack(bison_tail)
+    return (
+        stock + tail_pack,
+        stock_transfers + tail_list,
+        stock_transfers + bison_tail_list,
+    )
 
 
 # ----------------------------------------------------------------- ENDING.Z
@@ -287,6 +325,14 @@ def routine_copy(ending: bytes, replace: dict[int, int]) -> bytes:
     """Bison's routine with its four data literals replaced (each must occur
     once). Its branches are PC-relative; its step tables are copied apart."""
     code = bytearray(ending[ROUTINE - ENDING_BASE : ROUTINE_END - ENDING_BASE])
+    at, lit = STEP0_PATCH - ROUTINE, STEP0_LITERAL - ROUTINE
+    if code[at : at + len(STEP0_STOCK)] != STEP0_STOCK:
+        raise ValueError("step 0 is not Bison's")
+    if code[lit : lit + 4] != (0x0601C13A).to_bytes(4, "big"):
+        raise ValueError("step 0's literal is not the spawn")
+    # A005's delay slot is the stock 0x06069A20 (mov #1,r3), harmless.
+    code[at : at + len(STEP0_CODE)] = STEP0_CODE
+    code[lit : lit + 4] = BISON_PRIORITIES.to_bytes(4, "big")
     for old, new in replace.items():
         hits = [
             i
@@ -309,10 +355,11 @@ def step_table(ending: bytes, address: int, count: int, delta: int) -> bytes:
     return out
 
 
-def patch_ending(ending: bytes, program: bytes, transfers: bytes):
+def patch_ending(ending: bytes, program: bytes, transfers: bytes, bison: bytes):
     """ENDING.Z with Cammy's data appended; returns (data, table addresses)."""
     out = Appender(ending)
     transfer = out.add(transfers)
+    bison_transfer = out.add(bison)
     lines, records = {}, []
     for scene in SCENES:
         for message in scene:
@@ -358,12 +405,22 @@ def patch_ending(ending: bytes, program: bytes, transfers: bytes):
         LAYOUTS: u32(program, LAYOUTS + 4 * BISON, PROGRAM_BASE),
         ROUTINES: routine,
         SOUNDS: struct.unpack_from(">H", program, SOUNDS + 2 * BISON - PROGRAM_BASE)[0],
-        PRIORITIES: u32(program, PRIORITIES + 4 * BISON, PROGRAM_BASE),
     }
-    tables = {
-        table: out.add(extend_table(program, table, size, values[table]))
-        for table, size, _ in TABLES
-    }
+    stock_list = u32(program, TRANSFERS + 4 * BISON, PROGRAM_BASE)
+    stock_name = u32(program, NAMES + 4 * BISON, PROGRAM_BASE)
+    for fighter in range(STOCK_ENTRIES):
+        named = u32(program, NAMES + 4 * fighter, PROGRAM_BASE) == stock_name
+        listed = u32(program, TRANSFERS + 4 * fighter, PROGRAM_BASE) == stock_list
+        if named != listed:
+            raise ValueError(f"fighter {fighter:02X} reads {PACK} another way")
+    tables = {}
+    for table, size, _ in TABLES:
+        data = bytearray(extend_table(program, table, size, values[table]))
+        if table == TRANSFERS:  # every reader of the grown pack (0A, 18)
+            for i in range(0, len(data), 4):
+                if data[i : i + 4] == stock_list.to_bytes(4, "big"):
+                    data[i : i + 4] = bison_transfer.to_bytes(4, "big")
+        tables[table] = out.add(bytes(data))
     return bytes(out.data), tables
 
 
@@ -395,6 +452,6 @@ def build(files: dict[str, bytes], program: bytes, panel_paths) -> dict[str, byt
     """The grown ENDING0A.PAK and ENDING.Z, and 0.BIN, from stock files and
     a program that may already carry other patches."""
     panels = [panel_tiles(Path(p), PANEL_PALETTES) for p in panel_paths]
-    pack, transfers = build_pack(files["0.BIN"], files[PACK], panels)
-    ending, tables = patch_ending(files["ENDING.Z"], files["0.BIN"], transfers)
+    pack, transfers, bison = build_pack(files["0.BIN"], files[PACK], panels)
+    ending, tables = patch_ending(files["ENDING.Z"], files["0.BIN"], transfers, bison)
     return {PACK: pack, "ENDING.Z": ending, "0.BIN": patch_program(program, tables)}

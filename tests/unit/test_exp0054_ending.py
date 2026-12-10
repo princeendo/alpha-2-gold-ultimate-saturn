@@ -110,3 +110,30 @@ def test_layout_record_encoding_round_trips() -> None:
     tiles = layout.tiles(bytes(blob), layout.ENDING_BASE)
     places = layout.placement(bytes(blob), layout.ENDING_BASE, len(tiles))
     assert places == [(-176 + 16 * c, 16 * r) for r in range(7) for c in range(12)]
+
+
+def test_step0_writes_priorities_and_skips_the_spawn() -> None:
+    size = ending.ROUTINE_END - ending.ENDING_BASE
+    data = bytearray(size)
+    at = ending.STEP0_PATCH - ending.ENDING_BASE
+    lit = ending.STEP0_LITERAL - ending.ENDING_BASE
+    data[at : at + len(ending.STEP0_STOCK)] = ending.STEP0_STOCK
+    data[lit : lit + 4] = (0x0601C13A).to_bytes(4, "big")
+    code = ending.routine_copy(bytes(data), {})
+    at -= ending.ROUTINE - ending.ENDING_BASE
+    lit -= ending.ROUTINE - ending.ENDING_BASE
+    assert code[at : at + 12] == ending.STEP0_CODE
+    assert code[lit : lit + 4] == b"\x02\x03\x07\x04"
+    # mov.l @(disp,PC) at STEP0_PATCH + 2 reaches the literal slot.
+    pc = ending.STEP0_PATCH + 2
+    assert (pc & ~3) + 4 + 4 * 0x23 == ending.STEP0_LITERAL
+    # bra at +10 lands on the step epilogue 0x06069A2C.
+    assert ending.STEP0_PATCH + 10 + 4 + 2 * 5 == 0x06069A2C
+    with pytest.raises(ValueError):
+        ending.routine_copy(bytes(size), {})
+
+
+def test_panel_banks_avoid_animated_and_nbg1_banks() -> None:
+    assert ending.PANEL_PALETTES >= 20
+    assert not set(ending.FREE_BANKS) & (ending.ANIMATED | {0x40, 0x41, 0x42})
+    assert all(0x20 <= b < 0x80 for b in ending.FREE_BANKS)
