@@ -178,7 +178,56 @@ def test_frame_masks_take_the_beret_rule() -> None:
 
 
 @needs_nwd
-def test_hair_share_frames_are_run_format_entries() -> None:
-    assert bh.HAIR_SHARE and all(
-        bh.FRAMES[0] <= a < bh.FRAMES[1] for a in bh.HAIR_SHARE
+def test_hand_lists_name_frame_entries() -> None:
+    hand = bh.HAIR_SHARE | bh.NO_BERET
+    assert bh.HAIR_SHARE and bh.NO_BERET and not bh.HAIR_SHARE & bh.NO_BERET
+    assert all(bh.FRAMES[0] <= a < bh.FRAMES[1] for a in hand)
+
+
+def synthetic_cell_list_z(base: int) -> bytearray:
+    """``synthetic_z`` with its entry as a cell list (flag 0000, drawn by the
+    part loop's first variant); frames (0x20, 0x30)."""
+    z = synthetic_z(base)
+    z[0x20:0x30] = struct.pack(">HHI4H", 1, 0, base + 0x30, 0x4005, 0, 0, 0)
+    return z
+
+
+@needs_nwd
+def test_cell_list_entry_becomes_runs_with_its_overlays() -> None:
+    entry = struct.pack(">HHI", 2, 0, 0x060B0000) + struct.pack(
+        ">4H", 0x8030, 0x31, 0x31, 0x31
     )
+    new = bh.new_entry(bh.parse_entry(entry, 0), [(0, 5921)], 0x060B1000)
+    assert struct.unpack(">HHI", new[:8]) == (3, 4, 0x060B1000)
+    assert struct.unpack(">6H", new[8:]) == (0x8030, 0, 0x31, 0, 0x8000 | 5921, 0)
+
+
+@needs_nwd
+def test_grow_z_relocates_a_cell_list_entry_as_runs() -> None:
+    base = 0x06100000
+    z = synthetic_cell_list_z(base)
+    synth = {**SYNTH, "frames": (0x20, 0x30)}
+    new = bh.grow_z(
+        bytes(z), base, {0x20: [(0, 9)]}, [1024], 1100, **synth, table=0x38, ncells=8
+    )
+    at = 0x20 + struct.unpack_from(">h", new, 0x14)[0]
+    entry = bh.parse_entry(new, at)
+    assert at == 0x38 and entry.flag == 4 and entry.cells == ((5, 1), (9, 1))
+    assert fs.layout(new, entry.layout - base, 2) == [(-8, -16), (-8, -16)]
+
+
+@needs_nwd
+def test_plan_covers_cell_list_entries() -> None:
+    base = 0x06100000
+    zs = [(bytes(synthetic_cell_list_z(base)), base)]
+    _, overlays = bh.plan(zs, {5: beret_tile()}, (0x20, 0x30), (0x10, 0x20))
+    assert overlays == [{0x20: [(0, bh.FIRST_NEW)]}]
+
+
+@needs_nwd
+def test_plan_skips_frames_with_a_hidden_beret(monkeypatch) -> None:
+    base = 0x06100000
+    zs = [(bytes(synthetic_z(base)), base)]
+    monkeypatch.setattr(bh, "NO_BERET", frozenset({0x20}))
+    keys, overlays = bh.plan(zs, {5: beret_tile()}, (0x20, 0x2C), (0x10, 0x20))
+    assert keys == [] and overlays == [{}]

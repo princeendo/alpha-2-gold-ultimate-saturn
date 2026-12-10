@@ -3,13 +3,13 @@
 usage: beret_hooks.py IMAGE-FILES-DIR OUT-DIR
 
 Overlays are per frame (``plan``): in ``PL1E0.Z`` and ``PL1E1.Z`` every
-run-format frame entry (flag ``xx04``, drawn by variant C) that an animation
-record reaches and whose own beret (``beret_masks.frame_masks``) is not
-empty gets a relocated copy with one extra part per part holding beret
-pixels, at the end, at that part's position and flip. Each overlay is a
-pre-masked copy of the part's cell (that frame's beret pixels only),
-appended to ``PL1E_CHA.BIN`` as cell ``FIRST_NEW`` onward; frames whose
-(cell, mask) agree share one.
+frame entry that an animation record reaches (run format, flag ``xx04``,
+drawn by variant C; cell lists, flag ``0000``, are rewritten as runs) and
+whose own beret (``beret_masks.frame_masks``) is not empty gets a relocated
+copy with one extra part per part holding beret pixels, at the end, at that
+part's position and flip. Each overlay is a pre-masked copy of the part's
+cell (that frame's beret pixels only), appended to ``PL1E_CHA.BIN`` as cell
+``FIRST_NEW`` onward; frames whose (cell, mask) agree share one.
 The copies go where the cell table was (records hold signed 16-bit offsets
 from the first entry, ``FRAMES``); new layouts and the grown cell table
 follow, and the table descriptor (``DESCRIPTOR``, copied to ``0x0600C06C``
@@ -205,12 +205,17 @@ def parse_entry(data: bytes, at: int) -> Entry:
 
 def new_entry(entry: Entry, overlays: list[tuple[int, int]], layout: int) -> bytes:
     """Run-format ``entry`` plus one single-cell run per (part, overlay cell),
-    at the end, with that part's flip."""
-    assert entry.flag & 0xFF == 4
+    at the end, with that part's flip. A cell list (flag 0000) becomes a run
+    entry (flag 0004), one run per cell: the part loop's first variant and
+    variant C emit the same parts from the same layout (EXP-0051 "Cell lists")."""
     extra = [(new, entry.cells[k][1]) for k, new in overlays]
-    head = struct.pack(">HHI", entry.total + len(extra), entry.flag, layout)
-    runs = b"".join(struct.pack(">HH", flip << 14 | c, 0) for c, flip in extra)
-    return head + entry.body + runs
+    if entry.flag == 0:
+        flag, cells = 4, list(entry.cells) + extra
+    else:
+        flag, cells = entry.flag, extra
+    head = struct.pack(">HHI", entry.total + len(extra), flag, layout)
+    runs = b"".join(struct.pack(">HH", flip << 14 | c, 0) for c, flip in cells)
+    return head + (b"" if entry.flag == 0 else entry.body) + runs
 
 
 def find_records(
@@ -258,15 +263,19 @@ def grow_cha(cha: bytes, tiles, keys) -> tuple[bytes, list[int]]:
 # Entries (from FRAMES' start, both Z files) drawn upside down or sideways:
 # ``top_beret`` picks a suit patch there and EXP-0049's ``sc.beret`` (largest
 # hair share) the beret. Checked by eye on renders of all 16 frames where the
-# two rules disagree (EXP-0051 "Per-frame masks").
-# shortcut: a hand list for PL1E's frames, replace with a rule if another
+# two rules disagree (EXP-0051 "Per-frame masks"; D2FC, a cell list, from
+# "Cell lists").
+# shortcut: hand lists for PL1E's frames, replace with a rule if another
 # fighter's set needs this.
-HAIR_SHARE = frozenset({0xBC64, 0xC608, 0xC728, 0xCC18, 0xD4F8, 0xD504, 0xD530})
+HAIR_SHARE = frozenset({0xBC64, 0xC608, 0xC728, 0xCC18, 0xD2FC, 0xD4F8, 0xD504, 0xD530})
+# The beret is hidden (face down): both rules mark a suit strip (EXP-0051
+# "Cell lists").
+NO_BERET = frozenset({0xD2CC})
 
 
 def plan(zs, tiles, frames=FRAMES, records=RECORDS):
     """(overlay keys (cell, mask), per Z {entry: [(part, overlay cell)]}): each
-    run-format entry a record reaches gets its own frame's beret
+    entry a record reaches gets its own frame's beret
     (``frame_masks``); equal (cell, mask) pairs share one overlay cell."""
     bm = import_module("research.experiments.EXP-0051.beret_masks")
     keys: dict[tuple[int, bytes], int] = {}
@@ -276,10 +285,8 @@ def plan(zs, tiles, frames=FRAMES, records=RECORDS):
         recs = find_records(z, base, set(entries), frames[0], records)
         reached = {frames[0] + struct.unpack_from(">h", z, r + 4)[0] for r in recs}
         plans = {}
-        for a in sorted(reached):
+        for a in sorted(reached - NO_BERET):
             e = entries[a]
-            if e.flag & 0xFF != 4:
-                continue
             pos = fs.layout(z, e.layout - base, e.total)
             rule = sc.beret if a in HAIR_SHARE else bm.top_beret
             m = bm.frame_masks(e.cells, pos, tiles, rule)
@@ -322,7 +329,7 @@ def grow_z(
     new_at, at = {}, table
     for a in moved:
         new_at[a] = at
-        at += entries[a].size + 4 * len(overlays[a])
+        at += len(new_entry(entries[a], overlays[a], 0))
     assert at - frames[0] <= 0x7FFF, hex(at)
     layouts: dict[bytes, int] = {}
     out, tail = bytearray(z[:table]), bytearray()

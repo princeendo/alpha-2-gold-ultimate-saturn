@@ -1985,3 +1985,11 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   it marked a suit patch. Head-direction and solid-hair rules got 22–43
   frames wrong. A 7-entry hand list (`HAIR_SHARE`) uses the largest hair
   share there instead.
+
+## 2026-12-10 — CAM-017 cell lists (EXP-0051)
+
+- Corrected: cell lists are drawn by the part loop's first variant
+  (`0x06011A04`), not variant D. It matches variant C, so relocated cell
+  lists are rewritten as run entries and need no new hook.
+- Ruled: `D2CC` (face down, beret hidden) gets no overlay; `D2FC` uses the
+  largest hair share. Both rules marked suit strips there.

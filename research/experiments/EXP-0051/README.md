@@ -417,3 +417,46 @@ Emulator (Mednafen 1.32.1 agent build, `-sound.volume 0`, runs `*-pf` and
 - Legs: every count equals EXP-0048 on both carts (main, training, versus,
   challenger, mirror, watch, P2 slot: 0 failures; refill 3 failures, the
   known Training dummy expectation).
+
+## Cell lists
+
+Question (Colin, 2026-12-10, "Let's finish the beret"): cover the cell-list
+frames (knockdowns, kip-up, KO lying `D5A8`).
+
+- Correction: cell lists (flag low byte `00`) are drawn by the part loop's
+  first variant (`0x06011A04`), not variant D (`0x06011E9C`, flag `06`). The
+  "variant D" labels above (Gate risks, Task 4, the green-beret table) mean
+  this variant. It walks the same layout as variant C (`r4`, `x @r14`,
+  `y @r13`, x step `-16` with bit `0x10`) and emits the same commands (CTRL
+  flips, PMOD, COLR, SRCA from `0x0606325C`, SIZE `0210`), so a cell list
+  rewritten as one-cell runs draws identically through the hooked variant.
+- `beret_hooks.new_entry` rewrites a relocated cell list as a run entry
+  (flag `0004`, one run per cell) with the overlay runs at the end; `plan`
+  now covers every record-reached entry, not only `0004` ones. No hook code
+  changed.
+- Rulings (checked by eye, `build/EXP-0051/uncovered/celllist-*.png`):
+  `D2FC` joins `HAIR_SHARE` (upside down; `top_beret` marks the suit).
+  `D2CC` (face down) gets no overlay: the beret is hidden and both rules
+  mark a suit strip; hand list `NO_BERET`.
+- Static: 418 overlay tiles, 286 entries with overlays and 551 overlay parts
+  per Z; 13 of them are cell lists (`B99C B9DC BA1C C984 C9C4 D29C D2FC D364
+  D3D4 D438 D460 D570 D5A8`).
+
+Build (Task 5 command): `PL1E0.Z` 103,668 bytes `3bd8500f…c0f1`, `PL1E1.Z`
+103,668 bytes `91887893…b0e9`, `PL1E_CHA.BIN` 415,016 bytes `b4cb85fc…973a`;
+image Track 1 `39f6045d…c870`; static gate PASS. Kept: `image-perframe`.
+
+Emulator (Mednafen 1.32.1 agent build, `-sound.volume 0`, runs `*-cl` and
+`beret4-*`):
+
+- `frame_watch` (no cart, `fwatch-cl-none`): 0 failures. The KO now stays
+  on covered entries (786 frames) and `D5A8` is gone from the stock list.
+  Uncovered: only `D2CC`, 3–4 frames per knockdown, no green on screen.
+  Stock entries still seen (no overlay; the beret rules find no beret, not
+  checked by eye): `BE2C CA78 CA84 CBBC CC30 CC58 D16C D18C D32C D39C D4D0
+  D4DC D548`.
+- Poses (`beret4-*` against `beret3-*`): idle unchanged on no cart; the rest
+  drift in timing as before and show the red beret only on the head on both
+  carts (`build/EXP-0051/beret4-poses-zoom.png`).
+- Legs: every count equals EXP-0048 on both carts (0 failures; refill the
+  known 3).
