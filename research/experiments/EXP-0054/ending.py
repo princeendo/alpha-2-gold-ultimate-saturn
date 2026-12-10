@@ -12,7 +12,7 @@ Design (draft plan 2026-12-10, route A chosen by Colin; EXP-0052, EXP-0053):
   stock bytes stay first (Bison and ID 18 read only those six chunks), and
   Cammy's transfer list reads them too, then four more chunks that overwrite
   what differs: her cells after chunk 1, the NBG0 plane (the three panels
-  where Bison's scenes look through the window: scene 1 rows 288-399, scene
+  where Bison's scenes look through the window: scene 1 rows 800-911, scene
   2 rows 32-143, scene 3 rows 400-511, x 96-287; EXP-0053 plane.py), the
   palette chunk, and a zero sprite chunk, so Bison's sprite objects draw
   only transparent pixels. Palettes use banks that only Bison's pictures
@@ -66,11 +66,12 @@ FADE_IN_LITERAL, FADE_IN = 0x0602FA44, 0x0601ACF2
 # The ending NBG0 plane: VDP2 VRAM 0x18000 = pack chunk 2 offset 0x10000.
 CELL_VRAM, PAGE_VRAM, PLANE_VRAM = 0x20000, 0x08000, 0x18000
 PANEL_COLS, PANEL_ROWS, TILE = 12, 7, 16
-# NBG0 wraps at 512 rows: screen row y shows plane row (y + 776 - scroll y)
-# mod 512 (fits scenes 1-3 stock and run 2's 0x270), so the window's top
-# row 24 shows (800 - scroll) mod 512.
-PANEL_ORIGINS = ((96, 288), (96, 32), (96, 400))  # plane (x, y) per scene
-# Scene 3's NBG0 y scroll (0x06069CAC): 0x200 shows rows 288 (panel 1's).
+# Screen row y shows NBG0 plane row (y + 776 - scroll y) mod 1024 (fits
+# scenes 2 and 3 stock, run 2's 0x270 and run 3's scene 1), so the window's
+# top row 24 shows (800 - scroll) mod 1024: scene 1 (scroll 0) rows 800-911,
+# transparent in stock under Bison's sprites (run 3).
+PANEL_ORIGINS = ((96, 800), (96, 32), (96, 400))  # plane (x, y) per scene
+# Scene 3's NBG0 y scroll (0x06069CAC): stock 0x200 shows rows 288-399.
 SCENE3_SCROLL, CAMMY_SCENE3_SCROLL = 0x02000000, 0x01900000
 # Banks used only by Bison's NBG0 pictures (0x20-0x2F) or sprites
 # (0x60-0x7F), or by no stock page, less those the ending animates or
