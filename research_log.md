@@ -2054,3 +2054,15 @@ Rejected: appending a 31st entry to the stock tables (each entry `1E` is
 another table's data). No binary changed. Evidence tier: static read plus
 Mednafen trace, no cart, emulator only. CAM-006 stays blocked; the
 smallest decision is the table route in a CAM-006 plan (D-069).
+
+## 2026-12-10 — CAM-006 Task 1 (draft plan) — room for the ending (EXP-0053)
+
+While the table route waits on Colin, ran two decision-independent Task 1
+checks. `ENDING.Z` has no fill run of 64 bytes or more. Sampling RAM after
+it every 300 frames from the stock Bison clear checkpoint (quiet profile,
+no cart) found `0x0608048C..0x060FEA87` unchanged through the ending and
+credits; past the ranking only `0x0609E880..` stayed unchanged. So new
+ending data can be appended to `ENDING.Z`. A read watch is still owed. No
+stock file calls `0x0602FC66` (the second sound read) directly. No binary
+changed; emulator, sampled, no cart. CAM-006 stays blocked on Colin's
+route choice and plan approval.

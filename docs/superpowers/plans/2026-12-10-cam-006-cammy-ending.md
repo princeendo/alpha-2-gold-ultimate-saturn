@@ -40,9 +40,9 @@
 ### Task 1: Remaining facts (EXP-0053, research only)
 
 - [ ] Find a free RAM range of at least 560 bytes (route A) or the code-cave bytes route B needs, untouched by a full Arcade clear and credits on both carts (write watch).
-- [ ] Find room for a 31st routine, its step tables, message records and layout records in `ENDING.Z` (base `0x06066000`, 107,608 bytes) and its load region.
+- [x] Find room for a 31st routine, its step tables, message records and layout records in `ENDING.Z` (base `0x06066000`, 107,608 bytes) and its load region. (EXP-0053: no fill inside the file; the RAM after it stays unchanged through ending and credits, so append. Read watch still owed.)
 - [ ] Decode the callees of Bison's steps (`0x0601C13A`, `0x060301BE`, `0x0602FC80`, others in EXP-0052) far enough to say how a step selects the picture, the backdrop page and the message, and how fades are timed.
-- [ ] Find when `0602FC70` runs.
+- [x] Find when `0602FC70` runs. (EXP-0053: no static caller; probably unreached.)
 - [ ] Decode the placement-table grammar and type word (D-056 open points) from the three stock layout records.
 - Gate: every fact backed by a static read and a quiet Mednafen trace on stock; stop and report if no free range exists.
 
