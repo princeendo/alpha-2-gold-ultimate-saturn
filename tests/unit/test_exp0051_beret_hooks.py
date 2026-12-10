@@ -231,3 +231,16 @@ def test_plan_skips_frames_with_a_hidden_beret(monkeypatch) -> None:
     monkeypatch.setattr(bh, "NO_BERET", frozenset({0x20}))
     keys, overlays = bh.plan(zs, {5: beret_tile()}, (0x20, 0x2C), (0x10, 0x20))
     assert keys == [] and overlays == [{}]
+
+
+@needs_nwd
+def test_plan_takes_hand_boxed_beret_pixels(monkeypatch) -> None:
+    base = 0x06100000
+    zs = [(bytes(synthetic_z(base)), base)]
+    green = bytes([0x88]) * 128  # all index 8, no hair: the rules find no beret
+    frames, records = (0x20, 0x2C), (0x10, 0x20)
+    assert bh.plan(zs, {5: green}, frames, records) == ([], [{}])
+    monkeypatch.setattr(bh, "BERET_BOX", {0x20: (-999, -999, 999, 999)})
+    keys, overlays = bh.plan(zs, {5: green}, frames, records)
+    assert keys == [(5, b"\xff" * 32)]
+    assert overlays == [{0x20: [(0, bh.FIRST_NEW)]}]

@@ -460,3 +460,34 @@ Emulator (Mednafen 1.32.1 agent build, `-sound.volume 0`, runs `*-cl` and
   carts (`build/EXP-0051/beret4-poses-zoom.png`).
 - Legs: every count equals EXP-0048 on both carts (0 failures; refill the
   known 3).
+
+## Hand-boxed berets
+
+Question (Colin, 2026-12-10, "Finish the beret"): check by eye the 13 seen
+entries left stock after "Cell lists".
+
+- Rendered with the SUIT palette (`build/EXP-0051/uncovered/stock-*.png`,
+  `grid-*.png`, `head-*.png`). Green beret visible in six: `BE2C` (standing;
+  beret, arm and suit one 529 px blob), `D4D0`, `D4DC`, `D548` (KO; beret
+  merged into the suit), `D16C` (sitting; a 7 px cap, under `MIN_BERET`) and
+  `CBBC` (bridge; touches skin, not hair). Head hidden: `CA78 CA84 CC58 D18C
+  D39C`. Unclear, left stock: `CC30 D32C` (head-down roll).
+- Ruling: hand list `BERET_BOX` of frame-space boxes; `beret_hooks.boxed`
+  takes the 8-C pixels inside as the beret (9-50 px each). Checked in red at
+  8x, no suit pixel inside (`build/EXP-0051/uncovered/boxed-8x.png`).
+
+Build (Task 5 command): `PL1E0.Z` 104,077 bytes `d609cad3…db14`, `PL1E1.Z`
+104,077 bytes `a10c3f8e…bacd`, `PL1E_CHA.BIN` 415,190 bytes `e324b062…da56`;
+image Track 1 `fce0813b…2b37`; static gate PASS. Kept: `image-celllist`.
+
+Emulator (Mednafen 1.32.1 agent build, `-sound.volume 0`, runs `*-box` and
+`beret5-*`):
+
+- `frame_watch` (no cart, `fwatch-box-none`): 0 failures. The KO stays
+  covered for 906 frames (was 786). Stock entries seen: `CA78 CA84 CC30 CC58
+  D18C D32C D39C` only; uncovered: `D2CC`.
+- Poses (`beret5-*` against `beret4-*`): idle unchanged; the rest drift in
+  timing and show the red beret only on the head on both carts
+  (`build/EXP-0051/beret5-poses-zoom.png`).
+- Legs: mirror and P2 slot, no cart and 4 MiB, 0 failures. The other legs
+  were not rerun (overlay data only, as in "Cell lists").

@@ -1993,3 +1993,9 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   lists are rewritten as run entries and need no new hook.
 - Ruled: `D2CC` (face down, beret hidden) gets no overlay; `D2FC` uses the
   largest hair share. Both rules marked suit strips there.
+
+## 2026-12-10 — CAM-017 hand-boxed berets (EXP-0051)
+
+- Rejected: a rule for the last visible green berets. In six frames the
+  beret merges with the suit, is under 8 px, or misses the hair; a hand
+  list of boxes (`BERET_BOX`) covers them. `CC30`/`D32C` stay stock (unclear).

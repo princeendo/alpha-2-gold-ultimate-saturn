@@ -271,6 +271,27 @@ HAIR_SHARE = frozenset({0xBC64, 0xC608, 0xC728, 0xCC18, 0xD2FC, 0xD4F8, 0xD504, 
 # The beret is hidden (face down): both rules mark a suit strip (EXP-0051
 # "Cell lists").
 NO_BERET = frozenset({0xD2CC})
+# Frame-space boxes (x0, y0, x1, y1, inclusive) around a beret that merges
+# with the suit or misses the hair; its 8-C pixels inside are the beret.
+# Drawn by eye (EXP-0051 "Hand-boxed berets").
+BERET_BOX = {
+    0xBE2C: (-8, -96, 1, -88),
+    0xCBBC: (-47, -2, -34, 3),
+    0xD16C: (6, -79, 15, -74),
+    0xD4D0: (38, -90, 43, -83),
+    0xD4DC: (44, -46, 52, -38),
+    0xD548: (52, -22, 60, -14),
+}
+
+
+def boxed(box):
+    """A beret rule: the 8-C pixels inside ``box``."""
+    x0, y0, x1, y1 = box
+    return lambda pix: {
+        (x, y)
+        for (x, y), p in pix.items()
+        if 8 <= p <= 12 and x0 <= x <= x1 and y0 <= y <= y1
+    }
 
 
 def plan(zs, tiles, frames=FRAMES, records=RECORDS):
@@ -289,6 +310,8 @@ def plan(zs, tiles, frames=FRAMES, records=RECORDS):
             e = entries[a]
             pos = fs.layout(z, e.layout - base, e.total)
             rule = sc.beret if a in HAIR_SHARE else bm.top_beret
+            if a in BERET_BOX:
+                rule = boxed(BERET_BOX[a])
             m = bm.frame_masks(e.cells, pos, tiles, rule)
             plans[a] = [
                 (k, keys.setdefault((e.cells[k][0], mask), FIRST_NEW + len(keys)))
