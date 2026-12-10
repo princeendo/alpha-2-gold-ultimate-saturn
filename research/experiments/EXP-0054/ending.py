@@ -13,7 +13,7 @@ Design (draft plan 2026-12-10, route A chosen by Colin; EXP-0052, EXP-0053):
   Cammy's transfer list reads them too, then four more chunks that overwrite
   what differs: her cells after chunk 1, the NBG0 plane (the three panels
   where Bison's scenes look through the window: scene 1 rows 288-399, scene
-  2 rows 32-143, scene 3 rows 800-911, x 96-287; EXP-0053 plane.py), the
+  2 rows 32-143, scene 3 rows 400-511, x 96-287; EXP-0053 plane.py), the
   palette chunk, and a zero sprite chunk, so Bison's sprite objects draw
   only transparent pixels. Palettes use banks that only Bison's pictures
   and sprites used.
@@ -34,12 +34,16 @@ PACK = "ENDING0A.PAK"
 NAMES, TRANSFERS, LAYOUTS, ROUTINES, SOUNDS = (
     0x060461B4, 0x06045CB0, 0x0604622C, 0x0604EBF4, 0x0604EC6C,
 )  # fmt: skip
+# Layer priorities (NBG0..NBG3 bytes), read by the ending init at 0x0602F86E
+# through 0x0602F8FC; EXP-0052 missed it (EXP-0054 gate run 1).
+PRIORITIES = 0x0604EAD0
 TABLES = (
     (NAMES, 4, (0x0600E534,)),
     (TRANSFERS, 4, (0x0600E540,)),
     (LAYOUTS, 4, (0x0600E54C,)),
     (ROUTINES, 4, (0x0602FA48,)),
     (SOUNDS, 2, (0x0602FA24, 0x0602FD00)),
+    (PRIORITIES, 4, (0x0602F8FC,)),
 )
 STOCK_ENTRIES = 30
 
@@ -60,7 +64,10 @@ FADE_IN_LITERAL, FADE_IN = 0x0602FA44, 0x0601ACF2
 # The ending NBG0 plane: VDP2 VRAM 0x18000 = pack chunk 2 offset 0x10000.
 CELL_VRAM, PAGE_VRAM, PLANE_VRAM = 0x20000, 0x08000, 0x18000
 PANEL_COLS, PANEL_ROWS, TILE = 12, 7, 16
-PANEL_ORIGINS = ((96, 288), (96, 32), (96, 800))  # plane (x, y) per scene
+# NBG0 wraps at 512 rows: a scene shows rows (scroll y + 264) mod 512 + 0..111.
+PANEL_ORIGINS = ((96, 288), (96, 32), (96, 400))  # plane (x, y) per scene
+# Scene 3's NBG0 y scroll (0x06069CAC): 0x200 shows rows 288 (panel 1's).
+SCENE3_SCROLL, CAMMY_SCENE3_SCROLL = 0x02000000, 0x02700000
 # Banks used only by Bison's NBG0 pictures (0x20-0x2F) or sprites
 # (0x60-0x7F), or by no stock page; 0x40-0x42 stay NBG1's.
 FREE_BANKS = (*range(0x20, 0x40), *range(0x43, 0x80))
@@ -338,6 +345,7 @@ def patch_ending(ending: bytes, program: bytes, transfers: bytes):
             TIMING_LIST: timings,
             STEPS: steps_address,
             SUBSTEPS: substeps_address,
+            SCENE3_SCROLL: CAMMY_SCENE3_SCROLL,
         },
     )
     out.data += code
@@ -350,6 +358,7 @@ def patch_ending(ending: bytes, program: bytes, transfers: bytes):
         LAYOUTS: u32(program, LAYOUTS + 4 * BISON, PROGRAM_BASE),
         ROUTINES: routine,
         SOUNDS: struct.unpack_from(">H", program, SOUNDS + 2 * BISON - PROGRAM_BASE)[0],
+        PRIORITIES: u32(program, PRIORITIES + 4 * BISON, PROGRAM_BASE),
     }
     tables = {
         table: out.add(extend_table(program, table, size, values[table]))
