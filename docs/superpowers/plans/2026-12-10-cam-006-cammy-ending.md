@@ -85,5 +85,5 @@ not sprite layout records (EXP-0053), so the pack is `ENDING0A.PAK` grown
 (the directory has no room for a new file) and Bison's list reads the added
 chunks; a sixth per-fighter table (layer priorities) is handled by the
 routine copy; Task 1's free range is the RAM after `ENDING.Z`, sampled
-(EXP-0053), with a read watch on the stock entries in Task 6. ID `18` was
-byte-checked, not run.
+(EXP-0053), with a read watch on the stock entries in Task 6. ID `18` was run on
+the candidate and the reference image and matched.

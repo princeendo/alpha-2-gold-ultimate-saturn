@@ -2084,3 +2084,16 @@ panels and messages, then credits, ranking and title; stock Bison's ending
 is unchanged (3,480 frames, as on EXP-0032); zero reads of the stock
 tables' entry `1E`, with a positive control. Evidence tier: emulator only,
 P1. CAM-006 done; other carts, P2, ID `18` and the physical run are open.
+
+## 2026-12-10 — CAM-006 — failure case 2 completed with ID 18 (EXP-0054)
+
+The goal check noted the plan's failure case 2 names a run of a stock
+fighter sharing Bison's pack, and ID `18` had only been byte-checked. Added
+`bison18` (one Start press on the Bison cell) to `arcade_run.py` and
+`cammy_checks.sh` and ran ID `18` clears from cold boot, no cart, quiet
+profile, on the candidate (`e946180b…`) and the reference image with the
+ending off (`fce0813b…`). Both show the same three scenes and 17 messages,
+then credits, ranking and title; endings of 3,495 and 3,480 frames, within
+`observe.py`'s 15-frame sampling (Bison's own candidate runs gave both). A
+first candidate run's Start press was not taken (selected `0A`); kept.
+Emulator only.

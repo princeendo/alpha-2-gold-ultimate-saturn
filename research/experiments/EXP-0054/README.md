@@ -53,6 +53,7 @@ pixel index 0 left transparent. Palette banks avoid `0x00`–`0x1F` (shared),
 | [ending.py](ending.py) / [offline.py](offline.py) | `c8bdcc83…8ad5` / `3cf47572…97ed` |
 | `EXP-0027/build_combined.py` / `cammy_checks.sh` | `63683926…da8d` / `ac27dcf7…7ffa` |
 | `EXP-0026/observe.py` / `EXP-0025/launch.sh` | `e2f45acd…a1b8` / `42c02920…0319` |
+| `EXP-0025/arcade_run.py` / `cammy_checks.sh` (with `bison18`) | `a964ed71…2826` / `0e8c0ed5…b90f` |
 
 Mednafen 1.32.1 agent build through `EXP-0025/launch.sh`: isolated
 `gold-us` profile, dummy SDL drivers, `-sound.volume 0`. Python through
@@ -87,6 +88,8 @@ runs 6,000 attract frames. Main state `(1,5,1,1)` is the ending scenes,
 | Cammy, 4 MiB | 2,535 | same | 0 | `49b89d97…9e68` |
 | Cammy, no cart, game over, continue at `(1,3,1,6)`, reselect, clear | 2,535 | same | 0 | `76fa970c…fc09` |
 | Stock Bison, no cart | 3,480 | same | 0 | `76492bc7…d3bc` |
+| Stock ID `18`, no cart | 3,495 | same | 0 | `8e5cba29…6bad` |
+| Stock ID `18`, no cart, reference image `fce0813b…` | 3,480 | same | 0 | `13f0e8a7…3ea9` |
 
 - All three Cammy runs show the same screens (contact sheets
   `ending-none-sheet.png` `32ed10c3…4629`, `ending-4m-sheet.png`
@@ -107,9 +110,20 @@ runs 6,000 attract frames. Main state `(1,5,1,1)` is the ending scenes,
   **zero hits**, no exception (`quick/ending.log` `cf60b5a4…e019`). Positive
   control: the same watch on her new routine-table entry `06080F0C` fires at
   `0602F9BC` (`quick/control.log` `2197a92e…815b`).
-- Failure case 2: stock Bison as above. ID `18` reads the same pack, layout
-  and routine entries as Bison; its entries are byte-checked by the build
-  (every reader of the pack's name must use Bison's list), not run.
+- Failure case 2: stock Bison as above, and a cold-boot clear of ID `18`
+  (one Start press on the Bison cell; `arcade_run.py select bison18`), the
+  other stock fighter that reads `ENDING0A.PAK`, on the candidate and on the
+  reference image `fce0813b…2b37` (ending off, stock ending path). Both
+  select `18`, load the pack (candidate through Bison's longer list
+  `060804E0`, reference through the stock `06045B30`), run endings of 3,495
+  and 3,480 frames (`observe.py` samples every 15 frames; Bison's own runs
+  on the candidate gave both values) with the same three scenes and 17
+  messages in order, then credits, ranking and title, no exception
+  (`checks-bison18.log` `8e5cba29…6bad`, `reference/checks-bison18.log`
+  `13f0e8a7…3ea9`; sheets `ending-bison18-sheet.png` `d5a2788e…8be7`,
+  `reference/ending-bison18-sheet.png` `312f438e…3742`). A first candidate
+  run selected `0A` (the Start press was not taken) and is kept as
+  `checks-bison18-selected0a.log`: a second Bison clear, 3,495 frames.
 
 ## Runs that failed on the way
 
@@ -129,8 +143,7 @@ and title, with no cart and 4 MiB and after a continue; stock Bison's
 ending is unchanged in length and content; nothing reads the stock tables'
 entry `1E`.
 
-Not established: other cartridges (1 MiB, backup RAM); the human as P2; a
-run of ID `18`; frame-exact equality of Bison's screens with the stock image
+Not established: other cartridges (1 MiB, backup RAM); the human as P2; frame-exact equality of Bison's screens with the stock image
 (compared by length, message order and eye); whether anything after the
 title reads VRAM `0x28C80..0x30A80` (the attract mode ran 6,000 frames
 after each run without visible fault); the meaning of object `63/26`
@@ -156,6 +169,10 @@ bash $c "$cue" $ev none cammy > $ev/checks-none.log 2>&1
 bash $c "$cue" $ev extram4 cammy > $ev/checks-4m.log 2>&1
 bash $c "$cue" $ev none bison > $ev/checks-bison.log 2>&1
 bash $c "$cue" $ev none cammy continue > $ev/checks-none-cont.log 2>&1
+bash $c "$cue" $ev none bison18 > $ev/checks-bison18.log 2>&1
+mkdir -p $ev/reference
+bash $c "$PWD/build/EXP-0051/image/Street Fighter Collection (USA) (Disc 2).cue" \
+  $ev/reference none bison18 > $ev/reference/checks-bison18.log 2>&1
 # Failure case: replay the pre-ending checkpoint with read watches.
 run=$ev/quick; mkdir -p $run; cp $ev/cammy-none-clear/clear-s136.mc0 $run/
 bash research/experiments/EXP-0025/launch.sh $run "$cue"

@@ -1,13 +1,13 @@
 """Drive a cold-booted launch.sh run through Arcade selection and progression.
 
 usage:
-  arcade_run.py RUN select (cammy|bison) [--unlock]
+  arcade_run.py RUN select (cammy|bison|bison18) [--unlock]
   arcade_run.py RUN win LABEL
 
 ``select`` starts at power-on, presses Start every 6 s until SELECT.Z
 is resident (title, then Arcade on Mode Select), saves ``roster.mc0``, picks
 the fighter from Ryu's cell (Right, Right, Down, Down, Down; two Start
-presses for Cammy), confirms Manual and Normal speed, and saves
+presses for Cammy, one for Bison's alternate ID 18), confirms Manual and Normal speed, and saves
 ``fight1-active.mc0`` once round one is live. ``--unlock`` writes the stock
 Cammy unlock value ``FF`` to ``0x0600CC3A`` at the roster.
 
@@ -68,7 +68,7 @@ def select(run: Path, fighter: str, unlock: bool) -> None:
         agent.write("workramh", 0xCC3A, b"\xff")
     for direction in ("right", "right", "down", "down", "down"):
         menu(pad, direction, 0.4)
-    for _ in range(2 if fighter == "cammy" else 0):
+    for _ in range({"cammy": 2, "bison18": 1}.get(fighter, 0)):
         menu(pad, "start", 0.7)
     agent.screenshot(run / "selected.png")
     print("selected", agent.read("workramh", 0x4F626, 1).hex(), flush=True)

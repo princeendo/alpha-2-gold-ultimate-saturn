@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Repeat the EXP-0026 Arcade acceptance runs on one image.
-# usage: cammy_checks.sh CUE EVIDENCE-DIR CART (cammy|bison) [continue]
+# usage: cammy_checks.sh CUE EVIDENCE-DIR CART (cammy|bison|bison18) [continue]
 #
 # Cold boot, select the fighter (Cammy with the stock unlock value), win
 # every round from fight1-active to the title, then 6,000 attract frames.
