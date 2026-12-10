@@ -320,6 +320,19 @@ Mednafen 1.32.1 agent build (EXP-0028 `launch.sh`, `-sound.volume 0`),
   fight goes live 65 frames later than EXP-0048 (the grown files load from
   the end of the disc).
 
+- **P2's own CHA slot** (final review). A mirror shares one CHA, and the
+  loader (`0x0600DAE6`) puts the larger of the two CHAs at `0x00200000`, so
+  Cammy uses `0x00290B10` only against a bigger CHA (fighters 08, 09, 0D, 10,
+  11, 15; none lies between her stock 404,000 and grown 415,954 bytes). Leg
+  `p2slot` (`built_legs.py`, `legs-p2.txt`): Versus, P1 fighter 09 (Rose), P2
+  classic Cammy, a two-round match P2 wins. Her CHA base is `0x00290B10` and
+  RAM equals the image's `PL1E_CHA.BIN` (415,954 bytes; control 404,000);
+  21/21 checks with no cart and 4 MiB, control 18/18; red beret on P2 in
+  both rounds, Rose unchanged (`build/EXP-0051/p2slot.png`).
+- `beret_hooks.room` now rejects a grown CHA over the P2 slot (455,920
+  bytes) or a Z over `Z_ROOM` inside `grow()`, so the build path checks it.
+
 Not covered: the 13 other flag-`0004`, 15 flag-`0104`/`0204` and 30 cell-list
-beret entries keep the green beret (Task 4); P2 classic outside the mirror
-match; Versus/Survival long runs; the HUD face. Physical Saturn: Colin.
+beret entries keep the green beret (Task 4); Versus/Survival long runs;
+continues; half-transparent Cammy effects with overlays; the HUD face.
+Physical Saturn: Colin.

@@ -53,7 +53,8 @@ FRAMES = (0xB640, 0xDC4C)  # Z offsets of the frame entries
 RECORDS = (0x5EA0, 0xB640)  # animation records lie here
 DESCRIPTOR = 0x5E98  # absolute long: the cell table
 Z_BASES = (0x060A2C00, 0x060BFC00)  # PL1E0.Z (P1), PL1E1.Z (P2)
-Z_ROOM = 0x1D000
+Z_ROOM = 0x1D000  # P1's Z slot: Z_BASES[1] - Z_BASES[0]
+CHA_ROOM = f.P2_SLOT_END - f.CHA_P2  # a P2 CHA ends at low RAM's end
 SLOT_MARK = f.P1_OBJECT + 0x11F
 COLR_KEEP, COLR_BANK = 0xF800, 0x0510
 
@@ -310,12 +311,20 @@ def grow_z(
     return bytes(out)
 
 
+def room(cha: bytes, zs: list[bytes]) -> None:
+    """ValueError if a grown file would overrun its RAM slot."""
+    if len(cha) > CHA_ROOM or any(len(z) > Z_ROOM for z in zs):
+        raise ValueError(f"CHA {len(cha)} > {CHA_ROOM} or a Z > {Z_ROOM}")
+
+
 def grow(cha, zs, tiles, masks):
     """(new CHA, new Z files) for ``zs`` = [(data, load base)]."""
     new_cha, offsets = grow_cha(cha, tiles, masks)
     new_cells = {c: FIRST_NEW + k for k, c in enumerate(sorted(offsets))}
     cha_offsets = [offsets[c] for c in sorted(offsets)]
-    return new_cha, [grow_z(z, b, new_cells, cha_offsets, len(new_cha)) for z, b in zs]
+    new_zs = [grow_z(z, b, new_cells, cha_offsets, len(new_cha)) for z, b in zs]
+    room(new_cha, new_zs)
+    return new_cha, new_zs
 
 
 def hooks() -> list[tuple[str, str, int, bytes, bytes]]:
@@ -342,7 +351,6 @@ def main() -> None:
     new_cha, (new_z0, new_z1) = grow(
         cha, list(zip([z, z1], Z_BASES, strict=True)), dict(enumerate(tiles)), masks
     )
-    assert max(len(new_z0), len(new_z1)) <= Z_ROOM
     for name, data in (
         ("PL1E_CHA.BIN", new_cha),
         ("PL1E0.Z", new_z0),

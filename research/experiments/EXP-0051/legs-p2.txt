@@ -1,0 +1,3 @@
+image none p2slot-none P2 p2slot
+no-classic none p2slot-none-ctl P2ctl p2slot --control
+image extram4 p2slot-4m P24 p2slot

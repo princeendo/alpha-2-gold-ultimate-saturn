@@ -118,3 +118,13 @@ def test_cha_tail_holds_the_overlay_cells() -> None:
     new, first = bh.grow_cha(cha, {3: bytes([0xAA]) * 128}, {3: bytes([0xFF]) * 32})
     assert new[:1024] == cha and first == {3: 1024}
     assert cc.decode_cell(new, 1024) == bytes([0xAA]) * 128
+
+
+def test_room_rejects_files_past_their_ram_slots() -> None:
+    bh.room(bytes(bh.CHA_ROOM), [bytes(bh.Z_ROOM)])  # exactly full is fine
+    for cha, z in ((bh.CHA_ROOM + 1, 0), (0, bh.Z_ROOM + 1)):
+        try:
+            bh.room(bytes(cha), [bytes(z)])
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted CHA {cha} Z {z}")

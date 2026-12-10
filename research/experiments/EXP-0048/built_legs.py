@@ -11,6 +11,9 @@ RUN-DIR is an EXP-0028 ``launch.sh`` run. CHAIN is one of
             set to 0 by a route poke and sampled every 30 frames for 240.
 ``mirror``  leg M: Versus, both sides on the CAMMY row, one Start press each,
             a two-round match.
+``p2slot``  leg P2: Versus, P1 fighter 09, P2 on the CAMMY row with one Start press
+            (classic), a two-round match P2 wins; P2's own CHA copy (not
+            shared with P1) is checked against the image's ``PL1E_CHA.BIN``.
 ``watch``   leg W: a write watch on ``0x0600B98C..0x0600BFFF`` from the title
             through a Training classic pick and live round and a Versus
             mirror match.
@@ -26,11 +29,13 @@ target reads its ``stock`` bytes.
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Callable
 from importlib import import_module
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[3]
 cp = import_module("research.experiments.EXP-0047.classic_poke")
 classic = import_module("research.experiments.EXP-0048.classic")
 # CAM-017 H2b: classic colours 8-C are now the arcade suit greens, not CAM-015's G2.
@@ -237,6 +242,42 @@ def chain_mirror(s: Built) -> None:
     s.out(f"M match over: {s.slots()}")
 
 
+def chain_p2slot(s: Built) -> None:
+    """Leg P2: classic Cammy on P2 against fighter 09 (her CHA at 0x00290B10)."""
+    cp.boot(s)
+    versus_list(s, "P2")
+    # Fighter 09's CHA (419,803 bytes) outweighs Cammy's grown one, so hers
+    # loads into the smaller slot at 0x00290B10 (0x0600DAE6 orders by size).
+    cp.to_row(s, 1, 0x09)
+    cp.to_row(s, 2, 0x1E)
+    s.presses(1, side=2)
+    s.advance(30)
+    got = (s.byte(P1 + ID), s.byte(P2 + ID), s.byte(P2 + MARK))
+    s.check(
+        "P1 not Cammy, P2 CAMMY row one press",
+        got[0] != 0x1E and got[1:] == (0x1E, int(s.poke)),
+        f"{got}",
+    )
+    cp.versus_confirm(s)
+    s.begin("P2-fight", classic=2 if s.poke else None)
+    s.check("live", s.until(cp.ACTIVE, 4000, 5))
+    s.advance(20)
+    s.live("P2-live", 2 if s.poke else None)
+    base = int.from_bytes(s.bus(0x0604F35C + 4, 4), "big")  # CHA_BASES[P2]
+    exp = os.environ.get("LEG_EXP", "EXP-0048")
+    files = "image-files" if s.poke else "no-classic-files"
+    want = (ROOT / "build" / exp / files / "PL1E_CHA.BIN").read_bytes()
+    have = b"".join(s.bus(base + at, 2048) for at in range(0, len(want), 2048))
+    s.check(
+        "P2 CHA slot holds the image's PL1E_CHA.BIN",
+        base == 0x00290B10 and have[: len(want)] == want,
+        f"(base {base:08X}, {len(want)} bytes)",
+    )
+    s.snap("P2-live")
+    s.arcade_rounds(["lose", "lose"], 2 if s.poke else None, "P2", current=True)
+    s.out(f"P2 match over: {s.slots()}")
+
+
 def chain_watch(s: Built) -> None:
     """Leg W: write watch on the 0.BIN free run from the title onward."""
     cp.boot(s)
@@ -278,6 +319,7 @@ def main() -> None:
         "refill": lambda: chain_refill(s),
         "mirror": lambda: chain_mirror(s),
         "watch": lambda: chain_watch(s),
+        "p2slot": lambda: chain_p2slot(s),
     }
     if chain not in chains:
         raise SystemExit(f"unknown chain {chain}")
