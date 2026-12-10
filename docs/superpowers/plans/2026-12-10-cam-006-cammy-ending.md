@@ -1,6 +1,8 @@
-# CAM-006 Cammy Ending Implementation Plan (DRAFT, awaiting Colin)
+# CAM-006 Cammy Ending Implementation Plan
 
-> **Status: draft, not approved.** Written by an agent on 2026-12-10 after
+> **Status: done (2026-12-10).** Colin chose route A (copy and repoint); Decisions 2 and 3 took the defaults. Carried out in [EXP-0053](../../../research/experiments/EXP-0053/README.md) and [EXP-0054](../../../research/experiments/EXP-0054/README.md), which records where the build departed from this draft (NBG0 pictures instead of layout records, a grown `ENDING0A.PAK` instead of a new pack, a sixth table). Original draft note follows.
+>
+> Draft: written by an agent on 2026-12-10 after
 > EXP-0052. Colin must choose the table route (Decision 1) and approve the
 > plan before Task 2 starts. Task 1 is research only and may run first.
 
@@ -39,37 +41,49 @@
 
 ### Task 1: Remaining facts (EXP-0053, research only)
 
-- [ ] Find a free RAM range of at least 560 bytes (route A) or the code-cave bytes route B needs, untouched by a full Arcade clear and credits on both carts (write watch).
+- [x] Find a free RAM range of at least 560 bytes (route A) or the code-cave bytes route B needs, untouched by a full Arcade clear and credits on both carts (write watch).
 - [x] Find room for a 31st routine, its step tables, message records and layout records in `ENDING.Z` (base `0x06066000`, 107,608 bytes) and its load region. (EXP-0053: no fill inside the file; the RAM after it stays unchanged through ending and credits, so append. Read watch still owed.)
-- [ ] Decode the callees of Bison's steps (`0x0601C13A`, `0x060301BE`, `0x0602FC80`, others in EXP-0052) far enough to say how a step selects the picture, the backdrop page and the message, and how fades are timed.
+- [x] Decode the callees of Bison's steps (`0x0601C13A`, `0x060301BE`, `0x0602FC80`, others in EXP-0052) far enough to say how a step selects the picture, the backdrop page and the message, and how fades are timed.
 - [x] Find when `0602FC70` runs. (EXP-0053: no static caller; probably unreached.)
-- [ ] Decode the placement-table grammar and type word (D-056 open points) from the three stock layout records.
+- [x] Decode the placement-table grammar and type word (D-056 open points) from the three stock layout records.
 - Gate: every fact backed by a static read and a quiet Mednafen trace on stock; stop and report if no free range exists.
 
 ### Task 2: Pack builder (`ENDING1E.PAK`)
 
-- [ ] From the three selected PNGs, build 16x16 4bpp tiles, palettes in CRAM `0x600`–`0x7FF`, and layout records in stock form, at the exact window size chosen in Task 1 (192x112 assumed by the preview).
-- [ ] Reuse a stock pack's cells, pages and credits tail unchanged.
-- [ ] Unit tests: round-trip decode of the built picture chunk against the quantized PNGs; chunk sizes and 2,048-byte alignment as D-055.
+- [x] From the three selected PNGs, build 16x16 4bpp tiles, palettes in CRAM `0x600`–`0x7FF`, and layout records in stock form, at the exact window size chosen in Task 1 (192x112 assumed by the preview).
+- [x] Reuse a stock pack's cells, pages and credits tail unchanged.
+- [x] Unit tests: round-trip decode of the built picture chunk against the quantized PNGs; chunk sizes and 2,048-byte alignment as D-055.
 
 ### Task 3: Messages and the scene routine
 
-- [ ] Split the text into 36-character, three-line message records (Decision 2 edits), placed per Task 1.
-- [ ] Write a 31st routine as a copy of Bison's step machine pointing at Cammy's pictures and messages.
-- [ ] Unit test: message line lengths and terminators; routine bytes assemble to the planned size.
+- [x] Split the text into 36-character, three-line message records (Decision 2 edits), placed per Task 1.
+- [x] Write a 31st routine as a copy of Bison's step machine pointing at Cammy's pictures and messages.
+- [x] Unit test: message line lengths and terminators; routine bytes assemble to the planned size.
 
 ### Task 4: Table route hook
 
-- [ ] Implement Decision 1 and replace the CAM-003 stand-in at `0x0600BFE4` so ID `1E` passes through.
-- [ ] Unit test: built `0.BIN` gives stock table values for `00`–`1D` and Cammy's values for `1E`.
+- [x] Implement Decision 1 and replace the CAM-003 stand-in at `0x0600BFE4` so ID `1E` passes through.
+- [x] Unit test: built `0.BIN` gives stock table values for `00`–`1D` and Cammy's values for `1E`.
 
 ### Task 5: Build integration
 
-- [ ] Add `--cammy-ending {on,off}` to `build_combined.py` (default `on` with `--cammy-demo final`; `release.sh` unchanged). Record Track 1 hashes; check the release image hash is unchanged.
+- [x] Add `--cammy-ending {on,off}` to `build_combined.py` (default `on` with `--cammy-demo final`; `release.sh` unchanged). Record Track 1 hashes; check the release image hash is unchanged.
 
 ### Task 6: Emulator acceptance (the gate)
 
-- [ ] Cammy Arcade clear on the default image, no cart and 4 MiB, without and with a continue: her three panels and all messages in order, then credits, ranking and title. Screenshots of each panel and message.
-- [ ] Failure case 1: read watch on the stock tables' entry-`1E` addresses during her clear: zero hits; no exception.
-- [ ] Failure case 2: stock Bison clear and one stock fighter sharing a pack on the same image: same pack loads and matching ending frames and credits as the stock image.
-- [ ] Record commands, input and candidate hashes, observed results and evidence tier in EXP-0054; update the ledger. Physical sign-off stays Colin's.
+- [x] Cammy Arcade clear on the default image, no cart and 4 MiB, without and with a continue: her three panels and all messages in order, then credits, ranking and title. Screenshots of each panel and message.
+- [x] Failure case 1: read watch on the stock tables' entry-`1E` addresses during her clear: zero hits; no exception.
+- [x] Failure case 2: stock Bison clear and one stock fighter sharing a pack on the same image: same pack loads and matching ending frames and credits as the stock image.
+- [x] Record commands, input and candidate hashes, observed results and evidence tier in EXP-0054; update the ledger. Physical sign-off stays Colin's.
+
+## Outcome (2026-12-10)
+
+Done in Mednafen ([EXP-0054](../../../research/experiments/EXP-0054/README.md)):
+default Track 1 `e946180b…ff00`, release Track 1 still `7671b4fd…c8136`.
+Departures from this draft: the panels are NBG0 pictures in Bison's plane,
+not sprite layout records (EXP-0053), so the pack is `ENDING0A.PAK` grown
+(the directory has no room for a new file) and Bison's list reads the added
+chunks; a sixth per-fighter table (layer priorities) is handled by the
+routine copy; Task 1's free range is the RAM after `ENDING.Z`, sampled
+(EXP-0053), with a read watch on the stock entries in Task 6. ID `18` was
+byte-checked, not run.

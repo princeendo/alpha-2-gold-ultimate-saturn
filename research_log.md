@@ -2066,3 +2066,21 @@ ending data can be appended to `ENDING.Z`. A read watch is still owed. No
 stock file calls `0x0602FC66` (the second sound read) directly. No binary
 changed; emulator, sampled, no cart. CAM-006 stays blocked on Colin's
 route choice and plan approval.
+
+## 2026-12-10 — CAM-006 — Cammy's ending passes the emulator gate (EXP-0054)
+
+Colin chose route A. Built Cammy's ending into the default image
+(`--cammy-ending`, `EXP-0054/ending.py`): tables copied with 31 entries to
+the end of `ENDING.Z`, six literals repointed, a copy of Bison's scene
+routine with her twelve messages, and her three panels drawn into the NBG0
+plane of a grown `ENDING0A.PAK`. Three cold-boot runs failed first and are
+kept: a missed sixth table (layer priorities, `0x0604EAD0`) read while
+`ENDING.Z` is still loading; a blank scene-1 object over panel 1; palette
+banks the ending animates; a wrong plane-wrap model (1,024 rows, not 512);
+and stock Bison's ending hanging once the pack grew (his list now reads the
+added chunks). The candidate (Track 1 `e946180b…ff00`) passed in Mednafen,
+quiet profile: Cammy no cart, 4 MiB and with a continue show all three
+panels and messages, then credits, ranking and title; stock Bison's ending
+is unchanged (3,480 frames, as on EXP-0032); zero reads of the stock
+tables' entry `1E`, with a positive control. Evidence tier: emulator only,
+P1. CAM-006 done; other carts, P2, ID `18` and the physical run are open.
