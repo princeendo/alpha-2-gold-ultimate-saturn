@@ -336,3 +336,42 @@ Not covered: the 13 other flag-`0004`, 15 flag-`0104`/`0204` and 30 cell-list
 beret entries keep the green beret (Task 4); Versus/Survival long runs;
 continues; half-transparent Cammy effects with overlays; the HUD face.
 Physical Saturn: Colin.
+
+## Follow-up: where the green beret still shows
+
+Question (Colin, 2026-12-09): which moves show the frames the build leaves
+green? Tools: `uncovered.py` (beret entries without an overlay, how they
+are reached, a contact sheet) and `frame_watch.py` (Versus, P1 classic
+Cammy against fighter 09; per frame, P1's animation record at object
+`+0x18` names the frame entry, so each scenario counts covered, uncovered
+and other stock frames).
+
+```bash
+./invenv.sh python -B research/experiments/EXP-0051/uncovered.py build/EXP-0048/image-files build/EXP-0051/masks/masks.bin build/EXP-0051/uncovered
+GOLD_CART=none bash research/experiments/EXP-0028/launch.sh "$R" "$CUE"   # build/EXP-0051/image
+./invenv.sh python -B research/experiments/EXP-0051/frame_watch.py "$R" F
+```
+
+With the 442-cell masks, 48 entries hold masked cells but get no overlay:
+27 cell lists (`0000`, 13 reached by a record), 13 `0104`/`0204` (named
+from a table at Z `0x5694`–`0x591C`; these draw Bison and other cutscene
+figures, not Cammy, so their masks are false and leaving them is right) and
+8 `0004` entries in 12-byte arrays at `0x6ACC`–`0x6D9C` that the record walk
+missed (`build/EXP-0051/uncovered/uncovered.png`).
+
+`frame_watch` (no cart, runs `fwatch*-none`): idle, Cammy's spiral, spike,
+SDS, throws, sweep, jump and crouch block, and her round-win pose stay on
+covered entries throughout. Seen green:
+
+| When | Entries | Frames | Why green |
+| --- | --- | --- | --- |
+| Knocked down (sweep or heavy kick) and the kip-up | cell lists #19–23, #27 | about 20 per knockdown, beret mostly in the dust cloud or upside down (`sweep-uncovered.png`) | variant D, not hooked |
+| KO, lying | `D5A8` (cell list) | 252 | variant D, and not in the census (no masks) |
+| KO fall | `D4F8 D504 D530 D564` (`0004`, covered) | 58 | masks dropped: the same cell pixels are "other" in another frame |
+| Hit stagger | `CBE4` | 3 | as KO fall (cells 4119/4120, shared with `D5A8`) |
+| A standing pose | `BE2C` | 6 | beret touches the suit: one 529 px green blob, above `MAX_BERET` |
+
+Not reached by the script (P2's throws and jump-ins whiffed): being
+thrown, air hits, dizzy, time-over loss, intros and taunts; the unseen
+uncovered entries (the upside-down frames #8–15 look like being thrown)
+probably belong there.
