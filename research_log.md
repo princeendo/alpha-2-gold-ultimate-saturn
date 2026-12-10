@@ -2010,3 +2010,31 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   overlays in her own bank (D-068), so VDP1 VRAM differs; her screens match.
 - Confirmed on the final image: the 14 built-image legs at EXP-0048 counts; Ryu–Bison VRAM
   identical; command peak 292 of 1,025.
+
+## 2026-12-10 — CAM-006 goal run stopped at the prerequisites
+
+A `/goal` asked to complete CAM-006 against its committed blueprint, run
+its acceptance gate and exercise the failure case from its design review.
+At `17373f0` none of these exist. `docs/superpowers/plans/` holds plans for
+CAM-008 to CAM-017 only; no tracked file other than this log names a
+CAM-006 blueprint or design review; the ledger row has no gate and is
+`BLOCKED` on the design. Reproduce:
+
+```sh
+ls docs/superpowers/plans/ | grep -i cam-006      # no output
+git grep -n "CAM-006" -- docs/superpowers         # no output
+grep -n "^| CAM-006" TASKS.md                     # BLOCKED, no gate
+```
+
+The prerequisites read (EXP-0039, EXP-0040, `assets/cammy_ending`,
+`docs/cammy_arcade_scripts.md#ending-cam-006`) leave the design open: the
+placement-table grammar and type word, how a script routine picks a
+picture, backdrop page and message and times fades, and where a 31st
+routine, message list and pack entry fit (the three 30-entry tables have
+no room for ID `1E`, D-028). Building against no approved design would
+invent the gate, so nothing was built. No binary changed, no emulator ran,
+no hashes are new. Evidence tier: static repository check only.
+
+Smallest decision: approve a CAM-006 plan (`/plan CAM-006`) whose first
+task is the ledger's next check, tracing Bison's routine `0x060699CC` from
+the EXP-0039 ending state, and which names the gate and the failure case.
