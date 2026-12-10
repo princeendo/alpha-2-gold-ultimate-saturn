@@ -26,6 +26,7 @@ selector at 0x0600BD00. Every other address is the prototype's.
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
                          [--cammy-demo RULE] [--classic-cammy {on,off}]
+                         [--cammy-ending {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
@@ -54,6 +55,12 @@ the unlock. It needs ``--cammy-demo final``, which claims only the 20-byte
 demo guard and leaves 0x0600B9A4..0x0600B9C3 for the Versus cave. Classic
 with ``skip`` is refused. ``--classic-cammy off`` reproduces the EXP-0045
 image.
+``--cammy-ending on`` (the default with ``--cammy-demo final``) gives
+Cammy's Arcade clear her own ending (CAM-006, EXP-0054): the three panels
+and text in Bison's ending scenes, from a grown ``ENDING0A.PAK`` and
+``ENDING.Z`` and six repointed table literals, and restores the stock pack
+loader and credits fade-in that the EXP-0026 stand-in replaced.
+``--cammy-ending off`` reproduces the EXP-0051 image.
 """
 
 import argparse
@@ -95,6 +102,8 @@ WANTED = {
     "BDMUS0F.PAK",  # Dhalsim's pack (checked against Birdie's chunk 3)
     "CLDEMOW.Z",
     "PLAYER.Z",  # classic Cammy (CAM-015, EXP-0048)
+    "ENDING.Z",  # Cammy's ending (CAM-006, EXP-0054)
+    "ENDING0A.PAK",
     *STAGE_FILES,
 }
 
@@ -122,6 +131,13 @@ GEN_LIMITER = True
 
 # Classic Cammy (CAM-015, EXP-0048): on by default with --cammy-demo final.
 CLASSIC_CAMMY = ("on", "off")
+
+# Cammy's ending (CAM-006, EXP-0054): on by default with --cammy-demo final.
+CAMMY_ENDING = ("on", "off")
+ENDING_PANELS = tuple(
+    Path(__file__).resolve().parents[3] / f"assets/cammy_ending/cammy-{n}.png"
+    for n in (1, 2, 3)
+)
 
 
 def resolve_classic(demo: str, classic: str | None) -> bool:
@@ -494,7 +510,10 @@ def main() -> None:
         "--gen-limiter", action=argparse.BooleanOptionalAction, default=GEN_LIMITER
     )
     parser.add_argument("--classic-cammy", choices=CLASSIC_CAMMY, default=None)
+    parser.add_argument("--cammy-ending", choices=CAMMY_ENDING, default=None)
     args = parser.parse_args()
+    if args.cammy_ending is None:
+        args.cammy_ending = "on" if args.cammy_demo == "final" else "off"
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
     except ValueError as error:
@@ -527,6 +546,13 @@ def main() -> None:
     if classic:
         patch = import_module("research.experiments.EXP-0048.classic")
         grown = patch.classic_files({n: merged.get(n, files[n]) for n in patch.GROWN})
+    if args.cammy_ending == "on":
+        # After the merge: ENDING.Z grows; the 0.BIN literals are checked stock.
+        ending = import_module("research.experiments.EXP-0054.ending")
+        built = ending.build(files, merged[PROGRAM], ENDING_PANELS)
+        merged[PROGRAM] = built[PROGRAM]
+        grown["ENDING.Z"] = built["ENDING.Z"]
+        grown[ending.PACK] = built[ending.PACK]
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

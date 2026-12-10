@@ -1,7 +1,7 @@
 # EXP-0053 — Room for a Cammy ending (CAM-006 draft plan, Task 1)
 
 Task: CAM-006
-Status: IN_PROGRESS
+Status: DONE
 Confidence: SUPPORTED (sampled, stock, no cart; no image byte changed)
 
 Plan: [CAM-006 draft](../../../docs/superpowers/plans/2026-12-10-cam-006-cammy-ending.md), Task 1 (research only, runs before approval).
@@ -58,6 +58,44 @@ the ending or credits (unchanged is not unread; needs a read watch); the
 largest `ENDING.Z` the loader accepts; a Cammy clear and a 4 MiB run; the
 callees of Bison's steps and the placement-table grammar (Task 1's other
 items). Samples every 300 frames can miss a write that is later restored.
+
+## Task 1, second part: how Bison's ending draws (same checkpoint)
+
+Scripts in this folder, all run on `clear-s155.mc0` in the same quiet
+profile: [load_order.py](load_order.py), [picture_objects.py](picture_objects.py),
+[vdp2_scenes.py](vdp2_scenes.py), [layout.py](layout.py), [plane.py](plane.py).
+
+- Load order (`local/evidence/EXP-0053/load-order/load-order.txt`
+  `0dc0b6aa…`): `ENDING.Z`'s head is in RAM at checkpoint +82 frames, its tail
+  at +103, and the pack loader `0x0600E430` first runs at +104. Tables
+  appended to `ENDING.Z` are in RAM before anything reads them.
+- Bison's routine `0x060699CC..0x06069CDC` is a step machine through
+  `0x06079FA8` (2 steps) and `0x06079FB0` (7 sub-steps). Each scene calls
+  `0x0603015C(r4 = message list 0x06079F30, r5 = timing lists 0x06079F9C,
+  r6 = scene)`. A message is 20 bytes: a line count (`01`/`02`), a zero word
+  and three pointers to 36-character lines ending `00 FF FF FF`. The timing
+  lists hold 3, 6 and 5 entries of `0x00C0` frames; `FFFF` ends scenes 1 and
+  2 and `8000` the last. The routine refers to data only through these four
+  literals; its branches are PC-relative.
+- The pictures: scene 2's lab and the picture under scenes 1 and 3's sprites
+  are VDP2 NBG0 (16x16 characters, 16 colours, map `0x18` = VRAM `0x18000`,
+  pack chunk 2 offset `0x10000`), seen through the window at screen
+  (80..271, 24..135). Scene 2 shows plane (96..287, 32..143); scenes 1 and 3
+  show (96..287, 288..399), changed by the scroll writes to the register
+  shadow `0x060539C0` (+0x70/+0x74/+0x80/+0x84). [plane.py](plane.py)
+  reproduces the scene-2 screen from VRAM and the CRAM shadow `0x06053C0C`
+  (mean error 3.0 of 255).
+- Palette banks: `0x00`–`0x1F` of the colour chunk are identical in all 18
+  packs. Bison's NBG0 uses `0x20`–`0x2F`, NBG1 `0x40`–`0x42`, NBG2 0 and 1,
+  sprites `0x60`–`0x7F`.
+- Sprite layout records (D-056 grammar): the placement rule is "previous
+  tile's x + dx" per row (`cmd & 0x400` = next row, `(cmd & 0xFF) + 1`
+  tiles), which matches record `0x000` 71/71. [layout.py](layout.py) encodes
+  and decodes it.
+
+These findings set the CAM-006 design carried out in EXP-0054: draw all three
+panels in the NBG0 plane where the scenes already look, and blank Bison's
+sprite tiles.
 
 ## Reproduction
 
