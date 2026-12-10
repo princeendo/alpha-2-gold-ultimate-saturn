@@ -375,3 +375,45 @@ Not reached by the script (P2's throws and jump-ins whiffed): being
 thrown, air hits, dizzy, time-over loss, intros and taunts; the unseen
 uncovered entries (the upside-down frames #8–15 look like being thrown)
 probably belong there.
+
+## Per-frame masks
+
+Question (Colin, 2026-12-09, "Per-frame masks"): the per-cell masks drop a
+cell's beret pixels when the same cell is "other" in another frame (KO fall,
+`CBE4`). Each relocated frame now gets overlays from its own beret pixels.
+
+- `beret_masks.frame_masks(cells, pos, tiles, beret)` assembles the frame
+  (later parts cover earlier ones), labels the beret and returns, per part,
+  a 32-byte mask in cell space (flip undone). `beret_hooks.plan` runs it on
+  every record-reached `0004` entry in both Z files; overlay tiles are keyed
+  by (cell, mask) and shared. There is no `masks.bin` or census step.
+  `classic.classic_files` calls `grow(cha, zs, tiles)`.
+- Beret rule: `top_beret` (topmost hair-touching component) is right on
+  upright frames but marked a suit patch on the inverted KO fall frames.
+  A head-direction rule and a solid-hair rule each got 22–43 frames wrong
+  (braids mislead both). Ruling: a hand list `HAIR_SHARE` of 7 entries
+  (`BC64 C608 C728 CC18 D4F8 D504 D530`, the same offsets in both Z files)
+  uses EXP-0049's largest-hair-share label; all 16 disputed frames checked by
+  eye (`build/EXP-0051/uncovered/rule-3way-3x.png`, `perframe-check-3x.png`).
+- Static: 417 overlay tiles (was 442 cells), 273 entries with overlays and
+  531 overlay parts per Z (was 265 entries).
+
+Build (Task 5 command): `PL1E0.Z` 101,957 bytes `c1f442ee…7c88`, `PL1E1.Z`
+101,957 bytes `e75f61e6…320b`, `PL1E_CHA.BIN` 414,975 bytes
+`92093df7…ae4a`; image Track 1 `f93892b5…c707`; static gate PASS. Kept for
+comparison: `build/EXP-0051/image-cellmasks` (per-cell) and `image-topfail`
+(per-frame without `HAIR_SHARE`).
+
+Emulator (Mednafen 1.32.1 agent build, `-sound.volume 0`, runs `*-pf` and
+`beret3-*`):
+
+- `frame_watch` (no cart, `fwatch-pf-none`): 0 failures. The KO fall
+  (`D4F8 D504 D530 D564`) and `CBE4` are now covered. Still green: the cell
+  lists (knockdowns, kip-up) and `D5A8`; `BE2C` was not reached this run.
+- Poses (`beret3-{none,4m,alpha}` against `beret2-*`, `pose_diff.py`): idle,
+  crouch and jump pixel-identical on no cart; the rest drift in timing and
+  show the red beret on the head and no red elsewhere on both carts
+  (`build/EXP-0051/beret3-poses-zoom.png`).
+- Legs: every count equals EXP-0048 on both carts (main, training, versus,
+  challenger, mirror, watch, P2 slot: 0 failures; refill 3 failures, the
+  known Training dummy expectation).

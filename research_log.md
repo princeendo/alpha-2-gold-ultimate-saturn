@@ -1978,3 +1978,10 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   red stripes and a green beret. The topmost hair-touching component fixed
   all 57 affected frames.
 - The CAM-015 legs' G2 check now expects the arcade SUIT (Task 3).
+
+## 2026-12-09 — CAM-017 per-frame masks (EXP-0051)
+
+- Rejected: `top_beret` alone for per-frame masks. On inverted KO fall frames
+  it marked a suit patch. Head-direction and solid-hair rules got 22–43
+  frames wrong. A 7-entry hand list (`HAIR_SHARE`) uses the largest hair
+  share there instead.

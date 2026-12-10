@@ -47,6 +47,28 @@ def top_beret(pix: dict[tuple[int, int], int]) -> set:
     return best[1] if best else set()
 
 
+def frame_masks(cells, pos, tiles, beret=top_beret) -> dict[int, bytes]:
+    """Part index -> 32-byte mask (cell space) of this frame's ``beret``
+    pixels. A later part covers an earlier one, as the game draws them."""
+    pix, own = {}, {}
+    for k, ((cell, flip), (x, y)) in enumerate(zip(cells, pos, strict=True)):
+        for i in range(256):
+            b = tiles[cell][i // 2]
+            p = b >> 4 if i % 2 == 0 else b & 15
+            if not p:
+                continue
+            dx, dy = i % 16, i // 16
+            dx = 15 - dx if flip & 1 else dx
+            dy = 15 - dy if flip & 2 else dy
+            pix[(x + dx, y + dy)] = p
+            own[(x + dx, y + dy)] = (k, i)
+    out: dict[int, bytearray] = {}
+    for q in beret(pix):
+        k, i = own[q]
+        out.setdefault(k, bytearray(32))[i // 8] |= 0x80 >> (i % 8)
+    return {k: bytes(v) for k, v in sorted(out.items())}
+
+
 def _sets(rows, key: str) -> dict[int, set]:
     out: dict[int, set] = {}
     for row in rows:

@@ -1,13 +1,15 @@
 """Classic Cammy's beret overlay: hooks and grown files (CAM-017 Task 4).
 
-usage: beret_hooks.py IMAGE-FILES-DIR MASKS-BIN OUT-DIR
+usage: beret_hooks.py IMAGE-FILES-DIR OUT-DIR
 
-Each beret cell gets a pre-masked copy (its beret pixels only) appended to
-``PL1E_CHA.BIN`` as cell ``FIRST_NEW`` onward. In ``PL1E0.Z`` and ``PL1E1.Z``
-every run-format frame entry (flag ``xx04``, drawn by variant C) that an
-animation record reaches and that holds beret cells gets a relocated copy
-with one extra part per beret cell, at the end and at the same position and
-flip (no overlay pixel is covered by a later part in any of 325 frames).
+Overlays are per frame (``plan``): in ``PL1E0.Z`` and ``PL1E1.Z`` every
+run-format frame entry (flag ``xx04``, drawn by variant C) that an animation
+record reaches and whose own beret (``beret_masks.frame_masks``) is not
+empty gets a relocated copy with one extra part per part holding beret
+pixels, at the end, at that part's position and flip. Each overlay is a
+pre-masked copy of the part's cell (that frame's beret pixels only),
+appended to ``PL1E_CHA.BIN`` as cell ``FIRST_NEW`` onward; frames whose
+(cell, mask) agree share one.
 The copies go where the cell table was (records hold signed 16-bit offsets
 from the first entry, ``FRAMES``); new layouts and the grown cell table
 follow, and the table descriptor (``DESCRIPTOR``, copied to ``0x0600C06C``
@@ -201,10 +203,11 @@ def parse_entry(data: bytes, at: int) -> Entry:
     return Entry(total, flag, layout, tuple(cells), size, data[at + 8 : at + size])
 
 
-def new_entry(entry: Entry, new_cells: dict[int, int], layout: int) -> bytes:
-    """Run-format ``entry`` plus one single-cell run per overlaid cell, at the end."""
+def new_entry(entry: Entry, overlays: list[tuple[int, int]], layout: int) -> bytes:
+    """Run-format ``entry`` plus one single-cell run per (part, overlay cell),
+    at the end, with that part's flip."""
     assert entry.flag & 0xFF == 4
-    extra = [(new_cells[c], flip) for c, flip in entry.cells if c in new_cells]
+    extra = [(new, entry.cells[k][1]) for k, new in overlays]
     head = struct.pack(">HHI", entry.total + len(extra), entry.flag, layout)
     runs = b"".join(struct.pack(">HH", flip << 14 | c, 0) for c, flip in extra)
     return head + entry.body + runs
@@ -243,19 +246,64 @@ def find_records(
     return sorted({r for rows in arrays.values() for r in rows})
 
 
-def grow_cha(cha: bytes, tiles, masks) -> tuple[bytes, dict[int, int]]:
-    """(new CHA, stock cell -> overlay stream offset), streams after the stock end."""
-    out, offsets = bytearray(cha), {}
-    for cell in sorted(masks):
-        offsets[cell] = len(out)
-        out += cc.encode_cell(overlay_tile(tiles[cell], masks[cell]))
+def grow_cha(cha: bytes, tiles, keys) -> tuple[bytes, list[int]]:
+    """(new CHA, stream offset per (cell, mask) key), after the stock end."""
+    out, offsets = bytearray(cha), []
+    for cell, mask in keys:
+        offsets.append(len(out))
+        out += cc.encode_cell(overlay_tile(tiles[cell], mask))
     return bytes(out), offsets
+
+
+# Entries (from FRAMES' start, both Z files) drawn upside down or sideways:
+# ``top_beret`` picks a suit patch there and EXP-0049's ``sc.beret`` (largest
+# hair share) the beret. Checked by eye on renders of all 16 frames where the
+# two rules disagree (EXP-0051 "Per-frame masks").
+# shortcut: a hand list for PL1E's frames, replace with a rule if another
+# fighter's set needs this.
+HAIR_SHARE = frozenset({0xBC64, 0xC608, 0xC728, 0xCC18, 0xD4F8, 0xD504, 0xD530})
+
+
+def plan(zs, tiles, frames=FRAMES, records=RECORDS):
+    """(overlay keys (cell, mask), per Z {entry: [(part, overlay cell)]}): each
+    run-format entry a record reaches gets its own frame's beret
+    (``frame_masks``); equal (cell, mask) pairs share one overlay cell."""
+    bm = import_module("research.experiments.EXP-0051.beret_masks")
+    keys: dict[tuple[int, bytes], int] = {}
+    out = []
+    for z, base in zs:
+        entries = parse_entries(z, frames)
+        recs = find_records(z, base, set(entries), frames[0], records)
+        reached = {frames[0] + struct.unpack_from(">h", z, r + 4)[0] for r in recs}
+        plans = {}
+        for a in sorted(reached):
+            e = entries[a]
+            if e.flag & 0xFF != 4:
+                continue
+            pos = fs.layout(z, e.layout - base, e.total)
+            rule = sc.beret if a in HAIR_SHARE else bm.top_beret
+            m = bm.frame_masks(e.cells, pos, tiles, rule)
+            plans[a] = [
+                (k, keys.setdefault((e.cells[k][0], mask), FIRST_NEW + len(keys)))
+                for k, mask in m.items()
+            ]
+        out.append({a: p for a, p in plans.items() if p})
+    return list(keys), out
+
+
+def parse_entries(z: bytes, frames=FRAMES) -> dict[int, Entry]:
+    entries, at = {}, frames[0]
+    while at < frames[1]:
+        entries[at] = parse_entry(z, at)
+        at += entries[at].size
+    assert at == frames[1]
+    return entries
 
 
 def grow_z(
     z,
     base,
-    new_cells,
+    overlays,
     cha_offsets,
     cha_len,
     *,
@@ -268,36 +316,25 @@ def grow_z(
     """Z with relocated beret entries, new layouts and the grown table (module doc)."""
     assert int.from_bytes(z[descriptor : descriptor + 4], "big") == base + table
     assert len(z) == table + 3 * (ncells + 1)
-    entries, at = {}, frames[0]
-    while at < frames[1]:
-        entries[at] = parse_entry(z, at)
-        at += entries[at].size
-    assert at == frames[1]
+    entries = parse_entries(z, frames)
     recs = find_records(z, base, set(entries), frames[0], records)
-    reached = {frames[0] + struct.unpack_from(">h", z, r + 4)[0] for r in recs}
-    moved = [
-        a
-        for a in sorted(reached)
-        if entries[a].flag & 0xFF == 4
-        and any(c in new_cells for c, _ in entries[a].cells)
-    ]
+    moved = sorted(overlays)
     new_at, at = {}, table
     for a in moved:
         new_at[a] = at
-        e = entries[a]
-        at += e.size + 4 * sum(c in new_cells for c, _ in e.cells)
+        at += entries[a].size + 4 * len(overlays[a])
     assert at - frames[0] <= 0x7FFF, hex(at)
     layouts: dict[bytes, int] = {}
     out, tail = bytearray(z[:table]), bytearray()
     for a in moved:
         e = entries[a]
         pos = fs.layout(z, e.layout - base, e.total)
-        pos += [p for p, (c, _) in zip(pos, e.cells, strict=True) if c in new_cells]
+        pos += [pos[k] for k, _ in overlays[a]]
         lay = encode_layout(pos)
         if lay not in layouts:
             layouts[lay] = at + len(tail)
             tail += lay + bytes(-len(lay) % 4)
-        out += new_entry(e, new_cells, base + layouts[lay])
+        out += new_entry(e, overlays[a], base + layouts[lay])
     assert len(out) == at
     out += tail
     new_table = len(out)
@@ -317,12 +354,14 @@ def room(cha: bytes, zs: list[bytes]) -> None:
         raise ValueError(f"CHA {len(cha)} > {CHA_ROOM} or a Z > {Z_ROOM}")
 
 
-def grow(cha, zs, tiles, masks):
+def grow(cha, zs, tiles):
     """(new CHA, new Z files) for ``zs`` = [(data, load base)]."""
-    new_cha, offsets = grow_cha(cha, tiles, masks)
-    new_cells = {c: FIRST_NEW + k for k, c in enumerate(sorted(offsets))}
-    cha_offsets = [offsets[c] for c in sorted(offsets)]
-    new_zs = [grow_z(z, b, new_cells, cha_offsets, len(new_cha)) for z, b in zs]
+    keys, overlays = plan(zs, tiles)
+    new_cha, offsets = grow_cha(cha, tiles, keys)
+    new_zs = [
+        grow_z(z, b, ov, offsets, len(new_cha))
+        for (z, b), ov in zip(zs, overlays, strict=True)
+    ]
     room(new_cha, new_zs)
     return new_cha, new_zs
 
@@ -342,14 +381,12 @@ def listing(code: bytes, address: int) -> list[str]:
 
 
 def main() -> None:
-    files, masks_bin, out = (Path(p) for p in sys.argv[1:4])
+    files, out = (Path(p) for p in sys.argv[1:3])
     out.mkdir(parents=True, exist_ok=True)
-    bm = import_module("research.experiments.EXP-0051.beret_masks")
-    masks = bm.unpack(masks_bin.read_bytes(), NCELLS)
     z, cha, tiles, _frames = sc.load(files)
     z1 = (files / "PL1E1.Z").read_bytes()
     new_cha, (new_z0, new_z1) = grow(
-        cha, list(zip([z, z1], Z_BASES, strict=True)), dict(enumerate(tiles)), masks
+        cha, list(zip([z, z1], Z_BASES, strict=True)), dict(enumerate(tiles))
     )
     for name, data in (
         ("PL1E_CHA.BIN", new_cha),
@@ -358,7 +395,7 @@ def main() -> None:
     ):
         (out / name).write_bytes(data)
         print(name, len(data), "bytes")
-    print("overlay cells", len(masks), "tail", len(new_cha) - len(cha))
+    print("CHA tail", len(new_cha) - len(cha), "bytes")
 
 
 if __name__ == "__main__":

@@ -87,9 +87,7 @@ def main() -> None:
                     if got[i : i + 2048] != want[i : i + 2048]
                 ]
                 first = hex(bad[0]) if bad else "-"
-                s.out(
-                    f"loaded {name} at {address:08X}: {len(bad)} bad, first {first}"
-                )
+                s.out(f"loaded {name} at {address:08X}: {len(bad)} bad, first {first}")
         pc = s.agent.regs().get("PC", 0)
         head = read(0x060A2C00, 16)
         tail = read(0x060A2C00 + 83_803, len(z) - 83_803)

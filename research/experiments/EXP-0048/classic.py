@@ -47,14 +47,11 @@ GROWN = ("PL1E_CHA.BIN", "PL1E0.Z", "PL1E1.Z")
 
 
 def classic_files(files: dict[str, bytes]) -> dict[str, bytes]:
-    """The three grown files, from these (the census reads ``PL1E0.Z``)."""
+    """The three grown files, from these."""
     bh = import_module("research.experiments.EXP-0051.beret_hooks")
-    bm = import_module("research.experiments.EXP-0051.beret_masks")
     sc = import_module("research.experiments.EXP-0049.set_census")
-    rc = import_module("research.experiments.EXP-0049.repaint_cost")
     z0, z1, cha = files["PL1E0.Z"], files["PL1E1.Z"], files["PL1E_CHA.BIN"]
-    _, _, tiles, frames = sc.from_bytes(z0, cha)
-    masks = bm.masks(rc.census_rows(z0, tiles, frames, bm.top_beret))
+    _, _, tiles, _frames = sc.from_bytes(z0, cha)
     zs = list(zip([z0, z1], bh.Z_BASES, strict=True))
-    new_cha, (n0, n1) = bh.grow(cha, zs, dict(enumerate(tiles)), masks)
+    new_cha, (n0, n1) = bh.grow(cha, zs, dict(enumerate(tiles)))
     return {"PL1E_CHA.BIN": new_cha, "PL1E0.Z": n0, "PL1E1.Z": n1}
