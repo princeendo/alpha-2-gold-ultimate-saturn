@@ -33,6 +33,8 @@ from pathlib import Path
 
 cp = import_module("research.experiments.EXP-0047.classic_poke")
 classic = import_module("research.experiments.EXP-0048.classic")
+# CAM-017 H2b: classic colours 8-C are now the arcade suit greens, not CAM-015's G2.
+cp.GREEN = import_module("research.experiments.EXP-0047.design_hooks").SUIT
 
 P1, P2, ID, MARK, D2, METER = cp.P1, cp.P2, cp.ID, cp.MARK, cp.D2, cp.METER
 WATCH = (0x0600B98C, 0x0600BFFF)

@@ -69,8 +69,9 @@ def costs(rows: list[dict], cell_bytes: dict[int, int], reencode_delta: int) -> 
     }
 
 
-def census_rows(z, tiles, frames) -> list[dict]:
+def census_rows(z, tiles, frames, beret=None) -> list[dict]:
     sc = import_module("research.experiments.EXP-0049.set_census")
+    beret = beret or sc.beret
     fs = import_module("research.experiments.EXP-0049.frame_set")
     rows = []
     for n, frame in enumerate(frames):
@@ -89,7 +90,7 @@ def census_rows(z, tiles, frames) -> list[dict]:
                 dy = 15 - dy if flip & 2 else dy
                 pix[(x + dx, y + dy)] = p
                 local[(x + dx, y + dy)] = (cell, i)
-        top = sc.beret(pix)
+        top = beret(pix)
         row = {"frame": n, "beret": {}, "other": {}}
         for q, p in pix.items():
             if 8 <= p <= 12:

@@ -54,7 +54,7 @@ def classic_files(files: dict[str, bytes]) -> dict[str, bytes]:
     rc = import_module("research.experiments.EXP-0049.repaint_cost")
     z0, z1, cha = files["PL1E0.Z"], files["PL1E1.Z"], files["PL1E_CHA.BIN"]
     _, _, tiles, frames = sc.from_bytes(z0, cha)
-    masks = bm.masks(rc.census_rows(z0, tiles, frames))
+    masks = bm.masks(rc.census_rows(z0, tiles, frames, bm.top_beret))
     zs = list(zip([z0, z1], bh.Z_BASES, strict=True))
     new_cha, (n0, n1) = bh.grow(cha, zs, dict(enumerate(tiles)), masks)
     return {"PL1E_CHA.BIN": new_cha, "PL1E0.Z": n0, "PL1E1.Z": n1}

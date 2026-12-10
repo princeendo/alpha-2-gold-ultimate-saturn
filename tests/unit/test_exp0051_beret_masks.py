@@ -31,3 +31,14 @@ def test_conflicts_counts_cells_with_beret_and_other_on_one_pixel() -> None:
 def test_unpack_inverts_pack() -> None:
     m = {1: bytes([1]) * 32, 3: bytes([2]) * 32}
     assert bm.unpack(bm.pack(m, ncells=5), ncells=5) == m
+
+
+def test_top_beret_picks_the_highest_component_touching_hair() -> None:
+    # A beret (rows 0-1) on hair (row 2), and a collar stripe (rows 6-7) beside
+    # a braid on both sides: the stripe has the larger share of hair contact.
+    pix = {(x, y): 9 for x in range(4) for y in (0, 1)}
+    pix |= {(x, 2): 0xE for x in range(4)}
+    pix |= {(x, y): 10 for x in range(1, 3) for y in range(6, 10)}
+    pix |= {(0, y): 0xF for y in range(6, 10)} | {(3, y): 0xF for y in range(6, 10)}
+    assert bm.top_beret(pix) == {(x, y) for x in range(4) for y in (0, 1)}
+    assert bm.top_beret({(0, 0): 9}) == set()  # too small, and no hair

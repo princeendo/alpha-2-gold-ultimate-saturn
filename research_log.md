@@ -1966,3 +1966,15 @@ row (V1, V1b, V2, V3). Rejected hypotheses and driver faults:
   entry and the mask is applied after decoding.
 - CRAM bank `510` is rewritten by DMA at opponent loads (never visible):
   the beret words must be set each round.
+
+## 2026-12-09 — CAM-017 Task 6 — acceptance (EXP-0051)
+
+- Rejected: repointing every absolute long equal to a moved frame entry. The
+  only such long was the frame base (`PL1E0.Z` `0x5E9C`); moving it reset the
+  console after round init. Bisected by RAM restores (records, Z tail, CHA
+  tail: no effect) and a relocate-only image (plays).
+- Rejected: EXP-0049's largest-hair-share beret label for masks. In some idle
+  and kick frames it picked collar or thigh stripes beside the braids, giving
+  red stripes and a green beret. The topmost hair-touching component fixed
+  all 57 affected frames.
+- The CAM-015 legs' G2 check now expects the arcade SUIT (Task 3).

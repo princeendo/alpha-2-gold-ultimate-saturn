@@ -259,3 +259,67 @@ long). After the fix, classic and Alpha Training fights go live in a cold
 boot (`fight_state.py`, no cart), the static gate passes and all 204,949
 sectors are valid. The new Z hashes are above; the CHA is unchanged.
 `fight_state.py` is the cold-boot load watcher used to find this.
+
+### Fix: beret masks pick the topmost hair-touching component (Task 6)
+
+With the base fixed, the beret was red in crouch and jump but stayed green in
+part of the idle loop. Stepping idle frame by frame (60 frames, VDP1 dump and
+screenshot per frame) showed the overlay parts always drawn on their stock
+parts, but on some frames the masked cells were a collar or thigh-camo cell
+and the head cells had no mask. Cause: Task 2 labelled the beret with
+EXP-0049's `sc.beret` (the 8–C component with the largest share of
+hair-adjacent pixels). Cammy's braids hang beside her collar and thighs, so in
+some frames a stripe out-scored the beret. The stripe's pixels then became
+"beret" (red patches), and the real beret's pixels became "other" in that
+frame, which `masks()` subtracts from every frame (green beret).
+
+`beret_masks.top_beret` picks the topmost hair-touching component instead;
+`repaint_cost.census_rows` takes it as an optional argument (default
+unchanged, so EXP-0049 still reproduces). Contact sheets of the 57 frames
+whose masks change (`build/EXP-0051/rule/`, old rule above new) show red berets
+where the old rule left green berets and red stripes. Test:
+`test_top_beret_picks_the_highest_component_touching_hair`.
+
+New outputs: 442 masked cells, 36 conflicting cells; `masks.bin` 25,984
+bytes, SHA-256 `fd1818ef…3718`; `contact-R2.png` 2880 × 2992,
+`f19bfebb…d773`. Grown files: `PL1E_CHA.BIN` 415,954 bytes `1739ef92…fb3d`,
+`PL1E0.Z` 101,756 bytes `4c62d474…480c`, `PL1E1.Z` `8c82f457…eed3`.
+Image Track 1 (classic on) `33d78c8c…ce8e`: 204,950 sectors, all valid;
+static gate PASS. The two Z hashes in the Fix above are superseded.
+
+## Task 6: emulator acceptance
+
+Mednafen 1.32.1 agent build (EXP-0028 `launch.sh`, `-sound.volume 0`),
+`build/EXP-0051/image` above, no cart and 4 MiB.
+
+- **Poses** (EXP-0049 `parts_leg.py`, `beret2-{none,4m,alpha}`; baselines from
+  the CAM-015 image, `cam015-*`; `pose_diff.py`). Classic: all nine poses show
+  the red beret on the head and no red elsewhere, on both carts
+  (`build/EXP-0051/beret2-poses.png`, `beret2-none-zoom.png`). Idle differs
+  from CAM-015 in 760 px, all inside Cammy (suit greens and beret); the later
+  poses drift in timing (the whole screen differs), so they were judged by
+  eye. Idle, frame by frame for 60 frames: the overlay is on the head in every
+  frame (43–45 red px). Alpha: idle, crouch, stand-x, stand-c, block are
+  pixel-identical to CAM-015; the rest differ over the whole screen or only
+  the bottom HUD (timing).
+- **CAM-015 legs** (EXP-0048 `legs.txt`, `LEG_EXP=EXP-0051`): every count
+  equals EXP-0048 — main 156/156 and control 135/135, training 52 and 48,
+  versus 40 and 37, challenger 37 and 34, mirror 34 and 30, watch 52, both
+  carts; refill 24/27 in built and control alike (EXP-0048's known Training
+  dummy expectation). `built_legs.py` now checks the arcade SUIT in place of
+  CAM-015's G2 (Task 3 replaced it; bank `700` colours 8–C read
+  `C735 B2B1 A22C 9188 8108`, every other bank equal to EXP-0048).
+- **Long runs.** The main leg's arcade rounds (Dan, Sodom, then Bison vs
+  Sodom) and the classic mirror match (both sides) show the red beret in
+  round 1 and round 2 and after each scene change; Bison and Sodom keep
+  their colours (`build/EXP-0051/long-runs.png`). No part missing: at most 5
+  overlays per frame (`MAX_BERET_CELLS`) within `CMD_CAPACITY` (facts test).
+- **Speed.** Mirror leg, same script: live to round 1 is 622 frames and round
+  1 to round 2 545 frames on both carts, as EXP-0048 no cart (622, 545;
+  EXP-0048's own 4 MiB run took 911 for round 1 and 545 for round 2). The
+  fight goes live 65 frames later than EXP-0048 (the grown files load from
+  the end of the disc).
+
+Not covered: the 13 other flag-`0004`, 15 flag-`0104`/`0204` and 30 cell-list
+beret entries keep the green beret (Task 4); P2 classic outside the mirror
+match; Versus/Survival long runs; the HUD face. Physical Saturn: Colin.

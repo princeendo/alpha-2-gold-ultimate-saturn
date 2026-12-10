@@ -3,7 +3,7 @@
 usage: beret_masks.py FILES-DIR OUT-DIR
 
 A mask is a 32-byte bitmap per CHA cell (bit i = pixel i, row-major, MSB
-first, unflipped): pixels that are beret (EXP-0049 heuristic) in some frame
+first, unflipped): pixels that are beret (``top_beret``) in some frame
 and never another 8-C pixel in any frame. Writes ``masks.bin`` (``pack``)
 and ``contact-R2.png``: every frame with the SUIT body and the masked pixels
 in R2, as the game would draw them (40 frames per row block, contact.py's
@@ -20,9 +20,31 @@ fs = import_module("research.experiments.EXP-0049.frame_set")
 mk = import_module("research.experiments.EXP-0049.mockup")
 pal = import_module("research.experiments.EXP-0047.palette")
 mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
+fp = import_module("research.experiments.EXP-0049.frame_parts")
 
 NCELLS = 5920
 W, H, COLS = 144, 176, 20
+
+
+def top_beret(pix: dict[tuple[int, int], int]) -> set:
+    """The highest 8-C component (``sc.MIN_BERET``..``MAX_BERET`` px) touching
+    hair (E-F). EXP-0049's ``sc.beret`` (largest hair share) picks a collar or
+    thigh stripe beside a braid in some frames (Task 6)."""
+    body = {q for q, p in pix.items() if 8 <= p <= 12}
+    best: tuple[int, set] | None = None
+    for comp in fp.components(body):
+        if not sc.MIN_BERET <= len(comp) <= sc.MAX_BERET:
+            continue
+        if not any(
+            pix.get((x + a, y + b)) in sc.HAIR
+            for x, y in comp
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))
+        ):
+            continue
+        top = min(y for _, y in comp)
+        if best is None or top < best[0]:
+            best = (top, comp)
+    return best[1] if best else set()
 
 
 def _sets(rows, key: str) -> dict[int, set]:
@@ -101,7 +123,7 @@ def main() -> None:
     files, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     z, _cha, tiles, frames = sc.load(files)
-    rows = rc.census_rows(z, tiles, frames)
+    rows = rc.census_rows(z, tiles, frames, top_beret)
     m = masks(rows)
     (out / "masks.bin").write_bytes(pack(m, NCELLS))
     stock = list(pal.words(z[mk.BODY_OFFSET : mk.BODY_OFFSET + 32]))
