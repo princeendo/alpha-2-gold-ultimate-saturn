@@ -143,6 +143,35 @@ first bank for `free`).
   splitting; the top-row cells also hold hair and skin, so the beret bank
   is a full copy of the sprite bank with 8–12 changed.
 
+## Task 3–5 preview: colour mock-up (2026-12-11)
+
+[mock_colours.py](mock_colours.py) `f156f1a7…7dc2` loads `cammy-p2.mc0` (no
+cart, EXP-0054 image), saves the stock frame, then pokes the classic look
+and saves the same animation frame again (`mock.log` `117c0e7f…4f0b`):
+
+- **Portrait, in the emulator:** run 0's field → `0x1C`; bank `0x7C` = bank
+  `0x63` with 9–15 on R2; sweater (bank `0x62` 10–15) and collar (bank
+  `0x63` 9–15) on SUIT. The stock portrait has 6–7 shades per set and the
+  ramps 5, so each set maps onto its ramp by brightness rank with linear
+  interpolation (words in `mock.log`).
+- **Sprite:** bank `0x60` 8–12 = SUIT in the emulator; the beret pixels
+  (8–12 in the beret cells) are painted R2 on the screenshot, as bank
+  `0x7E` will draw them (45 pixels in the shown frame).
+- Result (`mock-sheet.png` `cfe3dad0…c219`, `mock-head.png`
+  `4c76ebd3…6225`): red beret and green suit on both images; skin, hair,
+  eyes, braid and the tie unchanged; no other cell changes.
+
+Facts found on the way:
+
+- The sprite's parts have the VDP1 horizontal-flip bit (`CMDCTRL` `0x0010`),
+  and the screen shows a command list one frame later, 8 lines lower (VDP1 y
+  + 8 = screenshot y; all 2,227 sprite pixels match).
+- Beret cells must be named by **record cell number**, not by VRAM address
+  (frames share cells): `19CF 19D0 19E4 19E5 19F9 19FA 1A0D 1A0E 1A0F 1A24
+  1A25 1A26 1A3C 1A3D 1A46 1A47 1A4F` — the top row of each of the 8 frames
+  (`sprite-cellnos.png` `33c20326…e3f6`). Shared cells (`19E5`, `19FA`,
+  `1A0F`) are beret cells in every frame that uses them.
+
 ## Reproduction
 
 ```sh

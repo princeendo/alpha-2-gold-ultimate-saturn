@@ -2157,3 +2157,13 @@ in replace mode (`0x0606908A`). In every frame the beret is exactly the 8–12
 pixels of the top-row cells, so no cell needs splitting: type-6 copies of
 her 8 records with the top-row runs on a beret field, plus add mode, give
 the sprite its own beret bank.
+
+## 2026-12-11 — CAM-018 — classic colour mock-up (EXP-0056)
+
+Poked the classic look into a P1 select frame: portrait run 0 on bank
+`0x7C` (R2 beret), sweater and collar on SUIT, sprite 8–12 on SUIT with the
+beret cells' pixels painted R2. Both images show a red beret and green suit
+with everything else stock. The sprite's parts are horizontally flipped and
+reach the screen a frame later; beret cells are named by record cell number
+(17 cells across the 8 frames).
+

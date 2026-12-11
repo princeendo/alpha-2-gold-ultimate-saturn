@@ -38,6 +38,8 @@ leaves classic restores the stock look. Record: [EXP-0056](../../../research/exp
   frame, so no split is needed. Build: Cammy's 8 frames as type-6 records
   (top-row cells field `0x1E`), sprite object `+12` = `FF` (add) for
   every fighter (type-4 records keep field 0 + side).
+- [x] **2d. Colour mock-up** (EXP-0056 `mock_colours.py`): classic look
+  poked in RAM for P1, shown to Colin; ramps mapped by brightness rank.
 - [ ] **3. Portrait beret.** Point the beret parts' palette field at a
   spare bank per side, filled with a copy of bank `0x63` for stock and with
   9–15 red for classic. Prediction: stock Cammy's portrait is unchanged
