@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Repeat the EXP-0026 Arcade acceptance runs on one image.
-# usage: cammy_checks.sh CUE EVIDENCE-DIR CART (cammy|bison|bison18) [continue]
+# usage: cammy_checks.sh CUE EVIDENCE-DIR CART (cammy|classic|bison|bison18) [continue]
 #
 # Cold boot, select the fighter (Cammy with the stock unlock value), win
 # every round from fight1-active to the title, then 6,000 attract frames.
@@ -23,7 +23,7 @@ run="$evidence/$fighter-$cart-$mode"
 GOLD_CART="$cart" bash research/experiments/EXP-0025/launch.sh "$run" "$cue"
 trap 'kill "$(cat "$run/mednafen.pid")" "$(cat "$run/fifo-holder.pid")" 2>/dev/null || true' EXIT
 unlock=()
-[[ "$fighter" == cammy ]] && unlock=(--unlock)
+[[ "$fighter" == cammy || "$fighter" == classic ]] && unlock=(--unlock)
 ./invenv.sh python -B research/experiments/EXP-0025/arcade_run.py "$run" select "$fighter" ${unlock[@]+"${unlock[@]}"}
 if [[ "$mode" == continue ]]; then
     ./invenv.sh python -B "$exp/observe.py" "$run" over 6000 'load fight1-active' lose 'until 2.1.0.0'

@@ -1,8 +1,8 @@
 # EXP-0051 — Classic Cammy's beret overlay (CAM-017)
 
 Task: CAM-017
-Status: IN_PROGRESS
-Confidence: SUPPORTED (Task 1 facts; no image byte changed yet)
+Status: DONE (CAM-017 done 2026-12-09/10; status line corrected 2026-12-10)
+Confidence: VERIFIED in Mednafen (see the result sections below); Task 1's header text was not updated when the build landed
 
 Plan: [CAM-017 beret sprite](../../../docs/superpowers/plans/2026-12-09-cam-017-beret-sprite.md).
 

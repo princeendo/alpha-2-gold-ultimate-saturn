@@ -2097,3 +2097,14 @@ then credits, ranking and title; endings of 3,495 and 3,480 frames, within
 `observe.py`'s 15-frame sampling (Bison's own candidate runs gave both). A
 first candidate run's Start press was not taken (selected `0A`); kept.
 Emulator only.
+
+## 2026-12-10 — CAM-018/019/020 — play reports reproduced (EXP-0055)
+
+Colin logged CAM-018 to CAM-022 from play. Reproduced the three classic
+Cammy screen reports in Mednafen on the EXP-0054 default image (no cart,
+quiet profile), with regular Cammy as control: the select screen ignores
+the third press; the next-opponent map figure and the HUD timer portrait
+show her green suit with a green beret. Harness only (`select classic`,
+per-press screenshots). Also corrected EXP-0051's stale `IN_PROGRESS`
+header. Next: find what draws the select portrait, the map figure and the
+HUD portrait, and how each picks its colours.
