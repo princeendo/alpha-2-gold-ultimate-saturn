@@ -2208,6 +2208,20 @@ slots. Mednafen with no cart and 4 MiB: Saturn plays `S3C`, Arcade plays
 residual check of sound effects (stream fitted out of the capture) was
 rejected: the fit left mostly music. CAM-023 is done in Mednafen.
 
+## 2026-12-11 — CAM-019 — red beret on the next-battle map (EXP-0059)
+
+The map figure is not a portrait: it is Cammy's own `PL1E0.Z` frame
+record, drawn at the human's chunk base `0x8800`, and it already carries
+three EXP-0051 overlay cells. A one-word RAM poke of B2's base test turned
+the beret red (38 pixels) and left plain Cammy alone. The B2 cave was full;
+the rewrite fits by taking the side from bit 4 of the base and writing
+COLR as two bytes. Fight comparisons in one emulator process drifted even
+unpatched; fresh-process passes were equal, so only those count. A first
+attempt stopped at the WINNER screen (`1.2.3.5`), where classic's portrait
+is stock blue: logged as CAM-027. Cold-boot clears: red on all 7 maps with
+no cart and 4 MiB; whole-screen diffs between runs were dropped because
+the courses and background frames do not match.
+
 ## CAM023-TEST hardware
 
 2026-12-11 · Colin's physical Saturn report

@@ -27,6 +27,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
                          [--cammy-demo RULE] [--classic-cammy {on,off}]
                          [--cammy-ending {on,off}] [--select-cue {on,off}]
+                         [--map-beret {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -72,6 +73,10 @@ the select screen (CAM-018, EXP-0056): a grown ``SELECT.Z`` gives her
 portrait and small sprite beret banks of their own, red with the arcade suit
 greens when the classic mark is set. ``--select-cue off`` reproduces the
 EXP-0054 image.
+``--map-beret on`` (the default with classic Cammy) gives classic Cammy her
+red beret on the next-battle map (CAM-019, EXP-0059): the EXP-0051 overlay
+dispatcher in ``0.BIN`` also accepts the map figure's base ``0x8800``, read
+as P1. ``--map-beret off`` keeps EXP-0051's dispatcher.
 """
 
 import argparse
@@ -563,6 +568,7 @@ def main() -> None:
     parser.add_argument("--classic-cammy", choices=CLASSIC_CAMMY, default=None)
     parser.add_argument("--cammy-ending", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--select-cue", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--map-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     if args.cammy_ending is None:
@@ -573,6 +579,8 @@ def main() -> None:
             if args.classic_cammy != "off" and args.cammy_demo == "final"
             else "off"
         )
+    if args.map_beret is None:
+        args.map_beret = args.select_cue
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
     except ValueError as error:
@@ -618,6 +626,11 @@ def main() -> None:
             parser.error("--select-cue on needs classic Cammy")
         cue_build = import_module("research.experiments.EXP-0056.select_cue")
         grown["SELECT.Z"] = cue_build.build(merged["SELECT.Z"])
+    if args.map_beret == "on":
+        if not classic:
+            parser.error("--map-beret on needs classic Cammy")
+        beret = import_module("research.experiments.EXP-0059.map_beret")
+        merged[PROGRAM] = beret.build(merged[PROGRAM])
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]
