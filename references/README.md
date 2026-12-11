@@ -47,6 +47,25 @@ on read.
 | `ssf2.zip` | 10330846 | `51d045c96091f0f129838aa434b9350b6e68396559f95cdd0f22892cd4ecf8c6` |
 | `ssf2t.zip` | 11892505 | `359337a89e7ed65b63424dd3e90281db8b73db7add3d24278ec9918de449435e` |
 
+## X-Men vs. Street Fighter Arcade Sets
+
+`SRC-004` is the CPS-2 *X-Men vs. Street Fighter* parent (`xmvsf`, Europe
+`961004`) and its USA clone (`xmvsfu`, `961023`), from an FBNeo 1.0.0.2
+split set, supplied by Colin on 2026-12-11 for `CAM-022` as the lead for
+Cammy's arcade theme (she is not in the `sfz2al` reference). The sound
+program (`xvs.01`, `xvs.02`) and QSound samples (`xvs.11m`, `xvs.12m`) are
+only in the parent; the clone carries its program ROMs and key. MAME 0.289
+audited both sets as good with the existing `qsound_hle.zip`. They are kept
+in ignored `local/references/arcade/`. Capcom's copyright applies; only
+measurements and our own scripts are tracked. Every ZIP and member, with
+byte size, CRC-32 and SHA-256, is in [xmvsf_roms.tsv](xmvsf_roms.tsv); every
+stored CRC matched on read.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `xmvsf.zip` | 19605648 | `5ec28daab8721d4e99752d7aa40d9217364076ce604d48d99ba00e12445e9d90` |
+| `xmvsfu.zip` | 624156 | `0c9874a2c4f11d0bbb2e83088b98627aea8a371ca60f8be25ffb4d6cc237b00b` |
+
 ## Input Inventory
 
 The original archives are from the supplied `alpha_2_base` folder, with

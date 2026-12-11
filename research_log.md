@@ -2180,3 +2180,15 @@ shows for P1, P2 and both, and the classic, plain, Bison and `18` clears
 pass with no cart and 4 MiB, through a continue and re-entry. CAM-018 is
 done in Mednafen; hardware sign-off is Colin's.
 
+## 2026-12-11 — CAM-022 — Cammy's theme in the XvSF arcade ROM (EXP-0057)
+
+Colin supplied the FBNeo `xmvsf`/`xmvsfu` sets. A Service Mode sweep of all
+128 QSound commands found music on `01`–`2B`, but none matched Saturn
+`S3C` by waveform, and chroma could not tell any cue from the Gen control,
+so the Saturn theme is not an XvSF track. Rejected leads: the `A0`–`B3`
+tables at `0x78956`/`0x7897C` (voices, not music) and the `000E` RAM write
+at `0x1AC8` (a countdown that happened to equal the cue). Attract fights
+showed the 1P cue is not the stage's. Versus runs that changed only P2's
+point character settled it: the cue is `0x0B` + character ID, so Cammy is
+`1C` (about 4.0 s intro + 67.65 s loop). CAM-022 is answered; building the
+swap is a separate task.
