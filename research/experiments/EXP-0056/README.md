@@ -1,8 +1,10 @@
 # EXP-0056 — Classic Cammy's select-screen cue (CAM-018)
 
 Task: CAM-018
-Status: IN_PROGRESS
-Confidence: SUPPORTED (Task 1 facts; no image byte changed yet)
+Status: DONE
+Confidence: VERIFIED in Mednafen (P1 and P2 on the select screen; cold boot,
+P1, no cart and 4 MiB, a continue and re-entry). Not run on a Saturn:
+physical sign-off is Colin's.
 
 Plan: [CAM-018 select cue](../../../docs/superpowers/plans/2026-12-11-cam-018-select-cue.md).
 
@@ -172,6 +174,83 @@ Facts found on the way:
   (`sprite-cellnos.png` `33c20326…e3f6`). Shared cells (`19E5`, `19FA`,
   `1A0F`) are beret cells in every frame that uses them.
 
+## Build and gate (2026-12-11)
+
+[select_cue.py](select_cue.py) `fdae6190…2956` builds the grown `SELECT.Z`;
+`EXP-0027/build_combined.py` `25101afd…15e4` adds `--select-cue {on,off}`
+(on by default with classic Cammy and `--cammy-demo final`). The design is
+in the module docstring. Output: `SELECT.Z` 153,124 bytes `4e8ebf99…60f7`
+(stock 152,232), relocated to LBA 204992; Track 1 `f2be4cdd…e4d6`
+(`build-image.log` `332e60d4…6215`). `0.BIN` is unchanged from EXP-0054.
+
+Three faults found and fixed on the way:
+
+- **Banks with P2 joined.** With P2 in, the classic sprite beret came out
+  garbled: bank `0x7E` is used by the 2P marker. [bank_usage.py](bank_usage.py)
+  `e9f930d6…a1ab` (`banks/banks.log` `ce1130b7…2e33`, run before a lint-only
+  rename) records VDP1 banks over a two-player session (each player walks
+  every cell, both press Start six times on Bison) and paints every other
+  bank at three moments: VDP1 uses `00`, `60`–`79`, `7D`–`7F`; `01`–`1A`,
+  `1D`–`21`, `23`–`5F`, `7A` and `7C` change nothing. Only `7A` and `7C`
+  are free at the top, which the portrait keeps. The sprite now draws from
+  base bank `0x30` (colour word `0x3D00` for `0x4000`, add mode, set only
+  once no CRAM upload is pending) with copies of `0x60`/`0x61` in
+  `0x30`/`0x31` and berets at `0x4E`/`0x4F` (field `0x1E`).
+- **Flips.** Type-4 records take part flips from cell bits 14–15
+  (`0x06011D64`: `(cell >> 10) & 0x30`, cell `& 0x3FFF`); type-6 records
+  take them from field bits 5–6 (`0x06011ECC`: `(field & 0x60) ^ ((cell >> 10)
+  & 0x30)`, shifted one bit right, so cell flags land one bit low). Frames 2
+  and 6 hold cell `C791`; copied as is, the flipped part vanished. Each cell's
+  flip bits now move to the field (`type6_cell`).
+- A 160-frame framebuffer trace on plain Cammy (P1 and P2 at the Bison cell,
+  sprite indices and opacity compared each frame, so the bank shift does not
+  count) found that fault; after the fix all 160 frames, every animation
+  frame about three times, match stock (`dumpA`/`dumpB` `gate.log`, both
+  `b97b5525…fb6d`).
+
+**A/B gate** ([select_gate.py](select_gate.py) `d9d6b11f…0379`, under
+`EXP-0028/launch.sh`, from `roster.mc0` of the EXP-0054 image; pass B pokes
+the new `SELECT.Z`): both passes log the same IDs and marks (`gate.log`
+`7a42738f…2956`). P1 and P2 each walk to Bison and press Start: `0A → 18 →
+1E → 1E` (mark 1) for P1, then P2, then P1 three more times, left, and back.
+Hover, ID `18`, plain Cammy on either side and every side not showing
+classic are pixel-identical to stock in all 36 shots. Only a side showing
+classic differs (5,672–5,774 pixels per side): green suit and red beret on
+both images, P1, P2 and both at once (`cue-sheet.png` `a0311d1f…9387`).
+
+**Boot runs** on the built image (`EXP-0027/cammy_checks.sh`, no exceptions in
+any; ending length from `(1,5,1,1)` to `(1,5,3,0)`):
+
+| Run | Ending (frames) | After | Log SHA-256 |
+| --- | ---: | --- | --- |
+| Classic, no cart | 2,535 | credits, ranking, title, attract | `d1853868…bc0b` |
+| Classic, 4 MiB | 2,535 | same | `aa90eb5e…6ed4` |
+| Classic, no cart, game over, continue, reselect (plain), clear | 2,535 | title | `a56e606b…88a8` |
+| Plain Cammy, no cart | 2,535 | same | `94625496…d7e0` |
+| Stock Bison, no cart | 3,480 | same | `c7d6861b…a83c` |
+| Stock ID `18`, no cart | 3,480 | same | `447a0a02…2d5b` |
+
+The select presses of the classic runs show the cue with no cart and with
+4 MiB, and plain Cammy shows stock (`boot-presses.png` `3f3814e4…493f`).
+After a classic game over and continue, the re-entered select screen shows
+plain Cammy in stock blue (`continue-roster.png`), and from that re-entry
+state, picking classic again shows the cue (`reentry/reentry.png`;
+`reentry.log`: `18 00`, `1E 00`, `1E 01`).
+
+## Conclusion and uncertainty
+
+Verified in Mednafen: the classic press turns both select images green with
+a red beret for P1, P2 or both; every other state matches the stock screen
+pixel for pixel; classic, plain Cammy, Bison and ID `18` still clear to the
+title with the EXP-0054 ending lengths.
+
+Not established: the random cell and the cursor-flash timing beyond the
+tested sequence; the Versus and Training select screens (only Arcade
+ran); P2 through a full Arcade run; 1 MiB and backup-RAM carts; the variables at
+`0x0608B2A8..B2C3`, which the grown file zeroes at load (only `B2BC` and
+`B2BE` are used on this path, both written first; the rest were not traced
+in other flows). Physical Saturn sign-off is Colin's.
+
 ## Reproduction
 
 ```sh
@@ -184,3 +263,46 @@ for m in commands cells cellmap free "free 00" "runs 1e 7e 0" "runs 1e 7e 0 2 4 
   kill "$(cat $ev/mednafen.pid)" "$(cat $ev/fifo-holder.pid)"
 done
 ```
+
+Build and gate (2026-12-11):
+
+```sh
+ev=$PWD/local/evidence/EXP-0056
+./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 --with pillow==13.0.0 python -B \
+  -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
+  build/EXP-0056/image local/evidence/EXP-0003/track1-files.json \
+  local/evidence/EXP-0005/final-isolated/run.wav \
+  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin > $ev/build-image.log
+./invenv.sh python -m tools.disc.iso9660 \
+  "build/EXP-0056/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
+  --extract build/EXP-0056/files > build/EXP-0056/track1.json
+ref="$PWD/build/EXP-0054/image/Street Fighter Collection (USA) (Disc 2).cue"
+# Bank use (two players), then the A/B gate; roster.mc0 = EXP-0054 image at the roster.
+for v in banks gateA gateB; do
+  mkdir -p $ev/$v && cp $ev/roster.mc0 $ev/$v/
+  GOLD_CART=none bash research/experiments/EXP-0028/launch.sh $ev/$v "$ref"
+  case $v in
+    banks) ./invenv.sh --with pillow==13.0.0 python -B research/experiments/EXP-0056/bank_usage.py $ev/$v > $ev/$v/banks.log ;;
+    gateA) ./invenv.sh python -B research/experiments/EXP-0056/select_gate.py $ev/$v g > $ev/$v/gate.log ;;
+    gateB) ./invenv.sh python -B research/experiments/EXP-0056/select_gate.py $ev/$v g \
+             --poke build/EXP-0056/files/SELECT.Z > $ev/$v/gate.log ;;
+  esac
+  kill "$(cat $ev/$v/mednafen.pid)" "$(cat $ev/$v/fifo-holder.pid)"
+done
+cue="$PWD/build/EXP-0056/image/Street Fighter Collection (USA) (Disc 2).cue"
+c=research/experiments/EXP-0027/cammy_checks.sh
+bash $c "$cue" $ev/checks none classic > $ev/checks/checks-classic-none.log 2>&1
+bash $c "$cue" $ev/checks extram4 classic > $ev/checks/checks-classic-4m.log 2>&1
+bash $c "$cue" $ev/checks none classic continue > $ev/checks/checks-classic-cont.log 2>&1
+bash $c "$cue" $ev/checks none cammy > $ev/checks/checks-cammy-none.log 2>&1
+bash $c "$cue" $ev/checks none bison > $ev/checks/checks-bison.log 2>&1
+bash $c "$cue" $ev/checks none bison18 > $ev/checks/checks-bison18.log 2>&1
+```
+
+The 160-frame trace and the re-entry pick were one-off scripts: the trace
+is `select_gate.py` with, after shot `p1-2-1`, 160 single-frame steps
+logging a hash of `vdp1fb0` (opacity and colour index per pixel) and the
+sprite's script entry; the re-entry pick loads
+`checks/classic-none-continue/roster.mc0`, moves right, right, down ×3 and
+presses Start three times, 40 frames apart.
+

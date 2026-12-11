@@ -2167,3 +2167,16 @@ with everything else stock. The sprite's parts are horizontally flipped and
 reach the screen a frame later; beret cells are named by record cell number
 (17 cells across the 8 frames).
 
+## 2026-12-11 — CAM-018 — select cue built and gated (EXP-0056)
+
+Built the cue into a grown `SELECT.Z`. Two first-build faults: with P2
+joined the sprite beret was garbled, because the 2P marker uses bank
+`0x7E` (the earlier spare-bank check was P1-only), so the sprite now draws
+from base bank `0x30` with berets on `0x4E`/`0x4F`. And one flipped part
+vanished in two frames, because type-6 records take flips from the field
+word, not the cell word. A framebuffer trace found that fault. After both
+fixes every non-classic select state matches stock pixel for pixel, classic
+shows for P1, P2 and both, and the classic, plain, Bison and `18` clears
+pass with no cart and 4 MiB, through a continue and re-entry. CAM-018 is
+done in Mednafen; hardware sign-off is Colin's.
+

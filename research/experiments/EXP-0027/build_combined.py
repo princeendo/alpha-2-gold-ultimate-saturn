@@ -26,7 +26,7 @@ selector at 0x0600BD00. Every other address is the prototype's.
 usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
                          [--cammy-demo RULE] [--classic-cammy {on,off}]
-                         [--cammy-ending {on,off}]
+                         [--cammy-ending {on,off}] [--select-cue {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
@@ -61,6 +61,11 @@ and text in Bison's ending scenes, from a grown ``ENDING0A.PAK`` and
 ``ENDING.Z`` and six repointed table literals, and restores the stock pack
 loader and credits fade-in that the EXP-0026 stand-in replaced.
 ``--cammy-ending off`` reproduces the EXP-0051 image.
+``--select-cue on`` (the default with classic Cammy) shows classic Cammy on
+the select screen (CAM-018, EXP-0056): a grown ``SELECT.Z`` gives her
+portrait and small sprite beret banks of their own, red with the arcade suit
+greens when the classic mark is set. ``--select-cue off`` reproduces the
+EXP-0054 image.
 """
 
 import argparse
@@ -511,9 +516,16 @@ def main() -> None:
     )
     parser.add_argument("--classic-cammy", choices=CLASSIC_CAMMY, default=None)
     parser.add_argument("--cammy-ending", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--select-cue", choices=CAMMY_ENDING, default=None)
     args = parser.parse_args()
     if args.cammy_ending is None:
         args.cammy_ending = "on" if args.cammy_demo == "final" else "off"
+    if args.select_cue is None:
+        args.select_cue = (
+            "on"
+            if args.classic_cammy != "off" and args.cammy_demo == "final"
+            else "off"
+        )
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
     except ValueError as error:
@@ -553,6 +565,11 @@ def main() -> None:
         merged[PROGRAM] = built[PROGRAM]
         grown["ENDING.Z"] = built["ENDING.Z"]
         grown[ending.PACK] = built[ending.PACK]
+    if args.select_cue == "on":
+        if not classic:
+            parser.error("--select-cue on needs classic Cammy")
+        cue_build = import_module("research.experiments.EXP-0056.select_cue")
+        grown["SELECT.Z"] = cue_build.build(merged["SELECT.Z"])
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

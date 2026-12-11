@@ -27,7 +27,7 @@ leaves classic restores the stock look. Record: [EXP-0056](../../../research/exp
 - [x] **2. Where the part data lives** (portrait record, objects, bank
   override, code space: EXP-0056). Still open for Task 4: the sprite
   frames' format and where its cells come from.
-- [ ] **2b (was 2).** Find each object's colour word and
+- [x] **2b (was 2).** Find each object's colour word and
   the part lists (portrait layout runs, the small sprite's 8 frames): file,
   offset, format, and whether other fighters share them. Re-run the
   spare-bank check with P2 joined, the cursor on every cell, the random
@@ -40,21 +40,27 @@ leaves classic restores the stock look. Record: [EXP-0056](../../../research/exp
   every fighter (type-4 records keep field 0 + side).
 - [x] **2d. Colour mock-up** (EXP-0056 `mock_colours.py`): classic look
   poked in RAM for P1, shown to Colin; ramps mapped by brightness rank.
-- [ ] **3. Portrait beret.** Point the beret parts' palette field at a
+- [x] **3. Portrait beret.** Point the beret parts' palette field at a
   spare bank per side, filled with a copy of bank `0x63` for stock and with
   9–15 red for classic. Prediction: stock Cammy's portrait is unchanged
   pixel for pixel.
-- [ ] **4. Small-sprite beret.** For each of the 8 frames, list the beret
+- [x] **4. Small-sprite beret.** For each of the 8 frames, list the beret
   parts; where a part mixes beret and suit pixels, split it into two cells
   (beret-only and the rest) in Cammy's select data. Point the beret parts
   at a spare bank per side (a copy of bank `0x60` for stock; 8–12 red for
   classic). Prediction as in Task 3.
-- [ ] **5. Trigger and colours.** On the press that sets the mark, write
+- [x] **5. Trigger and colours.** On the press that sets the mark, write
   the classic colours (suit greens and the red beret banks) into both CRAM
   shadows and set the upload flag; any change of cell byte runs the stock
   copies and restores the stock look.
-- [ ] **6. Gate.** On the built image, no cart and 4 MiB: P1 and P2 select
+- [x] **6. Gate.** On the built image, no cart and 4 MiB: P1 and P2 select
   classic and see the cue; the next press, a cursor move and a re-entry
   restore stock; regular Cammy, Bison, ID `18` and another fighter match
   the stock image's select screen; the classic fight, map and ending runs
   still pass (EXP-0051/0054 legs). Physical sign-off is Colin's.
+
+Done (EXP-0056 "Build and gate"): portrait berets on banks `0x7C`/`0x7A`;
+the small sprite moved to base bank `0x30` (`0x7E` is the 2P marker's bank
+with P2 joined) with berets on `0x4E`/`0x4F`; no cell needed splitting; the
+trigger is a key change (other, Cammy, classic) in state 2 of each object.
+Not run: Versus and Training select screens, other carts.
