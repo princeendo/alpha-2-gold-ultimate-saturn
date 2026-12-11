@@ -55,15 +55,51 @@ after two presses, from EXP-0055 `select_probe.py`).
   `0x7F` unless the colour word changes. Not yet checked: P2 joined, the
   cursor flash, the random cell, other fighters' frames.
 
+## Task 2 (part): where the part data lives, and the bank budget (2026-12-11)
+
+[select_draw.py](select_draw.py) now `2bf45acf…8d82` (adds `runs`, and a
+first bank for `free`).
+
+- **Objects.** A PC log on the builder entry `0x0601193C` shows two calls
+  per frame for P1: part list `0x0607B312` with object `0x06050F84` (the
+  portrait) and `0x0607D00E` with object `0x06051014` (the small sprite).
+  Both lists lie inside `SELECT.Z` (base `0x06066000`, end `0x0608B2A8`),
+  so they are disc data.
+- **Portrait record** `0x0607B30E`: `u16 0x4C` (76 cells), `u16 6`, rows
+  `0x0607D412`, then 12 runs `(u16 first cell, u16 field, u16 count-1)`
+  from `0x0607B318`: `0655 3 0A`, `0660 4 0`, `0661 3 3`, `0665 4 3`,
+  `0669 3 8`, `0672 2 0`, `0673 3 1`, `0675 2 1`, `0677 3 1`, `0679 2 5`,
+  `067F 3 1`, `0681 2 1F` (field-3 cells: 30, as the commands show).
+- **Bank override.** Object bytes `+12`/`+13` (`0x06011F06`): the portrait
+  has `FF`/`00`, which adds `+13` to each run's field (P2's portrait banks
+  are 3 higher); the small sprite has `01`/`00`, which **replaces** every
+  part's field with `+13` (P2: bank `0x61`). So today the sprite's
+  per-part fields are ignored.
+- **Run 0 is the beret.** Moving run 0 (11 cells) to field `0x1E` and
+  painting bank `0x7E` red reddens the beret and the hair cells on top of
+  it and nothing else (`runs-1e-7e-0.png` `2ff98e70…de7e`); moving every
+  field-3 run reddens the collar too (`runs-1e-7e-0-2-4-6-8-10.png`
+  `7d2bd06f…5266`). A bank copied from `0x63` with 9–15 red would give a
+  red beret with the stock hair.
+- **No wrap.** Field `0x21` (bank `0x81`) does not draw bank `0x01`: the
+  run shows garbled colours (`runs-21-01-0.png` `5de57331…d54d`). Banks
+  `0x00`–`0x02` are unused on this frame (`free-all.log` `2b9619c7…959c`:
+  only `0x1B`, `0x1C`, `0x22` change below `0x40`) but cannot be reached.
+- **Budget.** The reachable spare banks are `0x7A`, `0x7C`, `0x7E`,
+  `0x7F`. A portrait beret needs a pair (P1, P1 + 3): only (`0x7C`,
+  `0x7F`). A small-sprite beret needs (P1, P1 + 1): only (`0x7E`, `0x7F`).
+  Both need `0x7F` for P2, so the two P2 berets cannot both have a bank of
+  their own with the stock add values.
+
 ## Reproduction
 
 ```sh
 ev=$PWD/local/evidence/EXP-0056
 cue="$PWD/build/EXP-0054/image/Street Fighter Collection (USA) (Disc 2).cue"
 f=research/experiments/EXP-0056/select_draw.py
-for m in commands cells cellmap free; do
+for m in commands cells cellmap free "free 00" "runs 1e 7e 0" "runs 1e 7e 0 2 4 6 8 10" "runs 21 01 0"; do
   bash research/experiments/EXP-0025/launch.sh $ev "$cue"
-  ./invenv.sh --with pillow==13.0.0 python -B $f $ev $m > $ev/$m.log
+  ./invenv.sh --with pillow==13.0.0 python -B $f $ev ${=m} > "$ev/$m.log"  # zsh; free 00 -> free-all.log
   kill "$(cat $ev/mednafen.pid)" "$(cat $ev/fifo-holder.pid)"
 done
 ```

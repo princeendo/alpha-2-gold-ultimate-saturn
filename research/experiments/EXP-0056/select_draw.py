@@ -3,7 +3,8 @@
 usage: select_draw.py RUN-DIR commands      banks, cells and sources of her parts
        select_draw.py RUN-DIR cells          colour use over 240 frames
        select_draw.py RUN-DIR cellmap        cell maps (beret/suit indices red)
-       select_draw.py RUN-DIR free           which CRAM banks 0x40-0x7F show
+       select_draw.py RUN-DIR runs FIELD BANK RUN...  move portrait runs, paint BANK
+       select_draw.py RUN-DIR free [FIRST]   CRAM banks FIRST-0x7F (hex, default 40)
 
 RUN-DIR is an EXP-0025 ``launch.sh`` run holding ``cammy-p2.mc0``: the
 Arcade roster with P1 on Cammy after two Start presses (EXP-0055
@@ -29,6 +30,7 @@ import render_vdp1  # noqa: E402
 BANKS = (0x600, 0x620, 0x630, 0x640)
 SHADOWS = (0x53C0C, 0x54C0C)  # work RAM H offsets of the CRAM shadows
 UPLOAD = 0x53C07
+PORTRAIT_RUNS = 0x0607B318  # Cammy's portrait record 0x0607B30E: (cell, field, count-1)
 
 
 def parts(agent, banks=BANKS):
@@ -126,7 +128,7 @@ def free(agent, pad, run) -> None:
     pad.advance(6)
     base = shot()
     unchanged = []
-    for bank in range(0x40, 0x80):
+    for bank in range(int(sys.argv[3], 16) if len(sys.argv) > 3 else 0x40, 0x80):
         load()
         pad.advance(1)
         for offset in SHADOWS:
@@ -141,15 +143,31 @@ def free(agent, pad, run) -> None:
     print("unchanged banks", " ".join(f"{b:02x}" for b in unchanged))
 
 
+def runs(agent, pad, run) -> None:
+    """Move portrait runs (RUN-DIR runs FIELD BANK RUN...) and paint BANK red."""
+    field, bank = int(sys.argv[3], 16), int(sys.argv[4], 16)
+    for index in sys.argv[5:]:
+        agent.bus_write(PORTRAIT_RUNS + 6 * int(index) + 2, field.to_bytes(2, "big"))
+    for offset in SHADOWS:
+        agent.write("workramh", offset + bank * 32, b"\x80\x1f" * 16)
+    agent.write("workramh", UPLOAD, b"\x01")
+    pad.advance(6)
+    agent.screenshot(run / f"runs-{field:02x}-{bank:02x}-{'-'.join(sys.argv[5:])}.png")
+
+
 def main() -> None:
     run, mode = Path(sys.argv[1]).resolve(), sys.argv[2]
     pad = pads.Pad(run)
     agent = pad.agent
     agent.run()
     agent.command(f"loadstate {run / 'cammy-p2.mc0'}", "pause")
-    {"commands": commands, "cells": cells, "cellmap": cellmap, "free": free}[mode](
-        agent, pad, run
-    )
+    {
+        "commands": commands,
+        "cells": cells,
+        "cellmap": cellmap,
+        "free": free,
+        "runs": runs,
+    }[mode](agent, pad, run)
 
 
 if __name__ == "__main__":

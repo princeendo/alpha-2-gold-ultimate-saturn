@@ -2128,3 +2128,13 @@ the beret parts can be moved to a spare bank by data. Neither bank has a
 spare index. Spare reachable banks with P1 alone: `0x7A 0x7C 0x7E 0x7F`.
 The small sprite's beret cells sit next to suit pixels, so some cells may
 need splitting. Plan written; next is Task 2 (where the part data lives).
+
+## 2026-12-11 — CAM-018 — select part data and bank budget (EXP-0056 Task 2)
+
+Portrait runs (`0x0607B30E`) and small-sprite frames (`0x0607D00E`) are
+`SELECT.Z` data. Moving the portrait's run 0 to a spare bank isolates the
+beret. The small sprite's object replaces every part's bank (`+12` = 1), so
+its per-part fields are unused. Bank numbers do not wrap past `0x7F`.
+The reachable spare banks `0x7A 0x7C 0x7E 0x7F` give one P1/P2 pair for
+the portrait (`0x7C`/`0x7F`) and one for the sprite (`0x7E`/`0x7F`): P2's
+two berets collide on `0x7F`. Asked Colin.
