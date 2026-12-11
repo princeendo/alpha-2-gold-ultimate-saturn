@@ -1,0 +1,46 @@
+# CAM-018: classic Cammy's select-screen cue
+
+Colin (2026-12-10/11): when the third Start press on the Bison cell picks
+classic Cammy, the select screen must show it. Both the large portrait and
+the small sprite change to her classic look: the arcade suit greens (SUIT,
+CAM-017) and the red beret (R2 `0F00`). Any press or cursor move that
+leaves classic restores the stock look. Record: [EXP-0056](../../../research/experiments/EXP-0056/README.md).
+
+## Facts this rests on
+
+- EXP-0055: both colour copies run only on a cell-byte change; the chooser
+  (CAM-015 H1b/H1c, `SELECT.Z` `0x06068FE8`..`0x0606900D`) sets the mark
+  `+0x11F` on every press. Portrait: 48 words, banks `0x62`–`0x64` (P1),
+  `0x65`–`0x67` (P2). Small sprite: 16 words, bank `0x60` (P1), `0x61`
+  (P2). Upload flag `0x06053C07`.
+- EXP-0056 Task 1: parts are drawn by `0.BIN`'s object builder; a part's
+  bank comes from its 5-bit palette field. Spare reachable banks (P1
+  only): `0x7A`, `0x7C`, `0x7E`, `0x7F`.
+
+## Tasks
+
+- [x] **1. How both images are drawn** (EXP-0056 Task 1).
+- [ ] **2. Where the part data lives.** Find each object's colour word and
+  the part lists (portrait layout runs, the small sprite's 8 frames): file,
+  offset, format, and whether other fighters share them. Re-run the
+  spare-bank check with P2 joined, the cursor on every cell, the random
+  cell, and through the selection hand-off. Find code space for Task 5
+  (`SELECT.Z`, `0.BIN` unclaimed runs).
+- [ ] **3. Portrait beret.** Point the beret parts' palette field at a
+  spare bank per side, filled with a copy of bank `0x63` for stock and with
+  9–15 red for classic. Prediction: stock Cammy's portrait is unchanged
+  pixel for pixel.
+- [ ] **4. Small-sprite beret.** For each of the 8 frames, list the beret
+  parts; where a part mixes beret and suit pixels, split it into two cells
+  (beret-only and the rest) in Cammy's select data. Point the beret parts
+  at a spare bank per side (a copy of bank `0x60` for stock; 8–12 red for
+  classic). Prediction as in Task 3.
+- [ ] **5. Trigger and colours.** On the press that sets the mark, write
+  the classic colours (suit greens and the red beret banks) into both CRAM
+  shadows and set the upload flag; any change of cell byte runs the stock
+  copies and restores the stock look.
+- [ ] **6. Gate.** On the built image, no cart and 4 MiB: P1 and P2 select
+  classic and see the cue; the next press, a cursor move and a re-entry
+  restore stock; regular Cammy, Bison, ID `18` and another fighter match
+  the stock image's select screen; the classic fight, map and ending runs
+  still pass (EXP-0051/0054 legs). Physical sign-off is Colin's.

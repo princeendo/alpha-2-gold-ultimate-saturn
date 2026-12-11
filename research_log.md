@@ -2118,3 +2118,13 @@ nothing. EXP-0046's `0x0604F1AC` and `0x060477FC` are not read on this
 screen (a read watch saw no hits). A RAM blue-to-green swap of the 48
 colours greens the large portrait (beret and eyes too); the small sprite is
 unaffected. The cue's look is Colin's call.
+
+## 2026-12-11 — CAM-018 — select-screen drawing (EXP-0056 Task 1)
+
+Colin chose a red beret on both the portrait and the small sprite. Both are
+16×16 parts rebuilt every frame by `0.BIN`'s object builder; each part's
+bank is its object's colour word + `0x600` + 16 × a 5-bit palette field, so
+the beret parts can be moved to a spare bank by data. Neither bank has a
+spare index. Spare reachable banks with P1 alone: `0x7A 0x7C 0x7E 0x7F`.
+The small sprite's beret cells sit next to suit pixels, so some cells may
+need splitting. Plan written; next is Task 2 (where the part data lives).
