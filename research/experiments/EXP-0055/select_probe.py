@@ -2,6 +2,7 @@
 
 usage: select_probe.py RUN-DIR watch KIND RANGE...  (KIND read or write)
        select_probe.py RUN-DIR mock
+       select_probe.py RUN-DIR groups FIRST[-LAST]...  (colour indices 0-47)
 
 RUN-DIR is an EXP-0025 ``launch.sh`` run holding ``roster.mc0`` (the Arcade
 roster from ``arcade_run.py``). Both modes unlock the roster (``0xCC3A``),
@@ -46,7 +47,7 @@ def main() -> None:
     agent.clear_events()
     if mode == "watch":
         agent.command("bpmode log", f"bp {sys.argv[3]} " + " ".join(sys.argv[4:]))
-    for press in range(3 if mode == "watch" else 2):
+    for press in range(3 if mode == "watch" else 2):  # mock and groups stop on Cammy
         pad.hold("start", 6)
         pad.advance(45)
         hits: dict[tuple, int] = {}
@@ -58,6 +59,20 @@ def main() -> None:
         fighter = agent.read("workramh", 0x4F626, 1).hex()
         mark = agent.read("workramh", 0x4F6A3, 1).hex()
         print(f"press {press + 1} id {fighter} mark {mark} hits {hits}", flush=True)
+    if mode == "groups":
+        # Paint each colour group pure red in turn; one screenshot per group.
+        words = agent.read("workramh", SHADOWS[0], 96)
+        for name in sys.argv[3:]:
+            first, _, last = name.partition("-")
+            data = bytearray(words)
+            for i in range(int(first), int(last or first) + 1):
+                data[2 * i : 2 * i + 2] = b"\x80\x1f"
+            for offset in SHADOWS:
+                agent.write("workramh", offset, bytes(data))
+            pad.advance(4)
+            agent.screenshot(run / f"group-{name}.png")
+        for offset in SHADOWS:
+            agent.write("workramh", offset, words)
     if mode == "mock":
         words = struct.unpack(">48H", agent.read("workramh", SHADOWS[0], 96))
         blue = [

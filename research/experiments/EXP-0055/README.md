@@ -50,7 +50,7 @@ which code draws the map figure and HUD portrait.
 
 ## CAM-018 trace: why the select screen ignores the third press
 
-[select_probe.py](select_probe.py) (`e10db43d…324e`) replays the classic
+[select_probe.py](select_probe.py) (`2ae5562d…e54f`; `groups` mode added later) replays the classic
 run's `roster.mc0` on the same image, moves to the Bison cell and presses
 Start three times.
 
@@ -59,7 +59,7 @@ Start three times.
   by searching RAM for her 96 roster bytes) fires only in the `SELECT.Z`
   copy loop `0x06069DE0..0x06069DF4` (PR `0x06069C32`), on press 1 (ID `18`)
   and press 2 (ID `1E`), never on press 3 (`watch-write.log`
-  `28fc1c68…b9b9`). The loop is `0x06069D8C`: it copies 48 words from VDP1
+  `28fc1c68…b9b9`). The loop is `0x06069D8C`: it copies 48 words from VDP2
   VRAM `0x25E73680` plus an offset from the 12-byte per-ID record at
   `0x0604F02C` (indexed by the colour choice at `+0xCC`) into the CRAM
   shadow buffers at `0x06053C0C + 0xC00` and `0x06054C0C + 0xC00`.
@@ -79,12 +79,29 @@ Start three times.
   `mock.log` `176c350c…5603`). Her beret goes green with the sweater, and
   indices 42–46 include her eyes, so a real palette needs hand-picked
   entries. The small sprite beside the roster did not change: it takes its
-  colours from elsewhere (not traced).
+  colours from elsewhere (traced below).
+- **Portrait banks** (`groups` mode, `groups.png` `ec0000de…b313`): the 48
+  words are CRAM banks `0x62`–`0x64` (shadow `+0xC40`). Bank `0x62`'s
+  10–15 is the sweater, bank `0x63`'s 9–15 (48-index 25–31) is the beret
+  **and** the collar cells round the tie, bank `0x63`'s 1–8 is the hair,
+  bank `0x64`'s 10–14 the eyes. So beret and collar share colours, but by
+  cell: a red portrait beret needs its cells pointed at a spare bank (a copy
+  of `0x63` with 9–15 red), not a palette change alone.
+- **Small sprite** (`watch-bank60.log` `fbfcb944…977e`): it uses CRAM bank
+  `0x60` (P1). `SELECT.Z` `0x0606932E` copies 16 words from VDP2 VRAM
+  `0x25E77340` + the per-ID u16 at `0x0604EFEC` + 160 × the colour choice
+  (`+0xCC`) into both shadows and sets the upload flag `0x06053C07`; its
+  caller `0x06069226` has the same cell-byte test, so press 3 skips it too.
+  Painting each index red (`sprite-indices.png` `71004560…2f22`,
+  `sprite-heads.png` `25416176…c67c`) shows her suit on 8–12 and the beret
+  sharing those indices, as on the fight sprite (D-067). A red beret there
+  needs extra sprite parts, as CAM-017 drew for fight objects.
 
 Design consequence: a cue needs (1) a refresh on the press that sets the
 mark, since the stock trigger only fires on a cell-byte change, and (2) a
 classic colour set for the 48 words. Whether the small sprite changes too
-and how the colours look are Colin's choice.
+and how the colours look are Colin's choice. Colin (2026-12-10): change
+both the portrait and the small sprite, with green suit and red beret.
 
 ## Reproduction
 
@@ -106,4 +123,5 @@ bash research/experiments/EXP-0025/launch.sh $run "$cue"
 # relaunch between modes:
 #   $f $run watch read 0604F1E0-0604F1EB 060477FC-0604787B > $run/watch-read.log
 #   $f $run mock > $run/mock.log
+#   $f $run groups 10 11 12 13 14 15 16 25-31 42-46 0-9 17-24 32-41 47
 ```
