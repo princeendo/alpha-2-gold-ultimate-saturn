@@ -1,7 +1,7 @@
 # EXP-0055 — Reproduce the classic Cammy play reports (CAM-018, CAM-019, CAM-020)
 
 Task: CAM-018, CAM-019, CAM-020
-Status: DONE
+Status: DONE (reproduction); CAM-018 trace added 2026-12-10
 Confidence: VERIFIED in Mednafen (observation only; no image byte changed)
 
 ## Observation and hypothesis
@@ -48,6 +48,44 @@ colour indices 8–C) and D-068 (the red beret is an extra part drawn only for
 fight sprites). Not checked: 4 MiB, P2, the WINNER and continue screens, and
 which code draws the map figure and HUD portrait.
 
+## CAM-018 trace: why the select screen ignores the third press
+
+[select_probe.py](select_probe.py) (`e10db43d…324e`) replays the classic
+run's `roster.mc0` on the same image, moves to the Bison cell and presses
+Start three times.
+
+- **Where the portrait colours come from.** A write watch on the two copies
+  of Cammy's select colours in work RAM (`0x0605484C`, `0x0605584C`; found
+  by searching RAM for her 96 roster bytes) fires only in the `SELECT.Z`
+  copy loop `0x06069DE0..0x06069DF4` (PR `0x06069C32`), on press 1 (ID `18`)
+  and press 2 (ID `1E`), never on press 3 (`watch-write.log`
+  `28fc1c68…b9b9`). The loop is `0x06069D8C`: it copies 48 words from VDP1
+  VRAM `0x25E73680` plus an offset from the 12-byte per-ID record at
+  `0x0604F02C` (indexed by the colour choice at `+0xCC`) into the CRAM
+  shadow buffers at `0x06053C0C + 0xC00` and `0x06054C0C + 0xC00`.
+- **Why press 3 changes nothing.** Its caller `0x06069C18` runs the copy
+  only when the cell byte at `+0x48` differs from the one stored at `+3`.
+  The chooser maps the classic mark `9E` back to `1E` (CAM-015 H1b), so the
+  third press leaves the byte unchanged and no copy runs, although the mark
+  `0x0604F6A3` becomes 1. EXP-0046's ID ≥ `0x18` palette table
+  `0x0604F1AC` and the select records `0x060477FC` are not read on the
+  select screen at all (`watch-read.log` `036f5be4…260c`).
+- **Stock does give alternates a cue.** Bison's ID `18` gets a different
+  portrait (grey suit) on the same screen (`select-forms.png`).
+- **A recolour is enough for the large portrait.** Swapping blue and green
+  in the 19 blue-dominant colours of the 48 (indices 10–16, 25–31, 42–46)
+  in both buffers turns the large portrait green on the next frame
+  (`mock-before.png` `4d3fc3a5…ca59`, `mock-after.png` `832a037a…5fc8`,
+  `mock.log` `176c350c…5603`). Her beret goes green with the sweater, and
+  indices 42–46 include her eyes, so a real palette needs hand-picked
+  entries. The small sprite beside the roster did not change: it takes its
+  colours from elsewhere (not traced).
+
+Design consequence: a cue needs (1) a refresh on the press that sets the
+mark, since the stock trigger only fires on a cell-byte change, and (2) a
+classic colour set for the 48 words. Whether the small sprite changes too
+and how the colours look are Colin's choice.
+
 ## Reproduction
 
 ```sh
@@ -60,4 +98,12 @@ for f in classic cammy; do
   ./invenv.sh python -B research/experiments/EXP-0026/observe.py $run first 5000 'load fight1-active' win > $ev/$f-first.log
   kill "$(cat $run/mednafen.pid)" "$(cat $run/fifo-holder.pid)"
 done
+
+# CAM-018 trace (needs roster.mc0 from the classic run above, copied into probe/)
+run=$ev/probe; f=research/experiments/EXP-0055/select_probe.py
+bash research/experiments/EXP-0025/launch.sh $run "$cue"
+./invenv.sh python -B $f $run watch write 0605484C-0605484F 0605584C-0605584F > $run/watch-write.log
+# relaunch between modes:
+#   $f $run watch read 0604F1E0-0604F1EB 060477FC-0604787B > $run/watch-read.log
+#   $f $run mock > $run/mock.log
 ```

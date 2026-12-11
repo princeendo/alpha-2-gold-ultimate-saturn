@@ -2108,3 +2108,13 @@ show her green suit with a green beret. Harness only (`select classic`,
 per-press screenshots). Also corrected EXP-0051's stale `IN_PROGRESS`
 header. Next: find what draws the select portrait, the map figure and the
 HUD portrait, and how each picks its colours.
+
+## 2026-12-10 — CAM-018 — why the select screen ignores the third press (EXP-0055)
+
+The roster recopies a fighter's 48 select colours (`SELECT.Z` `0x06069D8C`,
+from the per-ID record table `0x0604F02C` and VDP1 VRAM) only when the cell
+byte changes; classic's `9E` maps back to `1E`, so the third press triggers
+nothing. EXP-0046's `0x0604F1AC` and `0x060477FC` are not read on this
+screen (a read watch saw no hits). A RAM blue-to-green swap of the 48
+colours greens the large portrait (beret and eyes too); the small sprite is
+unaffected. The cue's look is Colin's call.
