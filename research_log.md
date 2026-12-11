@@ -2138,3 +2138,13 @@ its per-part fields are unused. Bank numbers do not wrap past `0x7F`.
 The reachable spare banks `0x7A 0x7C 0x7E 0x7F` give one P1/P2 pair for
 the portrait (`0x7C`/`0x7F`) and one for the sprite (`0x7E`/`0x7F`): P2's
 two berets collide on `0x7F`. Asked Colin.
+
+
+## 2026-12-11 — CAM-018 — code space and revised design (EXP-0056)
+
+Colin chose red everywhere. There is no resident space for a builder hook,
+but RAM past `SELECT.Z`'s end is unused on the select screen, so code can go
+in a grown `SELECT.Z`. A per-side duplicate of Cammy's portrait record
+removes the bank collision: beret banks `0x7C`/`0x7A` (portrait P1/P2) and
+`0x7E`/`0x7F` (sprite). Risk to gate: the grown file sets the starting
+values of `SELECT.Z`'s variables at `0x0608B2A8..B2C3`.

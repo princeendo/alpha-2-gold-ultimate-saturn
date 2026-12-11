@@ -91,6 +91,34 @@ first bank for `free`).
   Both need `0x7F` for P2, so the two P2 berets cannot both have a bank of
   their own with the stock add values.
 
+## Task 2 (cont.): code space and the revised design (2026-12-11)
+
+- **Space.** `0.BIN` has 12 free bytes (`0x0600BC74..BC7F`); `SELECT.Z`
+  has no free run. A builder hook in `0.BIN` (`0x06011F06`) would run in
+  fights too, so its code would have to be resident: there is no room.
+- **Past `SELECT.Z`'s end.** `SELECT.Z` is loaded at its exact size (RAM
+  past `0x0608B2A8` does not match the last sector's padding).
+  `SELECT.Z`'s own variables sit at `0x0608B2A8..0x0608B2C3` (21 literal
+  uses; stores at entry-time sites such as `0x06067264`, `0x06066CF0`,
+  `0x0606A538`). From the roster through cursor moves, four presses and the
+  confirm, `0x0608B2C0..0x0608F2BF` had no CPU read or write and did not
+  change; in a fight the area holds other code (reads at `0x06012BCC` and
+  others), so a fight reloads it. Growing `SELECT.Z` puts select-only code
+  there. Risk: the grown file sets `0x0608B2A8..B2C3`'s starting values,
+  which stock leaves from the previous overlay; the gate must show the
+  select screen behaves as before.
+- **Revised design (no builder hook).** The bank pairs collide only because
+  P1 and P2 share one portrait record. A select-time hook can give P2's
+  portrait a duplicate of Cammy's record (in the grown `SELECT.Z`) with its
+  own beret field. Banks: P1 portrait beret `0x7C` (field `0x1C`), P2
+  portrait beret `0x7A` (duplicate record, field `0x17`, + 3), small-sprite
+  beret `0x7E` / `0x7F` (field `0x1E`, + 0 / + 1, once the sprite object
+  uses add mode). All four distinct, exact stock colours, and every new
+  code path runs only on the select screen.
+- **Rejected:** sharing one beret bank between the P2 portrait and sprite
+  (the portrait's beret cells use all 16 indices, so the sprite's blues
+  have no room); bank wrap past `0x7F` (above).
+
 ## Reproduction
 
 ```sh

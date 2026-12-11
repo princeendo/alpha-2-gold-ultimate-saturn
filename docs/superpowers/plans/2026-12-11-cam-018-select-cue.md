@@ -20,7 +20,14 @@ leaves classic restores the stock look. Record: [EXP-0056](../../../research/exp
 ## Tasks
 
 - [x] **1. How both images are drawn** (EXP-0056 Task 1).
-- [ ] **2. Where the part data lives.** Find each object's colour word and
+- **Design (Colin 2026-12-11: red everywhere; revised after Task 2).** Code
+  goes in an extension of `SELECT.Z` (select-only; `0.BIN` has no room).
+  Beret banks: P1 portrait `0x7C`, P2 portrait `0x7A` (a duplicate of
+  Cammy's portrait record, chosen for P2), sprite `0x7E` / `0x7F`.
+- [x] **2. Where the part data lives** (portrait record, objects, bank
+  override, code space: EXP-0056). Still open for Task 4: the sprite
+  frames' format and where its cells come from.
+- [ ] **2b (was 2).** Find each object's colour word and
   the part lists (portrait layout runs, the small sprite's 8 frames): file,
   offset, format, and whether other fighters share them. Re-run the
   spare-bank check with P2 joined, the cursor on every cell, the random
