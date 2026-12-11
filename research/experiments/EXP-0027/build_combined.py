@@ -27,7 +27,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--unlock RULE] [--cammy-music RULE]
                          [--cammy-demo RULE] [--classic-cammy {on,off}]
                          [--cammy-ending {on,off}] [--select-cue {on,off}]
-                         [--map-beret {on,off}]
+                         [--map-beret {on,off}] [--hud-beret {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -77,6 +77,11 @@ EXP-0054 image.
 red beret on the next-battle map (CAM-019, EXP-0059): the EXP-0051 overlay
 dispatcher in ``0.BIN`` also accepts the map figure's base ``0x8800``, read
 as P1. ``--map-beret off`` keeps EXP-0051's dispatcher.
+``--hud-beret on`` (the default with classic Cammy) gives classic Cammy her
+red beret in the timer portrait (CAM-020, EXP-0060): the fight HUD block in
+``0.BIN`` draws its eight sprites from a table and, after a classic side's
+face, draws the face's rows 0-11 again through a look-up table that sends
+the beret indices to the R2 bank. ``--hud-beret off`` keeps the stock block.
 """
 
 import argparse
@@ -569,6 +574,7 @@ def main() -> None:
     parser.add_argument("--cammy-ending", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--select-cue", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--map-beret", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--hud-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     if args.cammy_ending is None:
@@ -581,6 +587,8 @@ def main() -> None:
         )
     if args.map_beret is None:
         args.map_beret = args.select_cue
+    if args.hud_beret is None:
+        args.hud_beret = args.select_cue
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
     except ValueError as error:
@@ -631,6 +639,11 @@ def main() -> None:
             parser.error("--map-beret on needs classic Cammy")
         beret = import_module("research.experiments.EXP-0059.map_beret")
         merged[PROGRAM] = beret.build(merged[PROGRAM])
+    if args.hud_beret == "on":
+        if not classic:
+            parser.error("--hud-beret on needs classic Cammy")
+        hud = import_module("research.experiments.EXP-0060.hud_beret")
+        merged[PROGRAM] = hud.build(merged[PROGRAM])
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

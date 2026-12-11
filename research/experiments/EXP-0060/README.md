@@ -1,9 +1,9 @@
 # EXP-0060 — Classic Cammy's red beret in the timer portrait (CAM-020)
 
 Task: CAM-020
-Status: IN_PROGRESS (investigation done; the build waits on Colin's choice)
-Confidence: SUPPORTED (Mednafen observation and offline mock-ups; no image
-byte changed)
+Status: DONE (Task 1 observation; Task 2 option A built and accepted)
+Confidence: CONFIRMED in Mednafen 1.32.1 (no cart and 4 MiB); no physical
+Saturn run
 
 Plan: [CAM023-TEST hardware plan, CAM-020](../../../docs/superpowers/plans/2026-12-11-cam023-hardware.md#cam-020--timer-portrait).
 
@@ -84,15 +84,99 @@ in place (compiler code with spare moves) or from a grown overlay whose
 tail is proven free in fights, as `SELECT.Z` was for the select screen
 (EXP-0056). Neither has been checked.
 
+## Task 2: option A (Colin's choice, 2026-12-11)
+
+### Change
+
+[hud_beret.py](hud_beret.py) `a85dc07d…e39073c5` rewrites the HUD block in
+`0.BIN` (216 bytes in three ranges, stock bytes pinned by SHA-256
+`c5987f4a…d566079a2`):
+
+- **A `0x060106F2..0x0601078B`:** the eight HUD sprites, same values and
+  order, from an 8-byte-per-sprite table (`y << 8 | x`, COLR, SRCA, size;
+  CMDCTRL = `x & 0x10`), then `r13 = 0x1690` and `bra 0x06010800` as stock.
+  After each face (size `0x0621`) the loop calls the hook.
+- **Hook:** side = CMDCTRL (0 / `0x10`); if the classic mark
+  `0x0604F6A3` + side × `0x400` is 1, it writes the side's 16-entry VDP1
+  look-up table at `0x432C0` + side × 32 (COLR + i, but `0x1518..0x151C`
+  for 8–C: bank `0x51`, R2) and enters the emitter at `0x06010ABE` (after
+  its PMOD load) with PMOD `0x0088` (look-up-table mode), COLR = table / 8
+  (`0x8658`, P2 `0x865C`) and size `0x060C`, reusing the face's SRCA, x, y
+  and flip. The extra sprite draws rows 0–11 right after the face, so the
+  timer digits stay on top. Room came from the stock calls' spare moves.
+- **B `0x0601078E..0x0601079F`:** A's literals (the stock `0x1690` and
+  `0x0621` words stay where they were) and the hook's `rts`.
+- **C `0x060107D4..0x060107FF`:** the table fill and the emitter entry
+  (formerly literals and the eighth call). Outside code still reads
+  `0x0601078C` and `0x060107A4..0x060107D0`, which stay; no outside branch
+  enters the ranges (static scan of every PC-relative load and branch).
+
+The table area `0x432C0..0x432FF` was zero in the fight dumps and is read
+by no fight sprite. The fighter loader may write it at fight load; the hook
+rewrites it every frame. The palette is untouched: the table holds palette
+codes, so the face's other colours still follow her bank.
+
+### RAM proof (fresh process per pass, [hud_probe.py](hud_probe.py) `8acae2e2…d9b93469`)
+
+The three blocks poked into work RAM, 3 frames advanced:
+
+| Checkpoint | Command list vs stock | Screenshot vs stock |
+| --- | --- | --- |
+| classic P1 vs Zangief (`fight1-active`) | one new sprite after P1's face (PMOD `0x0088`, COLR `0x8658`, 48×12) | 58 px, all in the beret (155,10)–(167,18) |
+| plain Cammy vs Ken | identical | identical |
+| classic mirror (EXP-0051 `mirror-none-pf/M-M-live.mc0` `c96d00ef…7cf46493`) | one new sprite after each face (P2 flipped, `0x865C`) | both berets red, suits green |
+
+Logs `classic/probe-new.log` `46cd58e3…b7a3ae08`, `mirror/probe-new.log`
+`81a71367…6742f1c6`; sheets `probe-sheet.png` `4007e0d9…3dc2ace0`,
+`mirror-sheet.png` `978c2824…25fbc2bf`.
+
+### Build
+
+```sh
+./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 --with pillow==13.0.0 python -B \
+  -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
+  build/EXP-0060/image local/evidence/EXP-0003/track1-files.json \
+  local/evidence/EXP-0005/final-isolated/run.wav \
+  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin > $ev/build-image.log
+# control: build/EXP-0060/control ... --hud-beret off > $ev/build-control.log
+```
+
+- Image: Track 1 `a53d52e913d3a405f6f7cbe268846287e778d2bffaf1f5ccfef000f07186f1b3`.
+- Control (`--hud-beret off`): `3db2328e…2ce4`, the EXP-0059 image, so
+  EXP-0059's acceptance runs are this control's runs.
+- They differ in sector 46 only: 208 user-data bytes plus EDC/ECC.
+  `build_combined.py` `8e9fbdab…5f85b47c` (`--hud-beret`, default on with
+  the select cue, so with classic Cammy).
+
+### Acceptance ([hud_shots.py](hud_shots.py) `0a9dc328…3d53cced`)
+
+`cammy_checks.sh` on the image, one Arcade run each to the ending
+(`2.1.0.0` at frames 42,793, 42,788 and 42,714; exit 0, no exceptions).
+Pure-red pixels (R2, green = blue = 0) in P1's beret box on every fight
+shot (`hud-shots.log` `d5f58abd…a63ebb64`, `hud-sheet.png`
+`847fec09…aacbda13`):
+
+| Run | Fight shots | With red | Shots without red |
+| --- | --- | --- | --- |
+| classic, no cart | 228 | 201 (max 75) | 27: the navy round-setup screen `1.2.2.0` without the HUD, and state-change shots |
+| classic, 4 MiB | 232 | 206 (max 58) | 26: the same |
+| plain Cammy, no cart | 232 | 0 | blue beret |
+| control (EXP-0059 runs), classic none / 4 MiB / plain | 239 / 233 / 232 | 0 | green, green, blue |
+
+Every opponent and round change in the runs keeps the red beret. Unit
+tests: 584 passed.
+
 ## Conclusion and uncertainty
 
-The timer portrait cannot be fixed by EXP-0059's dispatcher change: it is
-a separate 48×33 image in her fight bank, built from HUD tiles, and its
-beret shares indices 8–C with her eyes and collar. The beret is confined
-to rows 0–11, so a row split (A) can recolour only the beret without
-touching stock pixels. Waiting on Colin's choice between A and B, and on
-finding code space. Not checked: P2's face rows (flipped, assumed the same
-rows), Training and Versus HUDs, 4 MiB.
+The timer portrait is a separate 48×33 HUD image in her fight bank, and
+its beret shares indices 8–C with her eyes and collar, but only the beret
+uses them in rows 0–11. Drawing those rows again through a look-up table
+that sends 8–C to the R2 bank gives classic Cammy a red beret in the
+portrait on both sides without touching stock pixels, palettes, Alpha
+Cammy or other fighters. Confirmed in Mednafen for Arcade P1 (no cart and
+4 MiB) and, by RAM proof, the classic mirror match. Not checked: Training
+and Versus runs of the built image (same HUD block), P2-only classic in a
+built run, 1 MiB and other carts, and a physical Saturn.
 
 ## Reproduction
 
@@ -103,4 +187,17 @@ cp local/evidence/EXP-0055/classic-none/fight1-active.mc0 $ev/classic/
 bash research/experiments/EXP-0025/launch.sh $ev/classic "$cue"
 ./invenv.sh python -B research/experiments/EXP-0060/hud_dump.py $ev/classic > $ev/classic/hud.log
 ./invenv.sh --with pillow==13.0.0 python -B research/experiments/EXP-0060/hud_mock.py $ev/classic $ev/hud-mock.png
+# Task 2 RAM proof: one fresh launch.sh process per pass (classic, cammy,
+# mirror with M-M-live.mc0), mode stock then new:
+./invenv.sh python -B research/experiments/EXP-0060/hud_probe.py $ev/classic fight1-active.mc0 probe-new new 3
+# Acceptance after the build above:
+c=research/experiments/EXP-0027/cammy_checks.sh
+img="$PWD/build/EXP-0060/image/Street Fighter Collection (USA) (Disc 2).cue"
+bash $c "$img" $ev/checks none classic > $ev/checks/classic-none.log 2>&1
+bash $c "$img" $ev/checks extram4 classic > $ev/checks/classic-4m.log 2>&1
+bash $c "$img" $ev/checks none cammy > $ev/checks/cammy-none.log 2>&1
+./invenv.sh --with pillow==13.0.0 python -B research/experiments/EXP-0060/hud_shots.py \
+  $ev/hud-sheet.png $ev/checks/classic-none-clear $ev/checks/classic-none.log \
+  $ev/checks/classic-extram4-clear $ev/checks/classic-4m.log \
+  $ev/checks/cammy-none-clear $ev/checks/cammy-none.log > $ev/hud-shots.log
 ```

@@ -2232,6 +2232,18 @@ mirror. Mock-ups: a row split keeps R2 shading; a repaint to the unused
 reds is flat and orange. No `0.BIN` room for either; the build waits on
 Colin's choice.
 
+## 2026-12-11 — CAM-020 — timer-portrait beret built (EXP-0060 Task 2)
+
+Option A. No free code space anywhere (every padding run in `0.BIN` and
+`PLAYER.Z` is table data), so the HUD block became a table loop and the
+freed bytes hold a hook. A palette bank would have needed CRAM and shadow
+writes; a VDP1 look-up table of palette codes needed only 32 VRAM bytes
+per side and leaves the palettes alone. Rejected on the way: a static
+mask or table loaded from `STDEMO.PAK` (that pack does not cover the face
+area) and a fake skipped command as the table (the emitter writes PMOD
+and `0xFFFF` into it). Arcade runs: red in every HUD shot for classic,
+none for plain Cammy and the control.
+
 ## CAM023-TEST hardware
 
 2026-12-11 · Colin's physical Saturn report
