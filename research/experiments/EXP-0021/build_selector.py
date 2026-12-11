@@ -18,33 +18,56 @@ OPTION_BASE = 0x06066000
 CAVE = 0x0600BD00
 CAVE_END = 0x0600BF10
 GEN_ROW = 12
+CAMMY_CUE, CAMMY_ARCADE = 0x3C, 0x3E  # CAM-023: S3C0/S3C1 -> S3E0/S3E1
 
 
 def stock_rows(option: bytes, table: int) -> tuple[int, ...]:
     return struct.unpack_from(">13I", option, table - OPTION_BASE)
 
 
-def assemble_selector(option: bytes):
+def assemble_selector(option: bytes, cammy: bool = False):
     sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/sh2"))
     asm = import_module("asm")
     a = asm.Assembler(CAVE)
 
     a.label("names")
-    a.mov(4, 0)
-    a.op(0x8812)  # cmp/eq #0x12,r0
-    a.branch("bf", "stock_names")
-    a.mov_l_label("flag_pointer", 1)
-    a.mov_b_load(1, 0)
-    a.op(0x8801)  # cmp/eq #1,r0
-    a.branch("bf", "stock_names")
-    a.mov_imm(0x3D, 4)
-    a.label("stock_names")
-    a.push_pr()
-    a.add_imm(4, 6)
-    a.mov_l_label("hex_digits", 7)
-    a.mov_l_label("name_resume", 0)
-    a.op(0x402B)  # jmp @r0
-    a.nop()
+    if cammy:
+        # Same size as the Gen-only code: the extra test is paid for by
+        # delay-slot fills here and in the draw path, so "flag" stays put.
+        a.mov(4, 0)
+        a.mov_l_label("flag_pointer", 1)
+        a.mov_b_load(1, 1)
+        a.op(0x2118)  # tst r1,r1
+        a.branch("bt", "stock_names")
+        a.op(0x8812)  # cmp/eq #0x12,r0
+        a.branch("bf", "cammy_names")
+        a.mov_imm(0x3D, 4)
+        a.label("cammy_names")
+        a.op(0x8800 | CAMMY_CUE)  # cmp/eq #0x3C,r0
+        a.branch("bf", "stock_names")
+        a.mov_imm(CAMMY_ARCADE, 4)
+        a.label("stock_names")
+        a.push_pr()
+        a.mov_l_label("hex_digits", 7)
+        a.mov_l_label("name_resume", 0)
+        a.op(0x402B)  # jmp @r0
+        a.add_imm(4, 6)
+    else:
+        a.mov(4, 0)
+        a.op(0x8812)  # cmp/eq #0x12,r0
+        a.branch("bf", "stock_names")
+        a.mov_l_label("flag_pointer", 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8801)  # cmp/eq #1,r0
+        a.branch("bf", "stock_names")
+        a.mov_imm(0x3D, 4)
+        a.label("stock_names")
+        a.push_pr()
+        a.add_imm(4, 6)
+        a.mov_l_label("hex_digits", 7)
+        a.mov_l_label("name_resume", 0)
+        a.op(0x402B)  # jmp @r0
+        a.nop()
 
     a.label("draw")
     a.push_pr()
@@ -62,13 +85,19 @@ def assemble_selector(option: bytes):
     a.label("choice")
     a.mov_l_label("flag_pointer", 1)
     a.mov_b_load(1, 0)
-    a.op(0x8801)
-    a.branch("bt", "arcade")
-    a.mov_l_label("saturn_value_pointer", 4)
-    a.branch("bra", "draw_value")
-    a.nop()
-    a.label("arcade")
-    a.mov_l_label("arcade_value_pointer", 4)
+    if cammy:
+        a.mov_l_label("saturn_value_pointer", 4)
+        a.op(0x8801)
+        a.branch("bf", "draw_value")
+        a.mov_l_label("arcade_value_pointer", 4)
+    else:
+        a.op(0x8801)
+        a.branch("bt", "arcade")
+        a.mov_l_label("saturn_value_pointer", 4)
+        a.branch("bra", "draw_value")
+        a.nop()
+        a.label("arcade")
+        a.mov_l_label("arcade_value_pointer", 4)
     a.label("draw_value")
     a.mov_l_label("renderer", 0)
     a.pop_pr()
@@ -139,8 +168,8 @@ def replace(image: bytearray, base: int, address: int, before, after) -> None:
     image[offset : offset + len(before)] = after
 
 
-def patch_program(program: bytes, option: bytes):
-    code, locations = assemble_selector(option)
+def patch_program(program: bytes, option: bytes, cammy: bool = False):
+    code, locations = assemble_selector(option, cammy)
     if CAVE + len(code) > CAVE_END:
         raise ValueError("the sound option exceeds the verified program cave")
     edited = bytearray(program)

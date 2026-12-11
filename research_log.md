@@ -2194,3 +2194,16 @@ point character settled it: the cue is `0x0B` + character ID, so Cammy is
 swap is a separate task.
 
 Colin chose to reuse the Gen Music option for Cammy's swap (CAM-023).
+
+## 2026-12-11 — CAM-023 — Cammy's arcade theme built (EXP-0058)
+
+MAME renders of cue `1C` are deterministic, so the recording is pinned like
+Gen's. Its period is exactly 1,057 blocks at 32 kHz; the cut takes a
+127-block intro (the best seam of the whole-block choices) and +12.10 dB.
+Two faults on the way: the root directory was full (moved past the new
+files, only when it overflows), and `sweep.sh` was not executable. The
+selector cave was full too, so the Cammy test fits by filling delay
+slots. Mednafen with no cart and 4 MiB: Saturn plays `S3C`, Arcade plays
+`S3E` in Versus and Training with the loop heard, Gen still `S3D`. A
+residual check of sound effects (stream fitted out of the capture) was
+rejected: the fit left mostly music. CAM-023 is done in Mednafen.

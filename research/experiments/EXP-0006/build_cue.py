@@ -23,6 +23,9 @@ INTRO_BLOCKS = 60
 BODY_BLOCKS = 789
 WAV_START = 805_200
 WAV_PERIOD = 2_422_273
+# (pinned WAV SHA-256, cue onset sample, intro blocks, body blocks, period in
+# source samples). The body is one period resampled to whole blocks.
+GEN = (WAV_HASH, WAV_START, INTRO_BLOCKS, BODY_BLOCKS, WAV_PERIOD)
 DIRECTORY_LBA = 26
 STREAMS = (
     (b"S120.MUS;1", 1408, 98_438, 589_824),
@@ -89,8 +92,8 @@ def apply_gain(parts, gain_db, limiter=False, loops=None):
     return parts
 
 
-def render(wav, gain_db=0.0, limiter=False):
-    """Encode the intro and body payloads.
+def render(wav, gain_db=0.0, limiter=False, cue=GEN):
+    """Encode the intro and body payloads of ``cue`` (default Gen's).
 
     ``gain_db`` (BGM-003, EXP-0033) scales the resampled PCM before
     encoding. The default 0.0 reproduces the EXP-0006 payloads. Without
@@ -98,22 +101,23 @@ def render(wav, gain_db=0.0, limiter=False):
     range raises Clipping. With it, peaks above CEILING are limited, the
     body as a loop.
     """
-    if identify_source(wav, "isolated cue").sha256 != WAV_HASH:
-        raise ValueError("WAV differs from the pinned EXP-0005 recording")
+    wav_hash, wav_start, intro_blocks, body_blocks, wav_period = cue
+    if identify_source(wav, "isolated cue").sha256 != wav_hash:
+        raise ValueError("WAV differs from the pinned recording")
     rate, samples = wavfile.read(wav)
     if rate != SOURCE_RATE or samples.dtype != np.int16 or samples.shape[1:] != (2,):
         raise ValueError("expected 48 kHz stereo PCM16")
     context = 2400
-    split = INTRO_BLOCKS * BLOCK
-    length = BODY_BLOCKS * BLOCK
-    end = WAV_START + split * 3 // 2 + WAV_PERIOD
+    split = intro_blocks * BLOCK
+    length = body_blocks * BLOCK
+    end = wav_start + split * 3 // 2 + wav_period
     audio = signal.resample_poly(
-        samples[WAV_START - context : end + context].astype(np.float64), 2, 3, axis=0
+        samples[wav_start - context : end + context].astype(np.float64), 2, 3, axis=0
     )
     origin = context * 2 // 3
     source_cut = origin + split
     intro = audio[origin:source_cut]
-    positions = source_cut + np.arange(length) * (WAV_PERIOD * 2 / 3 / length)
+    positions = source_cut + np.arange(length) * (wav_period * 2 / 3 / length)
     grid = np.arange(len(audio))
     body = np.column_stack(
         [np.interp(positions, grid, audio[:, ch]) for ch in range(2)]

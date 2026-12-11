@@ -28,6 +28,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--cammy-demo RULE] [--classic-cammy {on,off}]
                          [--cammy-ending {on,off}] [--select-cue {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
+                         [--cammy-wav WAV]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
 Cammy roster cells used by EXP-0025. ``--unlock default`` offers Cammy
@@ -48,6 +49,11 @@ loudness to the Saturn body. ``--gen-limiter`` (the default) limits the few
 peaks the gain pushes past -0.1 dBFS. With ``--no-gen-limiter`` a gain that
 would clip any sample stops the build before output. ``--gen-gain 0``
 reproduces the EXP-0032 image.
+``--cammy-wav WAV`` (CAM-023, EXP-0058) takes the user's own MAME recording
+of X-Men vs. Street Fighter cue 1C (pinned in ``EXP-0058/cammy_cue.py``),
+adds it as ``S3E0``/``S3E1`` and makes Gen Music's Arcade setting swap
+Cammy's cue ``3C`` for ``3E`` as well as Gen's ``12`` for ``3D``. Without
+it the image is unchanged.
 ``--classic-cammy on`` (the default with ``--cammy-demo final``) adds
 classic Cammy (CAM-015, EXP-0048): the EXP-0047 hooks in ``0.BIN``,
 ``SELECT.Z`` and ``PLAYER.Z``, applied inside the cammy component after
@@ -278,20 +284,32 @@ def animation(files: dict[str, bytes], probe: int, wrapper: int) -> Component:
 
 
 def music(
-    files: dict[str, bytes], wav: Path, gain_db: float = 0.0, limiter: bool = False
+    files: dict[str, bytes],
+    wav: Path,
+    gain_db: float = 0.0,
+    limiter: bool = False,
+    cammy_wav: Path | None = None,
 ) -> Component:
     selector = import_module("research.experiments.EXP-0021.build_selector")
     pair = import_module("research.experiments.EXP-0007.build_pair")
-    program, option, _ = selector.patch_program(files[PROGRAM], files["OPTION.Z"])
-    code, _ = selector.assemble_selector(files["OPTION.Z"])
+    cammy = cammy_wav is not None
+    program, option, _ = selector.patch_program(
+        files[PROGRAM], files["OPTION.Z"], cammy
+    )
+    code, _ = selector.assemble_selector(files["OPTION.Z"], cammy)
     payloads = pair.arcade.render(wav, gain_db, limiter)
     templates = [name.decode() for name in pair.LAST_MUSIC]
     names = [name.decode().split(";")[0] for name in pair.NEW_MUSIC]
+    additions = list(zip(names, payloads, templates, strict=True))
+    if cammy:
+        theme = import_module("research.experiments.EXP-0058.cammy_cue")
+        cammy_payloads = pair.arcade.render(cammy_wav, theme.GAIN_DB, True, theme.CUE)
+        additions += zip(theme.NAMES, cammy_payloads, theme.TEMPLATES, strict=True)
     return Component(
         "music",
         {PROGRAM: program, "OPTION.Z": option},
         [(selector.CAVE, len(code))],
-        list(zip(names, payloads, templates, strict=True)),
+        additions,
     )
 
 
@@ -408,14 +426,26 @@ def build_components(
     gen_gain: float = GEN_GAIN,
     gen_limiter: bool = GEN_LIMITER,
     classic_cammy: bool = False,
+    cammy_wav: Path | None = None,
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
         rose(files),
         animation(files, probe, wrapper),
-        music(files, wav, gen_gain, gen_limiter),
+        music(files, wav, gen_gain, gen_limiter, cammy_wav),
         cammy(files, portrait, unlock, cammy_music, cammy_demo, classic_cammy),
     ]
+
+
+def pack(rows: list[bytes]) -> list[bytes]:
+    """Directory records in order, whole records per zero-padded sector."""
+    sectors, data = [], bytearray()
+    for row in rows:
+        if len(data) + len(row) > USER:
+            sectors.append(bytes(data.ljust(USER, b"\0")))
+            data = bytearray()
+        data += row
+    return [*sectors, bytes(data.ljust(USER, b"\0"))]
 
 
 def append_files(
@@ -480,17 +510,33 @@ def append_files(
         for offset in range(0, len(payload), USER):
             track.write(lba, payload[offset : offset + USER])
             lba += 1
-    cursor = 0
-    for index, directory_lba in enumerate(arcade.DIRECTORY):
-        data = bytearray()
-        while cursor < len(rows) and len(data) + len(rows[cursor]) <= USER:
-            data += rows[cursor]
-            cursor += 1
-        padded = bytes(data.ljust(USER, b"\0"))
-        if padded != directory[index]:
-            track.write(directory_lba, padded)
-    if cursor != len(rows):
-        raise ValueError("new files exceed the stock directory extent")
+    sectors = pack(rows)
+    if len(sectors) <= len(arcade.DIRECTORY):
+        for index, directory_lba in enumerate(arcade.DIRECTORY):
+            padded = sectors[index] if index < len(sectors) else bytes(USER)
+            if padded != directory[index]:
+                track.write(directory_lba, padded)
+    else:
+        # CAM-023: the stock extent (LBAs 20-29, 0.BIN at 30) is full, so the
+        # root directory moves after the new files. Its "." and ".." records,
+        # the PVD root record and both path tables follow it.
+        extent = arcade.both_endian(lba) + arcade.both_endian(len(sectors) * USER)
+        for index in (0, 1):
+            rows[index] = rows[index][:2] + extent + rows[index][18:]
+        sectors = pack(rows)
+        volume[158:174] = extent
+        if volume[144:148] != bytes(4) or volume[152:156] != bytes(4):
+            raise ValueError("optional path tables are not handled")
+        for table, order in ((volume[140:144], "little"), (volume[148:152], "big")):
+            number = int.from_bytes(table, order)
+            data = bytearray(track.read(number))
+            if data[0:2] != b"\x01\x00" or int.from_bytes(data[2:6], order) != 20:
+                raise ValueError("unexpected root path table entry")
+            data[2:6] = lba.to_bytes(4, order)
+            track.write(number, bytes(data))
+        for data in sectors:
+            track.write(lba, data)
+            lba += 1
     volume[80:88] = arcade.both_endian(arcade.VOLUME_END + lba - arcade.TAIL)
     track.write(arcade.PVD, bytes(volume))
     for data in tail:
@@ -517,6 +563,7 @@ def main() -> None:
     parser.add_argument("--classic-cammy", choices=CLASSIC_CAMMY, default=None)
     parser.add_argument("--cammy-ending", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--select-cue", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     if args.cammy_ending is None:
         args.cammy_ending = "on" if args.cammy_demo == "final" else "off"
@@ -547,6 +594,7 @@ def main() -> None:
         args.gen_gain,
         args.gen_limiter,
         classic,
+        args.cammy_wav,
     )
     for component in components:
         for address, length in component.blocks:
