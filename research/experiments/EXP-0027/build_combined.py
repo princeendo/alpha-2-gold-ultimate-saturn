@@ -28,6 +28,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--cammy-demo RULE] [--classic-cammy {on,off}]
                          [--cammy-ending {on,off}] [--select-cue {on,off}]
                          [--map-beret {on,off}] [--hud-beret {on,off}]
+                         [--start-cue {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -82,6 +83,11 @@ red beret in the timer portrait (CAM-020, EXP-0060): the fight HUD block in
 ``0.BIN`` draws its eight sprites from a table and, after a classic side's
 face, draws the face's rows 0-11 again through a look-up table that sends
 the beret indices to the R2 bank. ``--hud-beret off`` keeps the stock block.
+``--start-cue on`` (the default with ``--select-cue on``) plays the roster's
+Start sound on the press that turns Alpha Cammy into classic Cammy (CAM-024,
+EXP-0061): stock queues it only when the fighter byte changes, and classic
+keeps ``1E``. It is appended to the grown ``SELECT.Z``. ``--start-cue off``
+keeps that press silent.
 """
 
 import argparse
@@ -575,6 +581,7 @@ def main() -> None:
     parser.add_argument("--select-cue", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--map-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--hud-beret", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--start-cue", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     if args.cammy_ending is None:
@@ -589,6 +596,8 @@ def main() -> None:
         args.map_beret = args.select_cue
     if args.hud_beret is None:
         args.hud_beret = args.select_cue
+    if args.start_cue is None:
+        args.start_cue = args.select_cue
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
     except ValueError as error:
@@ -634,6 +643,11 @@ def main() -> None:
             parser.error("--select-cue on needs classic Cammy")
         cue_build = import_module("research.experiments.EXP-0056.select_cue")
         grown["SELECT.Z"] = cue_build.build(merged["SELECT.Z"])
+    if args.start_cue == "on":
+        if args.select_cue != "on":
+            parser.error("--start-cue on needs --select-cue on")
+        start = import_module("research.experiments.EXP-0061.start_cue")
+        grown["SELECT.Z"] = start.build(grown["SELECT.Z"])
     if args.map_beret == "on":
         if not classic:
             parser.error("--map-beret on needs classic Cammy")

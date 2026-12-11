@@ -2244,6 +2244,18 @@ area) and a fake skipped command as the table (the emitter writes PMOD
 and `0xFFFF` into it). Arcade runs: red in every HUD shot for classic,
 none for plain Cammy and the control.
 
+## 2026-12-11 — CAM-024 — silent Start press found and fixed (EXP-0061)
+
+The plan said to check the request before investigating playback, and
+that was enough. Over two cycles on the Bison cell, the Alpha → classic
+press is the only one that queues no sound request, because stock requests
+the sound only on a fighter-byte change and classic keeps `1E`. No
+playback work was needed. EXP-0056's key-change step now also issues the
+stock request on that press. A first attempt to judge audibility from one
+recording (high-passed RMS before and after each press) was too noisy
+against the select music: some pressed requests scored below 1. A
+subtracted A/B of two aligned recordings isolated the added cue cleanly.
+
 ## CAM023-TEST hardware
 
 2026-12-11 · Colin's physical Saturn report
