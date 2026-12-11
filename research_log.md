@@ -2148,3 +2148,12 @@ in a grown `SELECT.Z`. A per-side duplicate of Cammy's portrait record
 removes the bank collision: beret banks `0x7C`/`0x7A` (portrait P1/P2) and
 `0x7E`/`0x7F` (sprite). Risk to gate: the grown file sets the starting
 values of `SELECT.Z`'s variables at `0x0608B2A8..B2C3`.
+
+
+## 2026-12-11 — CAM-018 — small-sprite beret cells (EXP-0056)
+
+The sprite's 8 frames are type-4 records (no per-part field); the object is
+in replace mode (`0x0606908A`). In every frame the beret is exactly the 8–12
+pixels of the top-row cells, so no cell needs splitting: type-6 copies of
+her 8 records with the top-row runs on a beret field, plus add mode, give
+the sprite its own beret bank.

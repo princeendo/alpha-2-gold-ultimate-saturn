@@ -33,6 +33,11 @@ leaves classic restores the stock look. Record: [EXP-0056](../../../research/exp
   spare-bank check with P2 joined, the cursor on every cell, the random
   cell, and through the selection hand-off. Find code space for Task 5
   (`SELECT.Z`, `0.BIN` unclaimed runs).
+- [x] **2c. Small sprite** (EXP-0056): type-4 frame records with no
+  per-part field; the beret is the top-row cells' 8–12 pixels in every
+  frame, so no split is needed. Build: Cammy's 8 frames as type-6 records
+  (top-row cells field `0x1E`), sprite object `+12` = `FF` (add) for
+  every fighter (type-4 records keep field 0 + side).
 - [ ] **3. Portrait beret.** Point the beret parts' palette field at a
   spare bank per side, filled with a copy of bank `0x63` for stock and with
   9–15 red for classic. Prediction: stock Cammy's portrait is unchanged

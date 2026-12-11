@@ -119,13 +119,37 @@ first bank for `free`).
   (the portrait's beret cells use all 16 indices, so the sprite's blues
   have no room); bank wrap past `0x7F` (above).
 
+## Task 2 (cont.): the small sprite (2026-12-11)
+
+[select_draw.py](select_draw.py) now `f502f9cc…dc32` (adds `tops`).
+
+- **Mode.** `SELECT.Z` `0x0606908A` sets the sprite object's `+12` = 1
+  (replace) and `0x060690B4` its `+13` = the side byte `+0xA1`; the
+  portrait gets `+12` = `FF` at `0x06069AA8` and `+13` = 3 for P2 at
+  `0x06069AC6`. The builder (`0x060119A8`) reads a record header word: low
+  byte = type (0, 2, 4, 6), high byte = the record's field for types
+  without per-run fields; `+12` ≥ `0x80` adds `+13`, `1..0x7F` replaces.
+- **Frames.** The sprite's 8 frames are type-4 records (`u16 cells, u16 4,
+  u32 rows, runs (u16 cell, u16 count-1)`) at `0x0607CF8A`, `CF9E`,
+  `CFAA`, `CFBE`, `CFCA`, `CFD6`, `CFEE`, `D00E` (21–24 cells), so there
+  is no per-part field today. Rewriting Cammy's 8 records as type 6 (in the
+  grown `SELECT.Z`) gives each run a field.
+- **Beret cells.** In every frame the beret is exactly the 8–12 pixels in
+  the top row of cells (2 or 3 cells, 20 cells in all; `tops.log`
+  `3cac2a81…e246`): repainting those pixels in VDP1 VRAM removes the whole
+  beret, the back pixel in the left cell included, and leaves the suit
+  (`tops.png` `8becdf9f…16c1`; frame maps `sprite-frames.png`
+  `d7bc3d59…d766`, `sprite-tops.png` `f4e3bb13…0eca`). No cell needs
+  splitting; the top-row cells also hold hair and skin, so the beret bank
+  is a full copy of the sprite bank with 8–12 changed.
+
 ## Reproduction
 
 ```sh
 ev=$PWD/local/evidence/EXP-0056
 cue="$PWD/build/EXP-0054/image/Street Fighter Collection (USA) (Disc 2).cue"
 f=research/experiments/EXP-0056/select_draw.py
-for m in commands cells cellmap free "free 00" "runs 1e 7e 0" "runs 1e 7e 0 2 4 6 8 10" "runs 21 01 0"; do
+for m in commands cells cellmap free "free 00" "runs 1e 7e 0" "runs 1e 7e 0 2 4 6 8 10" "runs 21 01 0" tops; do
   bash research/experiments/EXP-0025/launch.sh $ev "$cue"
   ./invenv.sh --with pillow==13.0.0 python -B $f $ev ${=m} > "$ev/$m.log"  # zsh; free 00 -> free-all.log
   kill "$(cat $ev/mednafen.pid)" "$(cat $ev/fifo-holder.pid)"

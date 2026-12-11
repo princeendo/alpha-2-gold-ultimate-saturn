@@ -4,6 +4,7 @@ usage: select_draw.py RUN-DIR commands      banks, cells and sources of her part
        select_draw.py RUN-DIR cells          colour use over 240 frames
        select_draw.py RUN-DIR cellmap        cell maps (beret/suit indices red)
        select_draw.py RUN-DIR runs FIELD BANK RUN...  move portrait runs, paint BANK
+       select_draw.py RUN-DIR tops           repaint the sprite's top-row 8-12 pixels
        select_draw.py RUN-DIR free [FIRST]   CRAM banks FIRST-0x7F (hex, default 40)
 
 RUN-DIR is an EXP-0025 ``launch.sh`` run holding ``cammy-p2.mc0``: the
@@ -155,6 +156,36 @@ def runs(agent, pad, run) -> None:
     agent.screenshot(run / f"runs-{field:02x}-{bank:02x}-{'-'.join(sys.argv[5:])}.png")
 
 
+def top_cells(agent, pad, frames: int = 60) -> dict[int, tuple]:
+    """Every small-sprite frame seen in FRAMES frames: its top-row cells."""
+    seen = {}
+    for _ in range(frames):
+        _, found = parts(agent, (0x600,))
+        top = min(c[7] for c in found)
+        key = tuple(sorted((c[1], c[6], c[7]) for c in found))
+        seen.setdefault(key, tuple(c[1] for c in found if c[7] == top))
+        pad.advance(1)
+    return seen
+
+
+def tops(agent, pad, run) -> None:
+    """Repaint indices 8-12 of every frame's top-row cells and screenshot."""
+    seen = top_cells(agent, pad)
+    cells = sorted({src for row in seen.values() for src in row})
+    print("frames", len(seen), "top-row cells", " ".join(f"{c:05x}" for c in cells))
+    vram = agent.read("vdp1vram", 0, 0x80000)
+    for src in cells:
+        cell = bytearray(vram[src : src + 128])
+        for i, byte in enumerate(cell):
+            hi, lo = byte >> 4, byte & 15
+            hi, lo = (3 if 8 <= hi <= 12 else hi), (3 if 8 <= lo <= 12 else lo)
+            cell[i] = hi << 4 | lo
+        agent.command(f"write vdp1vram {src:X} {bytes(cell).hex().upper()}")
+    for shot in range(4):
+        pad.advance(12)
+        agent.screenshot(run / f"tops-{shot}.png")
+
+
 def main() -> None:
     run, mode = Path(sys.argv[1]).resolve(), sys.argv[2]
     pad = pads.Pad(run)
@@ -167,6 +198,7 @@ def main() -> None:
         "cellmap": cellmap,
         "free": free,
         "runs": runs,
+        "tops": tops,
     }[mode](agent, pad, run)
 
 
