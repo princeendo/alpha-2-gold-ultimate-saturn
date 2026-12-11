@@ -149,6 +149,17 @@ title reads VRAM `0x28C80..0x30A80` (the attract mode ran 6,000 frames
 after each run without visible fault); the meaning of object `63/26`
 beyond scene 1's sprites. Physical Saturn sign-off is Colin's.
 
+## Hardware test kit (2026-12-10)
+
+The Mac did not detect Colin's SD card, so the candidate went to the
+homelab FileBrowser inbox as `Archives/Alpha2GoldUltimate-Saturn-2026-12-10-cam006-test`:
+`image/` holds the CUE (`a5f0d6fd…1345`), Track 1 (`e946180b…ff00`) and
+the stock Track 2 (`77f50b84…5ae2`) under their build names, with
+`SHA256SUMS` (all three verified on the server after upload) and a
+`README.txt` with the Satiator copy steps and what to check. Physical
+results go below when Colin reports them, recorded apart from the emulator
+results.
+
 ## Reproduction
 
 ```sh
