@@ -124,11 +124,13 @@ swap is heard.
 
 Not settled here: the sample-exact loop point (the phase drift means the
 loop must be cut once and looped by the Saturn stream, not taken from a
-later pass); the level match against the Saturn streams; whether the
-Arcade setting should be the existing Gen Music option or a new one; and
+later pass); the level match against the Saturn streams; and
 how the 1P/attract fight cue is chosen (the RAM bytes above are an
 unexplained index). Only `xmvsfu` was traced; the Europe parent shares its
 sound ROMs.
+
+Decision (Colin, 2026-12-11): the swap rides the existing Gen Music option;
+its Arcade setting will switch both Gen's and Cammy's cues.
 
 ## Reproduction
 

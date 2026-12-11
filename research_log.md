@@ -2192,3 +2192,5 @@ showed the 1P cue is not the stage's. Versus runs that changed only P2's
 point character settled it: the cue is `0x0B` + character ID, so Cammy is
 `1C` (about 4.0 s intro + 67.65 s loop). CAM-022 is answered; building the
 swap is a separate task.
+
+Colin chose to reuse the Gen Music option for Cammy's swap (CAM-023).
