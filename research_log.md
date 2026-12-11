@@ -2222,6 +2222,16 @@ is stock blue: logged as CAM-027. Cold-boot clears: red on all 7 maps with
 no cart and 4 MiB; whole-screen diffs between runs were dropped because
 the courses and background frames do not match.
 
+## 2026-12-11 — CAM-020 — timer portrait traced (EXP-0060)
+
+Not the map's case: the HUD face is its own 48×33 image in her fight bank,
+emitted from constants in `0.BIN` and built from HUD tiles, so EXP-0051's
+overlay never touches it. The beret is the 8–C pixels of rows 2–11; eyes
+and collar use 8–C below. A VRAM write watch fired only on the `0x05C…`
+mirror. Mock-ups: a row split keeps R2 shading; a repaint to the unused
+reds is flat and orange. No `0.BIN` room for either; the build waits on
+Colin's choice.
+
 ## CAM023-TEST hardware
 
 2026-12-11 · Colin's physical Saturn report
