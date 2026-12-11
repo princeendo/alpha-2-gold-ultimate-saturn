@@ -2207,3 +2207,21 @@ slots. Mednafen with no cart and 4 MiB: Saturn plays `S3C`, Arcade plays
 `S3E` in Versus and Training with the loop heard, Gen still `S3D`. A
 residual check of sound effects (stream fitted out of the capture) was
 rejected: the fit left mostly music. CAM-023 is done in Mednafen.
+
+## CAM023-TEST hardware
+
+2026-12-11 · Colin's physical Saturn report
+
+- Classic Cammy appeared on character select. Start was silent on her,
+  whereas Bison, Classic Bison and Alpha Cammy had audible cues. Further
+  cycling left Bison's colours looking wrong.
+- The red beret was missing from the timer portrait and next battle screen.
+  Both agree with the Mednafen observations in EXP-0055.
+- The Dhalsim mid-boss fight worked. Shin Akuma did not appear despite
+  reported qualification, consistent with the current Cammy skip.
+- Classic Cammy appeared unable to air block, as expected. This remains
+  tentative pending a matched Alpha control.
+
+The report identifies the build by label only. Console model, cartridge,
+boot method and image hash were unspecified. No music result was reported.
+[Hardware plan](docs/superpowers/plans/2026-12-11-cam023-hardware.md). Documentation only, with no new run or binary change.
