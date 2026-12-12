@@ -1,9 +1,9 @@
 # Cammy Ending Source Art
 
 Three source pictures for Cammy's ending (CAM-006), selected by Colin on
-2026-12-07 in the order jolt, programmed, ready. They are inputs for a
-future packer. No tile chunk, palette chunk or layout record has been
-built from them, and no image contains them yet.
+2026-12-07 in the order jolt, programmed, ready. The development build
+uses them in [EXP-0054](../../research/experiments/EXP-0054/README.md).
+The 0.1.0 release excludes this ending.
 
 | File | Panel | Pixels | Bytes | SHA-256 |
 | --- | --- | --- | ---: | --- |

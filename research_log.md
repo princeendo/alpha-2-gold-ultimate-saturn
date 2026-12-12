@@ -2284,3 +2284,18 @@ hypothesis.
 The report identifies the build by label only. Console model, cartridge,
 boot method and image hash were unspecified. No music result was reported.
 [Hardware plan](docs/superpowers/plans/2026-12-11-cam023-hardware.md). Documentation only, with no new run or binary change.
+
+## 2026-12-12 — QA-002 setup and release audit
+
+[Audit](docs/setup_audit.md) at a804f2e. A clean install succeeded, but
+the documented pytest, lint, format and type checks failed. Thirty focused
+release and harness tests passed. Running the release wrapper's faults
+stage without inputs in a disposable export returned 0. This invalidates
+using the wrapper exit code alone as evidence. No source was overwritten.
+EXP-0037 is parked while REL-002 remains blocked.
+
+[EXP-0063](research/experiments/EXP-0063/README.md) confirmed a fresh
+application of the existing ZIP and rejected byte-identical Windows
+repackaging under the current defaults. Only two host metadata bytes
+differed. No full source rebuild, new emulator or hardware run, or
+publication. ENV-003 and QA-003 through QA-006 track follow-up work.

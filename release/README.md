@@ -128,6 +128,14 @@ and the three local builder inputs listed in
 xdelta3 must be on the path; see the [patching tools guide](../docs/patching_tools.md)
 for Windows setup and synthetic verification.
 
+Set `GOLD_SOURCE_ZIP` to the original ZIP for fresh extraction. The
+builder reads `../night_warriors_deluxe/tools/sh2/asm.py`. The full
+script also calls `shasum`, `python3`, `unzip` and `cmp`. It replaces
+previous build outputs. Preserve any needed copies first. Review each
+stage's log and verify all hashes independently. The script can exit
+successfully after a failed stage. Windows repackaging can also produce
+different ZIP metadata. See the [setup audit](../docs/setup_audit.md).
+
 ```bash
 bash research/experiments/EXP-0036/release.sh
 ```
@@ -135,12 +143,12 @@ bash research/experiments/EXP-0036/release.sh
 The script runs these steps and stops short of publishing:
 
 ```bash
-# 1. Build the default image (Track 1 must be 7671b4fd…c8136).
+# 1. Build the release image (Track 1 must be 7671b4fd…c8136).
 ./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 python -B \
   -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
   build/EXP-0036/release local/evidence/EXP-0003/track1-files.json \
   local/evidence/EXP-0005/final-isolated/run.wav \
-  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin
+  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin --cammy-demo skip
 # 2. Make the patch. It is encoded twice, decoded, and compared.
 ./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0036/release \
   --expect 7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136 \
@@ -149,7 +157,9 @@ The script runs these steps and stops short of publishing:
 # 3. Package the reproducible zip.
 ./invenv.sh python -B -m tools.release.make_zips 0.1.0 build/release/v0.1.0 \
   --record release/alpha_2_gold_ultimate_v0.1.0.json --patches build/release/v0.1.0-patch
-# 4. Apply the zip to a fresh copy of the source and compare every component.
+# 4. Extract the original ZIP to a new folder, then check every component.
+mkdir build/EXP-0036/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0036/fresh || exit 1
+# Use new dedicated scratch space. check_zips replaces its work folder.
 ./invenv.sh python -B -m tools.release.check_zips 0.1.0 build/release/v0.1.0 \
   build/EXP-0036/roundtrip --record release/alpha_2_gold_ultimate_v0.1.0.json \
   --source-dir build/EXP-0036/fresh

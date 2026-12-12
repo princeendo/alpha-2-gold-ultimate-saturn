@@ -1,7 +1,7 @@
 # EXP-0037 — REL-002 optional SSP patch
 
 - Task `REL-002`
-- Status `IN_PROGRESS`: the Windows patcher and static inspection passed;
+- Status `READY` to resume when REL-002's input blocker clears. The Windows patcher and static inspection passed;
   runtime checks of its rebuilt image remain ([Windows run](#windows-run-2026-12-07))
 - Confidence `CONFIRMED` that the `.ssp`'s entries fully describe the
   release Track 1 (byte comparison on the host, an external `bspatch`, two
