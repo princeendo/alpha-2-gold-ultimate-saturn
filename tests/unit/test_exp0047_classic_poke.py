@@ -1,6 +1,10 @@
 """Synthetic checks for CAM-014 Task 5 classic_poke.py (EXP-0047)."""
 
+from collections.abc import Callable
 from importlib import import_module
+from pathlib import Path
+
+import pytest
 
 cp = import_module("research.experiments.EXP-0047.classic_poke")
 
@@ -22,6 +26,12 @@ def test_groups_split_by_file_and_always_drop_h1d() -> None:
     assert groups["0.BIN"][0].address == 0x0600BBA0
 
 
+@pytest.mark.skipif(
+    not (
+        Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
+    ).is_file(),
+    reason="needs the NWD assembler",
+)
 def test_versus_hooks_are_0bin_pokes_with_their_stock_bytes() -> None:
     pokes = cp.versus_pokes()
     assert [p[0][:3].strip() for p in pokes] == ["V1", "V1b", "V2", "V3"]
@@ -76,7 +86,7 @@ def test_meter_summary_of_an_empty_log() -> None:
     assert summary["p1_max"] == 0
 
 
-def regs(**values: int):
+def regs(**values: int) -> Callable[[int], int]:
     table = {int(k[1:]): v for k, v in values.items()}
     return lambda i: table.get(i, 0)
 

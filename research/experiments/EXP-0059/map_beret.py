@@ -27,7 +27,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 bh = import_module("research.experiments.EXP-0051.beret_hooks")
-Assembler = bh.Assembler
 
 PROGRAM_BASE = 0x06008000  # 0.BIN load address
 MAP_BASE = 0x8800  # the human's chunk slot (D-058); the map figure's SRCA base
@@ -36,7 +35,7 @@ P1_BASE, P2_BASE = 0xB000, 0xD800
 
 def dispatcher() -> bytes:
     """r8 = cell, r12 = the next command; uses r0-r2 (as EXP-0051 B2)."""
-    a = Assembler(bh.DISPATCH)
+    a = import_module("asm").Assembler(bh.DISPATCH)
     a.mov_w_label("first", 0)
     a.op(0x3802)  # cmp/hs r0,r8
     a.branch("bf", "ret")

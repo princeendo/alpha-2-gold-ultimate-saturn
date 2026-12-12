@@ -8,8 +8,12 @@ def main() -> None:
     parser.add_argument("replay", choices=("roster", "spark", "control"))
     parser.add_argument("pair", choices=("mirror", "p1-mixed", "p2-mixed"))
     parser.add_argument("--side", type=int, choices=(1, 2), default=1)
-    parser.add_argument("--extra-up", type=int, default=0,
-                        help="extra Up presses per pad (1 on images with the CAMMY Versus row)")
+    parser.add_argument(
+        "--extra-up",
+        type=int,
+        default=0,
+        help="extra Up presses per pad (1 on images with the CAMMY Versus row)",
+    )
     args = parser.parse_args()
     taps: list[tuple[int, int, int]] = [(2000, 64, 120)]
     if args.replay == "roster":

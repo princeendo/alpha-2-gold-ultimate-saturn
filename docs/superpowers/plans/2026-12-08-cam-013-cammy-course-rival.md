@@ -162,13 +162,16 @@ def test_patch_replaces_each_dhalsim_with_rose():
         (c.CAMMY_COURSES + 0x18 + 3, 0x0F, 0x09),
     ]
 
+
 def test_patch_refuses_row_with_rose_already():
     with pytest.raises(ValueError):
         course_patch(program_with_row_0F_and_09)
 
+
 def test_rows_after_patch_hold_no_rival():
     patched = apply(program, course_patch(program))
     assert all(c.DHALSIM not in row for row in course_rows(patched, c.CAMMY))
+
 
 def test_other_fighters_rows_untouched():
     patched = apply(program, course_patch(program))

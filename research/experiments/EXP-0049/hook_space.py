@@ -14,8 +14,6 @@ import sys
 from importlib import import_module
 from pathlib import Path
 
-mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
-
 MIN = 64
 BASES = {"0.BIN": 0x06008000, "PLAYER.Z": 0x06075C00, "PL1E0.Z": 0x060A2C00}
 RESERVED = (0x0600B98C, 0x0600BFFF)
@@ -59,6 +57,7 @@ def references(data: bytes, base: int, first: int, end: int) -> list[tuple]:
 
 def main() -> None:
     files, state = Path(sys.argv[1]), Path(sys.argv[2])
+    mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
     st = mcs.parse_state(state.read_bytes())
     ram = st.sections["MAIN"]["WorkRAMH"]
     ram = ram if st.header.big_endian_data else mcs.swap_elements(ram, 2)

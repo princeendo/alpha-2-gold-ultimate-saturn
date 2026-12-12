@@ -72,7 +72,9 @@ def raw_track(blocks: dict[int, bytes], sectors: int) -> bytes:
 def test_scan_reads_files_across_sectors_and_classifies_literals() -> None:
     data = bytearray(scan.BLOCK + 16)
     data[8:12] = (0x0600CC3A).to_bytes(4, "big")  # Direct, aligned.
-    data[scan.BLOCK + 1 : scan.BLOCK + 5] = (0x0600CC00).to_bytes(4, "big")  # Base, unaligned.
+    data[scan.BLOCK + 1 : scan.BLOCK + 5] = (0x0600CC00).to_bytes(
+        4, "big"
+    )  # Base, unaligned.
     data[scan.BLOCK + 8 : scan.BLOCK + 12] = (0x0600CC40).to_bytes(4, "big")  # Outside.
     track = raw_track({3: bytes(data[: scan.BLOCK]), 4: bytes(data[scan.BLOCK :])}, 6)
     got = scan.read_file(track, 3, len(data))

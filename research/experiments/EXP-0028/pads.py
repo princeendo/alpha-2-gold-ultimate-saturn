@@ -23,12 +23,24 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "EXP-0025"))
-import drive  # noqa: E402
-import fight  # noqa: E402
+import drive
+import fight
 
 PAD = dict(drive.PAD)
-PAD.update({"2a": 14, "2b": 16, "2c": 17, "2x": 19, "2l": 15, "2start": 44,
-            "2up": 82, "2down": 81, "2left": 80, "2right": 79})
+PAD.update(
+    {
+        "2a": 14,
+        "2b": 16,
+        "2c": 17,
+        "2x": 19,
+        "2l": 15,
+        "2start": 44,
+        "2up": 82,
+        "2down": 81,
+        "2left": 80,
+        "2right": 79,
+    }
+)
 
 
 class Pad(fight.Pad):
@@ -62,7 +74,9 @@ def main() -> None:
         elif words[0] == "watch":
             agent.command("bpmode log", "bp write " + " ".join(words[1:]))
         elif words[0] == "pc":
-            agent.command("bpmode log", "bp pc " + " ".join(f"{p}-{p}" for p in words[1:]))
+            agent.command(
+                "bpmode log", "bp pc " + " ".join(f"{p}-{p}" for p in words[1:])
+            )
         elif words[0] == "events":
             for line in agent.events():
                 fields = dict(i.split("=", 1) for i in line.split() if "=" in i)
@@ -70,8 +84,16 @@ def main() -> None:
                 if fields.get("PC") in ("060169FE", "06016BF0"):
                     raw = agent.bus_read(int(fields["R4"], 16), 16)
                     note = raw.split(b"\0")[0].decode("ascii", "replace")
-                print("  event", fields.get("frame"), fields.get("PC"),
-                      "R4", fields.get("R4"), "R5", fields.get("R5"), note)
+                print(
+                    "  event",
+                    fields.get("frame"),
+                    fields.get("PC"),
+                    "R4",
+                    fields.get("R4"),
+                    "R5",
+                    fields.get("R5"),
+                    note,
+                )
             agent.clear_events()
         elif words[0] == "pick":
             side, want = int(words[1]), int(words[2], 16)
@@ -95,9 +117,14 @@ def main() -> None:
         elif words[0] == "stage":
             want = int(words[1], 16)
             have = agent.read("workramh", 0x635A7, 1)[0]
-            for count, key in ((want // 7 - have // 7, "right"), (want % 7 - have % 7, "down")):
+            for count, key in (
+                (want // 7 - have // 7, "right"),
+                (want % 7 - have % 7, "down"),
+            ):
                 for _ in range(abs(count)):
-                    pad.hold(key if count > 0 else {"right": "left", "down": "up"}[key], 6)
+                    pad.hold(
+                        key if count > 0 else {"right": "left", "down": "up"}[key], 6
+                    )
                     pad.advance(12)
             have = agent.read("workramh", 0x635A7, 1)[0]
             if have != want:

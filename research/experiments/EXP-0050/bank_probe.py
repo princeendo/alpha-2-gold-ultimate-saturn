@@ -22,8 +22,6 @@ sys.path.insert(0, str(ROOT / "research/experiments/EXP-0041"))
 import pads  # noqa: E402
 from text_extent import read_png  # noqa: E402
 
-cram = import_module("research.experiments.EXP-0047.palette_live").cram
-
 SHADOW = 0x06053C0C
 MAGENTA = 0xFC1F  # R 31, G 0, B 31
 
@@ -46,6 +44,7 @@ def bank_in_cram(data: bytes, bank: int) -> bool:
 
 
 def main() -> None:
+    cram = import_module("research.experiments.EXP-0047.palette_live").cram
     run, state, frames = Path(sys.argv[1]).resolve(), sys.argv[2], int(sys.argv[3])
     banks = [int(b, 16) for b in sys.argv[4:]] or list(range(0, 0x800, 0x10))
     pad = pads.Pad(run)

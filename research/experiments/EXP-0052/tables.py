@@ -30,7 +30,7 @@ def read(address: int, size: int) -> int:
     for base, data, _ in IMAGES:
         offset = address - base
         if 0 <= offset <= len(data) - size:
-            return int.from_bytes(data[offset:offset + size], "big")
+            return int.from_bytes(data[offset : offset + size], "big")
     raise ValueError(hex(address))
 
 
@@ -38,7 +38,7 @@ def readers(table: int) -> list[str]:
     found = []
     for base, data, name in IMAGES:
         for offset in range(0, len(data) - 1, 2):
-            op = int.from_bytes(data[offset:offset + 2], "big")
+            op = int.from_bytes(data[offset : offset + 2], "big")
             if op >> 12 != 0xD:
                 continue
             pc = base + offset
@@ -52,9 +52,11 @@ ends = sorted(TABLES)
 for table, (size, use) in TABLES.items():
     entry = table + 0x1E * size
     following = [t for t in ends if table < t <= entry]
-    print(f"{table:08X} x{size} {use}: [1E] at {entry:08X} = "
-          f"{read(entry, size):0{size * 2}X}"
-          + (f" (start of table {following[0]:08X})" if following else ""))
+    print(
+        f"{table:08X} x{size} {use}: [1E] at {entry:08X} = "
+        f"{read(entry, size):0{size * 2}X}"
+        + (f" (start of table {following[0]:08X})" if following else "")
+    )
     print("    loaded by " + ", ".join(readers(table)))
 
 assert read(0x0604EBF4 + 0x78, 4) == 0x00200022  # routine[1E] = sound[0..1]

@@ -42,9 +42,8 @@ yet. Patch files stay out of the repository.
 
 ## Development
 
-Read the [setup audit](docs/setup_audit.md) for verified Windows checks,
-missing research dependencies and outstanding release checks. The full
-test suite currently needs more than the locked environment.
+The [setup audit](docs/setup_audit.md) records the clean Windows checks
+and the outstanding release checks. Use Git Bash on Windows.
 
 Use Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). From the repo root:
 
@@ -54,7 +53,19 @@ Use Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). From the repo roo
 ./invenv.sh ruff check .
 ./invenv.sh ruff format --check .
 ./invenv.sh mypy
+bash tests/release_stages.sh
 ```
+
+The lock includes NumPy and SciPy. pytest reports skips for missing
+external patchers, the optional assembler and private integration inputs.
+See [patching tools](docs/patching_tools.md) for xdelta3 and bspatch.
+
+For the optional assembler pass, rerun `./invenv.sh pytest -q` in a
+separate clean export with a read-only sibling at
+`../night_warriors_deluxe/tools/sh2/`. The verified files are `asm.py`
+and `disasm.py` from [Night Warriors Deluxe](https://github.com/princeendo/night_warriors_deluxe/tree/876cd71192cd0c6e6df979bf402169d14db3471d/tools/sh2)
+(MIT, unchanged). See the [audit follow-up](docs/setup_audit.md#verification-after-remediation)
+for the exact setup and counts. This pass needs no disc or emulator.
 
 Keep original media under `local/disc_images/` or `local/references/`. Pass
 the CUE and each track to the source-identification tool and record the output

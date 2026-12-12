@@ -2307,3 +2307,19 @@ existing and overlapping paths, unexpected members and incorrect patch
 sizes or hashes. Git Bash on Windows with xdelta3 3.2.2, synthetic data,
 `./invenv.sh pytest -q tests/unit/test_release_zips.py` passed all 17 cases.
 Focused Ruff and mypy passed. No disc changes.
+
+## 2026-12-12 — ENV-003, QA-004 and QA-005
+
+[Clean setup results](docs/setup_audit.md#verification-after-remediation).
+Locked NumPy and SciPy, deferred research-only imports and typed synthetic
+fixtures. First sibling run caught the map hook's indirect assembler
+dependency. Corrected it and verified 601 passes with the pinned SH-2
+tools, one private test skipped. Without them, 327 passed with 24 skips.
+Ruff, formatting and strict mypy passed in the clean export.
+
+[EXP-0064 follow-up](research/experiments/EXP-0064/README.md) verified
+Windows re-encoding and repacking against the original bytes. Each stage
+now fails on missing inputs. The synthetic stage script passed. The
+portable inventory records all six builder inputs. The three private
+evidence files and original ZIP were unavailable here. The full rebuild
+and macOS pass remain open. No gameplay, firmware or publication changes.

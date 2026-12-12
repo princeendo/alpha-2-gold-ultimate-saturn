@@ -90,7 +90,11 @@ def test_render_places_bank_colours() -> None:
     cram[0x708] = 0xFC00  # blue (B=31)
     part = (0, 0x0000, 0x0700, SRC4, 16, 2, (3, 4))
     rgb = fp.render(vram(), [part], cram, (20, 10), (1, 2))
-    px = lambda x, y: rgb[(y * 20 + x) * 3 : (y * 20 + x) * 3 + 3]  # noqa: E731
+
+    def px(x: int, y: int) -> bytes:
+        start = (y * 20 + x) * 3
+        return bytes(rgb[start : start + 3])
+
     assert px(4 + 1, 6) == bytes([248, 0, 0])  # pixel 1 at (3+1+1, 4+2)
     assert px(4 + 8, 6) == bytes([0, 0, 248])  # pixel 8
     assert px(4, 6) == bytes(3)  # pixel 0 transparent: background stays black

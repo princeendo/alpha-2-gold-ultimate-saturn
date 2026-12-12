@@ -23,7 +23,6 @@ from pathlib import Path
 
 sc = import_module("research.experiments.EXP-0049.set_census")
 pal = import_module("research.experiments.EXP-0047.palette")
-mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
 
 G2 = (0xAB08, 0xA286, 0x9A04, 0x9182, 0x8900)  # Colin's G2, colours 8-C
 # R1: red at D's hue (gauntlets 815E = 30,10,0), lightness stepped like G2.
@@ -123,6 +122,7 @@ def main() -> None:
         "exact-suit-R2": (exact, "ramp"),
         "exact-suit-copy-to-D": (exact, "flat-D"),
     }
+    mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
     for name, (bank, look) in looks.items():
         ramp = R2 if "R2" in name else R1
         w, h, rgb = image(z, tiles, frames, bank, look, ramp)

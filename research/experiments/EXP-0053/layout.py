@@ -20,6 +20,7 @@ usage: python3 -I layout.py ENDING.Z BASE OFFSET VDP1.BIN OBJ-X OBJ-Y
 
 import struct
 import sys
+from pathlib import Path
 
 ENDING_BASE = 0x06066000
 
@@ -43,8 +44,10 @@ def tiles(data: bytes, address: int) -> list[tuple[int, int]]:
             out += [(first + i, palette) for i in range(extra + 1)]
             body += 6
     elif kind == 0x0002:
-        out = [(word(data, body + 4 * i), word(data, body + 4 * i + 2))
-               for i in range(count)]
+        out = [
+            (word(data, body + 4 * i), word(data, body + 4 * i + 2))
+            for i in range(count)
+        ]
     else:
         raise ValueError(f"record type {kind:04X} not decoded")
     if len(out) != count:
@@ -68,8 +71,9 @@ def placement(data: bytes, address: int, count: int) -> list[tuple[int, int]]:
     return out
 
 
-def encode(base: int, tile0: int, palettes: list[int], cols: int, rows: int,
-           x0: int, y0: int) -> tuple[bytes, bytes]:
+def encode(
+    base: int, tile0: int, palettes: list[int], cols: int, rows: int, x0: int, y0: int
+) -> tuple[bytes, bytes]:
     """A full ``cols x rows`` type-0006 record and its placement table.
 
     Tile ``tile0 + i`` (row-major) uses ``palettes[i]``. Returns (record
@@ -103,15 +107,20 @@ def sprites(vram: bytes) -> dict[int, tuple[int, int]]:
 
 
 def main() -> None:
-    data = open(sys.argv[1], "rb").read()
+    data = Path(sys.argv[1]).read_bytes()
     address = int(sys.argv[2], 16) + int(sys.argv[3], 16)
-    vram = open(sys.argv[4], "rb").read()
+    vram = Path(sys.argv[4]).read_bytes()
     ox, oy = int(sys.argv[5]), int(sys.argv[6])
     record = tiles(data, address)
     places = placement(data, address, len(record))
     seen = sprites(vram)
-    match = sum(seen.get(t) == (ox + x, oy + y) for (t, _), (x, y) in zip(record, places))
-    print(f"record {address:08X}: {len(record)} tiles, {match} at the predicted position")
+    match = sum(
+        seen.get(t) == (ox + x, oy + y)
+        for (t, _), (x, y) in zip(record, places, strict=False)
+    )
+    print(
+        f"record {address:08X}: {len(record)} tiles, {match} at the predicted position"
+    )
 
 
 if __name__ == "__main__":

@@ -1,7 +1,9 @@
 """Synthetic checks of the EXP-0042 (CAM-008) Cammy pack and layout block."""
 
 import struct
+from collections.abc import Callable, Collection
 from importlib import import_module
+from typing import Any
 
 import pytest
 
@@ -13,7 +15,9 @@ ADDRESS = constants.LAYOUT_BASE
 CELL = 128
 
 
-def roster(missing=()):
+def roster(
+    missing: Collection[tuple[int, int]] = (),
+) -> list[tuple[int, int, int, bytes]]:
     """A synthetic 10x10 roster grid in portrait_cells form (palettes 2/3/4).
 
     Cell (col, row) sits at (16*col + 31, 16*row + 17), as Cammy's does, and
@@ -90,20 +94,21 @@ SHIN = data.Layout(12, ((90, 2, 11),), (0, 0, 3), ((-48, 3), (-48, 3)))
 BOX = data.CellBlock(0x1D00, tuple(range(8)), (0, 0, 3), ((-48, 16, 3),))
 
 
-def own():
+def own() -> Any:
     return pack.own_layout(pack.crop(roster(), (1, 0)))
 
 
-def build(shin=SHIN):
-    return pack.layout_block(ADDRESS, own(), BISON, RIVAL, shin, BOX)
+def build(shin: Any = SHIN) -> tuple[bytes, Any]:
+    block, addresses = pack.layout_block(ADDRESS, own(), BISON, RIVAL, shin, BOX)
+    return block, addresses
 
 
-def u16(blob, address):
-    return struct.unpack_from(">H", blob, address - ADDRESS)[0]
+def u16(blob: bytes, address: int) -> int:
+    return int(struct.unpack_from(">H", blob, address - ADDRESS)[0])
 
 
-def u32(blob, address):
-    return struct.unpack_from(">I", blob, address - ADDRESS)[0]
+def u32(blob: bytes, address: int) -> int:
+    return int(struct.unpack_from(">I", blob, address - ADDRESS)[0])
 
 
 def test_layout_block() -> None:
@@ -148,7 +153,7 @@ def test_layout_block() -> None:
     assert block[at : at + 6] == bytes.fromhex("0100010001FF")
 
 
-def strings(block, base, records, n):
+def strings(block: bytes, base: int, records: int, n: int) -> list[list[str]]:
     out = []
     for k in range(n):
         record = u32(block, records + 4 * k)
@@ -254,7 +259,7 @@ def test_pack_refuses_wrong_sizes() -> None:
 BIRDIE_CELLS = range(1, 0x1F)  # His own 30 cells.
 
 
-def synthetic_records() -> tuple[bytes, dict]:
+def synthetic_records() -> tuple[bytes, dict[str, int]]:
     """Birdie's chunk 4 as the stock_inputs check reads it: own, Bison, Dhalsim
     and Shin Akuma records and the box, built from the decisions table."""
     base = constants.LAYOUT_BASE
@@ -289,10 +294,10 @@ def synthetic_birdie() -> bytes:
     for k, size in enumerate(BIRDIE_SIZES):
         body = bytes([0x10 + k]) * size
         if k == 2:
-            body = bytearray(body)
-            body[0x240:0x480] = bytes([0x5A]) * 0x240  # Block 1: Bison's.
-            body[0x480:0x6C0] = bytes([0x5B]) * 0x240  # Block 2: Dhalsim's.
-            body = bytes(body)
+            mutable = bytearray(body)
+            mutable[0x240:0x480] = bytes([0x5A]) * 0x240  # Block 1: Bison's.
+            mutable[0x480:0x6C0] = bytes([0x5B]) * 0x240  # Block 2: Dhalsim's.
+            body = bytes(mutable)
         if k == 3:
             body = chunk4
         out += body + bytes(-size % 2048)
@@ -328,7 +333,12 @@ def synthetic_program(**words: tuple[int, int, int]) -> bytearray:
     return program
 
 
-def stock_files(program=None, birdie=None, bison=None, dhalsim=None):
+def stock_files(
+    program: bytes | bytearray | None = None,
+    birdie: bytes | None = None,
+    bison: bytes | None = None,
+    dhalsim: bytes | None = None,
+) -> dict[str, bytes]:
     return {
         "0.BIN": bytes(program if program is not None else synthetic_program()),
         "BDMUS08.PAK": birdie if birdie is not None else synthetic_birdie(),
@@ -452,6 +462,8 @@ def own_cell_clash() -> bytes:
         ),
     ],
 )
-def test_stock_inputs_raise_value_error_on_a_wrong_stock_value(files, message) -> None:
+def test_stock_inputs_raise_value_error_on_a_wrong_stock_value(
+    files: Callable[[], dict[str, bytes]], message: str
+) -> None:
     with pytest.raises(ValueError, match=message):
         pack.stock_inputs(files())

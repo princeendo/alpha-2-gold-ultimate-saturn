@@ -34,13 +34,15 @@ for target in map(int, sys.argv[3:]):
     agent.command("bp pc")
     print(f"frame +{target}")
     for event in agent.events():
-        print('  raw ' + event[:150])
+        print("  raw " + event[:150])
         reg = dict(re.findall(r"(PC|R0|R4)=([0-9A-F]{8})", event))
         if reg.get("PC") == "060113F8":
             obj = int(reg["R4"], 16)
             print(f"  object {obj:08X}")
             if obj not in seen and 0x06000000 <= obj < 0x06100000:
                 seen.add(obj)
-                print("    " + agent.read("workramh", obj - 0x06000000, 0x40).hex(" ", 2))
+                print(
+                    "    " + agent.read("workramh", obj - 0x06000000, 0x40).hex(" ", 2)
+                )
         elif reg.get("PC") == "060113FC":
             print(f"    descriptor {reg['R4']} offset {reg['R0'][-4:]}")

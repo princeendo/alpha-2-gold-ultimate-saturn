@@ -44,6 +44,7 @@ def test_zip_is_reproducible_and_documents_the_patch(
     assert first.read_bytes() == again.read_bytes()
     bundle = zipfile.ZipFile(first)
     assert bundle.namelist() == ["README.txt", "t.Track1.xdelta"]
+    assert {i.create_system for i in bundle.infolist()} == {3}
     assert {i.date_time for i in bundle.infolist()} == {(1980, 1, 1, 0, 0, 0)}
     text = bundle.read("README.txt").decode()
     patch = json.loads(record.read_text())["patches"][0]

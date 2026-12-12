@@ -14,6 +14,7 @@ usage: python3 -I plane.py VRAM.BIN CRAM.BIN X Y W H OUT.ppm
 
 import struct
 import sys
+from pathlib import Path
 
 PLANE = 0x18000
 
@@ -45,7 +46,7 @@ def rgb555(cram: bytes, index: int) -> tuple[int, int, int]:
 
 
 def main() -> None:
-    vram, cram = open(sys.argv[1], "rb").read(), open(sys.argv[2], "rb").read()
+    vram, cram = Path(sys.argv[1]).read_bytes(), Path(sys.argv[2]).read_bytes()
     x0, y0, w, h = map(int, sys.argv[3:7])
     body = bytearray()
     for y in range(y0, y0 + h):

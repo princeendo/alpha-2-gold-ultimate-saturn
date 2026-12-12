@@ -9,22 +9,18 @@ import pytest
 NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
 needs_nwd = pytest.mark.skipif(not NWD.exists(), reason="needs the NWD assembler")
 
-bh = (
-    import_module("research.experiments.EXP-0051.beret_hooks") if NWD.exists() else None
-)
+bh = import_module("research.experiments.EXP-0051.beret_hooks")
 fs = import_module("research.experiments.EXP-0049.frame_set")
 cc = import_module("research.experiments.EXP-0049.cha_codec")
 facts = import_module("research.experiments.EXP-0051.facts")
 
 
-@needs_nwd
 def test_layout_encoding_round_trips() -> None:
     pos = [(-23, -108), (-7, -108), (9, -108), (-39, -92), (5, -60), (5, -60)]
     data = bh.encode_layout(pos)
     assert fs.layout(data, 0, len(pos)) == pos
 
 
-@needs_nwd
 def test_run_entry_gains_overlay_runs_with_the_part_flips() -> None:
     entry = struct.pack(">HHI", 3, 4, 0x060B0000) + struct.pack(
         ">4H", 0x4010, 1, 0x20, 0
@@ -38,7 +34,6 @@ def test_run_entry_gains_overlay_runs_with_the_part_flips() -> None:
     )
 
 
-@needs_nwd
 def test_cell_list_entry_pads_to_four_cells() -> None:
     entry = struct.pack(">HHI", 2, 0, 0x060B0000) + struct.pack(
         ">4H", 0x8030, 0x31, 0x31, 0x31
@@ -64,7 +59,6 @@ def synthetic_z(base: int) -> bytearray:
 SYNTH = {"frames": (0x20, 0x2C), "records": (0x10, 0x20), "descriptor": 0}
 
 
-@needs_nwd
 def test_grow_z_relocates_a_referenced_entry() -> None:
     base = 0x06100000
     z = synthetic_z(base)
@@ -114,13 +108,11 @@ def test_emit_hook_replaces_the_tail_in_place() -> None:
         assert want in text, want
 
 
-@needs_nwd
 def test_overlay_tile_keeps_only_masked_pixels() -> None:
     out = bh.overlay_tile(bytes([0x89]) * 128, bytes([0b1000_0001]) + bytes(31))
     assert out[0] == 0x80 and out[3] == 0x09 and not any(out[4:])
 
 
-@needs_nwd
 def test_cha_tail_holds_the_overlay_cells() -> None:
     cha = bytes(1024)
     keys = [(3, bytes([0xFF]) * 32), (3, bytes(31) + b"\x01")]
@@ -159,7 +151,6 @@ def test_frame_masks_use_this_frames_beret_in_cell_space() -> None:
     assert got == {0: want}
 
 
-@needs_nwd
 def test_plan_gives_each_reached_entry_its_own_overlays() -> None:
     base = 0x06100000
     z = synthetic_z(base)
@@ -177,7 +168,6 @@ def test_frame_masks_take_the_beret_rule() -> None:
     assert got == {0: b"\x80" + bytes(31)}  # only the pixel the rule names
 
 
-@needs_nwd
 def test_hand_lists_name_frame_entries() -> None:
     hand = bh.HAIR_SHARE | bh.NO_BERET
     assert bh.HAIR_SHARE and bh.NO_BERET and not bh.HAIR_SHARE & bh.NO_BERET
@@ -192,7 +182,6 @@ def synthetic_cell_list_z(base: int) -> bytearray:
     return z
 
 
-@needs_nwd
 def test_cell_list_entry_becomes_runs_with_its_overlays() -> None:
     entry = struct.pack(">HHI", 2, 0, 0x060B0000) + struct.pack(
         ">4H", 0x8030, 0x31, 0x31, 0x31
@@ -202,7 +191,6 @@ def test_cell_list_entry_becomes_runs_with_its_overlays() -> None:
     assert struct.unpack(">6H", new[8:]) == (0x8030, 0, 0x31, 0, 0x8000 | 5921, 0)
 
 
-@needs_nwd
 def test_grow_z_relocates_a_cell_list_entry_as_runs() -> None:
     base = 0x06100000
     z = synthetic_cell_list_z(base)
@@ -216,7 +204,6 @@ def test_grow_z_relocates_a_cell_list_entry_as_runs() -> None:
     assert fs.layout(new, entry.layout - base, 2) == [(-8, -16), (-8, -16)]
 
 
-@needs_nwd
 def test_plan_covers_cell_list_entries() -> None:
     base = 0x06100000
     zs = [(bytes(synthetic_cell_list_z(base)), base)]
@@ -224,8 +211,7 @@ def test_plan_covers_cell_list_entries() -> None:
     assert overlays == [{0x20: [(0, bh.FIRST_NEW)]}]
 
 
-@needs_nwd
-def test_plan_skips_frames_with_a_hidden_beret(monkeypatch) -> None:
+def test_plan_skips_frames_with_a_hidden_beret(monkeypatch: pytest.MonkeyPatch) -> None:
     base = 0x06100000
     zs = [(bytes(synthetic_z(base)), base)]
     monkeypatch.setattr(bh, "NO_BERET", frozenset({0x20}))
@@ -233,8 +219,7 @@ def test_plan_skips_frames_with_a_hidden_beret(monkeypatch) -> None:
     assert keys == [] and overlays == [{}]
 
 
-@needs_nwd
-def test_plan_takes_hand_boxed_beret_pixels(monkeypatch) -> None:
+def test_plan_takes_hand_boxed_beret_pixels(monkeypatch: pytest.MonkeyPatch) -> None:
     base = 0x06100000
     zs = [(bytes(synthetic_z(base)), base)]
     green = bytes([0x88]) * 128  # all index 8, no hair: the rules find no beret

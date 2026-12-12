@@ -47,7 +47,8 @@ def main() -> None:
         now, then = drawn(run, press), drawn(run, ref)
         print(
             f"press {press:2d} form {form} vs {ref:2d}: changed {hx(changed)};"
-            f" changed and drawn {hx(changed & now)}; drawn +{hx(now - then)} -{hx(then - now)}"
+            f" changed and drawn {hx(changed & now)};"
+            f" drawn +{hx(now - then)} -{hx(then - now)}"
         )
 
 

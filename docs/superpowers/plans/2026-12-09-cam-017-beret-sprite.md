@@ -80,19 +80,25 @@ Research task (EXP-0051). Its constants feed Tasks 3–5, so it fixes them in on
 
 ```python
 def test_mask_keeps_beret_pixels_and_drops_conflicts():
-    rows = [{"frame": 0, "beret": {7: {0, 1, 255}}, "other": {}},
-            {"frame": 1, "beret": {}, "other": {7: {1}}}]
+    rows = [
+        {"frame": 0, "beret": {7: {0, 1, 255}}, "other": {}},
+        {"frame": 1, "beret": {}, "other": {7: {1}}},
+    ]
     m = bm.masks(rows)[7]
     assert len(m) == 32 and m[0] == 0b1000_0000 and m[31] == 0b0000_0001
+
 
 def test_pack_indexes_cells_and_appends_masks():
     data = bm.pack({2: bytes([0xFF]) + bytes(31)}, ncells=4)
     assert data[:8] == bytes.fromhex("FFFF FFFF 0000 FFFF".replace(" ", ""))
     assert data[8:40] == bytes([0xFF]) + bytes(31)
 
+
 def test_conflicts_counts_cells_with_beret_and_other_on_one_pixel():
-    rows = [{"frame": 0, "beret": {3: {5}}, "other": {}},
-            {"frame": 1, "beret": {}, "other": {3: {5}}}]
+    rows = [
+        {"frame": 0, "beret": {3: {5}}, "other": {}},
+        {"frame": 1, "beret": {}, "other": {3: {5}}},
+    ]
     assert bm.conflicts(rows) == 1
 ```
 

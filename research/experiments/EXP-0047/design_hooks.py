@@ -39,8 +39,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/sh2"))
-Assembler = import_module("asm").Assembler
-decode = import_module("disasm").decode
+
 
 BASES = {"0.BIN": 0x06008000, "SELECT.Z": 0x06066000, "PLAYER.Z": 0x06075C00}
 DIGESTS = {
@@ -118,7 +117,7 @@ def ext(a, name: str, address: int) -> None:
 
 
 def chooser_branches() -> bytes:
-    a = Assembler(0x06068FE8)
+    a = import_module("asm").Assembler(0x06068FE8)
     ext(a, "join", CHOOSER_JOIN)
     a.branch("bra", "join")  # Cammy's table (r5 set at 0x06068FE6).
     a.nop()
@@ -129,7 +128,7 @@ def chooser_branches() -> bytes:
 
 def chooser_join() -> bytes:
     """r5 = table, r6 = grid offset. Returns the fighter in r0; writes the mark."""
-    a = Assembler(CHOOSER_JOIN)
+    a = import_module("asm").Assembler(CHOOSER_JOIN)
     ext(a, "slot_pointer", SLOT_POINTER_LITERAL)
     a.extu_b(6, 0)
     a.op(0x005C)  # mov.b @(r0,r5),r0     grid byte (stock)
@@ -153,7 +152,7 @@ def chooser_join() -> bytes:
 
 def round_init_hook(cave: int) -> bytes:
     """In place of the stock call and +0xD2 writer; r14 = slot."""
-    a = Assembler(ROUND_INIT_HOOK)
+    a = import_module("asm").Assembler(ROUND_INIT_HOOK)
     ext(a, "w_a2", 0x0607645E)
     ext(a, "table", 0x06076490)
     ext(a, "copy", 0x0607648C)
@@ -177,7 +176,7 @@ def refill_block() -> tuple[bytes, int]:
     Layout: 0x06076522 bra to the refill; the round-init cave; the refill,
     which ends at 0x060765B2 (stock continuation).
     """
-    a = Assembler(REFILL)
+    a = import_module("asm").Assembler(REFILL)
     for name, address in (
         ("done", REFILL_END),
         ("resume", ROUND_INIT_RESUME),
@@ -277,7 +276,7 @@ def refill_block() -> tuple[bytes, int]:
 
 
 def gain_entry() -> bytes:
-    a = Assembler(GAIN)
+    a = import_module("asm").Assembler(GAIN)
     a.op(0x2FE6)  # mov.l r14,@-r15 (stock)
     a.mov_l_label("cave", 0)
     a.op(0x402B)  # jmp @r0
@@ -289,7 +288,7 @@ def gain_entry() -> bytes:
 
 def gain_cave() -> bytes:
     """Stock +0x74 test, then skip the whole function when +0xD2 = 2."""
-    a = Assembler(GAIN_CAVE)
+    a = import_module("asm").Assembler(GAIN_CAVE)
     a.mov_imm(0x74, 0)
     a.op(0x01EC)  # mov.b @(r0,r14),r1   +0x74
     a.tst(1, 1)
@@ -315,7 +314,7 @@ def suit_cave() -> bytes:
 
     Uses r0 r3-r7; keeps r1, r2 and r14 for the round-init cave.
     """
-    a = Assembler(SUIT_CAVE)
+    a = import_module("asm").Assembler(SUIT_CAVE)
     a.op(0xC700)  # mova words,r0 (patched below)
     a.mov_l_label("bank", 3)
     a.mov_l_label("copy", 4)
@@ -352,6 +351,7 @@ def suit_cave() -> bytes:
 
 
 def listing(code: bytes, address: int) -> list[str]:
+    decode = import_module("disasm").decode
     lines, pc = [], address
     while pc < address + len(code):
         _size, text = decode(code, address, pc)

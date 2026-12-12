@@ -1,5 +1,6 @@
 """Synthetic checks for the CAM-015 built-image load check (EXP-0048)."""
 
+from collections.abc import Callable
 from importlib import import_module
 
 legs = import_module("research.experiments.EXP-0048.built_legs")
@@ -10,7 +11,7 @@ HOOKS = [
 ]
 
 
-def reader(memory: dict[int, bytes]):
+def reader(memory: dict[int, bytes]) -> Callable[[int, int], bytes]:
     return lambda address, size: memory[address][:size]
 
 

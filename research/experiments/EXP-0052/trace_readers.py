@@ -43,7 +43,9 @@ for _ in range(int(sys.argv[3]) // 30):
     ram = agent.read("workramh", 0x4F364, 0x94)
     now = (ram[0x90], struct.unpack_from(">5H", ram, 0))
     if now != last:
-        print(f"frame {agent.status()['frame']}  id {now[0]:02X}  steps "
-              + " ".join(f"{w:04X}" for w in now[1]))
+        print(
+            f"frame {agent.status()['frame']}  id {now[0]:02X}  steps "
+            + " ".join(f"{w:04X}" for w in now[1])
+        )
         last = now
 agent.command("bp pc")

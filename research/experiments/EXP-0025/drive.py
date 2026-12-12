@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/mednafen"))
-from agent import Agent  # noqa: E402
+
 
 # Port 1 bindings in local/mednafen/gold-us/mednafen.cfg (SDL scancodes).
 PAD = {
@@ -42,9 +42,15 @@ def press(pipe, names: str, hold: float, rest: float) -> None:
     time.sleep(rest)
 
 
+def connect(run: Path):
+    from agent import Agent
+
+    return Agent(run / "agent", timeout=30)
+
+
 def main() -> None:
     run = Path(sys.argv[1]).resolve()
-    agent = Agent(run / "agent", timeout=30)
+    agent = connect(run)
     with (run / "keys.fifo").open("wb", buffering=0) as pipe:
         for step in sys.argv[2:]:
             if step.startswith("key "):

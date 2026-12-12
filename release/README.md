@@ -130,21 +130,27 @@ for Windows setup and synthetic verification.
 
 Set `GOLD_SOURCE_ZIP` to the original ZIP for fresh extraction. The
 builder reads `../night_warriors_deluxe/tools/sh2/asm.py`. The full
-script also calls `shasum`, `python3`, `unzip` and `cmp`. It replaces
-previous build outputs. Preserve any needed copies first. Review each
-stage's log and verify all hashes independently. The script can exit
-successfully after a failed stage. Windows repackaging can also produce
-different ZIP metadata. See the [setup audit](../docs/setup_audit.md).
+script also needs `unzip` and `cmp`. Use a fresh build tree with no
+previous stage outputs. Run the input check before rebuilding. It
+checks all six local files against the EXP-0035 sizes and SHA-256 values.
+The wrapper stops on failure and prints a new private log path per run.
+See the [setup audit](../docs/setup_audit.md) for remaining validation.
 
 ```bash
+./invenv.sh python -B -m tools.release.check_inputs
 bash research/experiments/EXP-0036/release.sh
 ```
 
-The script runs these steps and stops short of publishing:
+The five stages are `build`, `patch`, `fresh`, `check` and `faults`.
+The wrapper also requires the exact prototype conflict, compares two
+packages to each other and the candidate digest, checks the original
+ZIP before extraction and validates four expected decoder failures after
+a successful control. It stops before publishing. The following commands
+illustrate the main steps for diagnosis. Use the wrapper for all checks.
 
 ```bash
 # 1. Build the release image (Track 1 must be 7671b4fd…c8136).
-./invenv.sh --with numpy==2.5.5 --with scipy==1.18.1 python -B \
+./invenv.sh python -B \
   -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
   build/EXP-0036/release local/evidence/EXP-0003/track1-files.json \
   local/evidence/EXP-0005/final-isolated/run.wav \
@@ -153,7 +159,7 @@ The script runs these steps and stops short of publishing:
 ./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0036/release \
   --expect 7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136 \
   --stem alpha_2_gold_ultimate --out-dir build/release/v0.1.0-patch \
-  --record release/alpha_2_gold_ultimate_v0.1.0.json
+  --record build/release/v0.1.0-patch/generated.json
 # 3. Package the reproducible zip.
 ./invenv.sh python -B -m tools.release.make_zips 0.1.0 build/release/v0.1.0 \
   --record release/alpha_2_gold_ultimate_v0.1.0.json --patches build/release/v0.1.0-patch

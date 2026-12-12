@@ -46,7 +46,11 @@ ROSTER = (1, 1, 2, 0)
 ACTIVE = (1, 2, 2, 1)
 TRAINING_MENU = (1, 2, 2, 0)
 # P1's fighter byte along the 24-cell walk (EXP-0029, all 20 roster legs).
-WALK = list(bytes.fromhex("00 05 04 07 01 00 05 04 0d 0e 10 0f 11 0d 0e 10 0b 03 08 09 06 0b 03 08"))
+WALK = list(
+    bytes.fromhex(
+        "00 05 04 07 01 00 05 04 0d 0e 10 0f 11 0d 0e 10 0b 03 08 09 06 0b 03 08"
+    )
+)
 VERSUS_STOCK_ROWS = list(range(0x12))  # The first 18 Versus list rows.
 CELL_STOCK = [0x0A, 0x18, 0x0A]
 CELL_CAMMY = [0x0A, 0x18, 0x1E]
@@ -233,8 +237,11 @@ class Gate:
         self.snap("versus-list")
         print(f"{leg} list {' '.join(f'{i:02x}' for i in rows)}", flush=True)
         self.check(leg, "stock rows", rows[:18] == VERSUS_STOCK_ROWS)
-        self.check(leg, f"cammy row {'present' if self.cammy else 'absent'}",
-                   (0x1E in rows) == self.cammy)
+        self.check(
+            leg,
+            f"cammy row {'present' if self.cammy else 'absent'}",
+            (0x1E in rows) == self.cammy,
+        )
         if 0x1E in rows:
             for _ in range(24):
                 if fight.snapshot(self.agent)["ids"][0] == 0x1E:

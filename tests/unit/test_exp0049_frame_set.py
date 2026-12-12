@@ -28,7 +28,7 @@ IDLE = struct.pack(
 
 def test_layout_positions_match_the_live_idle_frame() -> None:
     got = fs.layout(IDLE, 0, 23)
-    rows = {}
+    rows: dict[int, list[int]] = {}
     for x, y in got:
         rows.setdefault(y, []).append(x)
     assert sorted(rows) == [-95, -79, -63, -47, -31, -15]

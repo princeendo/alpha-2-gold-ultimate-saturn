@@ -32,7 +32,7 @@ for _ in range(int(sys.argv[3]) // int(sys.argv[4])):
     if first is None:
         first = ram
         continue
-    for i, (a, b) in enumerate(zip(first, ram)):
+    for i, (a, b) in enumerate(zip(first, ram, strict=False)):
         if a != b:
             changed[i] = 1
 main = struct.unpack(">4H", agent.read("workramh", 0x4F364, 8))
@@ -47,6 +47,6 @@ while i < len(changed):
     spans.append((j - i, 0x06000000 + START + i, first[i:j]))
     i = j
 for size, address, data in sorted(spans, reverse=True)[:10]:
-    fill = "uniform %02X" % data[0] if data.count(data[0]) == len(data) else "mixed"
+    fill = f"uniform {data[0]:02X}" if data.count(data[0]) == len(data) else "mixed"
     print(f"{address:08X} {size:7d} bytes {fill}")
 print("frame", agent.status()["frame"], "main", " ".join(f"{w:04X}" for w in main))

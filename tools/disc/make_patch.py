@@ -60,7 +60,10 @@ def sha256_file(path: Path) -> str:
 def load_manifest_hashes(manifest: Path) -> set[str]:
     """Every 64-digit lowercase hex token in the manifest."""
     return set(
-        re.findall(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", manifest.read_text())
+        re.findall(
+            r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])",
+            manifest.read_text(encoding="utf-8"),
+        )
     )
 
 

@@ -79,7 +79,14 @@ DHALSIM_TURNS = (
     (0, ("Standing by to measure his", "fighting data...  Commencing...")),
     (1, ("Is she an assassin of Shadaloo?", "Her aura is disturbing...")),
     (1, ("Her eyes...  They are not human.", "They are just like... a machine.")),
-    (0, ("Your words...  Useless!", "And now I will extract your", "fighting data from you!")),
+    (
+        0,
+        (
+            "Your words...  Useless!",
+            "And now I will extract your",
+            "fighting data from you!",
+        ),
+    ),
 )
 ```
 

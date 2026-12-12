@@ -25,7 +25,6 @@ import fight  # noqa: E402
 from text_extent import read_png  # noqa: E402
 
 bp = import_module("research.experiments.EXP-0050.bank_probe")
-cram = import_module("research.experiments.EXP-0047.palette_live").cram
 
 ACTIVE = (1, 2, 2, 1)  # main state of a live round (EXP-0041)
 
@@ -51,6 +50,7 @@ def seen_banks(rows: list[bytes], bpp: int, banks: list[int]) -> dict[int, int]:
 
 
 def main() -> None:
+    cram = import_module("research.experiments.EXP-0047.palette_live").cram
     run, checkpoint, budget = Path(sys.argv[1]).resolve(), sys.argv[2], int(sys.argv[3])
     banks = [int(b, 16) for b in sys.argv[4:] if not b.startswith("w:")]
     extra = [b[2:] for b in sys.argv[4:] if b.startswith("w:")]

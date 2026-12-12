@@ -35,7 +35,11 @@ def read_file(track: bytes, lsn: int, size: int) -> bytes:
 def scan(data: bytes) -> list[tuple[int, int]]:
     hits = []
     for offset in range(len(data) - 3):
-        if data[offset] == 0x06 and data[offset + 1] == 0x00 and data[offset + 2] == 0xCC:
+        if (
+            data[offset] == 0x06
+            and data[offset + 1] == 0x00
+            and data[offset + 2] == 0xCC
+        ):
             value = int.from_bytes(data[offset : offset + 4], "big")
             if value in DIRECT or value in BASES:
                 hits.append((offset, value))
@@ -51,7 +55,9 @@ def main() -> None:
         name = entry["path"].split(";")[0]
         if entry.get("flags", 0) & 2:  # Directory.
             continue
-        if not every and (entry["size_bytes"] >= 2_000_000 or name.endswith((".MUS", ".SET"))):
+        if not every and (
+            entry["size_bytes"] >= 2_000_000 or name.endswith((".MUS", ".SET"))
+        ):
             continue
         scanned += 1
         data = read_file(track, entry["lsn"], entry["size_bytes"])

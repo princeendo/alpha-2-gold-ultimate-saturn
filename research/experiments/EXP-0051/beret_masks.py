@@ -19,7 +19,6 @@ sc = import_module("research.experiments.EXP-0049.set_census")
 fs = import_module("research.experiments.EXP-0049.frame_set")
 mk = import_module("research.experiments.EXP-0049.mockup")
 pal = import_module("research.experiments.EXP-0047.palette")
-mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
 fp = import_module("research.experiments.EXP-0049.frame_parts")
 
 NCELLS = 5920
@@ -138,6 +137,7 @@ def contact(z, tiles, frames, m: dict[int, bytes], words: list[int]) -> bytes:
                 word = mk.R2[p - 8] if red else words[p]
                 at = ((by + sy) * w + bx + sx) * 3
                 rgb[at : at + 3] = bytes(pal.rgb888(word))
+    mcs = import_module("research.experiments.EXP-0047.palette_live").mcs
     return mcs.encode_png(w, H * rows, bytes(rgb))
 
 

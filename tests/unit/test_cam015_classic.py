@@ -129,10 +129,12 @@ def record(name: bytes, lba: int, size: int) -> bytes:
     body = bytes(1) + arcade.both_endian(lba) + arcade.both_endian(size) + bytes(7)
     body += bytes(3) + b"\x01\x00\x00\x01" + bytes([len(name)]) + name
     body += bytes(len(body) % 2 == 0)
-    return bytes([len(body) + 1]) + body
+    return bytes([len(body) + 1]) + bytes(body)
 
 
-def test_append_files_relocates_a_grown_stock_file(monkeypatch) -> None:
+def test_append_files_relocates_a_grown_stock_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     for name, value in (
         ("PVD", 1), ("DIRECTORY", range(2, 3)), ("TAIL", 10),

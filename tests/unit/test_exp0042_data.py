@@ -28,7 +28,7 @@ ADDRESS = 0x06070000
 
 
 def u32(blob: bytes, offset: int) -> int:
-    return struct.unpack_from(">I", blob, offset)[0]
+    return int(struct.unpack_from(">I", blob, offset)[0])
 
 
 def string_at(blob: bytes, address: int) -> str:
@@ -62,7 +62,7 @@ def test_dhalsim_turns_fit() -> None:
     for _, lines in turns:
         assert 1 <= len(lines) <= 3
         assert all(len(line) <= 32 for line in lines)
-    runs = []
+    runs: list[tuple[str, list[str]]] = []
     for speaker, lines in turns:
         if runs and runs[-1][0] == speaker:
             runs[-1][1].extend(lines)

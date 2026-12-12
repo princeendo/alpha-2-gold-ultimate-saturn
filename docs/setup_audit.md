@@ -1,9 +1,47 @@
 # Project setup and release audit · 2026-12-12
 
-**The existing 0.1.0 xdelta candidate passed a fresh Windows application.
-A new maintainer cannot yet reproduce the complete process from the
-documented setup.** Preserve the verified ZIP. Before relying on another
-build, address the first three findings and repeat the private restore.
+**The Windows setup and repack checks now pass.** The full disc rebuild
+still needs private inputs and verification on the original macOS host.
+
+## Verification after remediation
+
+On 2026-12-12 a clean export passed the README checks with the same
+Windows tools listed below. Install the locked environment, then run
+the [development checks](../README.md#development). Without the sibling
+repository, 327 tests passed and 24 skips were reported. With the pinned
+assembler, 601 passed and only the private integration test skipped.
+Some skips apply to entire modules. Strict mypy checked 66 files.
+No Ruff or mypy rules were relaxed. Use a tracked-only export for a
+clean baseline if other development work is in progress.
+
+For the second pass, from a clean export with a vacant sibling path,
+set `NWD` to a read-only local Git repository containing the pinned commit.
+Use Bash and keep the exported sibling outside the tracked project.
+
+```bash
+set -eo pipefail
+rev=876cd71192cd0c6e6df979bf402169d14db3471d
+mkdir ../night_warriors_deluxe
+git -C "$NWD" archive "$rev" tools/sh2 LICENSE | tar -x -C ../night_warriors_deluxe
+./invenv.sh pytest -q
+```
+
+The unmodified assembler and disassembler Git blobs were
+`1ab1d1e799123fbba88819a46b5282883bcae574` and
+`0214f9dd17dce605d318a70899ee18f72903a544`. The synthetic hook checks
+exercise their output. The tests exposed a map hook that relied on an
+indirect assembler import. It now loads the assembler at call time.
+
+QA-003 removed scratch replacement. QA-004 now rejects failed stages,
+checks the prototype error and pins ZIP metadata. Run
+`bash tests/release_stages.sh` for synthetic stage checks.
+[EXP-0064](../research/experiments/EXP-0064/README.md) records the
+verified Windows patch and ZIP. QA-005's [portable inventory](../tools/release/check_inputs.py)
+checks the six builder inputs without writing them. QA-006 remains open.
+
+## Original audit baseline
+
+The findings and commands below describe the earlier revision.
 
 Reviewed `a804f2e` on Windows after fast-forwarding five commits from
 `e2d324b`. This covers the repository, visible local evidence, clean setup,

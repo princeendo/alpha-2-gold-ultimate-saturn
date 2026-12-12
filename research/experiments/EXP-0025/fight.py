@@ -37,7 +37,7 @@ def snapshot(agent) -> dict:
 
 class Pad:
     def __init__(self, run: Path):
-        self.agent = drive.Agent(run / "agent", timeout=30)
+        self.agent = drive.connect(run)
         self.pipe = (run / "keys.fifo").open("wb", buffering=0)
         if not self.agent.halted():
             self.agent.pause()

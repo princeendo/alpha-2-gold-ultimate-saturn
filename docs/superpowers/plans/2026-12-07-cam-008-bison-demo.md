@@ -63,7 +63,14 @@ Supplied wording, rewrapped (`TURNS`, speaker then lines):
 
 ```python
 TURNS = (
-    (1, ("Impressive!  Most impressive!!", "But it's just too annoying to", "see a mere copy of myself.")),
+    (
+        1,
+        (
+            "Impressive!  Most impressive!!",
+            "But it's just too annoying to",
+            "see a mere copy of myself.",
+        ),
+    ),
     (0, ("A copy?!  Am I...  A copy... of", "Master Bison...?!")),
     (1, ("That's right.  We have the same", "DNA.  You're only a copy of me.")),
     (0, ("!!",)),

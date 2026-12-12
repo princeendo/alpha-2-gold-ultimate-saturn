@@ -260,6 +260,7 @@ def test_classic_defaults_follow_the_demo_rule():
     assert build.resolve_classic("skip", None) is False
     assert build.resolve_classic("final", "off") is False
 
+
 def test_classic_with_the_skip_rule_is_refused():
     with pytest.raises(ValueError, match="cammy-demo final"):
         build.resolve_classic("skip", "on")
@@ -278,6 +279,7 @@ def test_classic_layout_is_disjoint_and_inside_the_free_run() -> None:
     blocks = spans("combined", classic=True)
     assert blocks[0][1] >= 0x0600B98C
     assert blocks[-1][1] + blocks[-1][2] <= 0x0600C000
+
 
 @needs_nwd
 def test_demo_guard_is_twenty_bytes():

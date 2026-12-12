@@ -2,6 +2,8 @@
 
 from importlib import import_module
 
+import pytest
+
 gate = import_module("research.experiments.EXP-0048.static_gate")
 
 BASE = 0x06066000  # SELECT.Z
@@ -18,12 +20,12 @@ def patched() -> bytes:
     return bytes(data)
 
 
-def test_clean_patch_passes(monkeypatch) -> None:
+def test_clean_patch_passes(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gate, "DIFFERING", 2)
     assert gate.check(files(), files(patched()), HOOKS) == []
 
 
-def test_stray_byte_fails(monkeypatch) -> None:
+def test_stray_byte_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gate, "DIFFERING", 3)
     data = bytearray(patched())
     data[10] = 9
@@ -31,7 +33,7 @@ def test_stray_byte_fails(monkeypatch) -> None:
     assert any("outside a hook" in p for p in problems)
 
 
-def test_hook_byte_left_stock_fails(monkeypatch) -> None:
+def test_hook_byte_left_stock_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gate, "DIFFERING", 1)
     data = bytearray(patched())
     data[6] = 0
@@ -39,7 +41,7 @@ def test_hook_byte_left_stock_fails(monkeypatch) -> None:
     assert any("not the new code" in p for p in problems)
 
 
-def test_extra_changed_file_fails(monkeypatch) -> None:
+def test_extra_changed_file_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gate, "DIFFERING", 2)
     new = files(patched())
     new["A.Z"] = b"abd"
@@ -52,7 +54,9 @@ def test_wrong_count_fails() -> None:
     assert any("expected 448" in p for p in problems)
 
 
-def test_grown_file_must_equal_its_expected_bytes(monkeypatch) -> None:
+def test_grown_file_must_equal_its_expected_bytes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(gate, "DIFFERING", 2)
     old, new = files(), files(patched())
     new["A.Z"] = b"abcdef"

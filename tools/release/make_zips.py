@@ -116,6 +116,7 @@ def make_zip(
     with zipfile.ZipFile(name, "w") as bundle:
         for member, data in members.items():
             info = zipfile.ZipInfo(member, WHEN)
+            info.create_system = 3  # Match the original Unix ZIP on Windows too.
             info.compress_type = zipfile.ZIP_DEFLATED
             bundle.writestr(info, data)
     return name

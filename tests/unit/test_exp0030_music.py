@@ -43,7 +43,7 @@ def test_hook_literal_points_at_the_routine_and_branches_rejoin_stock() -> None:
     assert literal == music.CAVE
 
     def at(address: int, length: int) -> bytes:
-        return patched[address - BASE : address - BASE + length]
+        return bytes(patched[address - BASE : address - BASE + length])
 
     # mov.l @(0x0601F8D8),r0 is D002: (0x0601F8CC & ~3) + 4 + 4 * 2.
     assert at(music.BRANCH, 2) == bytes.fromhex("D002")

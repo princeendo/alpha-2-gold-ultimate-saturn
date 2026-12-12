@@ -5,6 +5,16 @@ No image files are needed; the assembler is the Night Warriors Deluxe one.
 """
 
 from importlib import import_module
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.skipif(
+    not (
+        Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
+    ).is_file(),
+    reason="needs the NWD assembler",
+)
 
 dh = import_module("research.experiments.EXP-0047.design_hooks")
 

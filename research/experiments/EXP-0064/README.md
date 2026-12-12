@@ -82,3 +82,42 @@ foreach ($i in 8044135,8044191) {
 }
 [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','')
 ```
+
+## QA-004 follow-up · 2026-12-12
+
+Prediction confirmed on the same Windows toolchain. Pinning both
+`ZipInfo.create_system` values to 3 restored byte identity. The original
+package passed the hardened verifier. Repacking its extracted patch
+reproduced the original ZIP. Independently encoding the verified
+EXP-0036 release image against the verified stock tracks reproduced
+the original patch and ZIP too. The byte counts and SHA-256 values are
+the original rows above and the three [release record](../../../release/alpha_2_gold_ultimate_v0.1.0.json)
+outputs. The stock components still matched after the fault run.
+
+Use the same `p` as above and a fresh `a` (this run used `build/qa004-win`).
+The input image under `build/EXP-0036/release` already existed. This
+checks packaging independently of the still pending rebuild from source.
+
+```bash
+set -e
+a=$(mktemp -d build/qa004.XXXXXXXX)
+./invenv.sh python -B -m tools.release.check_zips 0.1.0 "$p/patches" "$a/check" --record release/alpha_2_gold_ultimate_v0.1.0.json --source-dir "$p/source"
+./invenv.sh python -B -m tools.release.make_zips 0.1.0 "$a/repack" --record release/alpha_2_gold_ultimate_v0.1.0.json --patches "$a/check/package"
+cmp "$a/repack/"*.zip "$p/patches/"*.zip
+./invenv.sh python -B -m tools.release.check_faults "$p/source" "$a/check/package/"*.xdelta "$a"
+sha256sum "$p/source/"*
+./invenv.sh python -B -m tools.disc.make_patch --source-dir "$p/source" --built-dir build/EXP-0036/release --expect 7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136 --stem alpha_2_gold_ultimate --out-dir "$a/encoded"
+cmp "$a/encoded/"*.xdelta "$a/check/package/"*.xdelta
+./invenv.sh python -B -m tools.release.make_zips 0.1.0 "$a/rebuilt" --record release/alpha_2_gold_ultimate_v0.1.0.json --patches "$a/encoded"
+cmp "$a/rebuilt/"*.zip "$p/patches/"*.zip
+```
+
+The fault runner checked a successful decode against the target hash
+first. All four cases exited 1. Track 2 produced the short-source error.
+The already patched track, changed source byte and damaged patch gave
+the expected checksum mismatch. Fixture locations and reasons match
+[EXP-0036](../EXP-0036/README.md#patch-failure-cases). Each stage also
+failed separately when run with missing inputs in an isolated export.
+The [synthetic stage tests](../../../tests/release_stages.sh) propagated
+exit 17 through every logging pipeline and distinguished the expected
+prototype conflict from unrelated failure, success or leftover output.

@@ -36,8 +36,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/sh2"))
-Assembler = import_module("asm").Assembler
-decode = import_module("disasm").decode
+
 cc = import_module("research.experiments.EXP-0049.cha_codec")
 sc = import_module("research.experiments.EXP-0049.set_census")
 fs = import_module("research.experiments.EXP-0049.frame_set")
@@ -62,7 +61,7 @@ COLR_KEEP, COLR_BANK = 0xF800, 0x0510
 
 
 def emit_hook() -> bytes:
-    a = Assembler(f.EMIT_HOOK)
+    a = import_module("asm").Assembler(f.EMIT_HOOK)
     for name, address in (
         ("part", 0x06011D82),
         ("run", 0x06011D64),
@@ -103,7 +102,7 @@ def emit_hook() -> bytes:
 
 def dispatcher() -> bytes:
     """r8 = cell, r12 = the next command; uses r0-r2."""
-    a = Assembler(DISPATCH)
+    a = import_module("asm").Assembler(DISPATCH)
     a.mov_w_label("first", 0)
     a.op(0x3802)  # cmp/hs r0,r8
     a.branch("bf", "ret")
@@ -405,6 +404,7 @@ def hooks() -> list[tuple[str, str, int, bytes, bytes]]:
 
 
 def listing(code: bytes, address: int) -> list[str]:
+    decode = import_module("disasm").decode
     return [
         decode(code, address, pc)[1] for pc in range(address, address + len(code), 2)
     ]

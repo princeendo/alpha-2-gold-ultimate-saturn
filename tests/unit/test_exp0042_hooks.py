@@ -52,11 +52,11 @@ def layout(fighter: int) -> int:
 
 def offset(fighter: int) -> int:
     """Table 5 value; odd IDs negative so sign extension is visible."""
-    return (-1) ** fighter * (0x70 + 2 * fighter)
+    return (-1 if fighter % 2 else 1) * (0x70 + 2 * fighter)
 
 
 def frame(fighter: int, k: int) -> int:
-    return (-1) ** k * (0x1C * k + fighter)
+    return (-1 if k % 2 else 1) * (0x1C * k + fighter)
 
 
 CAMMY_FRAMES = (0x0100, -0x0042, 0x7FFE, -0x8000)
@@ -76,8 +76,8 @@ def memory() -> dict[int, int]:
         for k in range(4):
             value = frame(fighter, k).to_bytes(2, "big", signed=True)
             poke(mem, c.FRAMES + 8 * fighter + 2 * k, value)
-    for k, value in enumerate(CAMMY_FRAMES):
-        poke(mem, DEMO.frames + 2 * k, value.to_bytes(2, "big", signed=True))
+    for k, frame_value in enumerate(CAMMY_FRAMES):
+        poke(mem, DEMO.frames + 2 * k, frame_value.to_bytes(2, "big", signed=True))
     return mem
 
 
@@ -315,7 +315,7 @@ FILL = 0xA5
 
 def synthetic_program() -> bytearray:
     end = max(address + len(stock) for address, stock in STOCK_SITES)
-    program = bytearray([FILL]) * (end - arcade.PROGRAM_BASE)
+    program = bytearray([FILL]) * int(end - arcade.PROGRAM_BASE)
     for address, stock in STOCK_SITES:
         at = address - arcade.PROGRAM_BASE
         program[at : at + len(stock)] = stock
@@ -391,7 +391,7 @@ def test_patch_program_midboss() -> None:
     }
 
     def at(address: int, size: int) -> bytes:
-        return patched[address - arcade.PROGRAM_BASE :][:size]
+        return bytes(patched[address - arcade.PROGRAM_BASE :][:size])
 
     assert at(c.RIVAL_ENTRY, 1) == b"\x0f"
     assert at(c.RIVAL_SCENE_LITERAL, 4) == literal(0x0600B990)

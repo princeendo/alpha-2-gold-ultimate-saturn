@@ -28,8 +28,15 @@ def draws(vram: bytes) -> list[tuple]:
             size = words[5]
             xy = tuple(v - 0x10000 if v & 0x8000 else v for v in words[6:14])
             found.append(
-                (ctrl & 0xF, words[2], words[3], words[4] * 8,
-                 (size >> 8 & 0x3F) * 8, size & 0xFF, xy)
+                (
+                    ctrl & 0xF,
+                    words[2],
+                    words[3],
+                    words[4] * 8,
+                    (size >> 8 & 0x3F) * 8,
+                    size & 0xFF,
+                    xy,
+                )
             )
         if jump & 3 == 0:
             address += 32
@@ -62,8 +69,10 @@ def main() -> None:
             frame = int(agent.status()["frame"])
             print("frame", frame, "main", fight.snapshot(agent)["main"], flush=True)
             for kind, pmod, colr, src, w, h, xy in now:
-                print(f"  type={kind} pmod={pmod:04X} colr={colr:04X} "
-                      f"src={src:05X} {w}x{h} xy={xy}")
+                print(
+                    f"  type={kind} pmod={pmod:04X} colr={colr:04X} "
+                    f"src={src:05X} {w}x{h} xy={xy}"
+                )
             agent.screenshot(run / f"scene-f{frame:06d}.png")
             (run / f"scene-f{frame:06d}-vdp1.bin").write_bytes(vram)
 
