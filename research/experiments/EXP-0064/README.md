@@ -1,4 +1,4 @@
-# EXP-0063 — Windows repack of the 0.1.0 candidate
+# EXP-0064 — Windows repack of the 0.1.0 candidate
 
 Task: QA-002
 Status: DONE

@@ -2294,7 +2294,7 @@ stage without inputs in a disposable export returned 0. This invalidates
 using the wrapper exit code alone as evidence. No source was overwritten.
 EXP-0037 is parked while REL-002 remains blocked.
 
-[EXP-0063](research/experiments/EXP-0063/README.md) confirmed a fresh
+[EXP-0064](research/experiments/EXP-0064/README.md) confirmed a fresh
 application of the existing ZIP and rejected byte-identical Windows
 repackaging under the current defaults. Only two host metadata bytes
 differed. No full source rebuild, new emulator or hardware run, or

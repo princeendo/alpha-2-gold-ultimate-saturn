@@ -160,7 +160,7 @@ retains the remaining EX candidates in priority order.
 ## Completed tasks
 
 **QA-002 · DONE** · [Setup audit](docs/setup_audit.md), including the
-[Windows repack](research/experiments/EXP-0063/README.md). Remediation
+[Windows repack](research/experiments/EXP-0064/README.md). Remediation
 is tracked separately above.
 
 | ID | Status | Depends on | Acceptance criteria |
