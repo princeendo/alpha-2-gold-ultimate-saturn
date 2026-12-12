@@ -1,8 +1,8 @@
 # EXP-0063 — Arcade ending stills
 
 Task: ART-001
-Status: IN_PROGRESS
-Confidence: SUPPORTED for the captures listed below
+Status: DONE
+Confidence: SUPPORTED for all 18 stock Arcade endings (IDs 00–11)
 
 ## Observation and test
 
@@ -51,20 +51,35 @@ Each replay changes the winning ID byte at `0604F3F4` from `00` to the
 requested ID. The script reads live core memory for dispatch and timing.
 Screenshots come from the video callback. Disc bytes are untouched.
 
-## Handoff
+## Results
 
 A completed capture has an `end` line with mode 5 substate 4 in the
-run log. At packaging, IDs 00, 01, 02, 06, 07, 08, 0A, 0D, 0E and 0F
-had reached credits. Check existing batch logs for additional coverage
-and use a fresh output directory for any partial replay before export.
-The other fighter forms reuse the stock script and pack pairs. The
-project-added Cammy ending was outside this pass.
+run log (`batch1` covers 0–5, `batch2` covers 6–9 and 11–12, `round`
+covers 10, `batch3` covers 13–17). All 18 distinct stock endings
+(`00`–`11`) reached credits (`01000500040000000000`). The other fighter
+forms reuse the stock script and pack pairs. The project-added Cammy
+ending was outside this pass.
 
-The local `build/endings/ending-stills.zip` contains 19 selected
-picture crops from IDs 00, 06, 0A and 0D, a contact sheet, and a CSV
-with geometry and SHA-256 values. Numeric arguments export per-ending
-archives of exact unique upper-display RGB frames. These archives
-include motion and transition states and have frame-to-file manifests.
-Complete the curated scene pass by adding reviewed artwork windows to
-`PICKS`. Scene completeness and the crop boundaries require visual
-review. Generated files and source captures stay ignored by Git.
+All 18 per-ending lossless exact-pixel variant archives were exported
+to `build/endings/variants/` (unique upper-display `352x160` RGB frames
+with frame-to-file manifests):
+
+- `00-Ryu` (1,709), `01-Ken` (118), `02-Akuma` (517), `03-Charlie` (263),
+  `04-Chun-Li` (194), `05-Adon` (308), `06-Sodom` (472), `07-Guy` (140),
+  `08-Birdie` (260), `09-Rose` (505), `0A-M. Bison` (351), `0B-Sagat` (91),
+  `0C-Dan` (86), `0D-Sakura` (1,950), `0E-Rolento` (232), `0F-Dhalsim` (143),
+  `10-Zangief` (1,174), `11-Gen` (109).
+
+All 18 endings were visually reviewed for scene completeness and exact
+picture-window crop boundaries and added to `PICKS` in `stills.py`.
+Every scene starts at `y=24` and is horizontally centered except Rose's
+three `160x112` tarot-card panels (`t=1933`, `2339`, `2563`), which sit
+2 pixels right of center at `left=98` (`stills.py` supports an optional
+4th tuple element for explicit `left`).
+
+The rebuilt local `build/endings/ending-stills.zip` (1,682,580 bytes,
+SHA-256 `3262b133b3c07603fd10278affbb75a4e82bde5890f77098935fbdce22b6ab8d`)
+contains all 86 curated picture crops across the 18 endings, the
+`overview.png` contact sheet (`1184x4336`), and `index.csv` with
+geometry, byte counts, colour counts, and SHA-256 values. Generated
+files and source captures stay ignored by Git.

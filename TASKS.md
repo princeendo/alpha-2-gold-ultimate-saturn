@@ -199,6 +199,8 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 
 ### Ending artwork
 
-- **ART-001 · IN_PROGRESS** — Finish the stock Arcade still inventory and review
-  each scene crop. The capture scripts, local package paths, and coverage at
-  handoff are recorded in [EXP-0063](research/experiments/EXP-0063/README.md).
+- **ART-001 · DONE** — All 18 stock Arcade endings (`00`–`11`) captured through
+  credits, exported as per-ending lossless variant archives in
+  `build/endings/variants/`, and visually reviewed into 86 curated picture
+  crops packaged in local `build/endings/ending-stills.zip` (`overview.png`
+  and `index.csv`). Recorded in [EXP-0063](research/experiments/EXP-0063/README.md).

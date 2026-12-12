@@ -2326,5 +2326,7 @@ and macOS pass remain open. No gameplay, firmware or publication changes.
 
 - [EXP-0063](research/experiments/EXP-0063/README.md) — Direct ending dispatch
   during boot or at the roster left stale graphics. Dispatch through the
-  post-win branch produced composed stock ending images. The scene review
-  remains in progress.
+  post-win branch produced composed stock ending images for all 18 distinct
+  endings (`00`–`11`). All 18 per-ending lossless variant archives and 86
+  visually reviewed curated picture crops (`build/endings/ending-stills.zip`)
+  are complete, including Rose's 2-pixel-shifted (`left=98`) tarot-card panels.
