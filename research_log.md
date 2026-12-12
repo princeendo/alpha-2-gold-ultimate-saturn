@@ -2256,6 +2256,17 @@ recording (high-passed RMS before and after each press) was too noisy
 against the select music: some pressed requests scored below 1. A
 subtracted A/B of two aligned recordings isolated the added cue cleanly.
 
+## 2026-12-11 — CAM-025 — stale-Cammy-colour hypothesis rejected in Mednafen (EXP-0062)
+
+Hypothesis: after Classic Cammy, a later Bison display draws stale Cammy
+colours. Four cycles of single Start presses on the Bison cell, P1 and P2,
+dumping both CRAM shadows and the VDP1 command list after every press. Both
+Bison forms draw from the same banks every time, and none of those banks
+ever changes. Cammy's private banks do keep her colours, but Bison never
+uses them. The EXP-0054 reference (no select cue) matches. Rejected for
+Mednafen; the console symptom needs Colin's description before the next
+hypothesis.
+
 ## CAM023-TEST hardware
 
 2026-12-11 · Colin's physical Saturn report
