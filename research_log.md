@@ -2323,3 +2323,8 @@ now fails on missing inputs. The synthetic stage script passed. The
 portable inventory records all six builder inputs. The three private
 evidence files and original ZIP were unavailable here. The full rebuild
 and macOS pass remain open. No gameplay, firmware or publication changes.
+
+- [EXP-0063](research/experiments/EXP-0063/README.md) — Direct ending dispatch
+  during boot or at the roster left stale graphics. Dispatch through the
+  post-win branch produced composed stock ending images. The scene review
+  remains in progress.

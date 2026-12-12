@@ -196,3 +196,9 @@ is tracked separately above.
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |
 
 Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
+
+### Ending artwork
+
+- **ART-001 · IN_PROGRESS** — Finish the stock Arcade still inventory and review
+  each scene crop. The capture scripts, local package paths, and coverage at
+  handoff are recorded in [EXP-0063](research/experiments/EXP-0063/README.md).
