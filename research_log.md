@@ -2299,3 +2299,11 @@ application of the existing ZIP and rejected byte-identical Windows
 repackaging under the current defaults. Only two host metadata bytes
 differed. No full source rebuild, new emulator or hardware run, or
 publication. ENV-003 and QA-003 through QA-006 track follow-up work.
+
+## 2026-12-12 — QA-003 source protection
+
+Removed recursive scratch replacement from the ZIP verifier. It refuses
+existing and overlapping paths, unexpected members and incorrect patch
+sizes or hashes. Git Bash on Windows with xdelta3 3.2.2, synthetic data,
+`./invenv.sh pytest -q tests/unit/test_release_zips.py` passed all 17 cases.
+Focused Ruff and mypy passed. No disc changes.

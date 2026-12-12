@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.disc.hash_source import identify_source
-from tools.disc.make_patch import REPO_ROOT, SOURCE_DIR, decode
+from tools.disc.make_patch import REPO_ROOT, SOURCE_DIR, decode, sha256_file
 from tools.release.make_zips import PREFIX, track_patch, zip_name
 
 WORK_ROOTS = ("build", "local")
@@ -41,19 +41,30 @@ def check_zip(
     work: Path,
     xdelta: str = "xdelta3",
 ) -> list[dict[str, object]]:
-    """Patch a fresh copy in ``work/disc`` and compare it with the record.
-
-    ``work`` is replaced; the caller checks that it is safe to replace.
-    """
+    """Patch a fresh copy in ``work/disc`` without replacing existing paths."""
+    work = work.resolve()
+    for path in (source_dir.resolve(), bundle.resolve().parent):
+        if work.is_relative_to(path) or path.is_relative_to(work):
+            raise ValueError(f"work folder overlaps input {path}")
     patch = track_patch(record)
     kept = {str(c["component"]): c for c in record["unchanged_components"]}
     track01 = str(patch["component"])
-    if work.exists():
-        shutil.rmtree(work)
+    names = [track01, *kept, str(patch["patch"])]
+    if any(Path(name).name != name or name in {"", ".."} for name in names):
+        raise ValueError("expected plain component filenames")
+    work.mkdir(parents=True)
     disc = work / "disc"
-    disc.mkdir(parents=True)
+    disc.mkdir()
+    package = work / "package"
+    patch_name = str(patch["patch"])
     with zipfile.ZipFile(bundle) as archive:
-        archive.extractall(work / "package")
+        if sorted(archive.namelist()) != sorted(["README.txt", patch_name]):
+            raise ValueError("unexpected ZIP members")
+        if archive.getinfo(patch_name).file_size != patch["patch_size"]:
+            raise ValueError("unexpected patch size")
+        archive.extractall(package)
+    if sha256_file(package / patch_name) != patch["patch_sha256"]:
+        raise ValueError("unexpected patch digest")
     sources = {track01: patch["source_sha256"]} | {
         name: item["sha256"] for name, item in kept.items()
     }
@@ -90,7 +101,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("version", help="release version, e.g. 0.1.0")
     parser.add_argument("zips", type=Path, help="folder holding the release zip")
-    parser.add_argument("work", type=Path, help="scratch folder (replaced)")
+    parser.add_argument("work", type=Path, help="new scratch folder (must not exist)")
     parser.add_argument("--record", type=Path, required=True, help="make_patch JSON")
     parser.add_argument(
         "--source-dir", type=Path, default=SOURCE_DIR, help="untouched image folder"
@@ -105,6 +116,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if shutil.which(args.xdelta) is None:
         parser.error(f"{args.xdelta} not found; install xdelta3")
     try:
+        record = args.record.resolve()
+        if record.is_relative_to(work) or work.is_relative_to(record):
+            raise ValueError("work folder overlaps release record")
         results = check_zip(
             args.zips / zip_name(args.version, args.prefix),
             json.loads(args.record.read_text()),
@@ -112,7 +126,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             work,
             args.xdelta,
         )
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (
+        OSError,
+        ValueError,
+        zipfile.BadZipFile,
+        subprocess.CalledProcessError,
+    ) as error:
         print(f"error: {error}")
         return 1
     for result in results:

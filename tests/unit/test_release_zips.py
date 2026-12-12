@@ -122,6 +122,59 @@ def test_check_patches_a_fresh_copy_to_every_recorded_hash(
     assert before == {p.name: p.read_bytes() for p in source.iterdir()}
 
 
+@pytest.mark.parametrize(
+    "scratch",
+    [
+        "inputs/source",
+        "inputs",
+        "inputs/source/sub",
+        "zips",
+        "zips/sub",
+        "release",
+        "evidence",
+        "release/t.json",
+    ],
+)
+def test_check_preserves_existing_and_overlapping_paths(
+    release: tuple[Path, Path, Path], tmp_path: Path, scratch: str
+) -> None:
+    args = check_args(release, tmp_path)
+    build = tmp_path / "build"
+    source = build / "inputs" / "source"
+    shutil.copytree(release[0], source)
+    (build / "evidence").mkdir()
+    for folder in (source, build / "evidence", build / "zips", release[2]):
+        (folder / "sentinel").write_bytes(b"keep")
+    args[-1] = str(source)
+    args[2] = str(build / scratch)
+
+    def snapshot() -> dict[Path, bytes | None]:
+        return {p: p.read_bytes() if p.is_file() else None for p in build.rglob("*")}
+
+    before = snapshot()
+    assert check_zips.main(args) == 1
+    assert snapshot() == before
+
+
+@pytest.mark.parametrize("extra", [True, False])
+def test_check_rejects_extra_member_or_corrupt_patch(
+    release: tuple[Path, Path, Path], tmp_path: Path, extra: bool
+) -> None:
+    args = check_args(release, tmp_path)
+    bundle = next(Path(args[1]).glob("*.zip"))
+    with zipfile.ZipFile(bundle) as archive:
+        files = {name: archive.read(name) for name in archive.namelist()}
+    if extra:
+        files["unwanted.bin"] = b"extra"
+    else:
+        files["t.Track1.xdelta"] = bytes(len(files["t.Track1.xdelta"]))
+    with zipfile.ZipFile(bundle, "w") as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    assert check_zips.main(args) == 1
+    assert not list((Path(args[2]) / "disc").iterdir())
+
+
 def test_check_fails_on_a_source_that_is_not_the_recorded_one(
     release: tuple[Path, Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

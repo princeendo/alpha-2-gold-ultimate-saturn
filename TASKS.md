@@ -118,7 +118,7 @@ instructions and verify hashes before reusing any checkpoint.
 
 | ID | Status | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
-| QA-003 | READY | REL-001 | Protect source and evidence directories. Reject existing scratch directories and overlapping inputs before modifying anything. Prove sentinel files survive with synthetic tests. |
+| QA-003 | DONE | REL-001 | ZIP checks require fresh scratch space separate from inputs. Sentinel tests cover existing, nested and ancestor paths. See tests/unit/test_release_zips.py. |
 | QA-004 | READY | REL-001 | Make every release stage propagate errors, validate expected failures and pin ZIP metadata. Run the [audit checks](docs/setup_audit.md) on Windows and the original build platform. |
 | ENV-003 | READY | ENV-001 | Make the documented clean setup pass pytest, Ruff, formatting and mypy without private inputs. Run a separate documented suite for sibling-dependent tests and report skips. |
 | QA-005 | READY | QA-001 | Verify one private restore against full hashes, rebuild the pinned release and record a portable evidence index. See the [audit](docs/setup_audit.md). |

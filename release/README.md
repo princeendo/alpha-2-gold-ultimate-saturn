@@ -159,7 +159,7 @@ The script runs these steps and stops short of publishing:
   --record release/alpha_2_gold_ultimate_v0.1.0.json --patches build/release/v0.1.0-patch
 # 4. Extract the original ZIP to a new folder, then check every component.
 mkdir build/EXP-0036/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0036/fresh || exit 1
-# Use new dedicated scratch space. check_zips replaces its work folder.
+# Use new dedicated scratch space. check_zips refuses existing or overlapping folders.
 ./invenv.sh python -B -m tools.release.check_zips 0.1.0 build/release/v0.1.0 \
   build/EXP-0036/roundtrip --record release/alpha_2_gold_ultimate_v0.1.0.json \
   --source-dir build/EXP-0036/fresh
