@@ -53,7 +53,7 @@ stage_build() {
     verify "$out/release/$track" "$target"
     local status=0
     build prototype --layout prototype || status=$?
-    [[ $status == 1 && ! -e $out/prototype ]]
+    [[ $status == 1 && ! -e $out/prototype ]] || return 1  # bash 3.2 set -e skips [[ ]]
     grep -aF 'Conflict: 0.BIN: rose and animation both claim 0x0600ba00..0x0600ba37, 0x0600ba40..0x0600bab3' "$ev/build-prototype.log"
 }
 
