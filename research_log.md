@@ -2392,3 +2392,10 @@ server): `local/evidence/EXP-0065`, `EXP-0065.reproduce.log`,
 files stay because that session started a new `winner` leg in
 `local/evidence/EXP-0065` at 13:07, and `p2_checks.sh` reads the
 `build/EXP-0065/*-files` trees.
+At 13:09 that session started a fresh `reproduce.sh`, which renamed the
+13:02 result to `EXP-0065.r17` (now with a 13:07 `winner` leg). It went to
+`exp0065-r17.tar.zst` (3,049 entries, 295,554,343 file bytes, tar SHA-256
+`dcbd3b99…e4f4`; verified on the server) and was removed locally, as was
+`EXP-0065-swap` (in `exp0065-snapshot`). `build/EXP-0065`,
+`local/evidence/EXP-0065` and `EXP-0065.reproduce.log` stay: the new run
+writes them.
