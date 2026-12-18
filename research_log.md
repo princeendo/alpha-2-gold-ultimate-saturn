@@ -2381,3 +2381,6 @@ was verified the same way before the local copies were removed. Another
 session's `reproduce.sh` was writing `local/evidence/EXP-0065` at the time,
 so that folder stayed. A leftover `build/release-stages.*` folder from
 `tests/release_stages.sh` was deleted.
+`build/EXP-0061/control` (4 entries, 491,333,050 file bytes, tar SHA-256
+`240a4410…35ee`) went to `exp0061-control.tar.zst` the same way;
+`build/EXP-0061/image` stays because EXP-0065 pins it.
