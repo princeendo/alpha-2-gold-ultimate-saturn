@@ -2384,3 +2384,11 @@ so that folder stayed. A leftover `build/release-stages.*` folder from
 `build/EXP-0061/control` (4 entries, 491,333,050 file bytes, tar SHA-256
 `240a4410…35ee`) went to `exp0061-control.tar.zst` the same way;
 `build/EXP-0061/image` stays because EXP-0065 pins it.
+After the other session's `reproduce.sh` finished successfully at 13:02 CST,
+a copy of its result went to `exp0065-snapshot.tar.zst` (3,060 entries,
+1,278,601,781 file bytes, tar SHA-256 `f7c356f7…950e`; verified on the
+server): `local/evidence/EXP-0065`, `EXP-0065.reproduce.log`,
+`EXP-0065-swap`, and `build/EXP-0065/image` and `control`. The local
+files stay because that session started a new `winner` leg in
+`local/evidence/EXP-0065` at 13:07, and `p2_checks.sh` reads the
+`build/EXP-0065/*-files` trees.
