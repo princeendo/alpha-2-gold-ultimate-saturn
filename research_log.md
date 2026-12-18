@@ -2373,3 +2373,11 @@ The checkout keeps what current tooling reads: `build/release`,
 `build/EXP-0028/HW-001-sheet.pdf`, and `local/evidence/` for EXP-0003,
 0005, 0017 (`mednafen-cart`), 0025, 0061, EXP-0065 and its later runs,
 `EXP-0051/mirror-none-pf` and `EXP-0056/checks` (both also archived).
+
+Later the same day, the superseded runs `EXP-0065.r12` and `.r13-failed`
+through `.r16-failed` (3,210 entries, 334,470,115 file bytes, tar SHA-256
+`4bebcad5…fb15`) went to `exp0065-runs.tar.zst` in the same archive, which
+was verified the same way before the local copies were removed. Another
+session's `reproduce.sh` was writing `local/evidence/EXP-0065` at the time,
+so that folder stayed. A leftover `build/release-stages.*` folder from
+`tests/release_stages.sh` was deleted.
