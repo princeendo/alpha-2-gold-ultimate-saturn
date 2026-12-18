@@ -2399,3 +2399,6 @@ At 13:09 that session started a fresh `reproduce.sh`, which renamed the
 `EXP-0065-swap` (in `exp0065-snapshot`). `build/EXP-0065`,
 `local/evidence/EXP-0065` and `EXP-0065.reproduce.log` stay: the new run
 writes them.
+The failed run `EXP-0065.r18-failed` (78 entries, 13,286,640 file bytes,
+tar SHA-256 `28d0a5a7…e7ca`; verified on the server) went to
+`exp0065-r18.tar.zst` and was removed locally.
