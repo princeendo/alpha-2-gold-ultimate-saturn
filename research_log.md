@@ -2330,3 +2330,46 @@ and macOS pass remain open. No gameplay, firmware or publication changes.
   endings (`00`–`11`). All 18 per-ending lossless variant archives and 86
   visually reviewed curated picture crops (`build/endings/ending-stills.zip`)
   are complete, including Rose's 2-pixel-shifted (`left=98`) tarot-card panels.
+
+## 2026-12-18 — Checkout cleanup
+
+Colin asked for a liberal cleanup. Archived the evidence and images of
+finished experiments from `0eb8696` to
+`Alpha2GoldUltimate-Saturn-2026-12-18-cleanup` on the homelab and removed
+the local copies. The Mac went from 39 GiB to 81 GiB free, and `local/`
+plus `build/` went from 48 GiB to 4.5 GiB. `local_agent_guidance.md` has
+the archive path and the restore command.
+
+| Bundle | Entries | File bytes | Tar SHA-256 |
+| --- | ---: | ---: | --- |
+| `experiment-builds.tar.zst` | 7,792 | 27,414,216,980 | `abaadb8d…3605` |
+| `research-evidence.tar.zst` | 118,944 | 19,153,769,498 | `ba752da9…5c4a` |
+| `emulator-builds.tar.zst` | 1,079 | 141,880,391 | `fc510527…5d84` |
+
+`experiment-builds` holds every `build/EXP-*` from EXP-0030 through
+EXP-0060 (including the CAM-023 hardware image, `build/EXP-0058/image`),
+`build/alpha2-ex-rc5`, `build/cammy-art-20261207` and
+`build/cammy-showcase.png`. `research-evidence` holds `local/evidence/`
+for EXP-0001, 0016, 0019, 0021, 0027, 0030 through 0060, 0062, and the
+superseded EXP-0065 runs `.failed`, `.pre-guard`, `.prev`, `.r10` and
+`.r11-failed`. `emulator-builds` holds the `aud-002-build` SCSP key-on
+trace Mednafen used by EXP-0021, 0027 and 0032 through 0035.
+
+The method repeats the 2026-12-05 cleanup with the same
+`verify_archive.py` (SHA-256 `448499cd…25d8`). Bundles were packed with
+bsdtar 3.5.3 (`--no-xattrs --no-mac-metadata`) and Zstandard 1.6.0
+(`-T0 -6 --long`) and streamed to the server. As `filebrowser` on the
+homelab, `sha256sum -c` passed and the verifier matched every path, size,
+SHA-256 and symlink target against the checkout manifests. Before
+deletion, a source recheck found no changes except the three directories
+whose `.DS_Store` files were removed (their entries were dropped from the
+manifests). A full restore of `emulator-builds` matched with `diff -r`.
+The empty `keys.fifo` pipes were removed first. Caches
+(`.mypy_cache`, `.ruff_cache`, `.pytest_cache`, `__pycache__`) were
+deleted. `./invenv.sh pytest -q -p no:cacheprovider` passed 643 tests.
+
+The checkout keeps what current tooling reads: `build/release`,
+`build/EXP-0061`, `build/EXP-0065`, `build/EXP-0027/wav_replay.dylib`,
+`build/EXP-0028/HW-001-sheet.pdf`, and `local/evidence/` for EXP-0003,
+0005, 0017 (`mednafen-cart`), 0025, 0061, EXP-0065 and its later runs,
+`EXP-0051/mirror-none-pf` and `EXP-0056/checks` (both also archived).

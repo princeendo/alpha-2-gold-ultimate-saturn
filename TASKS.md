@@ -98,7 +98,8 @@ cover the SSP rebuild and CAM023-TEST with the limits above. Evidence for
 EXP-0001 through EXP-0024 is in the 2026-12-03 homelab archive, and
 evidence for EXP-0025 through EXP-0029 is in the 2026-12-05 archive. The
 experiment images through EXP-0029 are in those archives too, including
-the HW-001 image. Local availability varies. Check private restore
+the HW-001 image. Most evidence and images from EXP-0030 through
+EXP-0062 are in the 2026-12-18 archive. Local availability varies. Check private restore
 instructions and verify hashes before reusing any checkpoint.
 
 | Feature | Verified scope | Evidence |
