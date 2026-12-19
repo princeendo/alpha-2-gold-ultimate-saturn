@@ -28,7 +28,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--cammy-demo RULE] [--classic-cammy {on,off}]
                          [--cammy-ending {on,off}] [--select-cue {on,off}]
                          [--map-beret {on,off}] [--hud-beret {on,off}]
-                         [--start-cue {on,off}]
+                         [--start-cue {on,off}] [--winner-beret {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -88,6 +88,15 @@ Start sound on the press that turns Alpha Cammy into classic Cammy (CAM-024,
 EXP-0061): stock queues it only when the fighter byte changes, and classic
 keeps ``1E``. It is appended to the grown ``SELECT.Z``. ``--start-cue off``
 keeps that press silent.
+``--winner-beret on`` (the default with ``--select-cue on``) gives classic Cammy
+her green suit and red beret on the WINNER screen (CAM-027, EXP-0065): her
+``CDMWUS1E.PAK`` layout puts the beret cells and one eye cell on banks of
+their own, and the merged address code of the portrait palette loader in
+``0.BIN`` fills them, with the classic colours from the pack's data chunk
+when the classic mark is set and the loader took its RAM-mode (human
+winner) entry; on the VRAM-mode entry (CPU winner, ``0x0604630D`` non-zero
+or challenger) she keeps her stock colours. ``--winner-beret off`` keeps her stock
+WINNER portrait.
 """
 
 import argparse
@@ -336,11 +345,14 @@ def cammy(
     rule: str = CAMMY_MUSIC[0],
     demo: str = CAMMY_DEMO[0],
     classic: bool = False,
+    winner_beret: bool = False,
 ) -> Component:
     if demo not in CAMMY_DEMO:
         raise ValueError(f"unknown Cammy demo rule {demo!r}")
     if classic and demo != "final":
         raise ValueError("classic Cammy needs --cammy-demo final")
+    if winner_beret and not classic:
+        raise ValueError("the WINNER beret needs classic Cammy")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     clear = import_module("research.experiments.EXP-0026.build_clear")
     opened = import_module("research.experiments.EXP-0029.build_unlock")
@@ -351,7 +363,15 @@ def cammy(
     cells = arcade.portrait_cells(
         portrait.read_bytes(), json.loads(layout_path.read_text())
     )
-    pack, lines = arcade.build_pack(files[arcade.BISON_PACK], files[PROGRAM], cells)
+    if winner_beret:
+        winner = import_module("research.experiments.EXP-0065.winner_beret")
+        winner_cells = winner.winner_cells(cells)
+        pack, lines = arcade.build_pack(
+            files[arcade.BISON_PACK], files[PROGRAM], winner_cells
+        )
+        pack = winner.patch_pack(pack, files[PROGRAM])
+    else:
+        pack, lines = arcade.build_pack(files[arcade.BISON_PACK], files[PROGRAM], cells)
     _, xfer = arcade.pack_transfers(files[PROGRAM])
     victory, _ = arcade.victory_cave(xfer)
     extra_files = []
@@ -443,13 +463,22 @@ def build_components(
     gen_limiter: bool = GEN_LIMITER,
     classic_cammy: bool = False,
     cammy_wav: Path | None = None,
+    winner_beret: bool = False,
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
         rose(files),
         animation(files, probe, wrapper),
         music(files, wav, gen_gain, gen_limiter, cammy_wav),
-        cammy(files, portrait, unlock, cammy_music, cammy_demo, classic_cammy),
+        cammy(
+            files,
+            portrait,
+            unlock,
+            cammy_music,
+            cammy_demo,
+            classic_cammy,
+            winner_beret,
+        ),
     ]
 
 
@@ -561,6 +590,26 @@ def append_files(
     return starts
 
 
+def fill_defaults(args: argparse.Namespace) -> None:
+    """Resolve the on/off options left unset from the demo and classic rules."""
+    if args.cammy_ending is None:
+        args.cammy_ending = "on" if args.cammy_demo == "final" else "off"
+    if args.select_cue is None:
+        args.select_cue = (
+            "on"
+            if args.classic_cammy != "off" and args.cammy_demo == "final"
+            else "off"
+        )
+    if args.map_beret is None:
+        args.map_beret = args.select_cue
+    if args.hud_beret is None:
+        args.hud_beret = args.select_cue
+    if args.start_cue is None:
+        args.start_cue = args.select_cue
+    if args.winner_beret is None:
+        args.winner_beret = args.select_cue
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("source", type=Path)
@@ -582,26 +631,17 @@ def main() -> None:
     parser.add_argument("--map-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--hud-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--start-cue", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--winner-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
-    if args.cammy_ending is None:
-        args.cammy_ending = "on" if args.cammy_demo == "final" else "off"
-    if args.select_cue is None:
-        args.select_cue = (
-            "on"
-            if args.classic_cammy != "off" and args.cammy_demo == "final"
-            else "off"
-        )
-    if args.map_beret is None:
-        args.map_beret = args.select_cue
-    if args.hud_beret is None:
-        args.hud_beret = args.select_cue
-    if args.start_cue is None:
-        args.start_cue = args.select_cue
+    winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
+    fill_defaults(args)
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
     except ValueError as error:
         parser.error(str(error))
+    if args.winner_beret == "on" and not classic:
+        parser.error(f"{winner_flag} on needs classic Cammy")
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
@@ -620,6 +660,7 @@ def main() -> None:
         args.gen_limiter,
         classic,
         args.cammy_wav,
+        args.winner_beret == "on",
     )
     for component in components:
         for address, length in component.blocks:
@@ -658,6 +699,9 @@ def main() -> None:
             parser.error("--hud-beret on needs classic Cammy")
         hud = import_module("research.experiments.EXP-0060.hud_beret")
         merged[PROGRAM] = hud.build(merged[PROGRAM])
+    if args.winner_beret == "on":
+        winner = import_module("research.experiments.EXP-0065.winner_beret")
+        merged[PROGRAM] = winner.build(merged[PROGRAM])
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

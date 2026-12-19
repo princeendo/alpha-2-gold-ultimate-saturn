@@ -21,6 +21,10 @@ def s8(value: int) -> int:
     return value - 0x100 if value & 0x80 else value
 
 
+def s32(value: int) -> int:
+    return value - (1 << 32) if value & 0x80000000 else value
+
+
 def s16(value: int) -> int:
     return value - 0x10000 if value & 0x8000 else value
 
@@ -96,6 +100,8 @@ class Cpu:
                 self.t = r[n] == r[m]
             elif op & 0xF00F == 0x3002:
                 self.t = r[n] >= r[m]
+            elif op & 0xF00F == 0x3003:  # cmp/ge (signed)
+                self.t = s32(r[n]) >= s32(r[m])
             elif op & 0xF00F == 0x3006:
                 self.t = r[n] > r[m]
             elif op & 0xF00F == 0x3008:
@@ -132,6 +138,8 @@ class Cpu:
                 r[n] = self.read(r[0] + r[m], 4)
             elif op & 0xF00F == 0x600C:
                 r[n] = r[m] & 0xFF
+            elif op & 0xF00F == 0x600D:  # extu.w
+                r[n] = r[m] & 0xFFFF
             elif op & 0xF0FF == 0x4000:
                 self.t, r[n] = bool(r[n] >> 31), (r[n] << 1) & 0xFFFFFFFF
             elif op & 0xF0FF == 0x4008:
@@ -156,6 +164,13 @@ class Cpu:
                 self.store(r[n] + 4 * (op & 15), r[m], 4)
             elif op & 0xF00F == 0x0004:
                 self.store(r[0] + r[n], r[m], 1)
+            elif op & 0xF00F == 0x2006:  # mov.l rm,@-rn
+                r[n] -= 4
+                self.stack[r[n]] = r[m]
+            elif op & 0xF00F == 0x6006:  # mov.l @rm+,rn
+                r[n] = self.stack.pop(r[m])
+                if n != m:
+                    r[m] += 4
             elif op & 0xF0FF == 0x4022:
                 r[n] -= 4
                 self.stack[r[n]] = self.pr

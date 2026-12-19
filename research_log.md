@@ -2331,6 +2331,300 @@ and macOS pass remain open. No gameplay, firmware or publication changes.
   visually reviewed curated picture crops (`build/endings/ending-stills.zip`)
   are complete, including Rose's 2-pixel-shifted (`left=98`) tarot-card panels.
 
+## 2026-12-17 — Cammy audit and CAM-027 WINNER beret (EXP-0065)
+
+Colin's goal asked for an end-to-end audit of classic Cammy's beret and of her
+Shin Akuma path. Audit by screen: fight sprites, timer HUD, Arcade select and
+P1 map were already correct. The WINNER portrait was blue (CAM-027, now done).
+The VS screen before Bison (CAM-032) and the Bison exchange portrait
+(CAM-028) are blue, the name-entry figure after a clear has a lilac beret
+(CAM-029) (these three seen on the EXP-0061 control image; round 63 found
+the new image's first sampled name-entry frame blue-jacketed, then green, by eye), the continue and GAME OVER figure is blue until Start (CAM-030; seen on the
+EXP-0056 image, inferred unchanged since, as round 51 marked) and
+the ending uses Alpha art (CAM-031, a question). CAM-010 was listed as blocked on the
+`0x06036EC4` exception (see the audit note below).
+
+[EXP-0065](research/experiments/EXP-0065/README.md) built `--winner-beret on`
+(the default with `--select-cue on`, as round 55 corrected). Mednafen Arcade clears with and without the 4 MiB cart
+show a red beret and green sweater on all seven classic WINNER screens; plain
+Cammy's new banks hold her stock colours (her look inferred unchanged, not
+compared by shot). A first probe let the CPU win and a second stalled
+(unbounded event list, timer rewritten each frame; scratch runs, logs not
+kept); both were fixed in
+`winner_probe.py`.
+
+Reviews of CAM-027 found that a P2 winner makes the hook write banks `73`/`74`
+(group 7, base 0) rather than `6E`/`6F`. A RAM proof (`p2_checks.sh`) made P2
+the human in Arcade (mask `0x0604F39F` = 2, slot bytes `+0x00B`/`+0x150`
+set to P1 0, P2 1; round 45 corrected "swapped"): on a P2 WINNER screen of the EXP-0061 control image `73`/`74` are free
+(of plainly drawn users, no pixel turning the paint colour, at one sampled
+frame, as rounds 55, 67 and 73 qualified), and the new hook
+fills them as designed (those legs left P2's `+0xC5` set, took the VRAM
+entry by static reading and exposed a hook defect; see 2026-12-18). The poked P2 leg draws no real P2 portrait, so the drawn
+P2 portrait is still unchecked (round 50, withdrawing the earlier cause, that
+the poke does not load her P2 resources: the unpoked Charlie
+leg draws a noise portrait too, so the RAM proof draws no real P2 portrait
+for any fighter). The classic mirror state has
+human mask 3 and returns to select with no WINNER screen (a lead only: the
+run loads an EXP-0051 state on the EXP-0061 disc, as round 28 found).
+
+A fresh reproduction stopped at the P2 mark-1 leg: setting P2 to Cammy at the
+deciding round end (`1.2.2.2`) reset the game at `1.2.3.3` when that round
+ended on time, with the stock loader bytes written back into RAM too
+(rejected: swap at `1.2.2.2`). A swap on entry to `1.2.3.1` came after the
+pack choice (`EXP-0065-swap/s1.log`, `s2.log`, now archived in
+`exp0065-snapshot.tar.zst`). The probe now pokes P2 at the match result (`onhit` at
+`0x0602044C`) on the EXP-0061 KO state and writes the new `0.BIN` runs into
+RAM (`--program`): a save state holds the program in RAM.
+
+## 2026-12-18 — EXP-0065 VRAM-entry guard and audit notes
+
+The P2 legs of 2026-12-17 still left P2's CPU flag `+0xC5` set, so the WINNER palette loader took
+the VRAM entry (by static reading of its entry tests; that the victory loader also took its `CDMLUSxx.PAK` branch is
+EXP-0026's static reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack), not traced), and where the earlier "classic" P2
+banks came from was not traced (that state's `0x002EB800` matched no `CDMWUS*.PAK` chunk, the only packs compared,
+before WINNER). That exposed a hook defect: on the VRAM entry the classic
+colours at `0x002EBEC0` are not traced as loaded.
+The hook now keeps the entry base on the stack and takes the classic path only
+on the RAM entry. Swapping `+0xC5` at the round start reset the game (stock
+loader too; scratch legs, logs not kept); swapped at the match result it
+reaches WINNER. Setting the
+challenger flag at the round start also reset the game, and at the match
+result it skipped the WINNER screen (hand-poked scratch runs, logs not
+kept), so a `--cpu-winner` leg covers the VRAM
+entry instead (inferred from its stock hook copies with mark 1, round 67). The full rerun (image Track 1 `7fdb4315…ba37b9b1`): classic P1
+(drawn) and P2 (CRAM banks and VDP1 bank use, by RAM proof) get the beret reds from her own pack, plain Cammy and the CPU-winner
+entry (inferred) keep stock colours, and VDP1 draws P2's beret and eye cells from
+`73`/`74` (the poked P2 cells themselves are noise, as on the control image, whose
+unpoked Charlie leg is noise too (round 50); round 47:
+the `--cpu-winner` shot draws no portrait).
+A second rerun added `winner_chunk.py`: in the P2 Cammy legs `0x002EB800`
+matches no `CDMWUS*.PAK` chunk before WINNER and `CDMWUS1E.PAK`'s at WINNER,
+so P1 Cammy's chunk was not left over. The Charlie control leg was not
+chunk-checked (Charlie's ID is below `0x18`, so his WINNER colours come from
+another source; what `0x002EB800` holds in that leg is unknown).
+The probe now reads back the CPU flags, the winner (P2's life above P1's)
+and P2's slot at the end of each leg, and `reproduce.sh`/`p2_checks.sh` stop
+unless the bank, paint and chunk logs read as expected. The first run with
+those checks stopped on one P1 paint: bank `6F` showed a 17x24 changed box at
+(314, 128) once, then was free on 12 repaints of the same state (`7F` too),
+so a reload rarely differs by itself; `bank_paint.py` now calls a bank
+changed only if three paints all change the screen, and logs each try. The
+next run stopped on the map: both banks changed the whole screen on every
+try. With no paint, the first load of the saved map state differed from four
+later loads, which matched each other, and the base shot had come from that
+first load. `bank_paint.py` now takes its base after a warm-up load. The
+run after that changed in the same 17x24 box on every try of every bank, so
+that box differs between loads whichever load gives the base. `bank_paint.py`
+now counts only pixels that differ from the base and are the paint red, and
+the three tries were dropped; `6E`/`6F` read free on WINNER and map and `6C`
+changed, twice. The next run then read map bank `6F` as changed (an 18x7
+red box). No VDP1 command used `6E`/`6F`/`73`/`74` in 300 map frames, and the
+same red box appeared in an unpainted reload 3 frames after the load and in
+no frame from 6 to 120: a native red map element flickers just after a load.
+(These paint-debugging runs, here and above, were scratch runs whose
+commands and logs were not kept; the 300-frame VDP1 result is not evidence
+for the open question of what draws from these banks after WINNER.)
+`bank_paint.py` now takes its shots 20 frames after the load (21 with the
+load's own frame, as round 43 found); three repeats
+gave `6E`/`6F` free on both screens and `6C` changed. Review then found the
+map base already held 30 pure-red pixels (her beret, Bison's icon) and no
+positive control (these two results also come from unkept scratch runs): `bank_paint.py` now paints pure magenta `0xFC1F`, absent
+from every base screen, and the scripts require `6C`, `72` and map bank
+`70` (her figure, D-075) to change and check the WINNER pixel scores.
+The first run with those changes stopped in the classic clear: the select
+driver (`EXP-0025/arcade_run.py`) picked `00` instead of `1E` and round one
+never started; that run was set aside and the reproduction run again (by
+its start time, inferred to be `EXP-0065.r18-failed`, archived as
+`exp0065-r18.tar.zst`; the archive's contents were not rechecked). The
+rerun passed every gate; its README numbers (title frames 42,546, 42,179
+and 42,295; classic green 3,541–3,586, plain blue 3,641–3,784) and hashes
+were refreshed from it.
+Review round 14 (hook: no findings) found that the P1 probes did not check
+the match (now: a result that P1 Cammy won), that the built tracks, the mask
+log and the versus trace were not gated (now they are), that the README
+lacked `0.BIN`'s original and replacement bytes (added; the pack and quote
+files are recorded by hash so their text stays out of Git), cited archived
+swap logs as local, and that TASKS overstated plain Cammy (her colours are
+inferred unchanged, not compared by shot). The evidence was rerun and
+passed every gate (title frames 41,871, 42,426 and 42,699; banks legs from
+`clear-vs01`, against Ken); the README was refreshed from it.
+Review round 15 (hook: no findings) found more gate holes, all closed: the
+Arcade clears must reach the title with exactly seven WINNER screens each;
+`bank_paint.py` reports `repainted` (failing the gate) if the game rewrote
+the painted bank before the shot; the input states `clear-vs03` and
+`M-M-live` are pinned by hash; every banks log is pinned by hash (exact
+colours) and each probe's VDP1 portrait banks and sprite counts are
+checked (round 46: each WINNER probe's; the versus probe is gated only
+negatively); `equivalence.py` now requires Cammy's exact source and extra
+copies (round 53: the extra copies' source and bank, not group r5) (mark 1 on the VRAM entry as mark 0). It also found D-080 and the
+2026-12-17 entry still calling plain Cammy unchanged (now inferred, as in
+TASKS) and an overstated README gate list (rewritten). The superseded runs
+`local/evidence/EXP-0065.r19` (15:09) and `.r20` (16:38), both with the
+same two Track 1 hashes, stay local until archived. The evidence was rerun (r21) and passed every gate
+(no bank `repainted`); the
+README was refreshed from it.
+Review round 16: hook and scripts reviewers found nothing; the records
+reviewer found two README wording errors (the plain blue threshold is a
+minimum; the `--cpu-winner` leg arms no swap and checks only P2's flag),
+fixed without a rerun.
+Review round 17: no findings from any of the three reviewers.
+Review round 18: hook and scripts reviewers found nothing; the records
+reviewer found the paint results worded as "no pixel changed" (the check
+counts only pixels turned to the paint colour) and the Reproduction text
+implying `reproduce.sh` runs the unit tests (it does not; their command is
+now listed). Both reworded.
+Review round 19: hook and scripts reviewers found nothing; the records
+reviewer found two claims with no tracked command: the static entry scan
+(now `entry_scan.py`, with a unit test and `entry-scan.log`: only the
+loader's own three branches enter the blocks; round 25 limited this to the
+decoded branch kinds on stock `0.BIN`) and the read-breakpoint
+trace at `0x0602044E` (now marked as not kept and not repeated).
+Review round 20 (hook: no findings) found that the bank-copy sources were
+not gated (now every probe's distinct loader copies, source, bank and
+caller, must equal the recorded set; round 46: each WINNER probe's; round
+56: source, group, bank and caller; round 45 found the caller range also
+takes one copy from outside the loader) and two more unbacked statements: the
+challenger-flag results (now marked as unkept scratch runs) and the Charlie
+leg's chunk region (now marked unchecked). The evidence was rerun with
+the copy gates (r22, after round 15's rerun was moved aside as `.r21`, 18:05, with the same two Track 1 hashes) and passed every gate,
+same two Track 1 hashes; title frames 42,311, 42,189 and 42,254; the README
+hashes and numbers were refreshed and `entry-scan.log` regenerated into it.
+Review round 21 (hook: no findings). The records reviewer found the third
+VRAM-entry condition unrecorded (a non-zero byte at `0x0604630D`, meaning
+unknown, read statically from the stock loader; now in the README, D-080
+and known_unknowns as unchecked) and the four-sector claim without a
+command (now `sectors.py` with a unit test and `sectors.log`: user-data
+bytes 150, 549, 13 and 13 as stated). The scripts reviewer found the
+`--cpu-winner` leg's VDP1 gate passing on an empty bank list; it now
+requires the recorded line exactly, and the README says that screen draws
+nothing from banks `69`–`7F` at the probe frame, so the leg shows CRAM
+banks only. The line is the same in r20, r21 and r22, so no rerun.
+Review round 22 (hook: no findings, but a note): the records reviewer found
+the README's Reproduction not naming the sector diff or the two standalone
+logs as outside the run, and the EXP-0061 builder inputs unlisted (now
+listed with hashes). The hook reviewer's note, that the VRAM-entry screen's
+`6E`/`6F` (P1) or `73`/`74` (P2) were never shown free, is now in the
+README as unchecked. The scripts reviewer found the P2 chunk gate blind to
+a leftover control-image chunk (the input state was saved on the control
+image, whose `CDMWUS1E.PAK` tail differs): `winner_chunk.py` now takes
+several file folders and `p2_checks.sh` passes both images. Rerun on r22's
+own `prewin`/`winner` states: `prewin none` and
+`winner image-files/CDMWUS1E.PAK` for both marks, so the claim holds.
+Review round 23 (hook: no findings). Records: TASKS' CAM-027 row called
+the VRAM entry "checked" (only for a CPU winner; it now lists
+`0x0604630D` and the VRAM-entry bank question as not covered); the chunk
+rewrite and two script hashes postdated the run; the contact-sheet and
+control-cue inputs were unnamed (now listed); `s2.log` lacked its archived
+folder. Scripts: `entry_scan.py` passed on an empty file (it now requires
+the three loader entries, with a unit test). `reproduce.sh` now pins the
+stock `0.BIN` and runs and pins the entry scan and the sector diff, so all
+evidence comes from one run; r22 moved to `local/evidence/EXP-0065.r22`
+and the reproduction was rerun (r23): it passed every gate; title frames
+42,156, 42,032 and 41,997. A lint fix to `entry_scan.py` (line length;
+same behaviour) then changed its hash, so r23 moved to
+`local/evidence/EXP-0065.r23` and the reproduction was rerun (r24): it
+passed every gate; title frames 42,540, 42,296 and 42,192; banks legs from
+`clear-vs01` (classic, against Ken) and `clear-vs03` (plain, against Charlie); README hashes and numbers refreshed. (In r23 one
+plain WINNER screen scored 333 green: the last stage's background behind a
+blue sweater, seen by eye; r24 has no such case.)
+Review round 24: the records reviewer found the README still giving
+`entry_scan.py`'s pre-lint-fix hash (now `d85a68f5…5e78aeb0`, the file r24
+ran; `entry-scan.log` is pinned and unchanged). A full check of every README
+hash against its file then found no other mismatch.
+Review round 25: hook and scripts reviewers clean; the records reviewer
+found TASKS line 51 still calling CAM-010 blocked (reworded to the backlog
+status), and the claim that the VRAM entry loads `CDMLUSxx.PAK` stated as
+measured although this run traced no pack on that leg (README, D-080 and
+CAM-027 now mark it as EXP-0026's static reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack), not traced; a new
+known-unknowns question asks which pack that path loads). The scripts
+reviewer noted that `entry_scan.py` decodes only `bra`/`bsr`/`bt`/`bf` and
+aligned words, not `braf`/`bsrf`, `mova` tables or computed `jmp`/`jsr`,
+and reads only the stock `0.BIN`; the README now names those entries as
+unchecked (scripts left as run, to keep their hashes).
+Review round 26: hook and scripts reviewers clean; the records reviewer
+found round 15's entry calling its own rerun `.r21` superseded (moved to
+the round-20 entry) and the image Track 1 hash written in full in the
+README (now first8…last8).
+Review round 27: hook and scripts reviewers clean; the records reviewer
+found D-080 saying both loader blocks ran in Mednafen, though only the
+RAM-mode block is traced (the VRAM-mode entry is inferred from the
+`--cpu-winner` leg's copies on the new image); D-080 now says so.
+Review round 28: hook reviewer clean; the records reviewer found the README
+not naming the SH-2 model extension (`tests/unit/sh2_cpu.py`: signed
+`cmp/ge`, `extu.w`, `mov.l rm,@-rn`, `mov.l @rm+,rn`) that the 768-case
+equivalence runs on; the README now names it with its hash. The scripts
+reviewer found the versus leg not image-matched (an EXP-0051 state on the
+EXP-0061 disc) with only a negative gate; README and D-080 now call its
+"no WINNER screen" result a lead.
+Review round 29: the hook reviewer reported no findings but noted the
+README listing only the two `bf` entries into block A, not the
+fall-through from `0x0602A9F2` (now listed), so the round does not count
+as clean. The records reviewer found D-080's Not covered list missing
+whether the extra banks are free on VRAM-entry screens (README, TASKS
+and known_unknowns carry it); D-080 now lists it.
+Review round 30: hook reviewer clean. The scripts reviewer found that the
+free-bank gates sample one frame each (about 51 frames into the 180-frame
+P1 WINNER screen, about 41 into the map; lower bounds, as round 42 noted), while the records claimed whole
+screens, though the hook's banks may hold new colours from `1.2.3.3`
+onward (not traced; see rounds 32 and 33, and round 34, which found the
+hook's copies 1–3 frames before `1.2.3.3` is first sampled); README, D-080 and TASKS now say one sampled frame, the rest
+unchecked. It also found `changes.log` (the byte record's source) unpinned
+and the "only these four files differ" claim resting on `sectors.log` plus
+a hand mapping; `reproduce.sh` now pins `changes.log` (`f5ee6929…d71b27df`,
+added after the run and checked by hand against that run's log, so the
+script is now `63b26b9a…31e579ee`), and the README says how the four-file
+claim is supported. The records reviewer found three: the Conclusion
+saying every other fighter keeps its colours "in Mednafen" (only the
+static check covers them; reworded), the two-player WINNER lead missing
+from the Not covered lists of TASKS and D-080 and from known_unknowns
+(added, with a next step), and the P2 legs' `+0x00B` = 1 stated as read
+though it is inferred from the swap (reworded).
+Review round 31: hook and scripts reviewers clean. The records reviewer found the map
+sample stated as about 21 frames into `1.2.4.8` (it is about 41: the paint
+state is saved 20 frames in, then loaded (1 frame) and settled 20 more, 21
+in all, see round 43; a lower bound, see round 42), the
+sampled-frame bank question missing from known_unknowns (added, with a
+next step, and row 35's `73`/`74` "free" qualified), and TASKS saying only
+`73`/`74` are written on a P2 win though other stock copies (`0x68`,
+`0x6A`, `0x75`) happen in the same load (now: the hook writes only those).
+Review round 32: hook and scripts reviewers clean. The records reviewer found the span
+in which the hook's banks keep the new colours stated as ending at
+`1.2.4.8`, though nothing traced where they are rewritten and the run
+passes `1.2.3.4`–`1.2.3.8`, `1.2.4.1`–`1.2.4.11` and the next `1.2.1.x` (now: until
+rewritten, not traced, with those states named); "every other fighter"
+claimed beyond the equivalence's IDs `0x00`–`0x1F` (`0x20`/`0x21`, listed
+in D-062, not run; now said); the 2026-12-17 entry still stating `73`/`74`
+free and the mirror result without the later qualifiers (added); and the
+README conclusion stating the mirror result as fact and omitting the
+two-player WINNER from its not-checked list (fixed). A sweep of the earlier
+entries then qualified the 2026-12-18 entry's "both WINNER loaders took
+the `CDMLUSxx.PAK` branch" (static reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack)) and its P2 beret claim (banks,
+by RAM proof).
+Review round 33: hook and scripts reviewers clean. The records reviewer found six: the
+probe logs already show stock round-start copies at `1.2.2.0` into `0x6F`
+(from `0x0604D800`, PR `0x0602B7BA`) and `0x74` (from `0x0604D820`, PRs
+`0x0602B198`/`0x0602B3A8`), so those banks hold fight-time colours the hook
+overwrites until, inferred, the next round start (now recorded in README,
+D-080, TASKS and known_unknowns; no writer of `6E`/`73` is logged); the
+round-32 entry naming `1.2.3.6` alone (now `1.2.3.4`–`1.2.3.8`; the
+reviewer's reason, that the run never shows `1.2.3.6`, was wrong: the
+4 MiB clear log shows it at frame 9866, as round 34 found); the round-30 entry stating the bank span as fact
+(now "may hold"); known_unknowns missing IDs `0x20`/`0x21` and plain
+Cammy's inferred look (added, with next steps); the continue-screen
+question only in the README (added to TASKS, D-080 and known_unknowns); and
+CAM-010 and its audit note blaming "per-ID demo tables" where EXP-0042
+traces one table, `0x0604EDF4` (corrected).
+Audit note for CAM-010: EXP-0042 explains its own exception, which has
+EXP-0026's vector and return address (the per-ID halfword table `0x0604EDF4`
+read past its end for `1E`; the other lookups worked), and D-058 now covers
+the per-ID tables, so CAM-010 is no longer blocked: EXP-0042 gives a lead on
+the still-unexplained EXP-0026 exception (whether it is that over-read is
+unchecked).
+Separately, `release.sh` passed its build stage on an unexpected prototype
+result under macOS bash 3.2 (`set -e` skips a failing standalone `[[ ]]`);
+fixed in `0eb8696`.
+
 ## 2026-12-18 — Checkout cleanup
 
 Colin asked for a liberal cleanup. Archived the evidence and images of
@@ -2402,3 +2696,520 @@ writes them.
 The failed run `EXP-0065.r18-failed` (78 entries, 13,286,640 file bytes,
 tar SHA-256 `28d0a5a7…e7ca`; verified on the server) went to
 `exp0065-r18.tar.zst` and was removed locally.
+
+## 2026-12-19 — EXP-0065 review rounds 34 onward
+
+Rounds 34–36 were done on 2026-12-19, after the 2026-12-18 run; their script
+edits have 2026-12-19 file times. (Rounds 24–33 are filed under 2026-12-18, but their dates were not
+recorded: `tests/release_stages.sh` ran at 22:16 on 2026-12-18 and next at
+07:40 on 2026-12-19, so the later of them were probably done on
+2026-12-19.)
+
+Review round 34: the hook reviewer found no hook defect but two wording
+errors: the test docstring calling the VRAM entry the "loser or
+challenger" pack and `winner_beret.py` omitting `0x0604630D`, and the pin
+described as the whole loader with its pools though it stops at
+`0x0602AB33` (the last pool, `0x0602AB34..4B`, which the hook does not
+read, is unpinned; round 36 corrected this: the last pool starts at
+`0x0602AB28`, and its pinned head holds the RAM base the hook reads). Fixed in the README, the test and `winner_beret.py`
+(comments and docstring only, with its RAM-mode "only loads" claim and
+block A's entry comment corrected too; now `210cb409…ae1668fc`, and
+`build()` on the control `0.BIN` still gave the image `0.BIN` exactly, a
+by-hand check whose output was not kept; round 35 added `rebuild_check.py`).
+The scripts reviewer found nothing. The records reviewer found three: the
+round-33 entry's reason for dropping `1.2.3.6` (wrong: the 4 MiB log shows
+it; reason corrected); `winner_beret.py`'s docstring and a `reproduce.sh`
+comment still saying plain Cammy draws exactly as before and the banks are
+free on whole screens (now inferred and one sampled frame; build output
+still identical, by hand, not kept; scripts now `2cee8243…93ebd6e5` and
+`fff727d1…87267641`); and the hook's copies placed "on entry to
+`1.2.3.3`", though the probe logs have them 1–3 frames before `1.2.3.3`
+is first sampled (round 35 corrected a "last `1.2.3.2` frame" wording)
+(README, TASKS, D-080 and known_unknowns now say so).
+Review round 35: the hook reviewer found `winner_beret.py`'s printed SH-2
+listing (the README's record of the new bytes) decoding from a zero buffer,
+so the stock literals it reads showed as 0 (it now pokes `0x00A2`,
+`0x00CC`, `0x05C74F84` and `0x002F1A4C` in, as the unit test does), and
+`build_combined.py`'s `--winner-beret` help omitting the RAM-entry
+condition for the classic colours (added). Scripts now `566bfeb9…e8c950dd`
+and `e90e58f8…c9d62408`; `build()` still gives the image `0.BIN` exactly (a by-hand check whose
+command and output were not kept).
+The scripts reviewer found `winner_probe.py`'s docstring and a
+`p2_checks.sh` comment stating the victory loader's CPU-winner branch as
+checked (now EXP-0026's static reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack)). The records reviewer found five:
+the hook's write placed on "the last `1.2.3.2` frame", though states are
+polled every 3 frames and `1.2.3.2` shows at the copy frame in only two
+logs (now 1–3 frames before `1.2.3.3` is first sampled, in all five
+places); the 2026-12-18 paint-debugging observations, including "no VDP1
+command used the banks in 300 map frames", stated without a kept command
+or log (now marked as unkept scratch runs that do not answer the open bank
+question; `bank_paint.py`'s comment too); `winner_probe.py`'s challenger
+results stated as checked (now hand-poked, logs not kept); "each with the
+stock loader too" for all three dropped set-ups (now the first two only);
+and the `build()` equivalence claimed with no command or kept output (new
+`rebuild_check.py`, which exits 1 on a mismatch, and `rebuild-check.log`).
+New script hashes are in the README beside the run's.
+Review round 36: the hook reviewer found no hook defect but two accuracy
+errors: the pin described as stopping before the loader's last pool, which
+really starts at `0x0602AB28` (after `jmp @r3` at `0x0602AB24`), so the
+pinned range also covers the epilogue and that pool's head, including the
+RAM base the hook reads (README and `winner_beret.py` corrected); and the
+printed listing decoding the low half of the `DELTA` long as a
+`mov.w r0,@(0,r2)` (it now prints each `mov.l` literal as one `.long`).
+The scripts reviewer found `rebuild_check.py` compared only `build()`'s
+`0.BIN`, not the `CDMWUS1E.PAK` change made by `winner_cells`/`patch_pack`
+(a mutated `BERET_CELLS` still passed; a by-hand check whose command and output were not kept); it now rebuilds both packs from the
+stock files and the EXP-0025 portrait and compares them too (the same
+mutation now fails on the image pack; a by-hand check whose command and output were not kept), and `winner_beret.py`'s docstring
+now calls the VRAM-mode absence EXP-0026's static reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack). The records
+reviewer found four: `rebuild-check.log` missing from the README's "not
+from that run" list; the `6F`/`74` round-start copies called a reload at
+"each round start" from one logged round start per probe (now inferred);
+the `+0xC5` round-start result not marked as unkept scratch legs; and
+rounds 19 and 34's entries lacking a pointer to their later corrections.
+All fixed. `winner_beret.py` is now `71ea9522…140d5f36`, `rebuild_check.py`
+`aea8a294…c8107a44`, `rebuild-check.log` `b2d1e291…c7b58e20`.
+Review round 37: the hook reviewer found nothing. The scripts reviewer found
+`rebuild_check.py`'s docstring claiming it shows every post-run script edit
+left the output unchanged, though it checks only `winner_beret.py`'s build
+functions, not `build_combined.py` or the other edited scripts (narrowed).
+The records reviewer found six: two README sentences stating
+that the VRAM entry loads no classic blob as measured (now EXP-0026's static
+reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack)); known_unknowns saying the archived VRAM-entry leg "drew" classic
+banks (now "showed", as in the README and D-080); the 2026-12-17 entry's
+"fills them as designed" for P2 legs that took the VRAM entry (by static reading), and the
+round-30 entry's `1.2.3.3` timing, each without a pointer to its correction
+(added); the versus leg's "P1 won" with no match-result breakpoint hit (now
+P1 had more life, 144 against 1); and rounds 34–36, done on 2026-12-19,
+filed under 2026-12-18 (moved here).
+`rebuild_check.py` is now `b120aea1…c389c3f8` (docstring only); its rerun log is
+unchanged.
+Review round 38: the hook reviewer found one: the README said the copy stub
+clobbers r0–r7, though the stock stub at `0x0601B500` writes only r1–r7 (the
+model clobbers r0–r7 as a cautious stand-in); reworded.
+The scripts reviewer found nothing. The records reviewer found ten:
+`equivalence.py`'s docstring stating the VRAM-mode pack holds no classic
+blob (now EXP-0026's static reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack)); `winner_beret.py`'s docstring giving
+P1 banks with no side (P2's `0x70`–`0x74` added); the portrait cell map with
+no command or kept output (new `cell_map.py` and `cell-map.log`, whose
+cell lists match the README; the grouping into beret, collar and eye is
+read from the positions); two 2026-12-18 paint results after the
+unkept-runs note (now covered); round 34's by-hand `build()` checks (now
+marked not kept); the claim that rounds 25–33 were done on 2026-12-18 (date
+now unknown; the later ones probably 2026-12-19); D-080 and
+known_unknowns missing the entry scan's undecoded kinds (added, with a new
+open question); the README's rebuild sentence giving the control pack
+`winner_cells` and `patch_pack` (corrected); the sibling assembler not
+listed as an input of the scripts that import `winner_beret.py` (added);
+and the physical-Saturn question asked only for P2 (now P1 too).
+`equivalence.py` is now `52ccd09d…2fd85cb2` and `winner_beret.py`
+`de39cf89…86521ae1`; the rebuild check, rerun, is unchanged.
+Review round 39: the hook and scripts reviewers found nothing. The records
+reviewer found three: the Mednafen binary in the sibling Cyberbots checkout
+(`2fc3d547…8b0aeaaf`, `bac6fde`) and the sibling NWD `tools/mednafen` that
+`EXP-0025/drive.py` imports not named as inputs (added, with the scripts
+that read each); the entry scan's undecoded kinds missing from the CAM-027
+Not covered list and the README's Not checked list (added); and
+`cell-map.log` written before the last `winner_beret.py` edit, which
+`cell_map.py` imports (rerun: unchanged).
+Review round 40: the hook and scripts reviewers found nothing. The records
+reviewer found one: the README's inputs omitted the profile config
+(`3a049c56…496d9f35`), the BIOS `mpr-17933.bin` (`96e106f7…3330266f`), the
+pinned Python packages and `launch.sh`'s clang/SDL2 build; added.
+Review round 41: the hook reviewer found nothing. The scripts reviewer found
+`rebuild_check.py` compared against whatever was in `build/EXP-0065`, so a
+rerun of `reproduce.sh` with changed code (which re-extracts those folders
+before its Track 1 pin stops it) would let it compare the new code with its
+own output and pass; it now pins the run's three file hashes and fails on
+any other file (tested with the control folder in place of the image's; a by-hand check whose command and output were not kept).
+`rebuild_check.py` is now `3b660a3f…2382784e`; its log is unchanged.
+The records reviewer found four: the BIOS date (the file is from 2026-04-30,
+its link and the config from 2026-11-29); the run log and the redirect that
+wrote it not named, and the reproduction command failing on the existing
+folder (log `9fe1cc3c…f9e4f656` named, command and folder note added);
+Python 3.13.13 and `uv` 0.11.7 not recorded (added, as today's versions);
+and two research-log claims with no pointer (the stalled probes, now
+unkept scratch runs; the failed select run, inferred to be the archived
+`r18-failed`).
+Review round 42: the hook and scripts reviewers found nothing. The records
+reviewer found five: the sibling `sor_collection_saturn` `iso_to_bin.py`
+that `build_arcade.Track` imports not named (added); the claim that the
+run's `__pycache__` files show CPython 3.13 (no such files exist from the
+run: every call but the three `tools.disc.iso9660` extractions uses
+`python -B`, and those left none; dropped); the Conclusion missing which
+pack the VRAM entry loads (added as a static reading (round 45: EXP-0056's kept and EXP-0026's archived runs trace a CPU winner's victory loader loading a `CDMLUSxx.PAK` pack), with the archived
+leg's untraced classic banks); the sample timings stated as exact, though
+the probe and paint saves run on a few frames (now lower bounds, the probe
+logs' closing lines being 32–35 frames after `1.2.3.5` is first sampled);
+and known_unknowns' CAM-010 row missing EXP-0042's lead (added).
+Review round 43: the hook reviewer found nothing. The records reviewer found
+two: the CAM-027 row missing the archived VRAM-entry leg's untraced classic
+banks (added, as in the other three records), and the README's "every other
+leg's `69` and `75:84`", which the versus leg (no WINNER, empty `banks`
+line) does not have (now "every other WINNER leg's").
+The scripts reviewer found the paint shots described as 20 frames after the
+load, though `bank_paint.py`'s `load()` advances one frame first, so they are
+21 (README, its docstring and the 2026-12-18 entry corrected; the results
+stand, as base and painted shots share a frame). `bank_paint.py` is now
+`96bf4c81…433930ff` (docstring only).
+Review round 44: the hook reviewer found nothing. The scripts reviewer found
+`bank_paint.py`'s docstring saying a `NAME@S` state is saved on reaching S,
+though the code advances 20 more frames first (the README's "about 41"
+already counts them); docstring corrected, now `0645098b…cbb5e7f7`. The records
+reviewer found four: round 31's "saved 20 frames in, then loaded and settled
+20 more" adding to 40, not 41 (now 21 with the load's frame, pointing to
+round 43); the repeat instructions overwriting the cited run log (now: move
+it aside or redirect elsewhere); `bac6fde` credited to EXP-0025 (it is
+EXP-0005's); and known_unknowns calling CAM-010 "unchanged" though TASKS
+moves it from blocked to backlog (reworded).
+Review round 45: the hook reviewer found nothing. The scripts reviewer found
+two wording errors: `--p2` described as swapping slot bytes `+0x00B` and
+`+0x150`, though it writes P1 0, P2 1 without reading them (for `+0x00B` a
+swap, by `mask.log`; `+0x150`'s starting values are not recorded); and the
+`copies` gate called the WINNER loader's copies, though its caller range
+`0x0602A900`–`AFFF` also takes the `PR 0602AFB0` copy into bank `0x68`
+from outside the loader (the gate stays exact). Reworded in `winner_probe.py`,
+the `copies` comments of `reproduce.sh` and `p2_checks.sh`, the README and
+the 2026-12-17 entry. Scripts now `9cf9364c…621bb2f3`, `d4c625b9…990c693b` and
+`87fb1c98…c9a3eddb` (comments and docstring only). The records reviewer found four:
+the README saying the unit tests all need the sibling NWD assembler (the
+`winner_beret` test file skips without it; the builder tests do not need
+it); "which pack the VRAM entry loads" called EXP-0026's static reading,
+though recorded runs (EXP-0056 kept, EXP-0026 archived) trace a CPU winner's victory loader loading a
+`CDMLUSxx.PAK` pack (EXP-0056 `checks-classic-cont.log`: `0x0600DF98` with
+P2's slot, then `CDMLUS05.PAK`; EXP-0026's losses `CDMLUS0C`, `0D`, `02`),
+now cited, with the open question narrowed to which loader entry those runs
+took and the challenger and `0x0604630D` cases, in the README, TASKS, D-080,
+known_unknowns and four scripts' comments; round 20's copies-gate text
+lacking a pointer to round 45 (added); and a `winner_beret.py` comment
+stating the blob is in the RAM-mode pack only (now: traced loaded only on
+the RAM entry). Scripts now `c3c09355…4680c098`, `72b102d2…e48f8ce6`,
+`e089b80d…1f291d91` and `1353d3c9…b04a554e` (comments and docstrings only;
+`rebuild_check.py`, `cell_map.py` and `equivalence.py` rerun unchanged;
+`equivalence-rerun.log` `67bf50fb…30fb5388`, kept from round 46, equals the
+run's log).
+Review round 46: the hook reviewer found nothing. The scripts reviewer found
+the README saying every probe's banks and copies are gated, though the versus
+probe is gated only by the absence of a `1.2.3.x` state (now "each WINNER
+probe's", and the versus trace's copies and `banks` line marked ungated).
+The records reviewer found three: round 45's "`equivalence.py` rerun
+unchanged" with no kept output (now `equivalence-rerun.log`
+`67bf50fb…30fb5388`, equal to the run's log); eight earlier entries still
+calling the CPU-winner pack a static reading with no pointer to round 45
+(pointers added); and the CPU-flag VRAM-entry condition called a static
+reading only, though the `--cpu-winner` leg's first copy shows it at
+runtime (VRAM base `05C74E24`, caller `0602D1EA`; README and D-080 now say
+so, leaving `0x0604630D` and the challenger flag as static readings) (round 48: that copy
+is from a separate routine at `0x0602D18C`; the evidence is the leg's stock
+hook copies with mark 1).
+Review round 47: the hook reviewer found nothing. The scripts reviewer found
+two: `human_mask.py`'s docstring calling `+0x00B` a human byte, though the
+README and `mask.log` show it does not mark a human side (docstring now says
+its meaning is not established; the printed label is unchanged, as the gate
+and `mask.log` pin depend on it); and `reproduce.sh`/`p2_checks.sh` inheriting
+`GOLD_CART` and `GOLD_MEDNAFEN` from the caller (both now `unset` them; the
+run's thirteen `mednafen.log` files read `Cart: None` except the stated 4 MiB
+leg, checked by hand). The records reviewer found six: "no pack's chunk" for `0x002EB800`, though
+`winner_chunk.py` compares only `CDMWUS*.PAK` tails (now says so, README,
+D-080 and the 2026-12-18 entry); "noise in every poked leg", though the
+`--cpu-winner` shot draws no portrait (the three noise shots and that one now
+named with hashes); Reproduction saying "the last two commands" after
+`equivalence-rerun.log` made it three (fixed); the binary wording stale after
+the `unset` and the run's binary not identified by its logs (now inferred);
+EXP-0026's runs cited as kept though their logs are archived (now archived,
+per its README, not rechecked; one misplaced round-45 pointer in the round 37
+entry also moved to its sentence's end); and a `reproduce.sh` comment saying
+plain screens have no red, though they measure 4 (reworded).
+Scripts now as the README records; `rebuild_check.py`, `cell_map.py` and
+`equivalence.py` rerun by hand with unchanged logs.
+Review round 48: the hook reviewer found nothing. The scripts reviewer found
+one: the `unset` comment and README calling the binary pinned, though no
+script checked it, its config or the BIOS (both scripts now `shasum -c`
+all three before any leg; a one-hex-digit mutation of the binary's hash
+stops the block under bash 3.2; a by-hand check whose command and output were not kept). The records reviewer found two: round
+46's runtime evidence for the CPU-flag VRAM entry cited the `05C74E24` copy
+(caller `0602D1EA`), which comes from a separate routine at `0x0602D18C`
+making the same two flag tests and a `+0xC5` test of the slot at
+`*(0x0604F3FC)` (static reading; round 68 corrected "the same three"), not from the loader (now the leg's stock hook
+copies with mark 1, callers `0602AAB2`/`0602AA8C`, by inference, in the README
+and D-080); and the NWD revision `876cd71` credited to EXP-0060, whose README
+records none (now EXP-0025 and EXP-0044).
+Review round 49: the hook reviewer found nothing. The scripts reviewer found
+four: the P1 `winner` and `p2-control-cammy` paint legs called RAM-entry
+screens though only `p2-control-charlie`'s sources show the entry (now
+inferred for the two); the README's Build command writing into the run's
+evidence folder (now a scratch folder); `p2_checks.sh` not checking the new
+image or the two `0.BIN` files it writes into RAM (now a `shasum -c`); and
+the audit contact sheets rebuilt from unpinned earlier-run inputs (the sheets
+now pinned, after a by-hand scratch rebuild matched byte for byte, output not
+kept). The records reviewer found one: four by-hand checks (rounds 35,
+36, 41 and 48) reported with no kept command or output and not marked so
+(now marked, as round 34's is).
+Review round 50: the hook reviewer found one: `equivalence.py`'s docstring
+saying it prints every source difference, though Cammy's variants 2-5 are
+neither printed nor checked (docstring now says so; script `0d007dc0…f42a8140`,
+`equivalence-rerun.log` rerun unchanged). The scripts reviewer found
+two: that new docstring saying variants 2-5 are not checked at all, though
+their source is checked outside the classic case (a mutation of plain
+Cammy's v3 source fails the script, a by-hand check whose output was not
+kept; docstring now says only their extra copies and classic source go
+unchecked); and `winner_probe.py`'s docstring omitting its timer poke
+`0x0604F3CD` = 1 (added). Scripts now `ce4802d6…054bcc92` and
+`dffe6386…7b95ec7a`; `equivalence-rerun.log` rerun unchanged. The
+records reviewer found six: the P2 portrait noise blamed on the ID poke,
+though the unpoked Charlie leg's shot is noise too (README, TASKS and two
+log entries now say no P2 leg draws a real portrait); `equivalence.py`'s
+hash stale mid-edit (already updated above); the match-result instruction
+quoted as `mov.b @(0xA2,r11)`, not an SH-2 encoding (now
+`mov.b @(r0,r11),r3` with r0 = `0xA2` loaded at `0x0602044C`, README and
+`winner_probe.py`); "each probe log" for the 32–35-frame closing lines,
+though the versus log has no `1.2.3.5` (now each WINNER probe log); a
+doubled "needs" in the CAM-010 known_unknowns text (fixed); and the audit's
+CAM-028–CAM-032 open questions missing from known_unknowns and the
+Conclusion, and no licences for the reused tools (row, Conclusion paragraph
+and MIT/GPL notes added).
+`winner_probe.py` is now `5a9514aa…2844c332` after the instruction fix.
+Review round 51: the hook reviewer found one: the README's range for the
+static reading of the entry conditions, `0x0602A9D0..0x0602A9F2`, left out
+where r0 = `0xC5` is formed (`0x0602A9C0`/`0x0602A9C6`; range now starts at
+`0x0602A9C0`). The scripts reviewer found two: the README omitting the probe's
+round-start life writes (P2's full on the P2 legs; on the versus leg, P1's
+full, P2's 1 and the timer 1, so its "P1 had more life" was a forced
+time-over; both now stated); and `reproduce.sh`'s header claiming every
+result, though it skips the unit tests and by-hand reruns (reworded;
+`315e91f6…eaf617bd`). The records reviewer found four: the new audit row in known_unknowns
+missing its First-check cell (added); known_unknowns and the 2026-12-17
+entry blaming the P2 noise on the poke not loading P2 cells, which nothing
+measured (now: no real P2 portrait drawn, poked or not, with the earlier
+cause withdrawn); "every call uses `python -B`", though the three
+`tools.disc.iso9660` extractions do not (now stated; no run-time bytecode
+exists); and the continue/GAME OVER audit row presented as today's look,
+though seen only on the EXP-0056 image (now marked inferred, README and
+CAM-030).
+Review round 52: the hook reviewer found nothing. The scripts and records
+reviewers both found `winner-shots.log` emptied (its file time read 11:08,
+before round 51's last `reproduce.sh` edit at 11:10, so it happened before
+this round; what wrote it was not found); each rebuilt it in scratch with
+`reproduce.sh`'s command, byte-identical to the cited `b3ccbd54…b4caab1b`,
+and it was regenerated in place by hand with that command (hash matches;
+README notes it). The records reviewer also found the RAM entry of the P1
+`winner` and `p2-control-cammy` paint legs called inference only, though
+both logs show the `0x0602D18C` routine's RAM-base copy (`002F18EC`, caller
+`0602D252`; now cited as consistent with, not proof of, the loader's
+entry).
+Review round 53: the hook reviewer found nothing. The scripts reviewer found
+one: `equivalence.py` and the README saying the two extra copies must match
+"exactly", though the script compares only their source and bank, not the
+group r5 (a scratch mutation dropping both `mov r11,r5` still passed it, a
+by-hand check whose output was not kept; the unit tests and emulator
+`copies` gates do check r5); both now say source and bank. Script now
+`e96df9c7…5d52a7b8`; `equivalence-rerun.log` rerun unchanged. The records reviewer found
+two: the README saying the probe reads none of the entry conditions on the
+`p2-control-cammy` leg, though it reads back the winner's `+0xC5` = 0 at
+`1.2.3.5` (now stated; only `0x0604630D` and the challenger flag are unread
+on both legs, and the P1 `winner` leg reads none); and the Build and
+Reproduction instructions protecting only the logs, though `build.sh` and
+`reproduce.sh` replace `build/EXP-0065`'s cited built files before any
+check (both now say to move `build/EXP-0065` aside first).
+Review round 54: the hook and scripts reviewers found nothing (the hook
+reviewer noted, as not a defect, `winner_probe.py`'s docstring leaving out
+the R5 it logs; added, script now `9dd7c73d…58597df5`). The records reviewer found one:
+known_unknowns and the 2026-12-17 entry stating the continue/GAME OVER
+figure without round 51's EXP-0056-image qualifier (added to both).
+Review round 55: the hook reviewer found one: `build_combined.py`'s
+`--winner-beret` help and the README calling it "the default with classic
+Cammy", though it follows `--select-cue`, so a classic build with
+`--select-cue off` gets no WINNER beret (both now say "the default with
+`--select-cue on`"; a builder test for that case added, 13 builder tests;
+`build_combined.py` now `f1bd6507…de159cb9`). The records reviewer found
+two: the audit table saying the select screen is not in the sheets, though
+`classic-states.png` has it at `1.1.2.0` with the cursor on Bison (now: her
+select portrait is not in them); and the Conclusion saying a classic
+variant 2 or above would read past the blob, though its normal copies read
+inside it and only its beret copy past the end (reworded). The scripts
+reviewer found nothing.
+Review round 56: the hook reviewer found one: round 55's rewording of what
+an unsupported classic variant reads held only for variant 2 (from variant
+3 the three banks also read past the blob and the data chunk's end at
+`0x002EC000`; every variant 2+ beret copy reads past it; now stated). The
+records reviewer found two: TASKS CAM-027 and the 2026-12-17 entry still
+calling `--winner-beret on` the default with classic (both now "the default
+with `--select-cue on`"); and the round-33 CAM-010 audit note saying EXP-0042
+explains EXP-0026's exception, though it is only a lead (reworded to match
+TASKS and known_unknowns). The scripts reviewer found one: the README's
+Reproduction list giving the `copies` gates' fields as source, bank and
+caller, though they diff the whole line including the group r5 (now
+"source, group, bank, caller").
+Review round 57: the hook reviewer found nothing. The scripts reviewer
+found one: `p2_checks.sh` run on its own on the evidence folder would
+delete the cited `p2-*` folders (each leg starts with `rm -rf`), and its
+hash check left out the two `CDMWUS1E.PAK` files `winner_chunk.py`
+compares against. It now refuses an `EVDIR` with `p2-*` folders and pins
+both packs (checked by hand on a scratch folder and against the current
+build, not kept; `p2_checks.sh` now `55425765…85850aa4`). The records
+reviewer found one: the README and the round-52 entry placing the
+emptying of `winner-shots.log` (file time 11:08) during round 52, though
+round 51's last `reproduce.sh` edit is 11:10 (both now say it was found in
+round 52 and its time came before that edit).
+Review round 58: the hook reviewer found nothing. The scripts reviewer
+found two: a `p2_checks.sh` comment saying a poked P2 Cammy resets the game
+after a time-over round on either loader, though only the round-end
+`1.2.2.2` ID poke was seen to (now says so; `p2_checks.sh` now
+`9a5bb17a…d5744ec4`); and the README's `bank_paint.py` passage leaving out
+its upload-flag write `0x06053C07` = 1 (added). The records reviewer
+found three: the round-15 and round-20 entries' gate wording lacking
+pointers to the round-46, -53 and -56 corrections (added); the free-bank
+result stated without "on the control image" in TASKS CAM-027, the
+`winner_beret.py` docstring and the README Conclusion's P1 clause (added);
+and a `reproduce.sh` comment stating the versus result as fact (now a lead).
+`winner_beret.py` is now `895d49c4…841ec331`, `reproduce.sh`
+`ed373cfd…52d99065`.
+Review round 59: the records reviewer found that `rebuild-check.log`,
+`cell-map.log` and `equivalence-rerun.log` predated round 58's
+`winner_beret.py` edit, which they import; the three Reproduction commands
+were rerun into the same paths (12:18), each output unchanged
+(`b2d1e291…c7b58e20`, `5ca8bfdc…cdebd892`, `67bf50fb…30fb5388`). The hook
+reviewer found nothing. The scripts reviewer found two: `p2_checks.sh`
+pinned only 2 of the 40 `CDMWUS*.PAK` files `winner_chunk.py` compares
+against (now one digest over all 40), and neither script pinned the booted
+images' cue sheets or Track 2 files (now pinned in both; hashed after the
+run, so their match with the run is inferred). The new checks pass on the
+current files and a changed digest stops them (by hand, not kept).
+`reproduce.sh` is now `e21cf218…2be7889a`, `p2_checks.sh`
+`c24e5aeb…caa62d8a`.
+Review round 60: the hook reviewer found nothing; the scripts reviewer
+found nothing. The records reviewer found two: the pack digest written
+without its last eight characters (now `bf6dec38…cbe942da`), and the
+mirror run's kept `versus/winner.png` (`caf38d09…7146b30f`) never cited:
+it shows the Versus win/loss table with P1 Cammy's win scored, so the
+README's alternative of a mismatch-caused return to select is dropped; the
+result stays a lead (README, Conclusion and known_unknowns now cite it).
+Review round 61: the hook and scripts reviewers found nothing. The records
+reviewer found five: kept shots bearing on claims not cited (the control
+image's classic WINNER, the four paint base shots, now with a by-hand
+count of no `0xFC1F` pixel in any, not kept, and the new image's classic
+and plain WINNER shots, now cited; the cell grouping now names its shots);
+"her cells are unchanged" for plain Cammy, though their palette numbers
+move (now: pixel data unchanged); `winner_probe.py` stating unkept
+scratch results and an offered cause as fact (now marked; `bb2d7eaa…dd0d266a`); the
+2026-12-17 entry's swap results lacking their archived log pointer
+(added); and TASKS saying her right eye moves, though only cell 12 does
+(fixed).
+Review round 62: all three reviewers found nothing (the first clean round since round 17).
+Review round 63: the hook reviewer found nothing. The records reviewer found one: the VS,
+exchange and name-entry rows rest on EXP-0061 control-image shots without
+saying so, and this run's new-image frames were not cited; among them the
+no-cart clear's first `1.4.1.0` frame (`clear-149.png`, frame 40,284)
+shows the name-entry figure with a blue jacket, green 15 frames later and
+in the 4 MiB entry shot (checked by eye on crops, not kept). Now marked
+and cited in the README table and Conclusion, TASKS CAM-028/029/032 and
+known_unknowns, with a next step for `1.4.1.0`; the cause is untraced.
+The round-63 scripts reviewer found one: the Reproduction block wrote
+straight to the cited run log and three by-hand logs, so pasting it would
+empty them before `reproduce.sh` refused the existing folder. It now takes
+`EV` and `LOG` placeholders and runs nothing if either exists (run by hand
+with the cited paths: it refused and both cited logs kept their hashes; not
+kept).
+Review round 64: the hook reviewer found nothing (it offered bank `0x6F`
+as a possible source of the name-entry frame's blue; a by-hand colour
+comparison, not kept, found the whole figure's colours differ in that
+frame and none matches a WINNER bank colour, now noted in the README; the
+cause stays untraced). The scripts reviewer found one: the Reproduction
+block ran the later commands after a failed `reproduce.sh` (now only on
+success). The records reviewer found two: the audit table's column read "today"
+though every row comes from the earlier images and the WINNER row is now
+fixed (column renamed, WINNER row and intro marked); and the classic
+before/after WINNER shots are not matched in state, opponent or fight,
+which nothing said (now stated in the Conclusion and D-080).
+Review round 65: the hook reviewer found nothing. The scripts reviewer
+found one: the Reproduction block's later commands were not chained and
+its refusal and failure branches exited 0, so a failure did not show in
+its status (now chained with `&&`, and both branches end with `false`;
+tested on a scratch copy with stubs, not kept). The records reviewer
+found two: the round-62 entry calling it the first clean round, though
+round 17 was (now "since round 17"); and `winner_probe.py` marking the
+`1.2.2.2` reset itself as inferred, though archived `s1.log` logged it (now
+cites it and marks only the offered cause; `ff30201d…bf717dbd`).
+Review round 66: the hook reviewer found nothing; the scripts reviewer found
+two: the README claiming no changed file could change the cart or binary
+unnoticed, though `launch.sh` and `cammy_checks.sh`, which choose them, are
+not pinned (narrowed and named); and the read-back said to cover P2's slot
+on every P2 leg, though the Charlie leg reads none (now stated, with its logged but ungated
+`ids (30, 3)`). The records reviewer found one: TASKS
+CAM-029 put "(untraced)" on the green 4 MiB shot rather than the blue
+frame's cause, and four places dropped "by eye" from that reading (all
+fixed).
+Review round 67: the hook reviewer found nothing; the scripts reviewer found one:
+`bank_paint.py` counts only pure-magenta changed pixels, so a bank user drawn
+blended, shaded or colour-offset would not be seen, and no record said so.
+The paint legs were not rerun; the limit is now stated in its docstring and
+every "free" claim (README, TASKS, D-080, known_unknowns) now reads "free of
+opaque users" (round 73: "free of plainly drawn users").
+The round-67 records reviewer found four: the stock Track 1 called pinned,
+though only the extracted `0.BIN` is (now "hashed by hand"); the CPU
+winner's VRAM entry stated as fact in four places, though inferred from its
+stock hook copies (qualified); the beret/eye cell grouping stated as fact,
+though read by eye (qualified, including `winner_beret.py`'s comment); and
+CAM-028/032 dropping "by eye" (added). The three by-hand logs were rerun
+after the `winner_beret.py` comment edit and are byte-identical.
+Review round 68: the hook reviewer found two docstrings wrong:
+`rebuild_check.py` said every rebuild starts from the stock files, though
+`0.BIN` is rebuilt from the control `0.BIN`; and `winner_beret.py` still said
+plain "free" (both fixed). The scripts reviewer found two: the VDP1 `banks`
+gates matched only the line's tail from the first portrait bank, so extra or
+missing banks below it passed (now exact from bank `0x69` up; the fighter
+banks below vary; checked on the kept logs and failing on a copy with P1
+banks added, not kept); and `p2_checks.sh`'s refusal used `$ev` as part of a
+glob, so a path with glob characters passed it (now tests the folders
+literally; tested in scratch, not kept). The by-hand logs were rerun after the
+edits and are byte-identical. The records reviewer found six: "free"
+unqualified in a `reproduce.sh` comment and the 2026-12-17 entry; the earlier
+P2 legs' VRAM entry stated as fact in the README, four log entries and D-080
+(now marked static reading or inferred); D-080 crediting the new-image VDP1
+and chunk observations to the control image (now naming the new-image legs);
+the `0x0602D18C` routine said to make "the same three tests", though its
+`+0xC5` test reads the slot at `*(0x0604F3FC)`, not the loader's (now stated,
+as a static reading); the date note leaving out round 24 (now "24–33"); and
+a stale placeholder in the round-43 entry (deleted).
+Review round 69: the scripts reviewer truncated `winner/paint.log` and
+`winner/paint-map.log` to 0 bytes at 14:02 (a scratch gate replay that kept
+`reproduce.sh`'s redirects into the evidence folder). Both were restored from
+the byte-identical copies in `EXP-0065.r21/winner/` (`859e7cf7…6a0d362d`,
+`ea2f7b89…cc5880e7`, as cited), with r21's file times (2026-12-18 16:45 and
+16:46), not this run's. Nothing else in the evidence folder changed. The
+reviewer also found `reproduce.sh`'s and `p2_checks.sh`'s comments saying
+classic reads all its copies from the blob, though its eye bank (`6F`/`74`)
+still comes from stock bank 1, as the gated copies show (fixed). The hook
+reviewer found nothing. The records reviewer
+found two: clang 21.0.0 stated as the run's, though it is today's (now
+marked, with SDL2 2.32.74 cited from the kept `live_keys.dylib`'s link
+record); and no byte sizes beside the cited hashes, which the template asks
+for (a size list for every cited file still on this machine added after the
+Inputs section, taken by hand).
+Review round 70: the records reviewer found two: the size list missed three
+cited files on this machine (the Mednafen binary, `track1-files.json`,
+`run.wav`; added); and the README did not record the round-69 restoration of
+the two paint logs (now in Reproduction and where they are cited). The hook
+and scripts reviewers found nothing.
+Review round 71: the hook and scripts reviewers found nothing. The records reviewer found two: the size list claimed every
+cited file, though files cited by path only had none (now headed "every file
+this README gives a hash for", with hashes and sizes added for EXP-0056's
+`checks-classic-cont.log` and `live_keys.dylib`, the evidence behind the
+`CDMLUS05.PAK` and SDL2 claims), and for the control `0.BIN` `p2_checks.sh` pins; and "five comments' wording" for
+`reproduce.sh`, though more comments changed (now "comment wording").
+Review round 72: the hook reviewer found nothing; the scripts reviewer found
+one: the Build block's `build.sh $PWD/...` argument unquoted, so a repo path
+with a space would split it (now quoted). The records reviewer found one: the
+three size-list entries added in round 71 sat at the front, not in
+first-citation order (re-sorted by first citation).
+Review round 73: the hook and scripts reviewers found nothing. The records
+reviewer found one: "free of opaque users" (round 67) still claimed more than
+the paint test shows, since an opaque user drawn shaded or colour-offset
+would also go unseen (now "free of plainly drawn users (no pixel turned the
+pure paint colour)" everywhere, with "plainly drawn" defined in the README's
+paint method). The by-hand logs were rerun after the `winner_beret.py`
+docstring edit.
+Review round 74: all three reviewers found nothing (the first clean round since
+round 62).
+Review round 75: all three reviewers found nothing. Rounds 74 and 75 are the
+two consecutive clean rounds the review rule asks for; CAM-027 is committed.
