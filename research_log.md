@@ -3316,3 +3316,7 @@ Review round 11 (EXP-0066): all three reviewers (code, scripts, records)
 reported no findings, the first clean round. A second consecutive clean
 round is still needed before CAM-010 counts as reviewed; work was paused
 here at Colin's request and committed as it stands.
+
+Review round 12 (EXP-0066): all three reviewers (code, scripts, records)
+reported no findings. Rounds 11 and 12 are the two consecutive clean
+rounds the review rule asks for; CAM-010 now counts as reviewed.
