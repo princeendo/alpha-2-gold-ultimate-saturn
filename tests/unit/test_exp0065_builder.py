@@ -50,7 +50,14 @@ def test_main_names_select_cue_when_the_winner_beret_was_not_given(
 def test_winner_beret_follows_the_select_cue_by_default(
     demo: str, classic: str | None, given: str | None, want: str
 ) -> None:
-    names = ("cammy_ending", "select_cue", "map_beret", "hud_beret", "start_cue")
+    names = (
+        "cammy_ending",
+        "select_cue",
+        "map_beret",
+        "hud_beret",
+        "start_cue",
+        "cammy_shin",
+    )
     args = argparse.Namespace(
         cammy_demo=demo,
         classic_cammy=classic,
@@ -62,7 +69,14 @@ def test_winner_beret_follows_the_select_cue_by_default(
 
 
 def test_winner_beret_is_off_when_the_select_cue_is_off() -> None:
-    names = ("cammy_ending", "map_beret", "hud_beret", "start_cue", "winner_beret")
+    names = (
+        "cammy_ending",
+        "map_beret",
+        "hud_beret",
+        "start_cue",
+        "winner_beret",
+        "cammy_shin",
+    )
     args = argparse.Namespace(
         cammy_demo="final", classic_cammy="on", select_cue="off", **dict.fromkeys(names)
     )

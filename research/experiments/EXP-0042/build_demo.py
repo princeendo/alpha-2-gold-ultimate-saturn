@@ -16,9 +16,11 @@ stock table and sends ID 1E to Cammy's pack and layout block
                    literal 0x06024440 (CAM-009), the rival
   rival entry      0x0604B5CE, the rival table's byte for 1E: Dhalsim (0F)
   challenger_guard the 0x0601EABC literal (jsr at 0x0601EA10), in place of
-                   EXP-0026's guard: stock IDs get the Shin Akuma and rival
-                   checks in stock order, 1E in either slot gets only the
-                   rival check, and IDs 1F and above get neither
+                   EXP-0026's guard: IDs up to 1E get the Shin Akuma and
+                   rival checks in stock order (CAM-010, EXP-0066; with
+                   ``shin=False``, 1E in either slot gets only the rival
+                   check, as CAM-009 built it), and IDs 1F and above get
+                   neither
 
 The box and frames routines save no PR (they end in a tail jump), so their
 hooks jump out with the original shll in the delay slot and the lookups jump
@@ -176,8 +178,9 @@ def cave_assembler(demo: dd.DemoAddresses) -> Assembler:
     return a
 
 
-def cave2_assembler(demo: dd.DemoAddresses) -> Assembler:
-    """The DEMO_CAVE2 routines; ``labels`` holds their entry points."""
+def cave2_assembler(demo: dd.DemoAddresses, shin: bool) -> Assembler:
+    """The DEMO_CAVE2 routines; ``labels`` holds their entry points. ``shin``
+    lets 1E reach the Shin Akuma check; both forms have the same length."""
     check_addresses(demo)
     a = Assembler(c.DEMO_CAVE2[0])
 
@@ -196,8 +199,8 @@ def cave2_assembler(demo: dd.DemoAddresses) -> Assembler:
 
     # Entered by the jsr at 0x0601EA10 with r3 = SHIN_CHECK, r4 = r14 =
     # 0x0604F384, PR = 0x0601EA14. m = max(P1 ID, P2 ID): m >= 1F skips both
-    # checks, m = 1E runs only the rival check, and stock IDs run both in
-    # stock order. Uses r0, r1, r4 (and whatever the checks use).
+    # checks, and smaller m runs both in stock order (without ``shin``, m = 1E
+    # runs only the rival check). Uses r0, r1, r4 (and whatever the checks use).
     a.label("challenger_guard")
     a.mov_w_label("p1_id", 0)
     a.op(0x01EC)  # mov.b @(r0,r14),r1   P1 ID 0x0604F626.
@@ -210,8 +213,12 @@ def cave2_assembler(demo: dd.DemoAddresses) -> Assembler:
     a.mov_imm(c.CAMMY + 1, 1)
     a.cmp_hs(1, 0)  # m >= 0x1F
     a.branch("bt", "challenger_skip")
-    a.op(0x8800 | c.CAMMY)  # cmp/eq #0x1E,r0
-    a.branch("bt", "challenger_rival")
+    if shin:
+        a.nop()
+        a.nop()
+    else:
+        a.op(0x8800 | c.CAMMY)  # cmp/eq #0x1E,r0
+        a.branch("bt", "challenger_rival")
     a.push_pr()
     a.jsr(3)  # Shin Akuma check.
     a.mov(14, 4)
@@ -239,12 +246,12 @@ def cave2_assembler(demo: dd.DemoAddresses) -> Assembler:
     return a
 
 
-def assemble_cave(demo: dd.DemoAddresses) -> tuple[bytes, int, bytes, int]:
+def assemble_cave(demo: dd.DemoAddresses, shin: bool) -> tuple[bytes, int, bytes, int]:
     """(code, address, code2, address2) for DEMO_CAVE and DEMO_CAVE2."""
     code = cave_assembler(demo).assemble()
     if c.DEMO_CAVE[0] + len(code) > c.DEMO_CAVE[1]:
         raise ValueError(f"demo cave needs {len(code)} bytes")
-    code2 = cave2_assembler(demo).assemble()
+    code2 = cave2_assembler(demo, shin).assemble()
     if c.DEMO_CAVE2[0] + len(code2) > c.DEMO_CAVE2[1]:
         raise ValueError(f"demo cave 2 needs {len(code2)} bytes")
     return code, c.DEMO_CAVE[0], code2, c.DEMO_CAVE2[0]
@@ -276,10 +283,10 @@ def guard_code() -> bytes:
 GUARD_CODE = guard_code()
 
 
-def patch_program(program: bytes, demo: dd.DemoAddresses) -> bytes:
+def patch_program(program: bytes, demo: dd.DemoAddresses, shin: bool) -> bytes:
     """EXP-0026's 0.BIN, then the caves, the guard, four hooks, seven
     literals, the rival entry, and Rose in place of Dhalsim on Cammy's
-    course rows (CAM-013)."""
+    course rows (CAM-013). ``shin`` as in ``cave2_assembler``."""
     patched = bytearray(clear.patch_program(program))
     base = arcade.PROGRAM_BASE
 
@@ -288,8 +295,8 @@ def patch_program(program: bytes, demo: dd.DemoAddresses) -> bytes:
             patched, base, address, old.to_bytes(4, "big"), new.to_bytes(4, "big")
         )
 
-    code, address, code2, address2 = assemble_cave(demo)
-    labels = {**cave_assembler(demo).labels, **cave2_assembler(demo).labels}
+    code, address, code2, address2 = assemble_cave(demo, shin)
+    labels = {**cave_assembler(demo).labels, **cave2_assembler(demo, shin).labels}
     arcade.replace(patched, base, address, b"\xff" * len(code), code)
     arcade.replace(patched, base, address2, b"\xff" * len(code2), code2)
     guard = GUARD_CODE.ljust(len(clear.DEMO_GUARD_CODE), b"\xff")

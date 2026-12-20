@@ -626,7 +626,8 @@ CAM-008's acceptance.
 Every item of the Task 5 gate (runs A–D) passes in Mednafen, with no cart
 and with 4 MiB. The CAM-008 acceptance item "Cammy's Shin Akuma records
 still read the generic exchange" is not part of this gate. No Part 3 run
-reaches her Shin Akuma scene. It rests on static evidence from Task 4:
+reaches her Shin Akuma scene (superseded by EXP-0066, D-081, where her Shin
+Akuma scene plays the generic exchange; P1, no cart and 4 MiB). It rests on static evidence from Task 4:
 `PL1E0.Z` and `PL1E1.Z` are unchanged by the demo build. Their hashes in
 `build-default.log` (table above) equal the files extracted from the
 v0.1.0 release Track 1 (`build/EXP-0042/default-files`, checked
@@ -638,7 +639,8 @@ final, the demo replays for Cammy as it does for stock Rose. Stock Bison's
 final demo is unchanged from EXP-0041.
 
 Not covered: P2 as the human (`arcade_run.py` selects from P1 only), other
-cartridges (1 MiB and others), the rival and Shin Akuma scenes for Cammy,
+cartridges (1 MiB and others), the rival and Shin Akuma scenes for Cammy (Shin Akuma's superseded by
+EXP-0066),
 audio, and a physical Saturn.
 
 Guard range: the new final-scene guard (`build_demo.guard_code`) tests for

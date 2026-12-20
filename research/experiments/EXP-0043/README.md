@@ -285,7 +285,7 @@ slot); in the longer trace that fight had no scene, and her Bison final demo
 still played. Stock Bison's rival scene is unchanged from EXP-0041.
 
 Not covered: P2 as the human (`arcade_run.py` selects from P1 only), 1 MiB
-and other cartridges, Shin Akuma (still skipped for Cammy), what sets
+and other cartridges, Shin Akuma (still skipped for Cammy; superseded by EXP-0066, D-081), what sets
 `+0xE4` in normal play (it stayed `00` in every unpoked run), audio, and a
 physical Saturn.
 

@@ -29,6 +29,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--cammy-ending {on,off}] [--select-cue {on,off}]
                          [--map-beret {on,off}] [--hud-beret {on,off}]
                          [--start-cue {on,off}] [--winner-beret {on,off}]
+                         [--cammy-shin {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -97,6 +98,10 @@ when the classic mark is set and the loader took its RAM-mode (human
 winner) entry; on the VRAM-mode entry (CPU winner, ``0x0604630D`` non-zero
 or challenger) she keeps her stock colours. ``--winner-beret off`` keeps her stock
 WINNER portrait.
+``--cammy-shin on`` (the default with ``--cammy-demo final``) lets a Cammy
+Arcade run reach the stock Shin Akuma check before each fight (CAM-010,
+EXP-0066): two ``nop`` replace the test in ``challenger_guard`` that sent
+ID ``1E`` to the rival check alone. ``--cammy-shin off`` keeps that test.
 """
 
 import argparse
@@ -346,6 +351,7 @@ def cammy(
     demo: str = CAMMY_DEMO[0],
     classic: bool = False,
     winner_beret: bool = False,
+    shin: bool = False,
 ) -> Component:
     if demo not in CAMMY_DEMO:
         raise ValueError(f"unknown Cammy demo rule {demo!r}")
@@ -353,6 +359,8 @@ def cammy(
         raise ValueError("classic Cammy needs --cammy-demo final")
     if winner_beret and not classic:
         raise ValueError("the WINNER beret needs classic Cammy")
+    if shin and demo != "final":
+        raise ValueError("the Shin Akuma check needs --cammy-demo final")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     clear = import_module("research.experiments.EXP-0026.build_clear")
     opened = import_module("research.experiments.EXP-0029.build_unlock")
@@ -397,14 +405,14 @@ def cammy(
             stock["palette96"],
             block,
         )
-        code, address, code2, address2 = build_demo.assemble_cave(addresses)
+        code, address, code2, address2 = build_demo.assemble_cave(addresses, shin)
         extra_blocks = [(address, len(code))]
         if code2:
             extra_blocks.append((address2, len(code2)))
         extra_files = [(consts.CAMMY_PACK, demo_pack, consts.CAMMY_PACK_TEMPLATE)]
         # The EXP-0042 patch starts from the stock program and includes
         # EXP-0026's; the later patches touch other bytes (merge checks).
-        program = build_demo.patch_program(files[PROGRAM], addresses)
+        program = build_demo.patch_program(files[PROGRAM], addresses, shin)
         # The rest of the 52-byte guard is stock FF; the Versus cave may use it.
         guard_length = len(build_demo.GUARD_CODE)
     else:
@@ -464,6 +472,7 @@ def build_components(
     classic_cammy: bool = False,
     cammy_wav: Path | None = None,
     winner_beret: bool = False,
+    cammy_shin: bool = False,
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
@@ -478,6 +487,7 @@ def build_components(
             cammy_demo,
             classic_cammy,
             winner_beret,
+            cammy_shin,
         ),
     ]
 
@@ -608,6 +618,8 @@ def fill_defaults(args: argparse.Namespace) -> None:
         args.start_cue = args.select_cue
     if args.winner_beret is None:
         args.winner_beret = args.select_cue
+    if args.cammy_shin is None:
+        args.cammy_shin = "on" if args.cammy_demo == "final" else "off"
 
 
 def main() -> None:
@@ -632,6 +644,7 @@ def main() -> None:
     parser.add_argument("--hud-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--start-cue", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--winner-beret", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
@@ -642,6 +655,8 @@ def main() -> None:
         parser.error(str(error))
     if args.winner_beret == "on" and not classic:
         parser.error(f"{winner_flag} on needs classic Cammy")
+    if args.cammy_shin == "on" and args.cammy_demo != "final":
+        parser.error("--cammy-shin on needs --cammy-demo final")
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
@@ -661,6 +676,7 @@ def main() -> None:
         classic,
         args.cammy_wav,
         args.winner_beret == "on",
+        args.cammy_shin == "on",
     )
     for component in components:
         for address, length in component.blocks:

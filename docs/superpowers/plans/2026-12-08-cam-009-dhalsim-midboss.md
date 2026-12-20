@@ -17,7 +17,7 @@ with six lookups. CAM-009 does four things:
   guard, and makes it pick Dhalsim.
 - It extends `cammy_scene` so that her rival call takes her Dhalsim records.
 
-The Shin Akuma check stays skipped for Cammy (CAM-010). The release
+The Shin Akuma check stays skipped for Cammy (CAM-010; superseded by EXP-0066, D-081, which lets her reach it). The release
 (`--cammy-demo skip`) image does not change.
 
 **Tech Stack:** Python 3 through `./invenv.sh`. SH-2 code uses the Night
@@ -66,7 +66,7 @@ README gets a note that its Rose-based pack is reproduced at commit `b597067`.
 | Rival scene literal | `0x06024440`: `060234DE` → `0x0600B990` (`DEMO_GUARD_CODE`, the demo guard `guard_code` writes; not `GUARD`, which is the old challenger guard at `0x0600BF10`) | Its only user is the rival check's `jsr` at `0x06024392`, with `r4` = human ID. The guard returns `SCENE_INDEX` for `1E` and jumps to the stock routine for every other ID. |
 | `cammy_scene` | For `1E` with PR = `RIVAL_RETURN` (`0x060247AC`): `RECORD_PTR` ← rival records, `SPEAKER_PTR` ← rival speakers, `jmp FINAL_RESUME` (`0x0602480A`). PR = `FINAL_RETURN` stays as now. Any other PR or ID: jump to `BASE_MAP` with `r4` and PR unchanged | Both setup branches meet at `0x06024808` (`mov.l r1,@r11`), then continue at `0x0602480A`. |
 | `DHALSIM_SPEAKERS` | `00 00 01 01 00 FF` | Cammy, Cammy, Dhalsim, Dhalsim, Cammy. |
-| Challenger guard | New routine `challenger_guard`. Literal `0x0601EABC` (`RIVAL_LITERAL`): `0600BF10` → its address. EXP-0026's guard bytes at `0x0600BF10` stay in place but nothing reaches them | It is entered by the `jsr` at `0x0601EA10`, with `r3` = Shin Akuma check `0x060243A6`, `r4` = `r14` = `0x0604F384` and PR = `0x0601EA14`. Rule: m = max(P1 ID byte `r14+0x2A2`, P2 ID byte `r14+0x6A2`). If m ≥ `0x1F`, return (skip both). If m = `0x1E`, tail-jump to the rival check `0x0602431C` with `r4` = `r14` (skip Shin Akuma). Otherwise call the Shin Akuma check with `r4` = `r14`, then tail-jump to the rival check with `r4` = `r14` (stock order). |
+| Challenger guard | New routine `challenger_guard`. Literal `0x0601EABC` (`RIVAL_LITERAL`): `0600BF10` → its address. EXP-0026's guard bytes at `0x0600BF10` stay in place but nothing reaches them | It is entered by the `jsr` at `0x0601EA10`, with `r3` = Shin Akuma check `0x060243A6`, `r4` = `r14` = `0x0604F384` and PR = `0x0601EA14`. Rule: m = max(P1 ID byte `r14+0x2A2`, P2 ID byte `r14+0x6A2`). If m ≥ `0x1F`, return (skip both). If m = `0x1E`, tail-jump to the rival check `0x0602431C` with `r4` = `r14` (skip Shin Akuma; superseded by EXP-0066, D-081, where `--cammy-shin on` drops this test). Otherwise call the Shin Akuma check with `r4` = `r14`, then tail-jump to the rival check with `r4` = `r14` (stock order). |
 | Caves | Routines go in `DEMO_CAVE` (`0x0600BE34..0x0600BF10`) and `DEMO_CAVE2` (`0x0600BCAA..0x0600BD00`) | Each routine and its literals stay in one cave. The implementer picks the split; tests assert both bounds. |
 | Skip build | Unchanged: EXP-0026's guards and no pack | The release image has no `BDMUS1E.PAK`, so Cammy's challenger checks must stay skipped there. |
 | No stand-in run | The gate (Task 4) runs on the built image | The data path is CAM-008's, now proven, and building is cheap. A gate failure is a plan defect for the fix loop. |
@@ -93,8 +93,8 @@ DHALSIM_TURNS = (
 ## Review Focus
 
 1. **Release image:** `--cammy-demo skip` must stay byte-identical. That build has no Cammy pack, so a rival check reaching `1E` there would load a missing pack. Task 3 test: the skip `0.BIN` equals EXP-0026's `patch_program` output.
-2. **Shin Akuma conditions met by Cammy:** she must still skip the Shin Akuma check (CAM-010 is blocked). Task 2 test: with P1 = `1E`, the guard never calls `r3`.
-3. **Stock fighters, and Cammy as the CPU or as P2:** stock IDs must keep both checks in stock order, and a `1E` in either slot takes the rival-only path. Task 2 tests cover P1 `1E`, P2 `1E`, both stock, and `1F`.
+2. **Shin Akuma conditions met by Cammy:** she must still skip the Shin Akuma check (CAM-010 is blocked; superseded by EXP-0066, D-081). Task 2 test: with P1 = `1E`, the guard never calls `r3`.
+3. **Stock fighters, and Cammy as the CPU or as P2:** stock IDs must keep both checks in stock order, and a `1E` in either slot takes the rival-only path (superseded by EXP-0066, D-081: with `--cammy-shin on`, `1E` runs both checks; this is the `--cammy-shin off` form). Task 2 tests cover P1 `1E`, P2 `1E`, both stock, and `1F`.
 4. **Stock rival scene:** for every ID but `1E`, the rival check's scene lookup and the setup's rival call must reach `BASE_MAP` unchanged. Task 2 test: guard and `cammy_scene` with ID `08` and PR = `RIVAL_RETURN`. Task 4 run D compares stock Bison's rival draws with EXP-0041.
 5. **Cammy's Bison final after the rebase:** the same five draws, with Bison's portrait and both boxes. Task 4 run A traces the final too.
 
@@ -161,7 +161,7 @@ DHALSIM_TURNS = (
   - `test_cammy_scene_final_unchanged`: ID `1E`, PR = `0x060247F4`. It exits at `0x0602480A` with the final's pointers.
   - `test_cammy_scene_stock_rival`: ID `08`, PR = `0x060247AC`. It exits at `0x060234DE` with `r4` = `08` and PR unchanged.
   - `test_guard_rival_lookup`: through the demo guard at `0x0600B990` with `r4` = `1E`, it returns `r0` = `08`; with `r4` = `08`, it exits at `0x060234DE`.
-  - `test_challenger_guard`: one case per row, recording calls to `r3` and the exit PC and `r4`:
+  - `test_challenger_guard`: one case per row, recording calls to `r3` and the exit PC and `r4` (the `--cammy-shin off` form; superseded by EXP-0066, D-081, where with `on` the `1E` rows call the Shin Akuma check too):
     | P1 | P2 | Shin Akuma called | Exit |
     | --- | --- | --- | --- |
     | `00` | `0A` | yes, `r4` = `0x0604F384` | `0x0602431C`, `r4` = `0x0604F384`, PR = `0x0601EA14` |
@@ -237,7 +237,7 @@ The rival check needs the human's `+0xE4` ≥ 5 (`0x0604F668` for P1). What `+0x
 **Files:** `TASKS.md`, `docs/discoveries.md` (new D-059), `docs/known_unknowns.md`, `research_log.md`, `docs/cammy_arcade_scripts.md` (mid-boss: "In the image" note and the rewrapped records), `research/experiments/EXP-0042/README.md` (pointer to EXP-0043 and the `b597067` reproduction note), `research/experiments/EXP-0043/README.md` (status `DONE`, conclusion).
 
 - [ ] **Step 1: Mark CAM-009.** Mark it `DONE` only if every Task 4 item passed. Otherwise leave it `IN_PROGRESS` and record the failure.
-- [ ] **Step 2: Update CAM-010's row.** It still needs a Shin Akuma branch, the k = 3 record (Birdie's Shin Akuma record is now in Cammy's block) and the EXP-0026 exception.
+- [ ] **Step 2: Update CAM-010's row.** It still needs a Shin Akuma branch, the k = 3 record (Birdie's Shin Akuma record is now in Cammy's block) and the EXP-0026 exception. (Superseded by EXP-0066, D-081: no new branch was needed.)
 - [ ] **Step 3: Write the records.**
   - D-059: what is confirmed, and its scope (emulator, P1, no cart and 4 MiB).
   - known_unknowns: `+0xE4`'s meaning, P2 at runtime, and other cartridges.

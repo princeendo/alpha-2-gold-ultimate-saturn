@@ -3213,3 +3213,106 @@ Review round 74: all three reviewers found nothing (the first clean round since
 round 62).
 Review round 75: all three reviewers found nothing. Rounds 74 and 75 are the
 two consecutive clean rounds the review rule asks for; CAM-027 is committed.
+
+## 2026-12-19 — EXP-0066 Cammy meets Shin Akuma (CAM-010)
+
+Audit: the only thing keeping a Cammy run from Shin Akuma was
+`challenger_guard`'s `1E` test (CAM-009). The stock Shin Akuma check and the
+demo's Shin Akuma branch read nothing per-ID that Cammy lacks (static
+reading). A RAM-poke stand-in of the same 4 bytes on the EXP-0065 image was
+started, then stopped and deleted once the built image existed (not kept).
+`--cammy-shin on` replaces the test with two `nop`; the `off` build equals
+the EXP-0065 image.
+
+A first set of legs (superseded, kept in `local/evidence/EXP-0066.r1`) ran
+with a `shin.sh` that swallowed step failures. Review round 1 (three
+reviewers) found it, a missing test that the option reaches the built bytes,
+EXP-0065's reproduction broken by the new default, the missing control leg,
+and record gaps (a wrong continue-leg frame, missing sizes and log hashes,
+NWD licences, the unstated `+0x8B` = `2B`, a second candidate cause for the
+EXP-0026 exception, Bison's scope, open questions). All fixed: `shin.sh`
+fails on any failed step or missing title (and, since round 6, on a trace
+that does not reach its demo or a retry that is not Cammy's) and refuses a
+non-empty folder,
+`shin` is a required argument in `build_demo`, three new tests check the
+option end to end, EXP-0065's `build.sh` passes `--cammy-shin off`.
+
+The rerun showed a condition the first run hid: by static reading (EXP-0041)
+human `+0xE6` must be at least 3 before the eighth fight. One no-cart image
+run left it at 2 and the check (now called) declined, every other listed
+condition holding in the logged fields; a second no-cart run had 3 and met Shin Akuma,
+as did 4 MiB (`0A`). The control run had 6 and did not call the check at the traced eighth-fight
+checks. Losses and continues at Shin Akuma (no cart, 4 MiB) went on to
+Bison; stock Bison's Shin Akuma exchange and Ryu tail matched EXP-0041 (cross-run, against its README; one leg, no cart). Why EXP-0026's exception no longer occurs stays inferred.
+
+Review round 2 (EXP-0066): no defect in the SH-2 change; fixed record and
+script gaps: the full Shin Akuma condition list and caller gates, `1C` and
+`1D` sharing `1E`'s `2B`, the helper's table path for `1E`, builder hashes,
+the run order (the 4 MiB continue leg ran before `cammy-none-2`), both
+post-continue conditions observed, "not called" limited to the traced checks,
+Bison as a cross-run comparison, two stale docs, and `shin.sh`'s EXIT trap
+and relative paths (none of which change the recorded runs).
+
+Review round 3 (EXP-0066): no defect in the SH-2 change; fixed: listings
+of the built guard and caller in Reproduction, the starting checkpoints'
+hashes, `+0xE6` < 3 as the reason for the decline marked as a static
+reading, `+0x54` staying 7 after Shin Akuma, Bison's comparison qualified
+everywhere, the legs of the superseded r1 run, the clear legs' end times,
+EXP-0065's control hash marked as not rebuilt, stale CAM-008 and CAM-009
+lines, audio and the hardware item in known_unknowns, `shin.sh`'s usage
+path and the disc-backed test's NWD skip.
+
+Review round 4 (EXP-0066): no defect in the SH-2 change; fixed: listing
+ranges (demo literals, the Shin check's `r14` restore, built caller gates
+and demo path), the exception grep described as four entries, the
+`+0xE6` ≥ 3 qualifier and a missing not-covered item in D-081, the
+Bison wording in the log, Reproduction for the 4 MiB `cont` leg and
+unscripted exact-route replay, superseded notes in EXP-0026, EXP-0043 and
+the CAM-009 plan, EXP-0065's size list, and the disc skip of one test.
+
+Review round 5 (EXP-0066): no defect in the SH-2 change; the record now
+states that the rival check runs second and would replace Shin Akuma with
+Dhalsim at human `+0xE4` ≥ 5 (static reading; the win-on-time legs leave it
+at 0), lists the built Shin Akuma branch instead of the rival/final code,
+describes how this control's hash relates to EXP-0065's build, and the
+disc-backed tests skip on a missing Track 1 file.
+
+Review round 6 (EXP-0066): no defect in the SH-2 change; `shin.sh` now
+fails when a trace runs out of frames before its demo or the retry is not
+Cammy's (all nine cited traces pass both checks); the rival-check
+condition is carried into TASKS, setup_audit and the hardware plan; the
+rival gates list is complete, the built rival byte is dumped in
+Reproduction, the disassembler's Python is recorded, and two more CAM-009
+plan lines and EXP-0065's builder note are corrected.
+
+Review round 7 (EXP-0066): no defect in the SH-2 change; `shin.sh` now
+fails when the selected ID is wrong (all cited legs pass) and prints its
+full usage; Reproduction compares the built checks and helper with stock;
+the untested `+0x8C` path, SDL2 and `xxd` versions, the NWD Mednafen
+tooling, the `+0x8C` = 0 qualifier on `2B`, the default-image and P1/cart
+scope, the rival condition in the hardware item, and EXP-0042's Shin Akuma
+scene note are added.
+
+Review round 8 (EXP-0066): no defect in the SH-2 change or the scripts;
+the stock-vs-built comparison and listings now reach the Shin Akuma
+check's second literal pool and the helper's last slot (still only the
+CAM-009 literal differs); the default-image-not-release scope, the rival
+and `+0x8C` qualifiers in TASKS and known_unknowns, cue and Track 2
+hashes, by-eye checks of the selection screenshots (regular Cammy) and
+system tool versions are recorded.
+
+Review round 9 (EXP-0066): the scripts reviewer found nothing and the
+code reviewer only a doubled comma; the records gained the `+0x8C` = 0
+qualifier on `2B` in the Conclusion, the default-image scope in
+setup_audit and EXP-0026, scoped superseded notes in TASKS' CAM-008 row and
+D-058, the remaining system tools, and `select.log` hashes.
+
+Review round 10 (EXP-0066): the code and scripts reviewers found nothing;
+the records gained the `+0x8C` = 0 qualifier in the TASKS, setup_audit
+and hardware-plan summaries, `pkg-config` 3.0.10 and the remaining system
+tools.
+
+Review round 11 (EXP-0066): all three reviewers (code, scripts, records)
+reported no findings, the first clean round. A second consecutive clean
+round is still needed before CAM-010 counts as reviewed; work was paused
+here at Colin's request and committed as it stands.

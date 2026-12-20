@@ -81,12 +81,12 @@ def memory() -> dict[int, int]:
     return mem
 
 
-def cave_cpu(label: str) -> tuple[Cpu, int]:
+def cave_cpu(label: str, shin: bool = True) -> tuple[Cpu, int]:
     """A CPU on whichever cave holds ``label``, and that label's address."""
-    code, address, code2, address2 = build.assemble_cave(DEMO)
+    code, address, code2, address2 = build.assemble_cave(DEMO, shin)
     caves = (
         (code, address, build.cave_assembler(DEMO).labels),
-        (code2, address2, build.cave2_assembler(DEMO).labels),
+        (code2, address2, build.cave2_assembler(DEMO, shin).labels),
     )
     for code, address, labels in caves:
         if label in labels:
@@ -248,17 +248,24 @@ CHALLENGER_RETURN = 0x0601EA14  # PR after the jsr at 0x0601EA10.
 
 
 @pytest.mark.parametrize(
-    ("p1", "p2", "shin", "rival"),
+    ("form", "p1", "p2", "shin", "rival"),
     [
-        (0x00, 0x0A, True, True),
-        (c.CAMMY, 0x0A, False, True),
-        (0x0A, c.CAMMY, False, True),
-        (0x1F, 0x00, False, False),
-        (c.CAMMY, 0x1F, False, False),
+        (True, 0x00, 0x0A, True, True),
+        (True, c.CAMMY, 0x0A, True, True),  # CAM-010
+        (True, 0x0A, c.CAMMY, True, True),
+        (True, 0x1F, 0x00, False, False),
+        (True, c.CAMMY, 0x1F, False, False),
+        (False, 0x00, 0x0A, True, True),  # CAM-009's form
+        (False, c.CAMMY, 0x0A, False, True),
+        (False, 0x0A, c.CAMMY, False, True),
+        (False, 0x1F, 0x00, False, False),
+        (False, c.CAMMY, 0x1F, False, False),
     ],
 )
-def test_challenger_guard(p1: int, p2: int, shin: bool, rival: bool) -> None:
-    cpu, entry = cave_cpu("challenger_guard")
+def test_challenger_guard(
+    form: bool, p1: int, p2: int, shin: bool, rival: bool
+) -> None:
+    cpu, entry = cave_cpu("challenger_guard", form)
     cpu.bytes_at[STATE + 0x2A2] = p1
     cpu.bytes_at[STATE + 0x6A2] = p2
     cpu.r[3], cpu.r[4], cpu.r[14] = c.SHIN_CHECK, STATE, STATE
@@ -280,7 +287,7 @@ def test_challenger_guard(p1: int, p2: int, shin: bool, rival: bool) -> None:
 
 
 def test_fits() -> None:
-    code, address, code2, address2 = build.assemble_cave(DEMO)
+    code, address, code2, address2 = build.assemble_cave(DEMO, True)
     assert (address, address2) == (c.DEMO_CAVE[0], c.DEMO_CAVE2[0])
     assert address + len(code) <= c.DEMO_CAVE[1]
     assert code2 and address2 + len(code2) <= c.DEMO_CAVE2[1]
@@ -337,13 +344,13 @@ def no_exp0026(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
 
 def test_patch_sites(no_exp0026: list[bytes]) -> None:
     program = bytes(synthetic_program())
-    patched = build.patch_program(program, DEMO)
+    patched = build.patch_program(program, DEMO, True)
     assert no_exp0026 == [program]
     assert len(patched) == len(program)
-    code, address, code2, address2 = build.assemble_cave(DEMO)
+    code, address, code2, address2 = build.assemble_cave(DEMO, True)
     labels = {
         **build.cave_assembler(DEMO).labels,
-        **build.cave2_assembler(DEMO).labels,
+        **build.cave2_assembler(DEMO, True).labels,
     }
     guard = build.GUARD_CODE.ljust(len(clear.DEMO_GUARD_CODE), b"\xff")
     expected = {
@@ -378,16 +385,16 @@ def test_patch_needs_stock_bytes(
     at = address - arcade.PROGRAM_BASE
     program[at] ^= 0x01  # The first byte every replacement checks.
     with pytest.raises(ValueError):
-        build.patch_program(bytes(program), DEMO)
+        build.patch_program(bytes(program), DEMO, True)
 
 
 @pytest.mark.usefixtures("no_exp0026")
 def test_patch_program_midboss() -> None:
     program = bytes(synthetic_program())
-    patched = build.patch_program(program, DEMO)
+    patched = build.patch_program(program, DEMO, True)
     labels = {
         **build.cave_assembler(DEMO).labels,
-        **build.cave2_assembler(DEMO).labels,
+        **build.cave2_assembler(DEMO, True).labels,
     }
 
     def at(address: int, size: int) -> bytes:
@@ -415,7 +422,7 @@ def test_patch_program_midboss() -> None:
 
 def hook_cpu(fighter: int) -> Cpu:
     """The patched synthetic program, run from a hook back to its return."""
-    patched = bytearray(build.patch_program(bytes(synthetic_program()), DEMO))
+    patched = bytearray(build.patch_program(bytes(synthetic_program()), DEMO, True))
     mem = memory()
     mem[SLOT + 0xA2] = fighter
     # The program now reaches past the stock tables (RIVAL_ENTRY), and the
@@ -462,9 +469,24 @@ def test_hooks_reach_their_lookups(fighter: int) -> None:
         assert cpu.r[0] == u32(CAMMY_FRAMES[k] if cammy else frame(fighter, k))
 
 
+def test_shin_forms_differ_only_in_the_cammy_test() -> None:
+    """CAM-010: two nop replace cmp/eq #0x1E,r0 and its bt; nothing moves."""
+    _, _, on, _ = build.assemble_cave(DEMO, True)
+    _, _, off, _ = build.assemble_cave(DEMO, False)
+    labels = build.cave2_assembler(DEMO, True).labels
+    assert labels == build.cave2_assembler(DEMO, False).labels
+    at = [i for i in range(len(on)) if on[i] != off[i]]
+    assert at and min(at) % 2 == 0 and len(on) == len(off)
+    start = min(at)
+    assert max(at) < start + 4
+    assert on[start : start + 4] == bytes.fromhex("00090009")
+    assert off[start : start + 2] == bytes.fromhex("881E")
+    assert off[start + 2] == 0x89  # bt
+
+
 def test_cave_length_matches_the_layout_test_constant() -> None:
-    code, address, _, _ = build.assemble_cave(DEMO)
+    code, address, _, _ = build.assemble_cave(DEMO, True)
     layout_test = import_module("tests.unit.test_int001_merge")
     assert (address, len(code)) == (0x0600BE34, layout_test.DEMO_CAVE_LENGTH)
-    _, _, code2, address2 = build.assemble_cave(DEMO)
+    _, _, code2, address2 = build.assemble_cave(DEMO, True)
     assert (address2, len(code2)) == (0x0600BCAA, layout_test.DEMO_CAVE2_LENGTH)

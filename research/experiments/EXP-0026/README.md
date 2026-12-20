@@ -150,7 +150,8 @@ fights called `0x0600E2B4`, which loaded `BDMUS0A.PAK`. A Cammy final requests `
 
 The time-over method wins every round, which met the stock Shin Akuma
 condition in both no-continue control runs. A strong player could also
-meet it. Without the guard a Cammy clear can fail before Bison. Without
+meet it. (Superseded by EXP-0066, D-081: by static reading human `+0xE6` ≥ 3
+is also needed, and one win-on-time leg there left it at 2.) Without the guard a Cammy clear can fail before Bison. Without
 the boss-demo routine it always fails at Bison. Without the ending and
 credits routines it fails after Bison.
 
@@ -229,7 +230,7 @@ No SH-2 exception vector fired in any run.
 | Game over | None | Course `0x08`. Akuma won both rounds: `CDMLUS02.PAK`, the continue countdown, GAME OVER, `OPENING.BIN`, and title `(2,1,0,0)`. |
 | Continue | None | Same checkpoint. Start at `(1,3,1,6)` opened the roster on Bison (`0A`). Two Start presses showed Cammy and stored `1E`. Manual and Speed prompts followed, then the map and an Akuma rematch. |
 | Continued clear | None | The continued game beat Akuma, Rolento, Guy, Zangief, Chun-Li, Dhalsim, Charlie (`03`), and Bison (`0A`). The guard skipped the challenger checks before each fight. The boss-demo routine took its skip path before Bison. After `0x06020F04`, the ending routine passed `0A` to `0x0600E430`: `ENDING0A.PAK` and `PLEND.SET`. The credits rendered for 7,545 frames. Without CONGRATULATIONS the game went from `(1,5,5,0)` to `(1,4)`: GAME OVER, `OPENING.BIN`, and the title at frame 39,492. |
-| No-continue clear | None | The same route without a loss. Every round was won, the Shin Akuma condition of the control runs. The opponent after Charlie stayed Bison. The ending path matched the continued clear, then `CONGRA.PAK`, CONGRATULATIONS, `1st A__` over GAME OVER, `CONT.PAK`, `OPENING.BIN`, and the title at frame 37,724. In the following 6,000-frame attract loop, SCORE RANKING showed `CAP 752800` first with Cammy's standing sprite and the stock face icons, followed by the title and demos. |
+| No-continue clear | None | The same route without a loss. Every round was won, the Shin Akuma condition of the control runs (not the only one; superseded by EXP-0066, D-081). The opponent after Charlie stayed Bison. The ending path matched the continued clear, then `CONGRA.PAK`, CONGRATULATIONS, `1st A__` over GAME OVER, `CONT.PAK`, `OPENING.BIN`, and the title at frame 37,724. In the following 6,000-frame attract loop, SCORE RANKING showed `CAP 752800` first with Cammy's standing sprite and the stock face icons, followed by the title and demos. |
 | No-continue clear | 4 MiB | Course `0x40`: Dan, Sodom, Chun-Li, Zangief, Dhalsim, Sagat, Charlie, and Bison. Mednafen reported `Cart: 4MiB Extended RAM`. The hook and loader sequence matched the no-cart clear, and the title came at frame 38,048. |
 | Stock regression | None | M. Bison, course `0x60`, row `0D 02 11 04 10 05 09 00`. Gen changed from `11` to `13` between rounds. The guard ran both challenger checks, and Shin Akuma (`14`) joined before Ryu. Both fights loaded `BDMUS0A.PAK`. The ending routine passed `0A` to the stock loader. Bison's ending, credits, `CONGRA.PAK`, `CONT.PAK`, ranking, `OPENING.BIN`, and the title at frame 45,059 matched the candidate 2 control. |
 
@@ -245,7 +246,8 @@ memory. 1 MiB was not tested.
   (`0x0604EC6C[0A]`) before the finish fades out. Her credits variant and
   music are Bison's, which match her own `0x0607C0FC` entry (`3A`).
 - Cammy never meets the secret challengers (Shin Akuma or a rival) and has
-  no pre-final boss demo. A stock fighter's runs are unchanged.
+  no pre-final boss demo (superseded in the builder's default image, not the v0.1.0 release, by
+  EXP-0042/0043 and EXP-0066, D-081; P1, no cart and 4 MiB). A stock fighter's runs are unchanged.
 - The continued clear skipped CONGRATULATIONS. Stock may skip it after a
   continue. This was not compared with a continued stock clear.
 - The loser screen indexes by the winner. A Cammy win on that branch,
