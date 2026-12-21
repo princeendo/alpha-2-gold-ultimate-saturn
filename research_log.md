@@ -3342,3 +3342,29 @@ check ran and did not fire in the three legs that met him, and which
 `build_combined.py` now name every option they need (the reviewer rebuilt
 each stale one and the EXP-0054 image in a scratch copy; not kept). One older test
 (`test_int001_merge.py`) now skips without the NWD assembler.
+
+Review round 14 (EXP-0066, on `9e0273b`): no defect in the SH-2 change. The
+code reviewer found two stock conditions left out of the list: P1 must
+confirm with X, Y or Z, and a lost round rules Shin Akuma out. The scripts
+reviewer found that the README's `grep -r` hangs on a run folder's FIFO. The
+records reviewer found a listing range missing, a loose `+0x54` note in
+EXP-0041, the debugger-write qualifier dropped from four summaries, and
+undated tool versions. All corrected; the count of clean rounds is still zero.
+
+## 2026-12-21 — EXP-0067 classic portraits on the VS screen and in the exchanges (CAM-032, CAM-028)
+
+Both screens load the portrait's colours with their own code, and neither
+read the classic mark. The two loaders were rewritten in place to pick
+classic's colours and to give the beret a bank that the screen does not draw.
+Classic Cammy is now green with a red beret on the VS screen and in the
+Dhalsim, Shin Akuma and Bison exchanges; regular Cammy and the other fighters
+load what they did before.
+
+Two false starts are worth keeping. The first captures were taken on the main
+state alone and showed the loading screen; `portraits.py` now waits for the VS
+setup routine. Poking the course bytes at `0x0604F476` did not change the next
+opponent, because they are a copy; the course table row does.
+
+EXP-0065 and EXP-0066 `build.sh` now pass `--portrait-beret off`, so they still
+describe the images they recorded (not rerun; the EXP-0067 control is
+byte-identical to the EXP-0066 image).

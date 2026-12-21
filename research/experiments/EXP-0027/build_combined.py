@@ -29,7 +29,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--cammy-ending {on,off}] [--select-cue {on,off}]
                          [--map-beret {on,off}] [--hud-beret {on,off}]
                          [--start-cue {on,off}] [--winner-beret {on,off}]
-                         [--cammy-shin {on,off}]
+                         [--cammy-shin {on,off}] [--portrait-beret {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -104,6 +104,13 @@ WINNER portrait.
 Arcade run reach the stock Shin Akuma check before each fight (CAM-010,
 EXP-0066): two ``nop`` replace the test in ``challenger_guard`` that sent
 ID ``1E`` to the rival check alone. ``--cammy-shin off`` keeps that test.
+``--portrait-beret on`` (the default with ``--select-cue on``) gives classic
+Cammy her green suit and red beret on the VS screen and in the Arcade pre-fight
+exchanges (CAM-032, CAM-028; EXP-0067): the beret cells of ``STDEMO.PAK``'s and
+``BDMUS1E.PAK``'s portrait records move to banks of their own, both files hold
+the classic colours, and the two palette loaders in ``0.BIN`` pick them when
+the classic mark is set. ``--portrait-beret off`` keeps her stock colours there
+and reproduces the EXP-0066 image.
 """
 
 import argparse
@@ -147,6 +154,7 @@ WANTED = {
     "PLAYER.Z",  # classic Cammy (CAM-015, EXP-0048)
     "ENDING.Z",  # Cammy's ending (CAM-006, EXP-0054)
     "ENDING0A.PAK",
+    "STDEMO.PAK",  # classic Cammy on the VS screen (CAM-032, EXP-0067)
     *STAGE_FILES,
 }
 
@@ -354,6 +362,7 @@ def cammy(
     classic: bool = False,
     winner_beret: bool = False,
     shin: bool = False,
+    portrait_beret: bool = False,
 ) -> Component:
     if demo not in CAMMY_DEMO:
         raise ValueError(f"unknown Cammy demo rule {demo!r}")
@@ -361,6 +370,8 @@ def cammy(
         raise ValueError("classic Cammy needs --cammy-demo final")
     if winner_beret and not classic:
         raise ValueError("the WINNER beret needs classic Cammy")
+    if portrait_beret and not classic:
+        raise ValueError("the VS and exchange beret needs classic Cammy")
     if shin and demo != "final":
         raise ValueError("the Shin Akuma check needs --cammy-demo final")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
@@ -392,6 +403,9 @@ def cammy(
         build_demo = import_module("research.experiments.EXP-0042.build_demo")
         consts = import_module("research.experiments.EXP-0042.constants")
         cropped = pack_demo.crop(cells)
+        if portrait_beret:
+            face = import_module("research.experiments.EXP-0067.portrait_beret")
+            cropped = face.demo_cells(cropped, cells)
         stock = pack_demo.stock_inputs(files)
         block, addresses = pack_demo.layout_block(
             consts.LAYOUT_BASE,
@@ -407,6 +421,9 @@ def cammy(
             stock["palette96"],
             block,
         )
+        if portrait_beret:
+            human = pack_demo.human_block(stock["palette96"])
+            demo_pack = face.demo_colours(demo_pack, human, files[PROGRAM])
         code, address, code2, address2 = build_demo.assemble_cave(addresses, shin)
         extra_blocks = [(address, len(code))]
         if code2:
@@ -475,6 +492,7 @@ def build_components(
     cammy_wav: Path | None = None,
     winner_beret: bool = False,
     cammy_shin: bool = False,
+    portrait_beret: bool = False,
 ) -> list[Component]:
     probe, wrapper = LAYOUTS[layout]
     return [
@@ -490,6 +508,7 @@ def build_components(
             classic_cammy,
             winner_beret,
             cammy_shin,
+            portrait_beret,
         ),
     ]
 
@@ -620,6 +639,8 @@ def fill_defaults(args: argparse.Namespace) -> None:
         args.start_cue = args.select_cue
     if args.winner_beret is None:
         args.winner_beret = args.select_cue
+    if args.portrait_beret is None:
+        args.portrait_beret = args.select_cue
     if args.cammy_shin is None:
         args.cammy_shin = "on" if args.cammy_demo == "final" else "off"
 
@@ -646,6 +667,7 @@ def main() -> None:
     parser.add_argument("--hud-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--start-cue", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--winner-beret", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--portrait-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
@@ -657,6 +679,8 @@ def main() -> None:
         parser.error(str(error))
     if args.winner_beret == "on" and not classic:
         parser.error(f"{winner_flag} on needs classic Cammy")
+    if args.portrait_beret == "on" and not classic:
+        parser.error("--portrait-beret on needs classic Cammy")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
@@ -679,6 +703,7 @@ def main() -> None:
         args.cammy_wav,
         args.winner_beret == "on",
         args.cammy_shin == "on",
+        args.portrait_beret == "on",
     )
     for component in components:
         for address, length in component.blocks:
@@ -720,6 +745,10 @@ def main() -> None:
     if args.winner_beret == "on":
         winner = import_module("research.experiments.EXP-0065.winner_beret")
         merged[PROGRAM] = winner.build(merged[PROGRAM])
+    if args.portrait_beret == "on":
+        face = import_module("research.experiments.EXP-0067.portrait_beret")
+        merged[PROGRAM] = face.build(merged[PROGRAM])
+        merged[face.PACK] = face.patch_stdemo(files[face.PACK], merged[PROGRAM])
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

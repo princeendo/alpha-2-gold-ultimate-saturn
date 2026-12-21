@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Build the EXP-0066 image (--cammy-shin on, the default) and its control.
+# --portrait-beret off: the image predates EXP-0067, whose option is on by default.
 # usage: build.sh EVIDENCE-DIR
 set -euo pipefail
 mkdir -p "$1"
@@ -14,6 +15,6 @@ build() {
         local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin "${@:2}"
 }
 rm -rf build/EXP-0066/image build/EXP-0066/control
-build build/EXP-0066/image > "$ev/build-image.log"
-build build/EXP-0066/control --cammy-shin off > "$ev/build-control.log"
+build build/EXP-0066/image --portrait-beret off > "$ev/build-image.log"
+build build/EXP-0066/control --portrait-beret off --cammy-shin off > "$ev/build-control.log"
 shasum -a 256 build/EXP-0066/*/*"(Track 1).bin" | tee "$ev/tracks.sha256"

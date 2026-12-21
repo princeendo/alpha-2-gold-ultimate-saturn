@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the EXP-0065 image (--winner-beret on, the default) and its control.
 # usage: build.sh EVIDENCE-DIR
-# Both builds pass --cammy-shin off (EXP-0066's default is on) to stay as recorded.
+# Both builds pass --cammy-shin off and --portrait-beret off (on by default since
+# EXP-0066 and EXP-0067) to stay as recorded.
 set -euo pipefail
 mkdir -p "$1"
 ev=$(cd -- "$1" && pwd)
@@ -12,7 +13,8 @@ build() {
         -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
         "$1" local/evidence/EXP-0003/track1-files.json \
         local/evidence/EXP-0005/final-isolated/run.wav \
-        local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin --cammy-shin off "${@:2}"
+        local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin --cammy-shin off \
+        --portrait-beret off "${@:2}"
 }
 rm -rf build/EXP-0065/image build/EXP-0065/control
 build build/EXP-0065/image > "$ev/build-image.log"

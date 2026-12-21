@@ -187,7 +187,7 @@ set. Then:
   defeated mask `+0x50`. If `+0x8C` is set, he is chosen at once.
   Otherwise all of these must hold: `+0x1C` = 0, human `+0xD3` = 0,
   (human `+0xCC` & 1) = human `+0xA1`, match word `+0x54` = 7 (the eighth
-  fight), and human `+0xE6` ≥ 3. It writes `+0xA9=FF`, opponent `14`,
+  fight, or the ninth after a rival fight; static reading, EXP-0066), and human `+0xE6` ≥ 3. It writes `+0xA9=FF`, opponent `14`,
   `+0x83=0`, `+0x84=1` and `+0x8B=2A`. `+0x8B` becomes `2B` when the human's ID
   bit is in `0x30042210` (with `+0x8C`) or `0x70042210` (otherwise; that
   mask includes `1E`). The demo treats `2A` and `2B` alike. Other readers

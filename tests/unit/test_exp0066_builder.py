@@ -38,6 +38,7 @@ def test_cammy_shin_follows_the_final_demo_by_default(
         classic_cammy="off",
         cammy_shin=given,
         winner_beret=None,
+        portrait_beret=None,
         **dict.fromkeys(names),
     )
     build_combined.fill_defaults(args)
@@ -80,7 +81,7 @@ def test_build_components_passes_the_option_to_cammy(
     seen = []
     for name in ("rose", "animation", "music"):
         monkeypatch.setattr(build_combined, name, lambda *a, **k: None)
-    monkeypatch.setattr(build_combined, "cammy", lambda *a, **k: seen.append(a[-1]))
+    monkeypatch.setattr(build_combined, "cammy", lambda *a, **k: seen.append(a[7]))
     build_combined.build_components(
         {}, Path("w"), Path("p"), "combined", cammy_shin=shin
     )
@@ -101,7 +102,7 @@ def test_main_passes_the_option_to_build_components(
     seen = []
 
     def stop(*args: object) -> None:
-        seen.append(args[-1])
+        seen.append(args[12])
         raise SystemExit(0)
 
     monkeypatch.setattr(build_combined, "build_components", stop)

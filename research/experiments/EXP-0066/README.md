@@ -31,8 +31,14 @@ Reproduction):
   `0x060243BA..BE`) or human `+0xE9` is set (`0x060243CE..D4`), and needs
   the Shin Akuma bit `0x00100000` clear in the beaten mask `+0x50`
   (`0x060243D6..DE`). With `+0x8C` set he is chosen at once; otherwise it
-  needs `+0x1C` = 0, human `+0xD3` = 0, (human `+0xCC` & 1) = human
-  `+0xA1`, `+0x54` = 7 (it stays 7 after Shin
+  needs `+0x1C` = 0, human `+0xD3` = 0 (no round lost and no continue:
+  `0x0601FB20..0x0601FB2C` stores `FF` there when the human loses a round,
+  and EXP-0044 saw it stay for the rest of the run), (human `+0xCC` & 1) =
+  human `+0xA1` (0 for P1, so P1 must confirm the fighter with X, Y or Z:
+  `+0xCC` is 0 or even then and odd after A, B or C, from `0x06016910`;
+  EXP-0047 logged 0 and 1 for Cammy; every leg here used X, so a Cammy in
+  the A/B/C colours was not run; the rule is stock and holds for every
+  fighter), `+0x54` = 7 (it stays 7 after Shin
   Akuma and after a continue, observed; it is the index of the first
   course opponent not yet beaten, `0x06023454..0x06023496`, so all seven
   course opponents before the final are beaten: the eighth fight, or the
@@ -120,9 +126,10 @@ Each leg's `mednafen.log` names its cart (table below). Builds go through
 (`tools/disc/iso_to_bin.py`, MIT, read-only) and the NWD assembler at
 `876cd71` (`tools/sh2/asm.py`, MIT, run unchanged). Python 3.13.13 through
 uv 0.11.7 (`./invenv.sh`), Apple clang 21.0.0 and SDL2 2.32.74
-(Homebrew `pkg-config` 3.0.10; `sdl2-compat`) for `live_keys.dylib` (today's versions, the
-session's); system `python3` 3.14.4 (`/opt/homebrew/bin/python3`) for
-`disasm.py`; `xxd` 2025-08-24; `/bin/bash` 3.2.57, `shasum` 6.02 (for
+(Homebrew `pkg-config` 3.0.10; `sdl2-compat`) for `live_keys.dylib` (the versions of 2026-12-19,
+the day of the runs); system `python3` 3.14.4 (`/opt/homebrew/bin/python3`) for
+`disasm.py` (3.15.3 from 2026-12-21, when the `+0x54` and `+0xD3` readings
+were added); `xxd` 2025-08-24; `/bin/bash` 3.2.57, `shasum` 6.02 (for
 `tracks.sha256`), `/usr/bin/grep` 2.6.0-FreeBSD, `/usr/bin/awk`
 20200816, and the system `cmp`, `sed`, `tr`, `tail`, `head`, `cat`, `ls`,
 `tee`, `cp`, `rm`, `ln`, `mkdir`, `mkfifo`, `basename`, `dirname`, `sleep`
@@ -136,8 +143,8 @@ input was changed. Run date 2026-12-19.
 
 ## Procedure and exact commands
 
-1. `build.sh EV` builds the image (default options) and the control
-   (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
+1. `build.sh EV` builds the image (default options at the time; now also
+   `--portrait-beret off`, see EXP-0067) and the control (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
    its logs into `EV`.
 2. `shin.sh clear RUN CART FIGHTER [image|control]`: cold boot, select the
    fighter on P1, win every round on time from `fight1-active` to the title
@@ -304,7 +311,10 @@ leg's route:
 | `cammy-none-2-cont/reselect-s001.mc0` | `93d35d2d…1d8a3667` | 2,438,592 |
 | `cammy-extram4-cont/reselect-s001.mc0` | `86e35a13…96cd89bb` | 2,442,414 |
 
-Scripts: `build.sh` `dad01c9c…e5d538fc` (890 B); `shin.sh` as run
+Scripts: `build.sh` as run `dad01c9c…e5d538fc` (890 B; commit `044312e`); on
+2026-12-21 EXP-0067 added its new option's `off` value to both builds, so they stay as
+recorded: now `4669f56a…e55642ac` (1,016 B), not rerun, though EXP-0067's control, the
+same options through its own `build.sh`, has this image's Track 1 hash; `shin.sh` as run
 `de87be0f…bf1b597f` (4,189 B; that version not kept); since the run it changed only in its header comment, in taking a
 relative RUN or SRC from the caller's folder, in its EXIT trap reading
 the pid files through a variable (round-2 review) and in finding its own
@@ -376,7 +386,8 @@ files=local/scratch/EXP-0066-stock-files
 ./invenv.sh python -m tools.disc.iso9660 \
   "local/disc_images/saturn_gold_us/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
   --extract "$files" > /dev/null
-for r in 0x0601E9F4:0x0601EA18 0x0602431C:0x060243A6 0x060243A6:0x06024518 0x060246CC:0x06024714 0x0603345C:0x0603351A; do
+for r in 0x0601E9F4:0x0601EA18 0x0602431C:0x060243A6 0x060243A6:0x06024518 0x060246CC:0x06024714 0x0603345C:0x0603351A \
+  0x06023440:0x060234A4 0x0601FB18:0x0601FB30 0x06016910:0x06016980; do
   python3 -I ../night_warriors_deluxe/tools/sh2/disasm.py "$files/0.BIN" \
     --base 0x06008000 --start "${r%:*}" --end "${r#*:}"
 done
@@ -409,7 +420,8 @@ d = [i for i in range(len(a)) if a[i] != b[i]]
 print(len(d), sorted({i // 2352 for i in d}))' \
   "build/EXP-0066/control/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
   "build/EXP-0066/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
-grep -rlE '06036E(B4|BC|C4|CC)' local/evidence/EXP-0066 || echo none
+# -D skip: each leg's keys.fifo would block a plain recursive grep
+/usr/bin/grep -D skip -rlE '06036E(B4|BC|C4|CC)' local/evidence/EXP-0066 || echo none
 ```
 
 Perfect rounds among the first 14 rounds of each `clear` leg (state

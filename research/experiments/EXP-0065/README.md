@@ -199,7 +199,7 @@ recorded when it was edited; no script checks this, as that version was
 not kept)
 through [build.sh](build.sh) `f61263c4…d1e779b9` (the run's version; on 2026-12-19
 EXP-0066 added `--cammy-shin off` to both builds and a comment line, so they
-stay as recorded under that option's new default: now `dd00b81a…bb587f6f`, not rerun), with the EXP-0061
+stay as recorded under that option's new default: then `dd00b81a…bb587f6f`; on 2026-12-21 EXP-0067 added `--portrait-beret off` for the same reason: now `1e1904b1…8b0a6caa`; neither rerun), with the EXP-0061
 builder's inputs: the stock disc `local/disc_images/saturn_gold_us`,
 `local/evidence/EXP-0003/track1-files.json` `6ca4a98a…9d8cf04e`,
 `local/evidence/EXP-0005/final-isolated/run.wav` `dfb503d4…957cff59` and

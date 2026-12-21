@@ -57,6 +57,7 @@ def test_winner_beret_follows_the_select_cue_by_default(
         "hud_beret",
         "start_cue",
         "cammy_shin",
+        "portrait_beret",
     )
     args = argparse.Namespace(
         cammy_demo=demo,
@@ -76,6 +77,7 @@ def test_winner_beret_is_off_when_the_select_cue_is_off() -> None:
         "start_cue",
         "winner_beret",
         "cammy_shin",
+        "portrait_beret",
     )
     args = argparse.Namespace(
         cammy_demo="final", classic_cammy="on", select_cue="off", **dict.fromkeys(names)
