@@ -3320,3 +3320,15 @@ here at Colin's request and committed as it stands.
 Review round 12 (EXP-0066): all three reviewers (code, scripts, records)
 reported no findings. Rounds 11 and 12 are the two consecutive clean
 rounds the review rule asks for; CAM-010 now counts as reviewed.
+
+Correction (2026-12-21): the round 12 entry above came from commit
+`0d76d79`; no reviewer reports for it were found in this workspace. A
+round 12 run here on 2026-12-21 against `044312e` was not clean, so CAM-010
+does not count as reviewed yet and needs two consecutive clean rounds. The
+scripts reviewer found nothing and no one found a defect in the SH-2
+change; the code reviewer found stale "reproduces" sentences in the
+`build_combined.py` docstring, and the records reviewer found the `+0xE6`
+perfect-round lead left out (EXP-0044; it matches all five EXP-0066 legs),
+a wrong list of the checks added to `shin.sh` after the runs, and stale
+statements in `cammy_arcade_scripts.md` and `enhancement_plan.md`. All are
+corrected.

@@ -62,19 +62,20 @@ classic Cammy (CAM-015, EXP-0048): the EXP-0047 hooks in ``0.BIN``,
 ``SELECT.Z`` and ``PLAYER.Z``, applied inside the cammy component after
 the unlock. It needs ``--cammy-demo final``, which claims only the 20-byte
 demo guard and leaves 0x0600B9A4..0x0600B9C3 for the Versus cave. Classic
-with ``skip`` is refused. ``--classic-cammy off`` reproduces the EXP-0045
-image.
+with ``skip`` is refused. ``--classic-cammy off`` leaves her out (it gave
+the EXP-0045 image until the later defaults below).
 ``--cammy-ending on`` (the default with ``--cammy-demo final``) gives
 Cammy's Arcade clear her own ending (CAM-006, EXP-0054): the three panels
 and text in Bison's ending scenes, from a grown ``ENDING0A.PAK`` and
 ``ENDING.Z`` and six repointed table literals, and restores the stock pack
 loader and credits fade-in that the EXP-0026 stand-in replaced.
-``--cammy-ending off`` reproduces the EXP-0051 image.
+``--cammy-ending off`` keeps the stand-in (it gave the EXP-0051 image until
+the later defaults below).
 ``--select-cue on`` (the default with classic Cammy) shows classic Cammy on
 the select screen (CAM-018, EXP-0056): a grown ``SELECT.Z`` gives her
 portrait and small sprite beret banks of their own, red with the arcade suit
-greens when the classic mark is set. ``--select-cue off`` reproduces the
-EXP-0054 image.
+greens when the classic mark is set. ``--select-cue off`` with
+``--cammy-shin off`` reproduces the EXP-0054 image (by reading the defaults).
 ``--map-beret on`` (the default with classic Cammy) gives classic Cammy her
 red beret on the next-battle map (CAM-019, EXP-0059): the EXP-0051 overlay
 dispatcher in ``0.BIN`` also accepts the map figure's base ``0x8800``, read

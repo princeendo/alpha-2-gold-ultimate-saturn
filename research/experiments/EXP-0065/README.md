@@ -190,7 +190,7 @@ checkout, and `test_exp0065_winner_beret.py` skips without it
 with `tools.disc.iso9660 --extract` into `build/EXP-0065/stock-files/`.
 Builder: `EXP-0027/build_combined.py` `f1bd6507…de159cb9` (this change, as
 committed; on 2026-12-19 EXP-0066 added `--cammy-shin`, now
-`c53e7c9a…4e26c060`, and made `shin` a required argument of
+`c53e7c9a…4e26c060` (its docstring changed again on 2026-12-21), and made `shin` a required argument of
 `EXP-0042/build_demo.py`; `build.sh` passes `--cammy-shin off`, which keeps
 the old guard bytes; not rerun; the run
 used `5311fcc0…f0dde6dd`; only its module docstring changed between that

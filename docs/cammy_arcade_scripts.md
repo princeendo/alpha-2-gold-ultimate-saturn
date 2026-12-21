@@ -1,8 +1,9 @@
 # Cammy Arcade Scripts
 
 Colin supplied these texts on 2026-12-07 for CAM-006 to CAM-010. They are
-the source wording. Only the Bison exchange is in an image so far
-(CAM-008, builder default). Line breaks follow the supplied text, except
+the source wording. The Dhalsim, Bison and Shin Akuma exchanges and the
+ending are in the builder's default image, not in the v0.1.0 release
+(CAM-006, CAM-008, CAM-009, CAM-010). Line breaks follow the supplied text, except
 where a section says it is rewrapped. A pre-fight record shows at most
 three lines of 32 characters ([EXP-0041](../research/experiments/EXP-0041/README.md)).
 
@@ -13,7 +14,8 @@ three lines of 32 characters ([EXP-0041](../research/experiments/EXP-0041/README
 - The Shin Akuma scene uses the generic exchange that stock fighters see.
   EXP-0041 found its stock text in every fighter overlay at record-list
   +`0x80`: "Who are you?!" / "I am power made fleash!" / "Fell how weak
-  you truly are!".
+  you truly are!". In the default image it was shown to Cammy as P1 with no
+  cart and 4 MiB (CAM-010, [EXP-0066](../research/experiments/EXP-0066/README.md); emulator only).
 - Pre-fight lines may be rewrapped to the stock line length. The wording
   is kept.
 - A code change may give Cammy's pre-fight scenes more records than the
@@ -111,5 +113,6 @@ Everything is wrapped in a white light. This meeting... Her recovered memories. 
 ```
 
 A stock ending message is three 36-character lines
-([EXP-0039](../research/experiments/EXP-0039/README.md)), so this text
-will be split into messages when the ending is built.
+([EXP-0039](../research/experiments/EXP-0039/README.md)), so the
+text is split into messages in the default image (CAM-006,
+[EXP-0054](../research/experiments/EXP-0054/README.md), `ending.py`).

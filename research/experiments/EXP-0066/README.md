@@ -125,9 +125,9 @@ session's); system `python3` 3.14.4 (`/opt/homebrew/bin/python3`) for
 and `kill` of macOS 26.7.3. The harness (`EXP-0025/drive.py`, through
 `arcade_run.py`, `observe.py`, `demo_trace.py` and `fight.py`) imports
 `night_warriors_deluxe/tools/mednafen` (same checkout, `876cd71`; MIT,
-read-only, not changed). Builder as run (unchanged since, file
+read-only, not changed). Builder as run (file
 times before the builds): `EXP-0027/build_combined.py` `c53e7c9a…4e26c060`
-(32,867 B) and `EXP-0042/build_demo.py` `5640f4c7…9311dc6e` (12,495 B). No
+(32,867 B; its docstring changed on 2026-12-21, after review round 12) and `EXP-0042/build_demo.py` `5640f4c7…9311dc6e` (12,495 B). No
 input was changed. Run date 2026-12-19.
 
 ## Procedure and exact commands
@@ -149,8 +149,9 @@ step fails, `select.log` shows the wrong fighter ID (`1e` or `0a`; classic
 Cammy also has `1E`, so `selected.png` tells her apart), a `demo_trace.py` log does not end on its demo (`end`; it
 prints `budget` and exits 0 when it runs out of frames), the retry trace
 is not Cammy's (`id=1E`), or a run does not stop on the title state
-(`2.1.0.0`). Those checks were added after the runs (round-6 and round-7
-review); all nine cited trace logs end on `end`, both retry logs show
+(`2.1.0.0`). The trace-end and retry checks (round-6 review) and the
+selected-ID check (round 7) were added after the runs; the others were in
+the version run. All nine cited trace logs end on `end`, both retry logs show
 `id=1E`, and the `select.log` files show `selected 1e` for the Cammy legs
 and `0a` for `bison-none`.
 
@@ -312,9 +313,13 @@ and the title; when `+0xE6` was 2 (`cammy-none`) the check ran and declined
 (that `+0xE6` < 3 is why is a static reading against the logged fields; no
 stock fighter with `+0xE6` < 3 was run).
 On the control it was not called at the traced eighth-fight checks, even
-with `+0xE6` = 6. What
-`+0xE6` counts is not established (EXP-0041); the win-on-time method left it
-between 2 and 10 in these five legs. After a loss to Shin Akuma and a continue she
+with `+0xE6` = 6. `+0xE6`
+appears to count perfect rounds, a lead from
+[EXP-0044](../EXP-0044/README.md): in all five `clear` legs it equals the
+number of the first 14 rounds (seven fights) that ended with P1 life still
+144 (2, 3, 10, 6 and 7, counted from `observe.log` by the last command in
+Reproduction). Its writers were not traced here, so this is not
+confirmed. The win-on-time method left it between 2 and 10. After a loss to Shin Akuma and a continue she
 went on to the Bison demo and Bison, and Shin Akuma was not offered again;
 both `+0x1C` = `01` and human `+0xD3` = `01` were observed at that check,
 and which of those conditions declines it is a static reading. On the `+0x8C` = 0 path (every leg) Cammy runs with `+0x8B` = `2B` (observed), which the Bison control
@@ -390,4 +395,15 @@ print(len(d), sorted({i // 2352 for i in d}))' \
   "build/EXP-0066/control/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
   "build/EXP-0066/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
 grep -rlE '06036E(B4|BC|C4|CC)' local/evidence/EXP-0066 || echo none
+```
+
+Perfect rounds among the first 14 rounds of each `clear` leg (state
+`1.2.2.3` with P1 life 144), to compare with the `E6` values above:
+
+```sh
+for leg in cammy-none cammy-none-2 cammy-extram4 cammy-none-control bison-none; do
+  printf '%s ' "$leg"
+  grep -E "^state .*'main': \(1, 2, 2, 3\)" "local/evidence/EXP-0066/$leg/observe.log" |
+    head -14 | grep -c "'life': (144,"
+done
 ```
