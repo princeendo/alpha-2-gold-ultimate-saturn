@@ -32,8 +32,12 @@ Reproduction):
   the Shin Akuma bit `0x00100000` clear in the beaten mask `+0x50`
   (`0x060243D6..DE`). With `+0x8C` set he is chosen at once; otherwise it
   needs `+0x1C` = 0, human `+0xD3` = 0, (human `+0xCC` & 1) = human
-  `+0xA1`, `+0x54` = 7 (before the eighth fight; it stays 7 after Shin
-  Akuma and after a continue, observed) and human `+0xE6` ≥ 3
+  `+0xA1`, `+0x54` = 7 (it stays 7 after Shin
+  Akuma and after a continue, observed; it is the index of the first
+  course opponent not yet beaten, `0x06023454..0x06023496`, so all seven
+  course opponents before the final are beaten: the eighth fight, or the
+  ninth if the rival, who is in none of Cammy's course rows, D-061, was
+  fought before it; static reading, no leg fought the rival) and human `+0xE6` ≥ 3
   (`0x0602444C..0x0602447C`), as EXP-0041 lists. Its only per-ID input is the human's ID
   (`+0xA2`) as a bit index into the code masks `0x30042210` (`+0x8C` ≠ 0
   path) and `0x70042210` (`+0x8C` = 0 path) (`0x0603347C` returns
@@ -88,9 +92,9 @@ Track 1 of the image differs from the control's in 60 bytes, all in one
 that sector's EDC/ECC (counted with the Python one-off in Reproduction).
 
 Prediction: when the stock conditions above hold (in these runs: one
-human, every round won, no continue, human `+0xE6` ≥ 3 before the eighth
-fight, human `+0xE4` < 5 so the rival check does not fire), Cammy's eighth fight is Shin
-Akuma after the generic three-line exchange, with no SH-2 exception, then
+human, every round won (forced, see Procedure), no continue, human `+0xE6` ≥ 3 once the seven
+course opponents are beaten, human `+0xE4` < 5 so the rival check does not fire), Cammy's next fight
+(her eighth in these runs) is Shin Akuma after the generic three-line exchange, with no SH-2 exception, then
 Bison's demo and final and the title, with no cart and with 4 MiB; when
 `+0xE6` < 3 the check runs and declines; on the
 control it is not called; stock Bison's Shin Akuma route is
@@ -127,7 +131,7 @@ and `kill` of macOS 26.7.3. The harness (`EXP-0025/drive.py`, through
 `night_warriors_deluxe/tools/mednafen` (same checkout, `876cd71`; MIT,
 read-only, not changed). Builder as run (file
 times before the builds): `EXP-0027/build_combined.py` `c53e7c9a…4e26c060`
-(32,867 B; its docstring changed on 2026-12-21, after review round 12) and `EXP-0042/build_demo.py` `5640f4c7…9311dc6e` (12,495 B). No
+(32,867 B; commit `044312e`; its docstring changed on 2026-12-21, after review round 12) and `EXP-0042/build_demo.py` `5640f4c7…9311dc6e` (12,495 B). No
 input was changed. Run date 2026-12-19.
 
 ## Procedure and exact commands
@@ -143,6 +147,14 @@ input was changed. Run date 2026-12-19.
 3. `shin.sh cont SRC RUN CART`: from Cammy's `clear-vs14.mc0` lose to the
    continue screen, continue, reselect Cammy, trace the next pre-fight demo,
    then win to the title.
+
+Every round was decided by debugger writes, not played: in each new live
+round `win` (`observe.py` and `demo_trace.py`) sets the CPU's actual and
+displayed life words (`0x0604F9E0`, 4 bytes) and the round timer
+(`0x0604F3CD`) to 1, and `lose` does the same to P1's life
+(`0x0604F5E0`), so the round ends on time. No field that either challenger
+check reads was written; the rounds won this way still feed the game's own
+counters such as `+0xE6`.
 
 `shin.sh` refuses a RUN folder that holds files and exits non-zero if any
 step fails, `select.log` shows the wrong fighter ID (`1e` or `0a`; classic
@@ -206,10 +218,10 @@ lines of each `driver.log`.
 | Leg (build, cart) | Route (opponent IDs) | `E6` | At the eighth-fight checks | After |
 |---|---|---|---|---|
 | `cammy-none` (image, none) | `0e 07 10 05 01 09 03 0a` | `02` | `shin-check` (`PR 0600BCDA`), then `rival-check`; no challenger (every other listed condition holds in the logged fields, so `E6` < 3 is why, by static reading) | Bison demo (five draws), Bison, title at frame 41,898 |
-| `cammy-none-2` (image, none) | `10 01 0c 0b 0e 07 03 14 0a` | `03` | `shin-check`; Shin Akuma, `+0x8B` = `2B`; `BDMUS1E.PAK`; three draws, speakers `00 01 01`, records `060A8004/18/2C` (her overlay), "Who are you?!" and the two generic replies | Bison demo (five draws, records `0607123C..0607128C`, as CAM-008), Bison, title at 45,079 |
+| `cammy-none-2` (image, none) | `10 01 0c 0b 0e 07 03 14 0a` | `03` | `shin-check`, then `rival-check` (did not fire); Shin Akuma, `+0x8B` = `2B`; `BDMUS1E.PAK`; three draws, speakers `00 01 01`, records `060A8004/18/2C` (her overlay), "Who are you?!" and the two generic replies | Bison demo (five draws, records `0607123C..0607128C`, as CAM-008), Bison, title at 45,079 |
 | `cammy-extram4` (image, 4 MiB) | `0e 07 10 05 01 09 03 14 0a` | `0A` | as `cammy-none-2` | as `cammy-none-2`, title at 46,171 |
 | `cammy-none-control` (control, none) | `09 05 02 10 07 08 03 0a` | `06` | `rival-check` only: no `shin-check` hit at the traced eighth-fight checks although `E6` ≥ 3 | Bison demo (five draws), Bison, title at 42,561 |
-| `bison-none` (image, none; stock) | `0d 02 11 04 10 05 09 14 00` | `07` | `shin-check`; Shin Akuma, `+0x8B` = `2A`; `BDMUS0A.PAK`; speakers `00 01 01`, records `060A7534/48/5C` and lines as EXP-0041 `shin` (cross-run: EXP-0041's stock-disc run from an EXP-0039 checkpoint, compared with its README text; its log is archived) | Ryu (`00`) after Shin Akuma as in EXP-0041, title at 45,254 |
+| `bison-none` (image, none; stock) | `0d 02 11 04 10 05 09 14 00` | `07` | `shin-check`, then `rival-check` (did not fire); Shin Akuma, `+0x8B` = `2A`; `BDMUS0A.PAK`; speakers `00 01 01`, records `060A7534/48/5C` and lines as EXP-0041 `shin` (cross-run: EXP-0041's stock-disc run from an EXP-0039 checkpoint, compared with its README text; its log is archived) | Ryu (`00`) after Shin Akuma as in EXP-0041, title at 45,254 |
 | `cammy-none-2-cont` (image, none) | lost to `14`, continued | `03` | next check: `shin-check`, `rival-check`, neither chose; `+0x1C` = `01` and human `+0xD3` = `01` there | Bison demo (five draws), Bison, title at frame 19,681 of the leg |
 | `cammy-extram4-cont` (image, 4 MiB) | lost to `14`, continued | `0A` | as `cammy-none-2-cont` | as `cammy-none-2-cont`, title at 19,592 |
 
@@ -318,8 +330,11 @@ appears to count perfect rounds, a lead from
 [EXP-0044](../EXP-0044/README.md): in all five `clear` legs it equals the
 number of the first 14 rounds (seven fights) that ended with P1 life still
 144 (2, 3, 10, 6 and 7, counted from `observe.log` by the last command in
-Reproduction). Its writers were not traced here, so this is not
-confirmed. The win-on-time method left it between 2 and 10. After a loss to Shin Akuma and a continue she
+Reproduction). EXP-0044 logged two writers in rounds won
+perfect, `PC=0607B818` (time over) and `PC=0607B0DE` (KO); the condition
+they write under, and whether there are others, is open, so this is not
+confirmed. The win-on-time method (debugger writes, see Procedure) left it
+between 2 and 10. After a loss to Shin Akuma and a continue she
 went on to the Bison demo and Bison, and Shin Akuma was not offered again;
 both `+0x1C` = `01` and human `+0xD3` = `01` were observed at that check,
 and which of those conditions declines it is a static reading. On the `+0x8C` = 0 path (every leg) Cammy runs with `+0x8B` = `2B` (observed), which the Bison control

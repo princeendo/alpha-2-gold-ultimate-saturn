@@ -3330,5 +3330,15 @@ change; the code reviewer found stale "reproduces" sentences in the
 `build_combined.py` docstring, and the records reviewer found the `+0xE6`
 perfect-round lead left out (EXP-0044; it matches all five EXP-0066 legs),
 a wrong list of the checks added to `shin.sh` after the runs, and stale
-statements in `cammy_arcade_scripts.md` and `enhancement_plan.md`. All are
-corrected.
+statements in `cammy_arcade_scripts.md` and `enhancement_plan.md`. These
+were corrected, apart from three more docstring sentences found in round 13.
+
+Review round 13 (EXP-0066): no defect in the SH-2 change. The records now
+say that every round was decided by debugger writes of life and timer, that
+`+0x54` = 7 means the seven course opponents are beaten (so Shin Akuma comes
+ninth, not eighth, after a rival fight; static reading), that the rival
+check ran and did not fire in the three legs that met him, and which
+`+0xE6` writers EXP-0044 logged. Three more docstring sentences in
+`build_combined.py` now name every option they need (the reviewer rebuilt
+each stale one and the EXP-0054 image in a scratch copy; not kept). One older test
+(`test_int001_merge.py`) now skips without the NWD assembler.

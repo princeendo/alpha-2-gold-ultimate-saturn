@@ -36,12 +36,13 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
 Cammy roster cells used by EXP-0025. ``--unlock default`` offers Cammy
 from a cold boot (CAM-005). ``--unlock earned`` keeps the stock score-entry
-unlock and reproduces the EXP-0027 image. ``--cammy-music stage`` (the
+unlock (``--cammy-demo skip --unlock earned --cammy-music theme --gen-gain 0``
+reproduces the EXP-0027 image). ``--cammy-music stage`` (the
 default) gives her Arcade fights their stage's stock music (CAM-004,
 EXP-0030) and masks interrupts across the object-list race in ten stage
 overlays (EXP-0031), which EXP-0030 reached with 4 MiB.
 ``--cammy-music theme`` keeps the stock rule, her theme in every fight, and
-with ``--unlock default`` reproduces the EXP-0029 image.
+with ``--cammy-demo skip --gen-gain 0`` reproduces the EXP-0029 image.
 ``--cammy-demo final`` (the default) shows Bison's dialogue before her
 Arcade final, and gives her Dhalsim as the mid-boss rival, from her own
 BDMUS1E.PAK (CAM-008, CAM-009; EXP-0042, EXP-0043). ``--cammy-demo
@@ -51,7 +52,7 @@ decibels before encoding. The default, 10.41 dB, matches the arcade body's
 loudness to the Saturn body. ``--gen-limiter`` (the default) limits the few
 peaks the gain pushes past -0.1 dBFS. With ``--no-gen-limiter`` a gain that
 would clip any sample stops the build before output. ``--gen-gain 0``
-reproduces the EXP-0032 image.
+with ``--cammy-demo skip`` reproduces the EXP-0032 image.
 ``--cammy-wav WAV`` (CAM-023, EXP-0058) takes the user's own MAME recording
 of X-Men vs. Street Fighter cue 1C (pinned in ``EXP-0058/cammy_cue.py``),
 adds it as ``S3E0``/``S3E1`` and makes Gen Music's Arcade setting swap
@@ -75,7 +76,7 @@ the later defaults below).
 the select screen (CAM-018, EXP-0056): a grown ``SELECT.Z`` gives her
 portrait and small sprite beret banks of their own, red with the arcade suit
 greens when the classic mark is set. ``--select-cue off`` with
-``--cammy-shin off`` reproduces the EXP-0054 image (by reading the defaults).
+``--cammy-shin off`` reproduces the EXP-0054 image.
 ``--map-beret on`` (the default with classic Cammy) gives classic Cammy her
 red beret on the next-battle map (CAM-019, EXP-0059): the EXP-0051 overlay
 dispatcher in ``0.BIN`` also accepts the map figure's base ``0x8800``, read

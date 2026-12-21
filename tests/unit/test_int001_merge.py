@@ -163,6 +163,7 @@ def test_single_sites_are_outside_every_span_and_disjoint() -> None:
         assert site + length <= other, hex(site)
 
 
+@pytest.mark.skipif(not NWD_ASM.exists(), reason="needs the NWD assembler")
 def test_skip_program_is_the_clear_patch_alone() -> None:
     catalog = Path("local/evidence/EXP-0003/track1-files.json")
     source = Path("local/disc_images/saturn_gold_us")

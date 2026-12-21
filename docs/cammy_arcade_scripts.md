@@ -1,9 +1,10 @@
 # Cammy Arcade Scripts
 
 Colin supplied these texts on 2026-12-07 for CAM-006 to CAM-010. They are
-the source wording. The Dhalsim, Bison and Shin Akuma exchanges and the
-ending are in the builder's default image, not in the v0.1.0 release
-(CAM-006, CAM-008, CAM-009, CAM-010). Line breaks follow the supplied text, except
+the source wording. The Dhalsim and Bison exchanges and the ending are
+in the builder's default image, not in the v0.1.0 release (CAM-006,
+CAM-008, CAM-009). The Shin Akuma exchange is stock text in her overlay in
+both; only the default image reaches it (CAM-010). Line breaks follow the supplied text, except
 where a section says it is rewrapped. A pre-fight record shows at most
 three lines of 32 characters ([EXP-0041](../research/experiments/EXP-0041/README.md)).
 
