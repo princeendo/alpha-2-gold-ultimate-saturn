@@ -672,6 +672,7 @@ def main() -> None:
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
+    portrait_flag = "--portrait-beret" if args.portrait_beret else "--select-cue"
     fill_defaults(args)
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
@@ -680,7 +681,7 @@ def main() -> None:
     if args.winner_beret == "on" and not classic:
         parser.error(f"{winner_flag} on needs classic Cammy")
     if args.portrait_beret == "on" and not classic:
-        parser.error("--portrait-beret on needs classic Cammy")
+        parser.error(f"{portrait_flag} on needs classic Cammy")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 

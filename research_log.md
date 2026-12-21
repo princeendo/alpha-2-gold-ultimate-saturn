@@ -3368,3 +3368,13 @@ opponent, because they are a copy; the course table row does.
 EXP-0065 and EXP-0066 `build.sh` now pass `--portrait-beret off`, so they still
 describe the images they recorded (not rerun; the EXP-0067 control is
 byte-identical to the EXP-0066 image).
+
+Review round 15 (EXP-0066 and EXP-0067, on `73ba025`): no defect in the game
+changes. The code and records reviewers found a wrong count in the EXP-0067
+change table (six literals and two more runs, not eight bytes and three), and
+a CAM-010 open item that EXP-0067 had closed. The scripts reviewer found that
+`check_banks.py` passed a log with no portraits, or an exchange without the
+beret bank, and that the capture scripts hang if Mednafen does not start. All
+corrected; `check_banks.py` now fails the control and a crashed capture, and
+`launch.sh` was tried with a missing image and with a real one. Clean rounds:
+still zero.

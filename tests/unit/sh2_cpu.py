@@ -110,6 +110,10 @@ class Cpu:
                 r[n] = (r[n] + r[m]) & 0xFFFFFFFF
             elif op >> 8 == 0x88:
                 self.t = r[0] == s8(low) & 0xFFFFFFFF
+            elif op >> 8 == 0xC7:  # mova @(disp,pc),r0
+                r[0] = ((pc + 4) & ~3) + 4 * low
+            elif op >> 8 == 0xC8:  # tst #imm,r0
+                self.t = r[0] & low == 0
             elif op >> 8 in (0x89, 0x8B):  # bt, bf
                 taken = self.t == (op >> 8 == 0x89)
                 target = pc + 4 + 2 * s8(low) if taken else None
@@ -136,12 +140,19 @@ class Cpu:
                 r[n] = s16(self.read(r[0] + r[m], 2)) & 0xFFFFFFFF
             elif op & 0xF00F == 0x000E:
                 r[n] = self.read(r[0] + r[m], 4)
+            elif op & 0xF00F == 0x6004:  # mov.b @rm+,rn
+                value = s8(self.read(r[m], 1)) & 0xFFFFFFFF
+                r[m] += 1
+                r[n] = value
             elif op & 0xF00F == 0x600C:
                 r[n] = r[m] & 0xFF
             elif op & 0xF00F == 0x600D:  # extu.w
                 r[n] = r[m] & 0xFFFF
             elif op & 0xF0FF == 0x4000:
                 self.t, r[n] = bool(r[n] >> 31), (r[n] << 1) & 0xFFFFFFFF
+            elif op & 0xF0FF == 0x4010:  # dt
+                r[n] = (r[n] - 1) & 0xFFFFFFFF
+                self.t = r[n] == 0
             elif op & 0xF0FF == 0x4008:
                 r[n] = (r[n] << 2) & 0xFFFFFFFF
             elif op & 0xF0FF == 0x4001:

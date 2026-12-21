@@ -358,7 +358,7 @@ both recorded `1E` faults on that path (D-033's BDMUS name, EXP-0042's
 `0x0604EDF4` over-read) are now answered, and neither was re-traced alone.
 
 Not covered: Cammy as P2 or a challenger joining (`arcade_run.py` selects
-P1 only), classic Cammy (same ID; her demo portrait is CAM-028), a stock
+P1 only), classic Cammy (same ID; she has since met him with 4 MiB, EXP-0067), a stock
 fighter's continue after losing to Shin Akuma, a run where the rival check
 fires at the eighth fight, the `+0x8C` path (Shin Akuma chosen at once at
 any fight's check, with mask `0x30042210`, so Cammy would get `+0x8B` =

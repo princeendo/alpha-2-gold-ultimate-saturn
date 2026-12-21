@@ -37,3 +37,26 @@ def test_portrait_beret_follows_the_select_cue(cue: str, given: str | None) -> N
     )
     combined.fill_defaults(args)
     assert args.portrait_beret == (given or cue)
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_build_components_passes_the_option_to_cammy(
+    monkeypatch: pytest.MonkeyPatch, on: bool
+) -> None:
+    seen = []
+    for name in ("rose", "animation", "music"):
+        monkeypatch.setattr(combined, name, lambda *a, **k: None)
+    monkeypatch.setattr(combined, "cammy", lambda *a, **k: seen.append(a[8]))
+    combined.build_components({}, Path("w"), Path("p"), "combined", portrait_beret=on)
+    assert seen == [on]
+
+
+def test_main_names_the_option_that_was_given(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv = ["build", "s", "o", "c", "w", "p", "--classic-cammy", "off"]
+    argv += ["--select-cue", "on", "--winner-beret", "off"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit):
+        combined.main()
+    assert "error: --select-cue on needs classic Cammy" in capsys.readouterr().err

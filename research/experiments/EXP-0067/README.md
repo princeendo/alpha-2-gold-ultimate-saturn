@@ -40,10 +40,10 @@ One option, `build_combined.py --portrait-beret` (on by default with
 | `0.BIN` bus `0x0602486A..0x060248B7` (file `0x1C86A`) | `E605 2D12 E507 480B 64A2 63A2 E606 7320 E507 2A32 480B 6433 E607 62A2 6563 7220 2A22 480B 6423 E608 E507 480B 64D2 63D2 E609 7320 E507 2D32 480B 6433 E60A 62D2 E507 7220 2D22 480B 6423 A01D 0009` | `2D12 E078 01EE 9024 021C 707D 011C 64A2 6023 881E 8B0C 6013 8801 8F04 E320 E360 4300 343C 2A42 343C E60F 480B E507 64A2 EB05 66B3 480B E507 7B01 60B3 8808 8B00 64D2 880B 8BF5 A01F 0009 0009 0009` | The six copies as a loop; for ID `1E` first her beret palette to bank `0x7F` |
 | `0.BIN` bus `0x0602ABC8..0x0602AC19` (file `0x22BC8`) | `904B E318 02DC 6BC3 622C 3233 8F19 7B40 9043 05DC D424 655C 4500 702A 02DC 6123 D020 4200 055D 321C 4208 4208 4200 352C D21E 655D 4501 4500 345C 420B 65B3 A008 0009 67B3 D61A 9028 D21A 05DC 655C 420B 64D3` | `904B 05DC 655C D62A E318 3533 8B19 6053 4000 D124 011D D624 361C 883C 8F11 E500 903B 707D 00DC 8801 8F03 E320 D61F E360 4300 2F66 363C 67C3 D21E 420B 64D3 66F6 E500 67C3 D21B 7740 420B 64D3 0009 0009 0009` | The same source choice; for ID `1E` first her beret palette to bank `0x6B` (P2 `0x70`) |
 | `0.BIN` bus `0x0602AC74` | `0602 A4B4` | `05C5 AEB0` | Literal only the replaced code used; now the classic colours |
-| `0.BIN` bus `0x0600BECF..0x0600BF09` | — | — | Eight bytes in `DEMO_CAVE` literals: records and the box offset move up 12 bytes, because the exchange layout has three more runs |
+| `0.BIN` bus `0x0600BECC`, `0x0600BED0`, `0x0600BED8`, `0x0600BEDC`, `0x0600BEF4`, `0x0600BF08` | `0607121C`, `06071230`, `060713B4`, `060713C8`, `06071124`, `0148` | `06071228`, `0607123C`, `060713C0`, `060713D4`, `06071130`, `0154` | Six `DEMO_CAVE` literals (one byte differs in each): records and the box offset move up 12 bytes, because the exchange layout has two more 6-byte runs |
 | `STDEMO.PAK` `0x2411C` | `0655 0003 000A` | `0655 0000 000A` | Portrait cells 0–10 (the beret's and four without indices 9–15) from palette 3 to 0 |
 | `STDEMO.PAK` `0x246B0..0x247EF` | 320 × `FF` | `EXP-0065/winner_beret.py` `classic_blob` | Classic colours, both variants; VDP1 `0x05C5AEB0` on the VS screen |
-| `BDMUS1E.PAK` chunk 3 `+0xC0..+0x1FF`, chunk 4 | EXP-0042's | — | The same colours after her two plain variants; the ten beret cells in view on palette 10 (bank `0x7F`) |
+| `BDMUS1E.PAK` chunk 3 `+0xC0..+0x1FF`, chunk 4 | EXP-0042's palettes and layout | `portrait_beret.py` `demo_colours` and `demo_cells` (first bytes of each run in `changes.log`) | The same colours after her two plain variants; the ten beret cells in view on palette 10 (bank `0x7F`) |
 
 `changes.log` lists every differing run; no other file on the disc differs.
 Plain Cammy's beret bank gets a copy of her second palette, so she draws as
@@ -57,7 +57,8 @@ and none for `0x7F` in the exchange; the positive controls `0x6E` (VS) and
 `0x76` (exchange) did show. `0x6B` is drawn in the exchange, so the exchange
 does not use it. Before the next round `0x6B`, `0x7E` and `0x7F` were back to
 the same values as in an unpainted run. This scoping was run by hand
-on the EXP-0066 image with a poked mark; its output was not kept, and
+on the EXP-0066 image with a poked mark; only one painted frame was kept
+(`scope/tmp.png`, no per-bank results), and
 `portraits.py … paint BANK` repeats it.
 
 Prediction: green suit and red beret for a classic P1 or P2 on the VS screen
@@ -77,8 +78,8 @@ as stock; full runs reach the title.
 | `build.sh` | `1458377f…3b59f77d` | 898 |
 | `portraits.py` | `37687b46…de7ea144` | 5,134 |
 | `equivalence.py` | `9917abed…19eb9c42` | 4,824 |
-| `check_banks.py` | `073902cd…dc27e0f5` | 2,051 |
-| `changes.py` | `b5a68d9f…62df80fc` | 1,054 |
+| `check_banks.py` | `deeadb2d…d560bf1f` | 3,082 |
+| `changes.py` | `5a621dd0…5dff5882` | 1,211 |
 | `select.sh`, `shots.sh`, `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build and the
@@ -89,6 +90,12 @@ the NWD assembler, disassembler and Mednafen agent client (`876cd71`, MIT) and
 disassembler, Apple clang 21.0.0, SDL2 2.32.74, macOS 26.7.3. Every run goes
 through EXP-0025 `launch.sh`: isolated profile, dummy SDL, `-sound.volume 0`.
 Run date 2026-12-21.
+
+After the runs, review round 15 changed four scripts. `launch.sh` now fails
+when Mednafen does not start, and `check_banks.py` and `changes.py` got stricter
+checks (wrong marks, missing portraits, missing files); both were rerun with the same results. In
+`build_combined.py` (hash above: as built) one error message now names the
+option that was given.
 
 ## Procedure and exact commands
 
@@ -120,7 +127,8 @@ opponent; step 3 has none.
   Cammy cases as designed. With stock in both places it stops at Cammy, as it
   should.
 - **Colours.** `check_banks.py`: all 56 Cammy portraits in the image's logs
-  match, with no cart and with 4 MiB; the control's classic VS shot fails it.
+  match, with no cart and with 4 MiB; the control's logs fail it. It also
+  fails a log with the wrong marks or without the expected portraits.
 - **By eye.** Classic is green with a red beret on the VS screen as P1 and as
   P2 (`classic-vs.png`, `p2classic-vs.png`) and in the Dhalsim, Shin Akuma and
   Bison exchanges (`rival-demo1.png`, `shin-demo4.png`, `bison-demo3.png`).

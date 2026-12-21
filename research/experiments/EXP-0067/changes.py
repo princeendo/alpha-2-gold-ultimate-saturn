@@ -9,7 +9,12 @@ from pathlib import Path
 
 def main() -> None:
     old, new = (Path(p) for p in sys.argv[1:3])
-    for path in sorted(p.relative_to(new) for p in new.rglob("*") if p.is_file()):
+    trees = [
+        {p.relative_to(t) for p in t.rglob("*") if p.is_file()} for t in (old, new)
+    ]
+    if trees[0] != trees[1]:
+        raise SystemExit(f"files differ: {sorted(trees[0] ^ trees[1])}")
+    for path in sorted(trees[1]):
         a, b = (old / path).read_bytes(), (new / path).read_bytes()
         if len(a) != len(b):
             raise SystemExit(f"{path}: {len(a)} and {len(b)} bytes")

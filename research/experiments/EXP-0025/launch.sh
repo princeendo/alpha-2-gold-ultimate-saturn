@@ -28,3 +28,10 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_MAC_BACKGROUND_APP=1 \
     -video.driver softfb -video.blit_timesync 0 -ss.xscale 1 -ss.yscale 1 \
     -autosave 0 "$cue" > "$run/mednafen.log" 2>&1 &
 printf '%s\n' "$!" > "$run/mednafen.pid"
+# Callers open the FIFO for writing, which would block forever without Mednafen.
+sleep 2
+if ! kill -0 "$(cat "$run/mednafen.pid")" 2>/dev/null; then
+    printf 'Mednafen did not start: %s\n' "$run/mednafen.log" >&2
+    kill "$(cat "$run/fifo-holder.pid")"
+    exit 1
+fi

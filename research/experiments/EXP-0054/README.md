@@ -52,7 +52,7 @@ pixel index 0 left transparent. Palette banks avoid `0x00`–`0x1F` (shared),
 | `assets/cammy_ending/scripts/preview.py` | `739d1802…f57d` |
 | [ending.py](ending.py) / [offline.py](offline.py) | `c8bdcc83…8ad5` / `3cf47572…97ed` |
 | `EXP-0027/build_combined.py` / `cammy_checks.sh` | `63683926…da8d` / `ac27dcf7…7ffa` |
-| `EXP-0026/observe.py` / `EXP-0025/launch.sh` | `e2f45acd…a1b8` / `42c02920…0319` |
+| `EXP-0026/observe.py` / `EXP-0025/launch.sh` | `e2f45acd…a1b8` / `42c02920…0319` (as run; on 2026-12-21 `launch.sh` gained a check that Mednafen started) |
 | `EXP-0025/arcade_run.py` / `cammy_checks.sh` (with `bison18`) | `a964ed71…2826` / `0e8c0ed5…b90f` |
 
 Mednafen 1.32.1 agent build through `EXP-0025/launch.sh`: isolated
