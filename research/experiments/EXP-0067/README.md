@@ -75,10 +75,10 @@ as stock; full runs reach the title.
 | `0.BIN` on it | `01f65b36…bf64537d` | 291,368 |
 | `EXP-0027/build_combined.py` | `09f3bf80…575d8495` | 34,804 |
 | `portrait_beret.py` | `306b99af…621ccf24` | 9,627 |
-| `build.sh` | `1458377f…3b59f77d` | 898 |
+| `build.sh` | `f80745ec…84f72fdd` | 946 |
 | `portraits.py` | `37687b46…de7ea144` | 5,134 |
 | `equivalence.py` | `9917abed…19eb9c42` | 4,824 |
-| `check_banks.py` | `deeadb2d…d560bf1f` | 3,082 |
+| `check_banks.py` | `123df4e4…bcf77286` | 3,082 |
 | `changes.py` | `5a621dd0…5dff5882` | 1,211 |
 | `select.sh`, `shots.sh`, `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
 
@@ -96,6 +96,8 @@ when Mednafen does not start, and `check_banks.py` and `changes.py` got stricter
 checks (wrong marks, missing portraits, missing files); both were rerun with the same results. In
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.
+EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`
+to `build.sh`; its control build reproduces this image.
 
 ## Procedure and exact commands
 

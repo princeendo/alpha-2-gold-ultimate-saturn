@@ -5,9 +5,9 @@ usage: check_banks.py LOG...    (portraits.py logs)
 The log's name (classic, p2cammy, rival, ...) says which marks it must show and
 which portraits it must hold (``WANT``). For every VS shot of a Cammy side and
 every exchange shot that draws her portrait: with mark 0 the beret bank equals
-her second palette bank (so she draws as before); with mark 1 its indices 9-15 are the reds, and the palette
-bank's 9-15 the collar greens. Prints a count per log; exits 1 on a mismatch, a
-wrong mark or a missing portrait.
+her second palette bank (so she draws as before); with mark 1 its indices 9-15
+are the reds, and the palette bank's 9-15 the collar greens. Prints a count per
+log; exits 1 on a mismatch, a wrong mark or a missing portrait.
 """
 
 import sys

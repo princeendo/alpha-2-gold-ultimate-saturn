@@ -30,6 +30,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--map-beret {on,off}] [--hud-beret {on,off}]
                          [--start-cue {on,off}] [--winner-beret {on,off}]
                          [--cammy-shin {on,off}] [--portrait-beret {on,off}]
+                         [--figure-colours {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -109,8 +110,14 @@ Cammy her green suit and red beret on the VS screen and in the Arcade pre-fight
 exchanges (CAM-032, CAM-028; EXP-0067): the beret cells of ``STDEMO.PAK``'s and
 ``BDMUS1E.PAK``'s portrait records move to banks of their own, both files hold
 the classic colours, and the two palette loaders in ``0.BIN`` pick them when
-the classic mark is set. ``--portrait-beret off`` keeps her stock colours there
-and reproduces the EXP-0066 image.
+the classic mark is set. ``--portrait-beret off`` keeps her stock colours there;
+with ``--figure-colours off`` it reproduces the EXP-0066 image.
+``--figure-colours on`` (the default with ``--select-cue on``) gives classic
+Cammy her green suit and red beret on the continue, GAME OVER and name-entry
+figure (CAM-030, CAM-029; EXP-0068): ``CONT.Z`` holds her dimmed palette and the
+reds after its palette table, and the figure's palette routine in ``0.BIN``
+loads them when the classic mark is set. ``--figure-colours off`` keeps the
+stock routine and reproduces the EXP-0067 image.
 """
 
 import argparse
@@ -155,6 +162,7 @@ WANTED = {
     "ENDING.Z",  # Cammy's ending (CAM-006, EXP-0054)
     "ENDING0A.PAK",
     "STDEMO.PAK",  # classic Cammy on the VS screen (CAM-032, EXP-0067)
+    "CONT.Z",  # her continue and name-entry figure (CAM-030, EXP-0068)
     *STAGE_FILES,
 }
 
@@ -641,6 +649,8 @@ def fill_defaults(args: argparse.Namespace) -> None:
         args.winner_beret = args.select_cue
     if args.portrait_beret is None:
         args.portrait_beret = args.select_cue
+    if args.figure_colours is None:
+        args.figure_colours = args.select_cue
     if args.cammy_shin is None:
         args.cammy_shin = "on" if args.cammy_demo == "final" else "off"
 
@@ -668,11 +678,13 @@ def main() -> None:
     parser.add_argument("--start-cue", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--winner-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--portrait-beret", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--figure-colours", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
     portrait_flag = "--portrait-beret" if args.portrait_beret else "--select-cue"
+    figure_flag = "--figure-colours" if args.figure_colours else "--select-cue"
     fill_defaults(args)
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
@@ -682,6 +694,8 @@ def main() -> None:
         parser.error(f"{winner_flag} on needs classic Cammy")
     if args.portrait_beret == "on" and not classic:
         parser.error(f"{portrait_flag} on needs classic Cammy")
+    if args.figure_colours == "on" and not classic:
+        parser.error(f"{figure_flag} on needs classic Cammy")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
@@ -750,6 +764,10 @@ def main() -> None:
         face = import_module("research.experiments.EXP-0067.portrait_beret")
         merged[PROGRAM] = face.build(merged[PROGRAM])
         merged[face.PACK] = face.patch_stdemo(files[face.PACK], merged[PROGRAM])
+    if args.figure_colours == "on":
+        figure = import_module("research.experiments.EXP-0068.figure_colours")
+        merged[PROGRAM] = figure.build(merged[PROGRAM])
+        merged[figure.PACK] = figure.patch_cont(files[figure.PACK])
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

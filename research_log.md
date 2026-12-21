@@ -3378,3 +3378,14 @@ beret bank, and that the capture scripts hang if Mednafen does not start. All
 corrected; `check_banks.py` now fails the control and a crashed capture, and
 `launch.sh` was tried with a missing image and with a real one. Clean rounds:
 still zero.
+
+## 2026-12-21 — EXP-0068 classic figure on the continue and name-entry screens (CAM-030, CAM-029)
+
+Both screens get the figure's colours from one routine that ignored the classic
+mark. Rewritten as a loop it fits in its old space with room for the classic
+case, and `CONT.Z` has free padding after its palette table for the two new
+palettes. Classic Cammy's figure is now green with a red beret on both screens;
+regular Cammy and the other fighters load what they did before.
+
+With this, every screen the EXP-0065 audit listed is done except the ending
+art, which waits for Colin's answer (CAM-031).

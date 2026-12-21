@@ -1,0 +1,198 @@
+# EXP-0068 — Classic Cammy's colours on the continue and name-entry figure
+
+Tasks: CAM-030, CAM-029
+Status: DONE
+Confidence: SUPPORTED
+
+## Observation and hypothesis
+
+EXP-0065's audit found classic Cammy's figure blue with a red beret on the
+continue screen until Start is pressed, and green with a lilac beret at name
+entry. Static reading of the stock `0.BIN` (NWD `tools/sh2/disasm.py` at
+`876cd71`, MIT, unchanged; the commands are in Reproduction) and one memory
+dump of each screen (`local/evidence/EXP-0067/figures/`):
+
+- One routine, `0x06022648..0x060226CD`, sets up the figure's colours for both
+  screens. It makes six written-out calls of the 32-byte copy `0x06028548` from
+  a palette table that `CONT.Z` puts in VDP1 VRAM at `0x05C57FAC`: entry
+  5 + ID + 31 × variant (the human's dimmed palette) to bank `0x67`, and
+  entries 0–4 to `0x60`, `0x62`, `0x63`, `0x66` and `0x7A`. It does not read the
+  classic mark. Bank `0x67` later takes the fight palette, which is green for
+  classic.
+- The figure's beret is drawn by EXP-0051's overlay cells in bank `0x51`. The
+  routine does not load that bank. After a fight it still holds the reds; after
+  the ending it holds the ending's colours.
+
+Hypothesis: letting this routine load a dimmed green palette and the reds when
+the human's classic mark (`+0x11F` = 1) is set gives the figure a green suit
+and a red beret from its first frame on both screens, and changes nothing for
+anyone else.
+
+## Controlled change and prediction
+
+One option, `build_combined.py --figure-colours` (on by default with
+`--select-cue on`), built by [figure_colours.py](figure_colours.py).
+
+| Location | Original | Replacement | Purpose |
+|---|---|---|---|
+| `0.BIN` bus `0x06022648..0x060226CD` (file `0x1A648`) | `2FE6 2FD6 2FC6 4F22 D522 D326 6030 C801 8901 A002 6453 9436 345C 9036 DD22 054C DC22 655C DE22 702A 034C 6233 4308 4308 4300 3328 353C 4508 9328 4508 6453 7450 4400 34DC 65C3 4E0B 353C 64D3 4E0B 65C3 64D3 7420 65C3 4E0B 7540 64D3 7440 65C3 4E0B 7560 9313 65C3 64D3 7460 4E0B 353C 940E 34DC D50F 930C 4E0B 353C 4F26 6CF6 6DF6 000B 6EF6` | `2FE6 2FD6 2FC6 2FB6 4F22 DD22 D325 6030 C801 8B01 9037 3D0C 9037 05DC 702A 0CDC 7053 00DC 63C3 4C08 4C08 4C00 3C38 3C5C 7C05 EB06 8801 8B05 6053 881E 8B02 EC60 4C00 7B01 C70C 6E03 E507 64CC 4408 4408 4400 4508 4508 4500 D313 343C D313 D214 420B 353C 6CE4 4B10 8FEF 65E4 4F26 6BF6 6CF6 6DF6 000B 6EF6 0000 0102 0203 0306 041A C1F1 FFFF` | The six copies as a loop over a table at `0x060226C0`; for ID `1E` with mark 1, entry 192 instead of her own and entry 193 to bank `0x51` |
+| `CONT.Z` `0x3FAC..0x3FEB` (VRAM `0x05C597AC`) | 64 × `FF` | `B14C 8842 DA98 B992 A90E 98CA 9086 9084 A5A9 9927 90E5 8883 8043 988E E254 91D0 0000 0000 0000 0000 0000 0000 0000 0000 801F 801A 8015 8010 800A 0000 0000 0000` | Table entry 192: her stock dimmed palette with a green suit ramp (indices 8–C); entry 193: the reds of EXP-0056 (indices 8–C) |
+
+The green ramp was darkened by hand from classic's fight greens, about as much
+as the table darkens the stock blues. The literals after the routine stay in
+place. `changes.log` lists every differing run; no other file on the disc
+differs.
+
+Prediction: classic's figure is green with a red beret on both screens, with no
+cart and 4 MiB, and still lights up to her fight colours after Start; every
+other fighter's and regular Cammy's copies are the stock ones; full runs still
+reach the title.
+
+## Inputs, tool versions, and configuration
+
+| Input | SHA-256 | Bytes |
+|---|---|---|
+| `EXP-0027/build_combined.py` | `e53a4b0c…b72b9623` | 36,072 |
+| `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
+| `CONT.Z` | `39ba4611…912de4d2` | 26,623 |
+| `0.BIN` | `01f65b36…bf64537d` | 291,368 |
+| `figure_colours.py` | `fa517f8d…614640ee` | 6,240 |
+| `build.sh` | `4efd4817…87490b54` | 976 |
+| `equivalence.py` | `fff87a64…c68cd9ae` | 2,886 |
+| `figures.py` | `1df32fca…286bda2c` | 3,586 |
+| `run.sh` | `7638937b…c067b69e` | 1,522 |
+
+The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build, the
+emulator profile, the reused NWD and `sor_collection_saturn` tools and all tool
+versions are EXP-0067's, unchanged. Every run goes through EXP-0025
+`launch.sh`: isolated profile, dummy SDL, `-sound.volume 0`. Run date
+2026-12-21.
+
+## Procedure and exact commands
+
+Commands are in [Reproduction](#reproduction).
+
+1. `build.sh` builds the image and the control (`--figure-colours off`).
+2. `equivalence.py` runs the stock and built routine in the unit tests' SH-2
+   model for every ID, variant, mark and side.
+3. `run.sh`, from a cold boot: select the fighter, lose the first match and
+   watch the countdown run out, lose again and press Start, win every round to
+   the title, and capture the name entry from the Bison fight of that clear.
+   Runs: classic on the image with no cart and 4 MiB, regular Cammy on the
+   image, classic on the control.
+
+Rounds are decided by debugger writes of life and the round timer
+(`figures.py`, `observe.py`), not by play.
+
+## Observed result and evidence
+
+- **Build.** Image Track 1 `31a0c727…f412d60b`; control `6f7d429e…942834c1`, the
+  EXP-0067 image. They differ in sectors 82 (`0.BIN`) and 19082 (`CONT.Z`).
+- **Other fighters.** `equivalence.py`: 244 cases equal, 4 classic Cammy cases
+  as designed. With the control as the built file it stops at classic, as it
+  should.
+- **Continue.** By eye, classic is green with a red beret for the whole
+  countdown and after Start, when she lights up to her fight green
+  (`over-0320.png`, `continue-0420.png`), with no cart and 4 MiB. The control
+  is blue until Start. Regular Cammy is blue with a blue beret.
+- **GAME OVER.** The one shot of it (`over-1600.png`) shows no figure.
+- **Name entry.** By eye, classic is green with a red beret from the first shot
+  that shows her, 10 frames in (`entry-0020.png`), with no cart and 4 MiB. The
+  control's beret is lilac, and regular Cammy is blue. Bank `0x51` holds the
+  reds in all of classic's shots; on the control it holds the same leftover
+  colours as in regular Cammy's run.
+- **Runs.** All four reached the title with no hit on the exception vectors that
+  `observe.py` watches.
+- `cammy-none` took its `over` and `continue` shots with an earlier version of
+  `figures.py`, which stopped at GAME OVER and took no shots after Start.
+
+| Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
+|---|---|---|
+| `build/build-image.log` | `f01e9c1a…6ae0b066` | 13,759 |
+| `build/build-control.log` | `3003d883…453f641c` | 13,675 |
+| `build/tracks.sha256` | `d8deb350…7c96424b` | 286 |
+| `changes.log` | `891fd842…aa4496e8` | 191 |
+| `classic-none/select.log` | `4e8d47c6…4db32a76` | 147 |
+| `classic-none/fight1-active.mc0` | `3a6fe2f6…8f9c49ed` | 2,373,750 |
+| `classic-none/over.log` | `610f4645…3db3dbee` | 9,381 |
+| `classic-none/continue.log` | `a642317a…f8d029f7` | 8,035 |
+| `classic-none/observe.log` | `739afd3f…163292ed` | 27,222 |
+| `classic-none/clear-vs0a.mc0` | `be429d89…6f9c098d` | 2,420,495 |
+| `classic-none/entry.log` | `2c85c1fa…881999a7` | 5,766 |
+| `classic-none/over-0320.png` | `393a92be…490be48e` | 7,183 |
+| `classic-none/entry-0020.png` | `85a1c979…9247df66` | 5,653 |
+| `classic-extram4/select.log` | `9019d8f5…44613821` | 146 |
+| `classic-extram4/fight1-active.mc0` | `6549aa7c…49744abf` | 2,343,816 |
+| `classic-extram4/over.log` | `4f2e120f…4298e8d5` | 9,379 |
+| `classic-extram4/continue.log` | `51c86606…af1869d2` | 8,034 |
+| `classic-extram4/observe.log` | `6aa22c78…5bd08757` | 27,148 |
+| `classic-extram4/clear-vs0a.mc0` | `c8803131…137aecbe` | 2,373,791 |
+| `classic-extram4/entry.log` | `b196bb13…2f074cd6` | 5,766 |
+| `classic-extram4/over-0320.png` | `393a92be…490be48e` | 7,183 |
+| `classic-extram4/entry-0020.png` | `85a1c979…9247df66` | 5,653 |
+| `cammy-none/select.log` | `4d52a036…6a8bf21d` | 146 |
+| `cammy-none/fight1-active.mc0` | `ee2fec59…7b8e2a0f` | 2,296,244 |
+| `cammy-none/over.log` | `e4254314…b336eaae` | 8,685 |
+| `cammy-none/continue.log` | `cdbf92bc…e993fada` | 4,373 |
+| `cammy-none/observe.log` | `bcd8f2a9…2bcd2ce3` | 26,749 |
+| `cammy-none/clear-vs0a.mc0` | `2029a8d0…6f77673b` | 2,433,433 |
+| `cammy-none/entry.log` | `3ec6ed01…c6f75bd6` | 5,685 |
+| `cammy-none/over-0320.png` | `c9db057e…da8139c3` | 7,202 |
+| `cammy-none/entry-0020.png` | `8529ba53…3b687a34` | 5,660 |
+| `control-classic/select.log` | `e6346fb1…756cac17` | 147 |
+| `control-classic/fight1-active.mc0` | `6634227a…26d4f821` | 2,244,338 |
+| `control-classic/over.log` | `96ceea62…ea565e62` | 9,385 |
+| `control-classic/continue.log` | `3fe545d0…5e5719de` | 8,039 |
+| `control-classic/observe.log` | `c8324bdd…1337b866` | 24,384 |
+| `control-classic/clear-vs0a.mc0` | `1fac743f…8d74dd62` | 2,426,935 |
+| `control-classic/entry.log` | `8dbc35d9…8751c009` | 5,766 |
+| `control-classic/over-0320.png` | `1894cf45…cf1fcf98` | 7,200 |
+| `control-classic/entry-0020.png` | `aee80663…cf2c1f13` | 5,663 |
+| `classic-none/continue-0420.png` | `5cb78ad1…cc21b52e` | 4,357 |
+| `classic-extram4/continue-0420.png` | `5cb78ad1…cc21b52e` | 4,357 |
+| `control-classic/continue-0420.png` | `5cb78ad1…cc21b52e` | 4,357 |
+| `classic-none/over-1600.png` | `828e7626…583cab01` | 3,957 |
+
+`first/` holds a superseded pass (stopped; Start pressed too early).
+
+## Conclusion and uncertainty
+
+Classic Cammy's figure has her own colours on the continue and name-entry
+screens; other fighters' copies are unchanged in the model.
+
+- The dimmed green is a choice made by hand, not arcade data.
+- Not covered: a human P2 (model only), her second variant in the emulator
+  (model only), other fighters in the emulator, 1 MiB and other carts, and a
+  physical Saturn.
+
+## Reproduction
+
+`run.sh` refuses an existing output folder. Opponents vary from boot to boot.
+
+```sh
+x=research/experiments/EXP-0068
+e=local/evidence/EXP-0068-rerun
+mkdir -p "$e"
+bash $x/build.sh "$e/build"
+for b in image control; do
+  ./invenv.sh python -m tools.disc.iso9660 \
+    "build/EXP-0068/$b/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
+    --extract "build/EXP-0068/$b-files" > /dev/null
+done
+./invenv.sh python -B research/experiments/EXP-0067/changes.py \
+  build/EXP-0068/control-files build/EXP-0068/image-files
+stock=local/scratch/EXP-0068-stock-files
+./invenv.sh python -m tools.disc.iso9660 \
+  "local/disc_images/saturn_gold_us/Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
+  --extract "$stock" > /dev/null
+./invenv.sh python -B $x/equivalence.py "$stock/0.BIN" build/EXP-0068/image-files/0.BIN
+for r in 0x06022648:0x06022700 0x06028548:0x06028590; do
+  python3 -I ../night_warriors_deluxe/tools/sh2/disasm.py "$stock/0.BIN" \
+    --base 0x06008000 --start "${r%:*}" --end "${r#*:}"
+done
+./invenv.sh python -B -m research.experiments.EXP-0068.figure_colours
+bash $x/run.sh "$e/classic-none" image none classic
+bash $x/run.sh "$e/classic-extram4" image extram4 classic
+bash $x/run.sh "$e/cammy-none" image none cammy
+bash $x/run.sh "$e/control-classic" control none classic
+```

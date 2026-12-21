@@ -144,7 +144,7 @@ input was changed. Run date 2026-12-19.
 ## Procedure and exact commands
 
 1. `build.sh EV` builds the image (default options at the time; now also
-   `--portrait-beret off`, see EXP-0067) and the control (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
+   `--portrait-beret off --figure-colours off`, see EXP-0067 and EXP-0068) and the control (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
    its logs into `EV`.
 2. `shin.sh clear RUN CART FIGHTER [image|control]`: cold boot, select the
    fighter on P1, win every round on time from `fight1-active` to the title
@@ -313,7 +313,7 @@ leg's route:
 
 Scripts: `build.sh` as run `dad01c9c…e5d538fc` (890 B; commit `044312e`); on
 2026-12-21 EXP-0067 added its new option's `off` value to both builds, so they stay as
-recorded: now `4669f56a…e55642ac` (1,016 B), not rerun, though EXP-0067's control, the
+recorded: then `4669f56a…e55642ac`, and with EXP-0068's `--figure-colours off` now `87f4b3a8…3daab530` (1,064 B), not rerun, though EXP-0067's control, the
 same options through its own `build.sh`, has this image's Track 1 hash; `shin.sh` as run
 `de87be0f…bf1b597f` (4,189 B; that version not kept); since the run it changed only in its header comment, in taking a
 relative RUN or SRC from the caller's folder, in its EXIT trap reading
