@@ -3387,5 +3387,13 @@ case, and `CONT.Z` has free padding after its palette table for the two new
 palettes. Classic Cammy's figure is now green with a red beret on both screens;
 regular Cammy and the other fighters load what they did before.
 
-With this, every screen the EXP-0065 audit listed is done except the ending
-art, which waits for Colin's answer (CAM-031).
+Review round 16 (EXP-0066 to EXP-0068, on `b9e980f`): the code reviewer found
+nothing. The scripts reviewer found that `figures.py` could succeed without a
+shot. The records reviewer found that the figure's part of GAME OVER had not
+been captured, a script hash newer than the runs, an as-run `build.sh` hash
+overwritten, and open cases missing from known_unknowns. All corrected.
+
+Capturing GAME OVER properly showed a new gap: her beret turns green when she
+takes the "lost" pose, because that frame has no overlay. A static check of
+every frame entry then found more, among them a pose table that the EXP-0051
+record scan does not recognise. That is CAM-033 (EXP-0069).

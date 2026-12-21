@@ -25,8 +25,8 @@ dump of each screen (`local/evidence/EXP-0067/figures/`):
 
 Hypothesis: letting this routine load a dimmed green palette and the reds when
 the human's classic mark (`+0x11F` = 1) is set gives the figure a green suit
-and a red beret from its first frame on both screens, and changes nothing for
-anyone else.
+from its first frame on both screens, makes the overlay cells red wherever they
+are drawn, and changes nothing for anyone else.
 
 ## Controlled change and prediction
 
@@ -52,14 +52,14 @@ reach the title.
 
 | Input | SHA-256 | Bytes |
 |---|---|---|
-| `EXP-0027/build_combined.py` | `e53a4b0c…b72b9623` | 36,072 |
+| `EXP-0027/build_combined.py` (as built) | `e53a4b0c…b72b9623` | 36,072 |
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
 | `CONT.Z` | `39ba4611…912de4d2` | 26,623 |
 | `0.BIN` | `01f65b36…bf64537d` | 291,368 |
-| `figure_colours.py` | `fa517f8d…614640ee` | 6,240 |
+| `figure_colours.py` (as built) | `fa517f8d…614640ee` | 6,240 |
 | `build.sh` | `4efd4817…87490b54` | 976 |
 | `equivalence.py` | `fff87a64…c68cd9ae` | 2,886 |
-| `figures.py` | `1df32fca…286bda2c` | 3,586 |
+| `figures.py` | `9337a9e6…cb6b23d2` | 3,840 |
 | `run.sh` | `7638937b…c067b69e` | 1,522 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build, the
@@ -95,16 +95,31 @@ Rounds are decided by debugger writes of life and the round timer
   countdown and after Start, when she lights up to her fight green
   (`over-0320.png`, `continue-0420.png`), with no cart and 4 MiB. The control
   is blue until Start. Regular Cammy is blue with a blue beret.
-- **GAME OVER.** The one shot of it (`over-1600.png`) shows no figure.
+- **GAME OVER.** The figure stays on screen for about 100 frames after the
+  countdown. Classic's suit is green there (blue on the control). Her beret is
+  red in the first shot (`late-classic-none/over-1460.png`) and green in the
+  next (`over-1480.png`): her pose changes to frame entries `BE00` and `BE10`,
+  which have no beret overlay (EXP-0051), so this option cannot colour it. The
+  control shows the same with blue. This is a gap in the overlay set: CAM-033.
 - **Name entry.** By eye, classic is green with a red beret from the first shot
-  that shows her, 10 frames in (`entry-0020.png`), with no cart and 4 MiB. The
+  that shows her, 10 frames in (`entry-0010.png`), with no cart and 4 MiB. The
   control's beret is lilac, and regular Cammy is blue. Bank `0x51` holds the
   reds in all of classic's shots; on the control it holds the same leftover
   colours as in regular Cammy's run.
 - **Runs.** All four reached the title with no hit on the exception vectors that
   `observe.py` watches.
-- `cammy-none` took its `over` and `continue` shots with an earlier version of
-  `figures.py`, which stopped at GAME OVER and took no shots after Start.
+- The control's first name-entry shot (`entry-0002`) has bank `0x67` part-way
+  from the dimmed blue to the fight green: the blue jacket EXP-0065 saw in that
+  state's first frame was this routine's stock palette being lit up.
+- After the builds, round 16 changed only docstrings in `build_combined.py` and
+  `figure_colours.py`.
+- Script versions: the cold-boot runs took their shots with earlier versions of
+  `figures.py` (fewer shot times; `cammy-none`'s `over` and `continue` before the
+  shots after Start were added; not kept). After review round 16 the `over` and
+  `continue` legs were taken again with the version above, from each run's
+  `fight1-active.mc0`, into the `late-*` folders. `pose/pose.log` logs the
+  record pointer `+0x18` on the image from the lost match to the title (hand-run,
+  script not kept).
 
 | Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
 |---|---|---|
@@ -152,14 +167,36 @@ Rounds are decided by debugger writes of life and the round timer
 | `classic-extram4/continue-0420.png` | `5cb78ad1…cc21b52e` | 4,357 |
 | `control-classic/continue-0420.png` | `5cb78ad1…cc21b52e` | 4,357 |
 | `classic-none/over-1600.png` | `828e7626…583cab01` | 3,957 |
+| `classic-none/entry-0010.png` | `5abe7340…06c81a0d` | 5,074 |
+| `classic-extram4/entry-0010.png` | `5abe7340…06c81a0d` | 5,074 |
+| `cammy-none/entry-0010.png` | `6109208f…d8734bad` | 5,092 |
+| `control-classic/entry-0010.png` | `63d2d495…80284fac` | 5,094 |
+| `pose/pose.log` | `56aca8d5…8b8e9234` | 2,657 |
+| `late-classic-none/over.log` | `0a1bb1ea…43f3756a` | 14,275 |
+| `late-classic-none/continue.log` | `caf0c045…bf71e0b5` | 8,035 |
+| `late-classic-none/over-1460.png` | `1ec8ba63…155e3de9` | 4,988 |
+| `late-classic-none/over-1480.png` | `29d802a5…880942c6` | 6,407 |
+| `late-classic-extram4/over.log` | `922dec3e…fd6fd7ef` | 14,273 |
+| `late-classic-extram4/continue.log` | `f5a8bfe4…283a7394` | 8,033 |
+| `late-classic-extram4/over-1460.png` | `1ec8ba63…155e3de9` | 4,988 |
+| `late-classic-extram4/over-1480.png` | `29d802a5…880942c6` | 6,407 |
+| `late-cammy-none/over.log` | `5ff3d0ba…faf70eeb` | 14,183 |
+| `late-cammy-none/continue.log` | `321f4295…d7d9295c` | 7,961 |
+| `late-cammy-none/over-1460.png` | `67f23216…6bbba8a5` | 5,004 |
+| `late-cammy-none/over-1480.png` | `49db02ed…1bef5066` | 6,417 |
+| `late-control-classic/over.log` | `a931d7f5…c6b97ce3` | 14,279 |
+| `late-control-classic/continue.log` | `8b6f6bd9…e4698da5` | 8,039 |
+| `late-control-classic/over-1460.png` | `5f1ed8fe…adc68595` | 5,005 |
+| `late-control-classic/over-1480.png` | `49db02ed…1bef5066` | 6,417 |
 
 `first/` holds a superseded pass (stopped; Start pressed too early).
 
 ## Conclusion and uncertainty
 
-Classic Cammy's figure has her own colours on the continue and name-entry
-screens; other fighters' copies are unchanged in the model.
+Classic Cammy's figure has her own suit colours on the continue, GAME OVER and
+name-entry screens, and a red beret in every pose that has an overlay; other fighters' copies are unchanged in the model.
 
+- The beret still follows the suit in her "lost" pose under GAME OVER (CAM-033).
 - The dimmed green is a choice made by hand, not arcade data.
 - Not covered: a human P2 (model only), her second variant in the emulator
   (model only), other fighters in the emulator, 1 MiB and other carts, and a

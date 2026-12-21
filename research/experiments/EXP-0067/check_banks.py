@@ -35,6 +35,8 @@ def words(colours: tuple[int, ...]) -> str:
 
 
 def main() -> None:
+    if len(sys.argv) < 2:
+        raise SystemExit("no logs given")
     bad = 0
     for path in sys.argv[1:]:
         want_marks, want_vs, want_demo = WANT[Path(path).stem]

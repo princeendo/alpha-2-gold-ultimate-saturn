@@ -9,7 +9,7 @@ LABEL-NNNN.png NNNN frames later, for the frames in SHOTS, while the main state
 is 1.3 (continue) or 1.4 (GAME OVER, name entry); ``start FRAME`` presses Start
 at that frame and adds shots right after it. For each shot it prints the state,
 the human's ID, variant and classic mark, the CRAM shadow banks the figure uses
-and the VDP1 sprites per bank.
+and the VDP1 sprites per bank. Exits 1 without a shot or if Start was never pressed.
 """
 
 import sys
@@ -24,7 +24,7 @@ import fight  # noqa: E402
 sprites = import_module("research.experiments.EXP-0067.portraits").sprites
 ACTIVE = (1, 2, 2, 1)
 ROUTINE = "06022648"
-SHOTS = (2, 10, 20, 40, 80, *range(160, 2401, 160))
+SHOTS = (2, 10, 20, 40, 80, *range(160, 1441, 160), *range(1460, 1621, 20))
 BANKS = (0x51, 0x60, 0x62, 0x63, 0x66, 0x67, 0x7A)
 SCREENS = ((1, 3), (1, 4))
 BUDGET = 25000
@@ -54,7 +54,7 @@ def main() -> None:
             agent.write("workramh", 0x4F3CD, b"\x01")
         pad.advance(1 if state["main"][1] in (3, 4) else 5)
     after = {press + n for n in (0, 6, 12, 20, 30, 45, 60, 90)} if press > 0 else set()
-    at = 0
+    at, shots, pressed = 0, 0, False
     for frame in sorted({*SHOTS, *after}):
         pad.advance(frame - at)
         at = frame
@@ -64,11 +64,13 @@ def main() -> None:
         if frame == press:
             pad.hold("start", 2)
             at += 3
+            pressed = True
             print("pressed Start at", frame, flush=True)
             continue
         path = run / f"{label}-{frame:04d}.png"
         path.unlink(missing_ok=True)
         agent.screenshot(path)
+        shots += 1
         slot = 0x4F584 + (0 if agent.read("workramh", 0x4F3AC, 1)[0] & 1 else 0x400)
         who = [agent.read("workramh", slot + o, 1).hex() for o in (0xA2, 0xCC, 0x11F)]
         print("shot", path.name, "main", *state["main"], "id variant mark", *who)
@@ -78,6 +80,8 @@ def main() -> None:
             row = agent.read("workramh", 0x53C0C + 32 * bank, 32)
             print(f"bank {bank:02X}", row.hex(), flush=True)
     print("end", fight.snapshot(agent), flush=True)
+    if not shots or (press > 0 and not pressed):
+        raise SystemExit("the screen ended too early")
 
 
 if __name__ == "__main__":

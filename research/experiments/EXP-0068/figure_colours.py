@@ -1,4 +1,4 @@
-"""Classic Cammy's green suit and red beret on the continue, GAME OVER and
+"""Classic Cammy's green suit and overlay reds on the continue, GAME OVER and
 name-entry figure (CAM-030, CAM-029; EXP-0068).
 
 usage: figure_colours.py           print the new 0.BIN block as a listing

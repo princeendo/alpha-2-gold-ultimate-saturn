@@ -116,7 +116,8 @@ with ``--figure-colours off`` it reproduces the EXP-0066 image.
 Cammy her green suit and red beret on the continue, GAME OVER and name-entry
 figure (CAM-030, CAM-029; EXP-0068): ``CONT.Z`` holds her dimmed palette and the
 reds after its palette table, and the figure's palette routine in ``0.BIN``
-loads them when the classic mark is set. ``--figure-colours off`` keeps the
+loads them when the classic mark is set (the beret needs an overlay in the
+pose shown). ``--figure-colours off`` keeps the
 stock routine and reproduces the EXP-0067 image.
 """
 
