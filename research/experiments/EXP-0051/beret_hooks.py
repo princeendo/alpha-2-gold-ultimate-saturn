@@ -15,6 +15,8 @@ from the first entry, ``FRAMES``); new layouts and the grown cell table
 follow, and the table descriptor (``DESCRIPTOR``, copied to ``0x0600C06C``
 and ``0x0600C16C``) is repointed. The slot allocator and decode list are
 sized from the entry total, so the parts are real parts of the frame.
+``poses=True`` (EXP-0069) adds the 74-record array of thrown poses that the
+64-record limit of ``find_records`` skips, and the ``POSE_BOX`` berets.
 
 Per part drawn by variant C (EXP-0051 Task 1):
 
@@ -218,16 +220,17 @@ def new_entry(entry: Entry, overlays: list[tuple[int, int]], layout: int) -> byt
 
 
 def find_records(
-    z: bytes, base: int, starts: set[int], frames: int, region
+    z: bytes, base: int, starts: set[int], frames: int, region, limit: int = 64
 ) -> list[int]:
     """Animation records: 12 bytes, ``count, flags, frame offset (signed, from
     ``frames``)``, chained until flag bit 15; arrays found from absolute longs
-    into ``region`` and from the end of a found array."""
+    into ``region`` and from the end of a found array. Arrays longer than
+    ``limit`` are skipped."""
     lo, hi = region
 
     def walk(p):
         rows = []
-        while p + 12 <= hi and len(rows) < 64:
+        while p + 12 <= hi and len(rows) < limit:
             count, flags, offset = struct.unpack_from(">HHh", z, p)
             if not (1 <= count <= 0xFFF and frames + offset in starts):
                 return None
@@ -281,6 +284,39 @@ BERET_BOX = {
     0xD4DC: (44, -46, 52, -38),
     0xD548: (52, -22, 60, -14),
 }
+# EXP-0069 (``poses``): thrown and "lost" poses, and EXP-0051 frames where
+# ``top_beret`` took a sleeve or the suit, drawn by eye the same way.
+POSES_LIMIT = 128  # records; the longest array has 74
+POSE_BOX = {
+    0xBE00: (-6, -97, 5, -88),
+    0xBE10: (-2, -91, 2, -89),
+    0xC300: (21, -87, 24, -85),
+    0xC310: (20, -90, 28, -83),
+    0xC5C4: (-43, -91, -32, -84),
+    0xC810: (21, -87, 24, -85),
+    0xCA04: (-40, -55, -28, -49),
+    0xCABC: (37, -63, 41, -60),
+    0xCB10: (53, -63, 57, -60),
+    0xCF98: (-44, -6, -33, 0),
+    0xD180: (6, -31, 17, -29),
+    0xD1BC: (-8, -2, 2, 1),
+    0xD1F4: (-14, -49, -7, -47),
+    0xD4BC: (-1, -103, 9, -97),
+    0xD5E0: (-6, -6, 5, -1),
+    0xD608: (33, -21, 41, -14),
+    0xD628: (44, -60, 52, -54),
+    0xD6F0: (28, -50, 36, -44),
+    0xD714: (50, -4, 57, 4),
+    0xD75C: (39, -12, 44, -4),
+    0xD794: (-9, -6, 1, -1),
+    0xD7CC: (-48, -9, -40, -1),
+    0xD80C: (-58, -27, -50, -20),
+    0xD964: (-56, -28, -48, -21),
+    0xD9A4: (-74, -10, -67, -2),
+    0xD9F8: (-58, -13, -52, -5),
+}
+# No beret in view: ``top_beret`` marks the shoulder, a sleeve or the suit.
+POSE_HIDDEN = frozenset({0xCAD0, 0xCB28, 0xCC0C, 0xD1A0, 0xD26C})
 
 
 def boxed(box):
@@ -293,24 +329,27 @@ def boxed(box):
     }
 
 
-def plan(zs, tiles, frames=FRAMES, records=RECORDS):
+def plan(zs, tiles, frames=FRAMES, records=RECORDS, poses=False):
     """(overlay keys (cell, mask), per Z {entry: [(part, overlay cell)]}): each
     entry a record reaches gets its own frame's beret
     (``frame_masks``); equal (cell, mask) pairs share one overlay cell."""
     bm = import_module("research.experiments.EXP-0051.beret_masks")
     keys: dict[tuple[int, bytes], int] = {}
     out = []
+    boxes = BERET_BOX | POSE_BOX if poses else BERET_BOX
+    hidden = NO_BERET | POSE_HIDDEN if poses else NO_BERET
+    limit = POSES_LIMIT if poses else 64
     for z, base in zs:
         entries = parse_entries(z, frames)
-        recs = find_records(z, base, set(entries), frames[0], records)
+        recs = find_records(z, base, set(entries), frames[0], records, limit)
         reached = {frames[0] + struct.unpack_from(">h", z, r + 4)[0] for r in recs}
         plans = {}
-        for a in sorted(reached - NO_BERET):
+        for a in sorted(reached - hidden):
             e = entries[a]
             pos = fs.layout(z, e.layout - base, e.total)
             rule = sc.beret if a in HAIR_SHARE else bm.top_beret
-            if a in BERET_BOX:
-                rule = boxed(BERET_BOX[a])
+            if a in boxes:
+                rule = boxed(boxes[a])
             m = bm.frame_masks(e.cells, pos, tiles, rule)
             plans[a] = [
                 (k, keys.setdefault((e.cells[k][0], mask), FIRST_NEW + len(keys)))
@@ -341,12 +380,14 @@ def grow_z(
     descriptor=DESCRIPTOR,
     table=cc.TABLE_OFFSET,
     ncells=NCELLS,
+    poses=False,
 ) -> bytes:
     """Z with relocated beret entries, new layouts and the grown table (module doc)."""
     assert int.from_bytes(z[descriptor : descriptor + 4], "big") == base + table
     assert len(z) == table + 3 * (ncells + 1)
     entries = parse_entries(z, frames)
-    recs = find_records(z, base, set(entries), frames[0], records)
+    limit = POSES_LIMIT if poses else 64
+    recs = find_records(z, base, set(entries), frames[0], records, limit)
     moved = sorted(overlays)
     new_at, at = {}, table
     for a in moved:
@@ -383,12 +424,12 @@ def room(cha: bytes, zs: list[bytes]) -> None:
         raise ValueError(f"CHA {len(cha)} > {CHA_ROOM} or a Z > {Z_ROOM}")
 
 
-def grow(cha, zs, tiles):
+def grow(cha, zs, tiles, poses=False):
     """(new CHA, new Z files) for ``zs`` = [(data, load base)]."""
-    keys, overlays = plan(zs, tiles)
+    keys, overlays = plan(zs, tiles, poses=poses)
     new_cha, offsets = grow_cha(cha, tiles, keys)
     new_zs = [
-        grow_z(z, b, ov, offsets, len(new_cha))
+        grow_z(z, b, ov, offsets, len(new_cha), poses=poses)
         for (z, b), ov in zip(zs, overlays, strict=True)
     ]
     room(new_cha, new_zs)

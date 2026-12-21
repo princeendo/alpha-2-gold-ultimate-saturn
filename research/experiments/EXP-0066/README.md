@@ -313,7 +313,7 @@ leg's route:
 
 Scripts: `build.sh` as run `dad01c9c…e5d538fc` (890 B; commit `044312e`); on
 2026-12-21 EXP-0067 added its new option's `off` value to both builds, so they stay as
-recorded: then `4669f56a…e55642ac`, and with EXP-0068's `--figure-colours off` now `87f4b3a8…3daab530` (1,064 B), not rerun, though EXP-0067's control, the
+recorded: then `4669f56a…e55642ac`, and with EXP-0068's `--figure-colours off` `87f4b3a8…3daab530` (1,064 B), and with EXP-0069's `--pose-berets off` now `3e602fe4…0f4fdc69` (1,100 B), not rerun, though EXP-0067's control, the
 same options through its own `build.sh`, has this image's Track 1 hash; `shin.sh` as run
 `de87be0f…bf1b597f` (4,189 B; that version not kept); since the run it changed only in its header comment, in taking a
 relative RUN or SRC from the caller's folder, in its EXIT trap reading

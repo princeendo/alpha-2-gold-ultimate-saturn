@@ -3397,3 +3397,16 @@ Capturing GAME OVER properly showed a new gap: her beret turns green when she
 takes the "lost" pose, because that frame has no overlay. A static check of
 every frame entry then found more, among them a pose table that the EXP-0051
 record scan does not recognise. That is CAM-033 (EXP-0069).
+
+## 2026-12-21 — EXP-0069 the red beret in thrown and "lost" poses (CAM-033)
+
+The pose table was no special format: it is an ordinary animation array of 74
+records, and the EXP-0051 scan gave up at 64. It holds the poses Cammy takes
+while she is thrown, so every throw showed a green beret. Including it, and
+boxing the beret by hand where the automatic rule fails, covers those poses and
+the last GAME OVER one.
+
+Looking at every overlay again turned up eight that were wrong since EXP-0051,
+among them a red thigh stripe on a standing kick. They are corrected in the same
+option. The first throw logs read the sprite list too early and gave
+the previous pose's count; `thrown.py` now reads each pose's last frame.

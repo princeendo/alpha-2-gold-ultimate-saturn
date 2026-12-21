@@ -548,3 +548,8 @@ Not covered: supers, continues, arcade scene changes on the final image
 (Task 6 build only), Alpha single-pose pixel diffs (the fight replaces them),
 P2 `Z_ROOM` past `0x060DB774` and slot sharing between the two fighters
 (static review, open), physical Saturn.
+
+Follow-up (2026-12-21, [EXP-0069](../EXP-0069/README.md)): the record scan above
+skipped one 74-record array (its limit is 64), the thrown poses, and eight
+overlays here lie on a sleeve, a thigh stripe or the suit, or miss half of the
+beret. `--pose-berets on` corrects both.

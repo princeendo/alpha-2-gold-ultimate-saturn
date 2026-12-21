@@ -97,7 +97,8 @@ checks (wrong marks, missing portraits, missing files); both were rerun with the
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.
 EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`
-to `build.sh` (now `f80745ec…84f72fdd`, 946 B); its control build reproduces
+to `build.sh` (then `f80745ec…84f72fdd`, 946 B; with EXP-0069's
+`--pose-berets off` now `1678cc4a…1755f75b`, 982 B, not rerun); its control build reproduces
 this image. `figures/` holds one screenshot, VDP1 dump and work-RAM dump each of
 the continue and name-entry screens, taken by hand for EXP-0068.
 

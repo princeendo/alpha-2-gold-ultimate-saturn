@@ -57,7 +57,7 @@ reach the title.
 | `CONT.Z` | `39ba4611…912de4d2` | 26,623 |
 | `0.BIN` | `01f65b36…bf64537d` | 291,368 |
 | `figure_colours.py` (as built) | `fa517f8d…614640ee` | 6,240 |
-| `build.sh` | `4efd4817…87490b54` | 976 |
+| `build.sh` (as run) | `4efd4817…87490b54` | 976 |
 | `equivalence.py` | `fff87a64…c68cd9ae` | 2,886 |
 | `figures.py` | `9337a9e6…cb6b23d2` | 3,840 |
 | `run.sh` | `7638937b…c067b69e` | 1,522 |
@@ -112,7 +112,9 @@ Rounds are decided by debugger writes of life and the round timer
   from the dimmed blue to the fight green: the blue jacket EXP-0065 saw in that
   state's first frame was this routine's stock palette being lit up.
 - After the builds, round 16 changed only docstrings in `build_combined.py` and
-  `figure_colours.py`.
+  `figure_colours.py`. EXP-0069 added `--pose-berets off` to both builds in
+  `build.sh` (now `5a8ac11a…39b151eb`, 1,031 B, not rerun); its control
+  reproduces this image.
 - Script versions: the cold-boot runs took their shots with earlier versions of
   `figures.py` (fewer shot times; `cammy-none`'s `over` and `continue` before the
   shots after Start were added; not kept). After review round 16 the `over` and
@@ -194,9 +196,11 @@ Rounds are decided by debugger writes of life and the round timer
 ## Conclusion and uncertainty
 
 Classic Cammy's figure has her own suit colours on the continue, GAME OVER and
-name-entry screens, and a red beret in every pose that has an overlay; other fighters' copies are unchanged in the model.
+name-entry screens, and a red beret in every pose that has an overlay; other
+fighters' copies are unchanged in the model.
 
-- The beret still follows the suit in her "lost" pose under GAME OVER (CAM-033).
+- On this image the beret still follows the suit in her "lost" pose under GAME
+  OVER; EXP-0069 fixes that (CAM-033).
 - The dimmed green is a choice made by hand, not arcade data.
 - Not covered: a human P2 (model only), her second variant in the emulator
   (model only), other fighters in the emulator, 1 MiB and other carts, and a

@@ -46,12 +46,12 @@ def classic_hooks() -> list[Hook]:
 GROWN = ("PL1E_CHA.BIN", "PL1E0.Z", "PL1E1.Z")
 
 
-def classic_files(files: dict[str, bytes]) -> dict[str, bytes]:
-    """The three grown files, from these."""
+def classic_files(files: dict[str, bytes], poses: bool = False) -> dict[str, bytes]:
+    """The three grown files, from these; ``poses``: with EXP-0069's berets."""
     bh = import_module("research.experiments.EXP-0051.beret_hooks")
     sc = import_module("research.experiments.EXP-0049.set_census")
     z0, z1, cha = files["PL1E0.Z"], files["PL1E1.Z"], files["PL1E_CHA.BIN"]
     _, _, tiles, _frames = sc.from_bytes(z0, cha)
     zs = list(zip([z0, z1], bh.Z_BASES, strict=True))
-    new_cha, (n0, n1) = bh.grow(cha, zs, dict(enumerate(tiles)))
+    new_cha, (n0, n1) = bh.grow(cha, zs, dict(enumerate(tiles)), poses)
     return {"PL1E_CHA.BIN": new_cha, "PL1E0.Z": n0, "PL1E1.Z": n1}

@@ -40,6 +40,7 @@ def test_cammy_shin_follows_the_final_demo_by_default(
         winner_beret=None,
         portrait_beret=None,
         figure_colours=None,
+        pose_berets=None,
         **dict.fromkeys(names),
     )
     build_combined.fill_defaults(args)

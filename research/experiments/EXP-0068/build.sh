@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the EXP-0068 image (--figure-colours on, the default). Its control is the
+# Build the EXP-0068 image (--figure-colours on, the default; --pose-berets off). Its control is the
 # EXP-0067 image: with --figure-colours off the builder must reproduce it.
 # usage: build.sh EVIDENCE-DIR
 set -euo pipefail
@@ -15,6 +15,6 @@ build() {
         local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin "${@:2}"
 }
 rm -rf build/EXP-0068/image build/EXP-0068/control
-build build/EXP-0068/image > "$ev/build-image.log"
-build build/EXP-0068/control --figure-colours off > "$ev/build-control.log"
+build build/EXP-0068/image --pose-berets off > "$ev/build-image.log"
+build build/EXP-0068/control --figure-colours off --pose-berets off > "$ev/build-control.log"
 shasum -a 256 build/EXP-0068/*/*"(Track 1).bin" | tee "$ev/tracks.sha256"

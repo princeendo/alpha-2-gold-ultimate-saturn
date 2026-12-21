@@ -30,7 +30,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--map-beret {on,off}] [--hud-beret {on,off}]
                          [--start-cue {on,off}] [--winner-beret {on,off}]
                          [--cammy-shin {on,off}] [--portrait-beret {on,off}]
-                         [--figure-colours {on,off}]
+                         [--figure-colours {on,off}] [--pose-berets {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -118,7 +118,10 @@ figure (CAM-030, CAM-029; EXP-0068): ``CONT.Z`` holds her dimmed palette and the
 reds after its palette table, and the figure's palette routine in ``0.BIN``
 loads them when the classic mark is set (the beret needs an overlay in the
 pose shown). ``--figure-colours off`` keeps the
-stock routine and reproduces the EXP-0067 image.
+stock routine and, with ``--pose-berets off``, reproduces the EXP-0067 image.
+``--pose-berets on`` (the default with ``--select-cue on``) gives classic Cammy's
+thrown and "lost" poses the red beret overlay too (CAM-033, EXP-0069).
+``--pose-berets off`` reproduces the EXP-0068 image.
 """
 
 import argparse
@@ -652,6 +655,8 @@ def fill_defaults(args: argparse.Namespace) -> None:
         args.portrait_beret = args.select_cue
     if args.figure_colours is None:
         args.figure_colours = args.select_cue
+    if args.pose_berets is None:
+        args.pose_berets = args.select_cue
     if args.cammy_shin is None:
         args.cammy_shin = "on" if args.cammy_demo == "final" else "off"
 
@@ -680,12 +685,14 @@ def main() -> None:
     parser.add_argument("--winner-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--portrait-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--figure-colours", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--pose-berets", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
     portrait_flag = "--portrait-beret" if args.portrait_beret else "--select-cue"
     figure_flag = "--figure-colours" if args.figure_colours else "--select-cue"
+    pose_flag = "--pose-berets" if args.pose_berets else "--select-cue"
     fill_defaults(args)
     try:
         classic = resolve_classic(args.cammy_demo, args.classic_cammy)
@@ -697,6 +704,8 @@ def main() -> None:
         parser.error(f"{portrait_flag} on needs classic Cammy")
     if args.figure_colours == "on" and not classic:
         parser.error(f"{figure_flag} on needs classic Cammy")
+    if args.pose_berets == "on" and not classic:
+        parser.error(f"{pose_flag} on needs classic Cammy")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
@@ -730,7 +739,10 @@ def main() -> None:
     grown = {}
     if classic:
         patch = import_module("research.experiments.EXP-0048.classic")
-        grown = patch.classic_files({n: merged.get(n, files[n]) for n in patch.GROWN})
+        grown = patch.classic_files(
+            {n: merged.get(n, files[n]) for n in patch.GROWN},
+            poses=args.pose_berets == "on",
+        )
     if args.cammy_ending == "on":
         # After the merge: ENDING.Z grows; the 0.BIN literals are checked stock.
         ending = import_module("research.experiments.EXP-0054.ending")
