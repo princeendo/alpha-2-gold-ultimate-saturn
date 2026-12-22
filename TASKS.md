@@ -230,3 +230,10 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   covered: reading the scene routines (positions and palette loads are known
   only for the captured frames), run-time effects, whole-scene composites,
   Cammy's ending. Recorded in [EXP-0073](research/experiments/EXP-0073/README.md).
+- **ART-004 · DONE** — Dan's scene routine read: it sets the layer scrolls per
+  scene, loads 22 palette banks for scene 3 and makes picture objects whose
+  position, animation and colour word come from an 85-entry table in
+  `ENDING.Z`. Drawn from `0.BIN`, `ENDING.Z` and his pack alone, his three
+  scenes equal the captures pixel for pixel (D-089). Not covered: the other
+  17 routines, objects that move or follow a layer, the text. Recorded in
+  [EXP-0074](research/experiments/EXP-0074/README.md).

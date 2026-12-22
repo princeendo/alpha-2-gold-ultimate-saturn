@@ -3703,3 +3703,25 @@ Rejected or corrected on the way:
   time. Disproven: each index showed one colour, equal to the pack's. The
   matcher had dropped banks partly hidden behind sprites; the pack's palette
   is now the default and only other banks are searched for.
+
+## 2026-12-22 — Dan's ending drawn from his scene routine (EXP-0074, ART-004)
+
+[EXP-0074](research/experiments/EXP-0074/README.md) reads Dan's scene routine
+and the picture object table and draws his three scenes from `0.BIN`,
+`ENDING.Z` and his pack alone: each equals its captured still pixel for pixel
+(D-089). No image byte changed.
+
+Rejected or corrected on the way:
+
+- Hypothesis: the VDP1 command list shadow in work RAM (near `0x06056358`)
+  can be read in order as a frame's sprites. Disproven: it is a pool that
+  keeps old commands. Six stale tiles at frame 300 gave a wrong origin rule
+  (x − 16, y − 64); the tracer no longer logs sprites. The rule in D-089
+  comes from object 9's 67 commands in the frame-1490 dump and the pixel
+  comparison.
+- EXP-0073 listed "table and floor strips" of Dan's third scene as not
+  reproduced (84.1%). They are plain NBG0 and sprite pixels: the static
+  drawing gives 100%. That was a limit of the fit.
+- The object table rule does not explain every fitted record of other
+  endings (M. Bison's `00D0` sits 32 right and 72 up of it). Not followed up:
+  one routine for this experiment.
