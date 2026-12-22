@@ -271,9 +271,7 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   `950727`) as `SRC-005` ([references/README.md](references/README.md),
   [references/sfa_roms.tsv](references/sfa_roms.tsv)) and mapped its 68000
   ending mode (`0x019F2C`, table `0x01A0F8`) for follow-up capture.
-- **ART-009 · READY** — Capture all 13+1 CPS-2 *Street Fighter Alpha* (`sfa`,
-  `SRC-005`) endings via `0x019F2C` / `0x01A0F8` (especially M. Bison's `0A`
-  ending with Cammy) and compare CPS-2 `sfz2al`/`sfz2alj` (`SRC-002`) endings
-  against the 86 Saturn stills (`384x224` `7:8` PAR vs. `352x224`, CPS-2
-  brightness/blend effects, regional checks), folding the results into
-  [docs/ending_art_profile.md](docs/ending_art_profile.md).
+- **ART-009 · DONE** — [EXP-0078](research/experiments/EXP-0078/README.md)
+  captured all 13+1 SRC-005 routes and compared all 86 Saturn stills with
+  both SRC-002 sets. Bison's European ending shows Rose. See the
+  [art profile](docs/ending_art_profile.md#5-arcade-comparison).

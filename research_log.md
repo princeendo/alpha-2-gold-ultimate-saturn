@@ -3840,3 +3840,11 @@ and wrote the asset-free style and character guide in
   timer `0xFFAE09`, and the 13 character ending routine pointers at `0x01A0F8`
   (`0x0499A4`..`0x04C950`, M. Bison `0A` at `0x04C264`). Stopping before the
   `ART-009` capture pass per Colin's quota checkpoint request.
+
+## 2026-12-22 — ART-009 · EXP-0078
+
+Attract-mode injection stalled. Entering via Coin and Start exposed all
+14 Alpha routes and 18 per Alpha 2 region. The expected Cammy appearance
+was absent in the European Bison sequence. FF8192 changed dialogue while
+the sampled panels stayed identical. Both regions yielded 47 exact RGB444
+matches to the 86 Saturn stills. See [EXP-0078](research/experiments/EXP-0078/README.md).

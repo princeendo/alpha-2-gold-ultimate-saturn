@@ -255,7 +255,7 @@ The parent CPS-2 set `sfa.zip` (*Street Fighter Alpha: Warriors' Dreams*, Europe
 `950727`, cataloged as `SRC-005` in [references/README.md](../references/README.md))
 verified clean in MAME 0.289 (`384 × 224 @ 59.637405 Hz`). Static disassembly of
 its decrypted 68000 opcode space (`A5 = 0xFF8000`) locates its ending dispatcher
-for follow-up capture (`ART-009`):
+used in ART-009:
 
 - **Gameplay & Ending State Words:** `$0(a5)` (`0xFF8000`) = `0x0002`, `$4(a5)`
   (`0xFF8004`) = `0x000A` (`0x019F2C`, set by post-clear `0x005792`), `$8(a5)`
@@ -270,3 +270,36 @@ for follow-up capture (`ART-009`):
   `0x04AA78`, `05` Adon `0x04AFE4`, `06` Sodom `0x04B3F6`, `07` Guy `0x04B74A`,
   `08` Birdie `0x04BA54`, `09` Rose `0x04BDBA`, `0A` M. Bison `0x04C264`,
   `0B` Sagat `0x04C452`, `0C` Dan `0x04C950` (plus `0D` at `0x01A0F8 + 0x34`).
+
+## 5. Arcade comparison
+
+[EXP-0078](../research/experiments/EXP-0078/README.md) sampled all 13
+European Alpha endings and Dramatic Battle. **Bison's 0A scene shows Rose.**
+The 224 × 128 window at (80,16) pans up from her fallen body to Bison's
+raised hand and blue flame. His cap, cape and foreshortened arm are useful
+references. No Cammy appears in the 1,253 consecutive frames through the
+fighter sequence. Slot 0D (pointer 0x0548B2) shows Ken and Ryu on a thank-you
+card with a coming-soon banner.
+
+### Translating Alpha 2 art to Saturn
+
+- Work in native pixels. CPS-2's 384 × 224 raster at 7:8 pixel aspect
+  displays as 336 × 224. Apply that correction to previews only. In the
+  352 × 224 Saturn raster, the centre moves from x=192 to 176. The arcade
+  search used each Saturn crop's original dimensions. 84 of 86 selected
+  crops start at y=16 against Saturn y=24. Ryu 05 and 06 scored best at y=8.
+- In each region **47 of 86** selected crops reproduce every Saturn pixel
+  after dropping the low nibble of each arcade channel. For those pairs a
+  level n gives 17n in MAME and 16n in the Saturn still. For example, a
+  full highlight is #FFFFFF versus #F0F0F0. This accounts for the brighter
+  appearance of Bison 01 and 02 without changing a single channel
+  value inferred from the high nibble.
+- Keep effects separate from base colours. Guy 04's bright impact flash
+  raises the mean channel level from 182.8 on Saturn to 215.1 in the
+  selected arcade frame. Bison 03–04 combine a body, a blue tint and
+  a changing face overlay. The sampled composites differ even after
+  quantization. Avoid deriving a fixed blend ratio from unmatched phases.
+- Asia and Japan give identical RGB crops for 85 selected pairs despite
+  different dialogue. Zangief 04 selects different moments in the snow
+  (5560 and 4920). The observed difference does not establish a regional
+  redraw. See [per-still measurements](../research/experiments/EXP-0078/matches.csv).
