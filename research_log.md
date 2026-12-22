@@ -3410,3 +3410,15 @@ Looking at every overlay again turned up eight that were wrong since EXP-0051,
 among them a red thigh stripe on a standing kick. They are corrected in the same
 option. The first throw logs read the sprite list too early and gave
 the previous pose's count; `thrown.py` now reads each pose's last frame.
+
+Review round 17 (EXP-0066 to EXP-0069, on `be60a9a`): the code reviewer found
+beret pixels still green in `D4D0`, `CC0C`, `D2CC`, `CA78` and `CA84`. A search of
+every frame for small suit-coloured patches by the head added `C0CC`, `C344`,
+`CEE4`, `CC30` and `D32C`; all ten now have boxes. The scripts reviewer found that
+`check_poses.py` passed files without the thrown poses, that `check_banks.py` did
+not check that the VS screen draws the beret bank, that a two-pad run hung when
+Mednafen did not start, that an `over` leg could pass without GAME OVER, that
+short records got no shot, and that no test covered how two options reach the
+files. The records reviewer found four wrong counts in the EXP-0069 README. All
+corrected; the image was rebuilt and every EXP-0069 run repeated. Clean rounds:
+still zero.

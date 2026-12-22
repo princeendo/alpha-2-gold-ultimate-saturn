@@ -7,8 +7,8 @@ classic Cammy (one Start press on the CAMMY row; ``alpha``: none). P2 does her
 three standing kicks, then P1 walks up and throws her with each strong button,
 both ways, twice. Prints each animation record P2 shows (object ``+0x18``), its
 frame entry, how long it stayed and how many sprites used the overlay bank 0x51
-on its last frame; saves each record's fourth frame as LABEL-RECORD.png. Exits
-1 if she was never thrown.
+on its last frame. A record held for four frames is saved once, at its fourth, as
+LABEL-RECORD.png. Exits 1 if she was never thrown.
 """
 
 import struct
@@ -28,7 +28,9 @@ BASE = bh.Z_BASES[1]
 
 def main() -> None:
     run, label, fighter = Path(sys.argv[1]).resolve(), sys.argv[2], int(sys.argv[3], 16)
-    alpha = "alpha" in sys.argv[4:]
+    alpha = sys.argv[4:] == ["alpha"]
+    if sys.argv[4:] and not alpha:
+        raise SystemExit(__doc__)
     cp.hooks = list  # nothing is poked, so the EXP-0045 files are not needed
     s = cp.Session(run, label, poke=False)
     s.arm()
@@ -48,6 +50,7 @@ def main() -> None:
     s.advance(20)
     watch = fw.Watch(s, {}, 0)
     shown: dict[int, list[int]] = {}  # record: [frames, most overlay sprites]
+    saved: set[int] = set()
     last, held, red = -1, 0, 0
 
     def step(tag: str) -> None:
@@ -69,7 +72,8 @@ def main() -> None:
             # The sprite list lags the record; the last frame's count is kept.
             drawn = sprites(s.agent.read("vdp1vram", 0, 0x80000))
             red = sum(bank == 0x51 for bank, *_ in drawn)
-            if held == 4 and last not in shown:
+            if held == 4 and last not in saved:
+                saved.add(last)
                 s.agent.screenshot(run / f"{label}-{last:04X}.png")
         s.advance(1)
 

@@ -284,24 +284,35 @@ BERET_BOX = {
     0xD4DC: (44, -46, 52, -38),
     0xD548: (52, -22, 60, -14),
 }
-# EXP-0069 (``poses``): thrown and "lost" poses, and EXP-0051 frames where
-# ``top_beret`` took a sleeve or the suit, drawn by eye the same way.
+# EXP-0069 (``poses``): thrown and "lost" poses, and frames where EXP-0051 took
+# a sleeve or the suit, or missed beret pixels, drawn by eye the same way. These
+# boxes win over the lists above.
 POSES_LIMIT = 128  # records; the longest array has 74
 POSE_BOX = {
     0xBE00: (-6, -97, 5, -88),
     0xBE10: (-2, -91, 2, -89),
+    0xC0CC: (19, -97, 32, -93),
     0xC300: (21, -87, 24, -85),
     0xC310: (20, -90, 28, -83),
+    0xC344: (-2, -21, 0, -14),
     0xC5C4: (-43, -91, -32, -84),
     0xC810: (21, -87, 24, -85),
     0xCA04: (-40, -55, -28, -49),
+    0xCA78: (35, -32, 37, -30),
+    0xCA84: (32, -35, 36, -27),
     0xCABC: (37, -63, 41, -60),
     0xCB10: (53, -63, 57, -60),
+    0xCC0C: (-32, -6, -30, -4),
+    0xCC30: (-19, -9, -18, -6),
+    0xCEE4: (-24, -55, -17, -54),
     0xCF98: (-44, -6, -33, 0),
     0xD180: (6, -31, 17, -29),
     0xD1BC: (-8, -2, 2, 1),
     0xD1F4: (-14, -49, -7, -47),
+    0xD2CC: (29, -6, 31, -4),
+    0xD32C: (17, -9, 18, -6),
     0xD4BC: (-1, -103, 9, -97),
+    0xD4D0: (35, -88, 41, -83),
     0xD5E0: (-6, -6, 5, -1),
     0xD608: (33, -21, 41, -14),
     0xD628: (44, -60, 52, -54),
@@ -315,8 +326,8 @@ POSE_BOX = {
     0xD9A4: (-74, -10, -67, -2),
     0xD9F8: (-58, -13, -52, -5),
 }
-# No beret in view: ``top_beret`` marks the shoulder, a sleeve or the suit.
-POSE_HIDDEN = frozenset({0xCAD0, 0xCB28, 0xCC0C, 0xD1A0, 0xD26C})
+# No beret in view: ``top_beret`` marks the shoulder or a sleeve.
+POSE_HIDDEN = frozenset({0xCAD0, 0xCB28, 0xD1A0, 0xD26C})
 
 
 def boxed(box):
@@ -337,7 +348,7 @@ def plan(zs, tiles, frames=FRAMES, records=RECORDS, poses=False):
     keys: dict[tuple[int, bytes], int] = {}
     out = []
     boxes = BERET_BOX | POSE_BOX if poses else BERET_BOX
-    hidden = NO_BERET | POSE_HIDDEN if poses else NO_BERET
+    hidden = (NO_BERET | POSE_HIDDEN) - set(POSE_BOX) if poses else NO_BERET
     limit = POSES_LIMIT if poses else 64
     for z, base in zs:
         entries = parse_entries(z, frames)

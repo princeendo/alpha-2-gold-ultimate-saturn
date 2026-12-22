@@ -59,7 +59,7 @@ reach the title.
 | `figure_colours.py` (as built) | `fa517f8d…614640ee` | 6,240 |
 | `build.sh` (as run) | `4efd4817…87490b54` | 976 |
 | `equivalence.py` | `fff87a64…c68cd9ae` | 2,886 |
-| `figures.py` | `9337a9e6…cb6b23d2` | 3,840 |
+| `figures.py` (`late-*` legs) | `9337a9e6…cb6b23d2` | 3,840 |
 | `run.sh` | `7638937b…c067b69e` | 1,522 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build, the
@@ -121,7 +121,8 @@ Rounds are decided by debugger writes of life and the round timer
   `continue` legs were taken again with the version above, from each run's
   `fight1-active.mc0`, into the `late-*` folders. `pose/pose.log` logs the
   record pointer `+0x18` on the image from the lost match to the title (hand-run,
-  script not kept).
+  script not kept). Round 17 made `figures.py` fail when GAME OVER is not
+  reached (now `dd0b48a8…87c8b8f9`, 3,967 B; run in EXP-0069).
 
 | Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
 |---|---|---|

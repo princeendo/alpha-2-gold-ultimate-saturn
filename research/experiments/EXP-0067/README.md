@@ -78,7 +78,7 @@ as stock; full runs reach the title.
 | `build.sh` (as run) | `1458377f…3b59f77d` | 898 |
 | `portraits.py` | `37687b46…de7ea144` | 5,134 |
 | `equivalence.py` | `9917abed…19eb9c42` | 4,824 |
-| `check_banks.py` | `3b37c080…4e7e6e84` | 3,150 |
+| `check_banks.py` | `a7ec7b26…62060bed` | 3,175 |
 | `changes.py` | `5a621dd0…5dff5882` | 1,211 |
 | `select.sh`, `shots.sh`, `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
 
@@ -93,7 +93,9 @@ Run date 2026-12-21.
 
 After the runs, review round 15 changed four scripts. `launch.sh` now fails
 when Mednafen does not start, and `check_banks.py` and `changes.py` got stricter
-checks (wrong marks, missing portraits, missing files); both were rerun with the same results. In
+checks (wrong marks, missing portraits, missing files); both were rerun with the same results. Round 17 made
+`check_banks.py` require the beret bank on the VS screen too (hash above; rerun
+on the image's logs, all pass). In
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.
 EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`

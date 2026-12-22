@@ -9,8 +9,8 @@ has an overlay must keep the same red pixels, except the ``CORRECTED`` frames.
 Against the control, only the records' frame offsets and the cell table's
 address may change before the table. Prints the records and frames that gain an
 overlay, and draws those and the corrected ones with the overlay in red. Exits 1
-on a difference, a ``CORRECTED`` frame that did not change, or if nothing gained
-an overlay.
+if, in either file, there is a difference, a ``CORRECTED`` frame did not change,
+or a record's frame has no overlay and is not in ``BARE``.
 """
 
 import struct
@@ -26,8 +26,12 @@ bh = import_module("research.experiments.EXP-0051.beret_hooks")
 mk = import_module("research.experiments.EXP-0049.mockup")
 pal = import_module("research.experiments.EXP-0047.palette")
 W, H, COLS, SCALE = 180, 125, 8, 2
-# EXP-0051 overlays on a sleeve or the suit, or on half of the beret.
-CORRECTED = {0xC310, 0xCA04, 0xCABC, 0xCAD0, 0xCB10, 0xCB28, 0xCC0C, 0xD180}
+# EXP-0051 overlays on a sleeve or the suit, or on a part of the beret.
+CORRECTED = {0xC0CC, 0xC310, 0xC344, 0xCA04, 0xCABC, 0xCAD0, 0xCB10, 0xCB28}
+CORRECTED |= {0xCC0C, 0xCEE4, 0xD180, 0xD4D0}
+# Every frame without a beret in view: the coat's hood, then a hidden beret.
+BARE = {0xBD14, 0xBD28, 0xBD44, 0xBD60, 0xBD80}
+BARE |= {0xC590, 0xC8F8, 0xCAD0, 0xCB28, 0xCC58, 0xD18C, 0xD1A0, 0xD234, 0xD26C, 0xD39C}
 
 
 class Files:
@@ -94,7 +98,7 @@ def main() -> None:
         records = bh.find_records(
             old.z, base, set(entries), bh.FRAMES[0], bh.RECORDS, bh.POSES_LIMIT
         )
-        added = []
+        added, fixed, bare = [], set(), set()
         for record in records:
             entry, pixels, _ = old.frame(record)
             _, _, red_was = was.frame(record)
@@ -104,6 +108,7 @@ def main() -> None:
                 problems.append("pixels differ from stock")
             if red_was and red != red_was and entry in CORRECTED:
                 corrected[entry] = (new_pixels, red)
+                fixed.add(entry)
             elif red_was and red != red_was:
                 problems.append("overlay differs from the control")
             if not all(8 <= pixels.get(q, 0) <= 12 for q in red):
@@ -111,6 +116,8 @@ def main() -> None:
             if problems:
                 bad += 1
                 print(f"{name} record {record:04X} entry {entry:04X}: {problems}")
+            if not red:
+                bare.add(entry)
             if red and not red_was:
                 added.append(record)
                 gained[entry] = (new_pixels, red)
@@ -121,6 +128,14 @@ def main() -> None:
             k for k in range(bh.cc.TABLE_OFFSET) if was.z[k] != new.z[k] and k not in at
         ]
         bad += len(other)
+        for what, seen, want in (
+            ("without an overlay", bare, BARE),
+            ("corrected", fixed, CORRECTED),
+        ):
+            if seen != want:
+                bad += 1
+                wrong = " ".join(f"{a:04X}" for a in sorted(seen ^ want))
+                print(f"{name}: frames {what} differ from the list: {wrong}")
         poses = [r for r in added if 0x6A98 <= r <= 0x6E04]
         print(
             f"{name}: {len(records)} records, {len(added)} gain an overlay"
@@ -134,14 +149,13 @@ def main() -> None:
         print(f"{name}: largest gaining frame {most} parts")
     print(f"{len(gained)} frames: " + " ".join(f"{a:04X}" for a in sorted(gained)))
     print("corrected: " + " ".join(f"{a:04X}" for a in sorted(corrected)))
-    bad += len(CORRECTED ^ set(corrected))
     z = (stock / "PL1E0.Z").read_bytes()
     words = list(pal.words(z[mk.BODY_OFFSET : mk.BODY_OFFSET + 32]))
     words[8:13] = mk.SUIT
     if gained:
         sheet(gained | corrected, words, Path(sys.argv[4]))
-    if bad or not gained:
-        raise SystemExit(f"{bad} differences, {len(gained)} frames gain an overlay")
+    if bad:
+        raise SystemExit(f"{bad} differences")
     print("all records draw the stock pixels")
 
 

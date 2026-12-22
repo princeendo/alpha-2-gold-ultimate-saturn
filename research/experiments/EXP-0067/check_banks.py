@@ -4,10 +4,11 @@ usage: check_banks.py LOG...    (portraits.py logs)
 
 The log's name (classic, p2cammy, rival, ...) says which marks it must show and
 which portraits it must hold (``WANT``). For every VS shot of a Cammy side and
-every exchange shot that draws her portrait: with mark 0 the beret bank equals
-her second palette bank (so she draws as before); with mark 1 its indices 9-15
-are the reds, and the palette bank's 9-15 the collar greens. Prints a count per
-log; exits 1 on a mismatch, a wrong mark or a missing portrait.
+every exchange shot that draws her portrait, the beret bank must be drawn. With
+mark 0 it equals her second palette bank (so she draws as before); with mark 1
+its indices 9-15 are the reds, and the palette bank's 9-15 the collar greens.
+Prints a count per log; exits 1 on a mismatch, a wrong mark or a missing
+portrait.
 """
 
 import sys
@@ -54,12 +55,12 @@ def main() -> None:
             if marks != want_marks:
                 bad += 1
                 print("WRONG MARKS", path, name, marks)
-            if name != "vs" and "'7F'" not in lines[1]:
-                bad += 1
-                print("NO BERET BANK", path, name)
             for side, beret, collar in sides:
                 if ids[2 * side : 2 * side + 2] != "1e":
                     continue
+                if f"'{beret}'" not in lines[1]:
+                    bad += 1
+                    print("NO BERET BANK", path, name, side)
                 red, green = banks[beret], banks[collar]
                 if marks[2 * side : 2 * side + 2] == "01":
                     ok = red[36:] == words(select.BERET)
