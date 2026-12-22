@@ -66,6 +66,20 @@ stored CRC matched on read.
 | `xmvsf.zip` | 19605648 | `5ec28daab8721d4e99752d7aa40d9217364076ce604d48d99ba00e12445e9d90` |
 | `xmvsfu.zip` | 624156 | `0c9874a2c4f11d0bbb2e83088b98627aea8a371ca60f8be25ffb4d6cc237b00b` |
 
+## Street Fighter Alpha Arcade Set
+
+`SRC-005` is the CPS-2 *Street Fighter Alpha: Warriors' Dreams* parent set
+(`sfa`, Europe `950727`), supplied by Colin on 2026-12-22 under ignored
+`local/references/arcade/` as an ending-artwork reference alongside the
+existing `sfz2al` / `sfz2alj` sets. MAME 0.289 audited the set as good with
+the existing `qsound_hle.zip`. Capcom's copyright applies; only measurements
+and our own scripts are tracked. Every member, with byte size, CRC-32 and
+SHA-256, is in [sfa_roms.tsv](sfa_roms.tsv); every stored CRC matched on read.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `sfa.zip` | 7365585 | `77db97d4f3e892f1cabcf4378c884046f7cf6ab811e3b7bbf398784e1d0da8de` |
+
 ## Input Inventory
 
 The original archives are from the supplied `alpha_2_base` folder, with

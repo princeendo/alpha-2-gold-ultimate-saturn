@@ -3802,3 +3802,41 @@ Rejected or corrected on the way:
   re-runs agree with each other, so the stored log was replaced.
 - The stub names `wait`, `screen set-up` and `VRAM copy` for four set-up
   services were guesses; they are now listed as not read.
+
+
+## 2026-12-22 — Stock ending art profile, M. Bison proportions, and SFA1 catalog (ART-008)
+
+Measured line-weight, hue-ramp and landmark proportions across the 86 stock
+Saturn ending stills of EXP-0072 (excluding the project-added Cammy ending)
+and wrote the asset-free style and character guide in
+[docs/ending_art_profile.md](docs/ending_art_profile.md):
+
+- Across all 86 stills, 1,261 of the 4,096 12-bit `RGB444` colours appear
+  (85 of 86 stills use only multiples of `0x10`, peak `#F0F0F0`; 84 of 86 have
+  zero `#000000` pixels; median 1-pixel vs. 2-pixel dark-line share 76.8%).
+- M. Bison appears in 11 stock stills across 7 endings (`02-Akuma-06`,
+  `03-Charlie-01/02/05`, `04-Chun-Li-01`, `08-Birdie-01/04`, `09-Rose-01/05`,
+  `0A-M. Bison-01/02`, `0B-Sagat-02`; `0A-M. Bison-03/04` show Ryu in the
+  Psycho Drive). Orthographic front (`09-Rose-05`, face width `FW = 44 px`,
+  head+cap height `HH = 61 px`), 3/4 (`0A-02` `HH = 71 px`, `03-05`
+  `HH = 70 px`) and full/mid-frame (`04-01`, `08-01`, `08-04`, `0B-02`) views
+  establish consistent construction ratios: flared cap crown `1.48 x FW`,
+  ear-to-ear `1.36 x FW`, neck cylinder `1.23 x FW`, jaw corners `0.91 x FW`,
+  flat cleft-chin shelf `0.73 x FW`, grin `0.59–0.70 x FW`, bare hand span
+  `0.94 x HH` (wrist bracers, never gloves), outer pauldron span
+  `4.7–5.1 x FW` (`3.6–3.7 x HH`) with zero vertical neck gap, standing height
+  `6.8–7.1 x HH`, and billowing cape span up to `2.1 x` body height.
+- Cataloged Colin's newly supplied CPS-2 *Street Fighter Alpha: Warriors'
+  Dreams* parent set (`sfa.zip`, Europe `950727`, 7,365,585 bytes, SHA-256
+  `77db97d4…d0da8de`) as `SRC-005` in [references/README.md](references/README.md)
+  and [references/sfa_roms.tsv](references/sfa_roms.tsv); MAME 0.289 verified
+  the set as good with `qsound_hle.zip`.
+- Static read of `sfa`'s decrypted 68000 opcode space (`A5 = 0xFF8000`, probed
+  from a headless MAME run into ignored `local/scratch/sfa-probe/`) identified
+  its ending mode for `ART-009`: `$0(a5) = 0x0002`, `$4(a5) = 0x000A`
+  (`0x019F2C`, set at `0x005792`), winning fighter byte `0xFFAE30`
+  (`$2e30(a5)`, `00`–`0C`, or `0D` when `0xFF81BF` is non-zero), P1/P2 life
+  words `0xFF8440`/`0xFF8840`, P1/P2 fighter bytes `0xFF84A2`/`0xFF88A2`,
+  timer `0xFFAE09`, and the 13 character ending routine pointers at `0x01A0F8`
+  (`0x0499A4`..`0x04C950`, M. Bison `0A` at `0x04C264`). Stopping before the
+  `ART-009` capture pass per Colin's quota checkpoint request.

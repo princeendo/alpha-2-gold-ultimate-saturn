@@ -261,3 +261,19 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   ends. Not covered: palette colours and objects between stills, Akuma's
   line scroll table, what follows the last still, and hardware.
   Recorded in [EXP-0077](research/experiments/EXP-0077/README.md).
+- **ART-008 · DONE** — Complete art style and character proportion profile
+  measured across all 86 stock Saturn ending stills (`00`–`11`), with
+  pixel-level and normalized facial, cranial, frame, armor and `RGB444`
+  palette construction rules for M. Bison across all 11 of his appearances
+  plus profiles of the other 17 playable fighters and 14 cameo characters
+  ([docs/ending_art_profile.md](docs/ending_art_profile.md)). Cataloged the
+  user-supplied CPS-2 *Street Fighter Alpha* parent set (`sfa.zip`, Europe
+  `950727`) as `SRC-005` ([references/README.md](references/README.md),
+  [references/sfa_roms.tsv](references/sfa_roms.tsv)) and mapped its 68000
+  ending mode (`0x019F2C`, table `0x01A0F8`) for follow-up capture.
+- **ART-009 · READY** — Capture all 13+1 CPS-2 *Street Fighter Alpha* (`sfa`,
+  `SRC-005`) endings via `0x019F2C` / `0x01A0F8` (especially M. Bison's `0A`
+  ending with Cammy) and compare CPS-2 `sfz2al`/`sfz2alj` (`SRC-002`) endings
+  against the 86 Saturn stills (`384x224` `7:8` PAR vs. `352x224`, CPS-2
+  brightness/blend effects, regional checks), folding the results into
+  [docs/ending_art_profile.md](docs/ending_art_profile.md).
