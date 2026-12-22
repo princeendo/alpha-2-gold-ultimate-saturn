@@ -236,3 +236,41 @@ def test_plan_takes_hand_boxed_beret_pixels(monkeypatch: pytest.MonkeyPatch) -> 
     keys, overlays = bh.plan(zs, {5: green}, frames, records)
     assert keys == [(5, b"\xff" * 32)]
     assert overlays == [{0x20: [(0, bh.FIRST_NEW)]}]
+
+
+def test_plan_uses_the_hair_share_rule_for_its_frames_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base = 0x06100000
+    zs = [(bytes(synthetic_z(base)), base)]
+    monkeypatch.setattr(bh.sc, "beret", lambda pix: {min(pix)})
+    for frames, pixels in ((frozenset({0x20}), 1), (frozenset(), 8)):
+        monkeypatch.setattr(bh, "HAIR_SHARE", frames)
+        keys, _ = bh.plan(zs, {5: beret_tile()}, (0x20, 0x2C), (0x10, 0x20))
+        assert [int.from_bytes(mask, "big").bit_count() for _, mask in keys] == [pixels]
+
+
+def test_grow_z_puts_each_overlay_on_its_own_part() -> None:
+    base = 0x06100000
+    z = synthetic_z(base)
+    z[0x20:0x2C] = struct.pack(">HHI2H", 2, 4, base + 0x30, 0x4005, 1)
+    z[0x30:0x36] = struct.pack(">3h", -8, -16, 1)  # two cells side by side
+    overlays, where = {0x20: [(0, 9), (1, 10)]}, [1024, 1060]
+    new = bh.grow_z(
+        bytes(z), base, overlays, where, 1100, **SYNTH, table=0x38, ncells=8
+    )
+    entry = bh.parse_entry(new, 0x20 + struct.unpack_from(">h", new, 0x14)[0])
+    assert entry.cells == ((5, 1), (6, 1), (9, 1), (10, 1))
+    # Zeros after a layout read as "same place again", so the last two differ.
+    parts = [(-8, -16), (8, -16)]
+    assert fs.layout(new, entry.layout - base, 4) == parts * 2
+
+
+def test_find_records_goes_on_after_a_found_array() -> None:
+    base = 0x06100000
+    z = bytearray(0x28)
+    z[4:8] = (base + 0x10).to_bytes(4, "big")  # nothing points to 0x1C
+    for at in (0x10, 0x1C):
+        z[at : at + 6] = struct.pack(">HHh", 1, 0x8000, 0)
+    found = bh.find_records(bytes(z), base, {0x100}, 0x100, (0x10, 0x28), 64)
+    assert found == [0x10, 0x1C]

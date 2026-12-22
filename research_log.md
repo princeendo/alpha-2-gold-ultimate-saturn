@@ -3531,3 +3531,12 @@ without the disc, options that `cammy()` ignores. `test_patch_bytes.py` now pins
 beret patch by address, length and digest, checked against the EXP-0069 image, and runs
 `cammy()` on stubs; 19 such faults were tried and all fail a test. The game files did not
 change. Clean rounds: still zero.
+
+Review round 30 (EXP-0066 to EXP-0069, on `1108352`): the code reviewer had no findings.
+The scripts reviewer found that no test noticed a wrong overlay position, a wrong beret
+rule or a missed record array in the grown files, nor a fault in EXP-0060's HUD beret. The
+tests now cover these on synthetic data, and with the disc `test_the_default_build` runs the
+builder and compares ten of its files with the EXP-0069 image (`0.BIN` without the ending
+art); 25 faults were tried and all fail a test. The records reviewer found that EXP-0067
+called three portrait cells without beret pixels beret cells. The game files did not
+change. Clean rounds: still zero.

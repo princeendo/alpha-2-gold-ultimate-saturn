@@ -1,4 +1,5 @@
-"""The exact code each beret patch writes, and what cammy() does with its options.
+"""The exact code the beret patches write, the files the default build makes, and
+what cammy() does with its options.
 
 The digests are of the bytes in the EXP-0069 image's 0.BIN (``4f4b0e64…27679101``),
 except EXP-0051's dispatcher, which EXP-0059 replaces there. After an intended
@@ -6,6 +7,7 @@ change, compare the blocks with a build that ran before changing them.
 """
 
 import hashlib
+import json
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,8 @@ if not NWD.exists():
     pytest.skip("needs the NWD assembler", allow_module_level=True)
 bh = import_module("research.experiments.EXP-0051.beret_hooks")
 map_beret = import_module("research.experiments.EXP-0059.map_beret")
+hud = import_module("research.experiments.EXP-0060.hud_beret")
+classic = import_module("research.experiments.EXP-0048.classic")
 win = import_module("research.experiments.EXP-0065.winner_beret")
 face = import_module("research.experiments.EXP-0067.portrait_beret")
 fig = import_module("research.experiments.EXP-0068.figure_colours")
@@ -30,6 +34,7 @@ def test_the_patch_code() -> None:
         (fig.BLOCK[0], fig.block()),
         *((at, new) for _, _, at, _, new in bh.hooks()),
         (bh.DISPATCH, map_beret.dispatcher()),
+        *hud.blocks(),
     ]
     assert [(at, len(c), hashlib.sha256(c).hexdigest()) for at, c in blocks] == [
         (
@@ -77,7 +82,30 @@ def test_the_patch_code() -> None:
             64,
             "06983cc8afcf849186ef0f8d441ba0cd7ad6b90036108963b3a55f732e1c29e7",
         ),
+        (
+            0x060106F2,
+            154,
+            "245a7d8a4d4b28ed1fc47dd54bc73c778b357cab0776d11d4b50c7e04324646d",
+        ),
+        (
+            0x0601078E,
+            18,
+            "bb2d988b2cb0f63a73191acb92010f62ddaffbd93cd0b6bd975d9d00bcd1f146",
+        ),
+        (
+            0x060107D4,
+            44,
+            "dd648c031031d7133d1ddd2e053b670fcf410f6710ccf830f1eed8a24e349f9c",
+        ),
     ]
+
+
+def test_the_classic_hooks() -> None:
+    """Every EXP-0047 and EXP-0051 hook: file, address and new bytes."""
+    hooks = [(name, at, new) for _, name, at, _, new in classic.classic_hooks()]
+    assert hashlib.sha256(repr(hooks).encode()).hexdigest() == (
+        "176407c222ad75a0680fb21aa20175df72074b1c117e92bd09f5e9abb48103ca"
+    )
 
 
 def test_the_winner_data() -> None:
@@ -96,7 +124,6 @@ def test_cammy_applies_its_options(
     pack_demo = import_module("research.experiments.EXP-0042.demo_pack")
     build_demo = import_module("research.experiments.EXP-0042.build_demo")
     consts = import_module("research.experiments.EXP-0042.constants")
-    classic = import_module("research.experiments.EXP-0048.classic")
     files = dict.fromkeys(
         (combined.PROGRAM, arcade.CLDEMOW, arcade.BISON_PACK, arcade.SELECT, "PLAYER.Z",
          *arcade.OVERLAYS), b""
@@ -150,3 +177,60 @@ def test_cammy_applies_its_options(
     }
     assert built.files[combined.PROGRAM] == (b"shin" if on == "shin" else b"")
     assert ((2, 4) in built.blocks) == (on == "shin")
+
+
+BUILT = {
+    "0.BIN": "aa75d5a7963270a96e9088068c045089a89337f190e71b1414dbf031a3952543",
+    "PLAYER.Z": "c0c4c598b3b5a5b23bd6166286635227673a5aeba7085cfc99cbe199cf8aecc1",
+    "STDEMO.PAK": "9d8a25c556abca0d58af506df235abd657a0592a0449dceb29d8e54a05b39d91",
+    "CONT.Z": "b010994685e4c43a500ea066d9608f09aee208e13088293e02dc21461099328f",
+    "BDMUS1E.PAK": "a1051e3d3833ce8d588a57eeae3d060d126d3e32ca952c318871fd31717020de",
+    "CDMWUS1E.PAK": "c7c3a514a44113efd1772e4a6cdd60da22528ba4d86b683288e45304b8a0a1b6",
+    "PL1E0.Z": "10d0b46fe2589a513364cba68e872fbbc9094d29fe6adcb91799d1d67c17f871",
+    "PL1E1.Z": "5e5e2bcf3185d1f49c6159b9b1b37360bf03ad37846b115be4e59c9bf4d23b41",
+    "PL1E_CHA.BIN": "3721bfbc311f26a9973b6600a3480545f99f1499cd1ff0bd6674c1d3e24d6230",
+    "SELECT.Z": "e41011a9e9228dc81dee6d6d5ee8ce85b510fc34a7f6e17f61a6c4f9db761028",
+}
+
+
+def test_the_default_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """main() on the real disc makes the files of the EXP-0069 image.
+
+    The ending art is off (it needs Pillow): only its pointers in 0.BIN differ from
+    the image. After an intended change, run the new build before new digests."""
+    local = Path(__file__).resolve().parents[2] / "local"
+    evidence = local / "evidence"
+    catalog = evidence / "EXP-0003/track1-files.json"
+    wav = evidence / "EXP-0005/final-isolated/run.wav"
+    portrait = evidence / "EXP-0025/portrait-stock/cammy-portrait.bin"
+    disc = local / "disc_images/saturn_gold_us"
+    if not all(p.exists() for p in (catalog, wav, portrait, disc)):
+        pytest.skip("needs the source disc and captures under local/")
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    catalogued = json.loads(catalog.read_text())["files"]
+    names = {row["lsn"]: row["path"].split(";")[0] for row in catalogued}
+    built: dict[str, bytes] = {}
+
+    class Track:
+        def __init__(self, handle: Any) -> None:
+            pass
+
+        def replace_file(self, lba: int, old: bytes, new: bytes) -> None:
+            built[names[lba]] = new
+
+    def build_noop(source: Path, output: Path) -> str:
+        output.mkdir()
+        (output / combined.build_noop.COMPONENTS[0].filename).touch()
+        return "cue"
+
+    def append_files(track: Any, additions: Any, grown: Any) -> dict[str, int]:
+        built.update({name: data for name, data, _ in additions} | grown)
+        return dict.fromkeys(built, 0)
+
+    monkeypatch.setattr(arcade, "Track", Track)
+    monkeypatch.setattr(combined.build_noop, "build_noop", build_noop)
+    monkeypatch.setattr(combined, "append_files", append_files)
+    argv = [str(p) for p in ("build", disc, tmp_path / "out", catalog, wav, portrait)]
+    monkeypatch.setattr("sys.argv", [*argv, "--cammy-ending", "off"])
+    combined.main()
+    assert {name: hashlib.sha256(built[name]).hexdigest() for name in BUILT} == BUILT

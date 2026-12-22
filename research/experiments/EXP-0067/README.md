@@ -43,7 +43,7 @@ One option, `build_combined.py --portrait-beret` (on by default with
 | `0.BIN` bus `0x0600BECC`, `0x0600BED0`, `0x0600BED8`, `0x0600BEDC`, `0x0600BEF4`, `0x0600BF08` | `0607121C`, `06071230`, `060713B4`, `060713C8`, `06071124`, `0148` | `06071228`, `0607123C`, `060713C0`, `060713D4`, `06071130`, `0154` | Six `DEMO_CAVE` literals (one byte differs in each): records and the box offset move up 12 bytes, because the exchange layout has two more 6-byte runs |
 | `STDEMO.PAK` `0x2411C` | `0655 0003 000A` | `0655 0000 000A` | Portrait cells 0–10 (the beret's and four without indices 9–15) from palette 3 to 0 |
 | `STDEMO.PAK` `0x246B0..0x247EF` | 320 × `FF` | `EXP-0065/winner_beret.py` `classic_blob` | Classic colours, both variants; VDP1 `0x05C5AEB0` on the VS screen |
-| `BDMUS1E.PAK` chunk 3 `+0xC0..+0x1FF`, chunk 4 | EXP-0042's palettes and layout | `portrait_beret.py` `demo_colours` and `demo_cells` (first bytes of each run in `changes.log`) | The same colours after her two plain variants; the ten beret cells in view on palette 10 (bank `0x7F`) |
+| `BDMUS1E.PAK` chunk 3 `+0xC0..+0x1FF`, chunk 4 | EXP-0042's palettes and layout | `portrait_beret.py` `demo_colours` and `demo_cells` (first bytes of each run in `changes.log`) | The same colours after her two plain variants; the ten cells of that run in view (the seven beret cells and three without indices 9–15) on palette 10 (bank `0x7F`) |
 
 `changes.log` lists every differing run; no other file on the disc differs.
 Plain Cammy's beret bank gets a copy of her second palette, so she draws as
