@@ -278,3 +278,5 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-009 follow-up · DONE** — [EXP-0079](research/experiments/EXP-0079/README.md)
   classified all 39 residuals. Consecutive sampling gives 63/86 exact
   RGB444 matches. Rolento 06 contains a confirmed 66-pixel tile change.
+- **ART-009 residuals · DONE** — [EXP-0080](research/experiments/EXP-0080/README.md)
+  resolved Adon 03, Birdie 02 and all four Ken 02 / Sodom 01 edge pixels.

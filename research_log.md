@@ -3856,3 +3856,11 @@ difference disappears with phase and vertical alignment. Both regions
 produce identical selected RGB444 crops, including Zangief. The Rolento
 06 wedge persists and matches five tile differences. [Evidence and
 remaining uncertainties](research/experiments/EXP-0079/README.md).
+
+## 2026-12-22 — ART-009 residuals · EXP-0080
+
+Adon’s one-pixel shift left 66 errors until the first fragment was
+mirrored. All 17 persistent Birdie pixels belong to visible speed lines.
+Earlier capture changed the streak arrangement, but both runs matched
+their respective object lists exactly. Map controls isolated Ken's three
+foreground dots and Sodom's exposed background. [Experiment](research/experiments/EXP-0080/README.md).

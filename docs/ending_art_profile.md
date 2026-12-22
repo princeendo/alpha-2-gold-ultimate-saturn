@@ -320,3 +320,13 @@ the full 436-pixel discrepancy in both stills. Guy 04 matches at frame
 4585 with the fighters one pixel lower. The earlier bright flash came
 from frame selection. Even Zangief 04 has identical regional RGB444 crops
 once the snow is aligned between arcade sets.
+
+### Four residuals resolved
+
+[EXP-0080](../research/experiments/EXP-0080/README.md) accounts for all
+four cases in both arcade regions. Adon 03 uses the same debris one
+pixel lower with the first fragment mirrored. Birdie 02 differs only
+in its speed lines. Ken 02 has three isolated Saturn foreground dots
+where arcade shows the lower layer. Sodom 01 has the same transparent
+hole in both foregrounds, revealing Saturn yellow versus arcade black.
+These reconstructions leave the unadjusted 63/86 count unchanged.
