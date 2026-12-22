@@ -3642,3 +3642,12 @@ become off by default unnoticed, and that `--ending-palettes off` was not tested
 Cammy's palettes. New tests cover both. A docstring in `classic_art.py` now names panel 1's
 hair ties. 57 injected faults, the earlier ones included, are all caught. The default build
 still gives `1288acc7…946dc699`. Clean rounds for this change: still zero.
+
+The first push of round 42's fixes (`30af62f`) said that 57 injected faults were caught when
+one still survived; `d3fb0f6` corrected the test, and all 57 are.
+
+Review rounds 43 and 44 (EXP-0070 and EXP-0071, both on `d3fb0f6`): no findings from any of
+the three reviewers in either round. Two consecutive clean rounds, so the review gate for
+this change is met. Optional remarks were left as they are: unit tests do not cover the
+Pillow part of `panel_tiles()`, its colour conversion or three error guards, nor the order of the
+builder's three panel files; a rebuild shows a fault there in the Track 1 hash.
