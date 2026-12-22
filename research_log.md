@@ -3848,3 +3848,11 @@ Attract-mode injection stalled. Entering via Coin and Start exposed all
 was absent in the European Bison sequence. FF8192 changed dialogue while
 the sampled panels stayed identical. Both regions yielded 47 exact RGB444
 matches to the 86 Saturn stills. See [EXP-0078](research/experiments/EXP-0078/README.md).
+
+## 2026-12-22 — ART-009 follow-up · EXP-0079
+
+Consecutive sampling alone explains 16 of 39. The apparent Guy 04 flash
+difference disappears with phase and vertical alignment. Both regions
+produce identical selected RGB444 crops, including Zangief. The Rolento
+06 wedge persists and matches five tile differences. [Evidence and
+remaining uncertainties](research/experiments/EXP-0079/README.md).

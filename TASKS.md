@@ -275,3 +275,6 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   captured all 13+1 SRC-005 routes and compared all 86 Saturn stills with
   both SRC-002 sets. Bison's European ending shows Rose. See the
   [art profile](docs/ending_art_profile.md#5-arcade-comparison).
+- **ART-009 follow-up · DONE** — [EXP-0079](research/experiments/EXP-0079/README.md)
+  classified all 39 residuals. Consecutive sampling gives 63/86 exact
+  RGB444 matches. Rolento 06 contains a confirmed 66-pixel tile change.

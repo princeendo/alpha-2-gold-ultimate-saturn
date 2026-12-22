@@ -303,3 +303,20 @@ card with a coming-soon banner.
   different dialogue. Zangief 04 selects different moments in the snow
   (5560 and 4920). The observed difference does not establish a regional
   redraw. See [per-still measurements](../research/experiments/EXP-0078/matches.csv).
+
+### Consecutive-frame follow-up
+
+[EXP-0079](../research/experiments/EXP-0079/README.md) resolves the earlier
+sampling limitations. **63/86** match at native RGB444 in both sets without
+moving a layer. Of the remaining 23, ten involve animated layers, four
+are palette differences, four are reproducible by placement alone, two
+include the arcade border and two differ by isolated edge pixels. The
+one confirmed background edit fills 66 pixels between Rolento and the
+tank in 06. See [all 39 comparisons](../research/experiments/EXP-0079/results.csv).
+
+For Bison 03 and 04, preserve the drawing. All 28 tiles of the affected
+body object occur in arcade graphics. The same six palette entries explain
+the full 436-pixel discrepancy in both stills. Guy 04 matches at frame
+4585 with the fighters one pixel lower. The earlier bright flash came
+from frame selection. Even Zangief 04 has identical regional RGB444 crops
+once the snow is aligned between arcade sets.

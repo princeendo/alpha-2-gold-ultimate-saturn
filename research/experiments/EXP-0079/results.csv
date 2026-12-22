@@ -1,0 +1,40 @@
+file,asia,japan,x,y,pixels,unequal,primary
+00-Ryu-02.png,2802,2802,64,16,32768,0,exact timing
+00-Ryu-03.png,3212,3212,64,16,32768,320,animation
+00-Ryu-05.png,4626,4626,112,8,17920,1503,framing
+00-Ryu-06.png,5002,5002,112,8,17920,1280,framing
+01-Ken-02.png,3399,3399,96,16,21504,3,edge
+02-Akuma-01.png,2418,2418,80,16,28672,0,exact timing
+02-Akuma-05.png,4151,4151,80,16,28672,0,exact timing
+02-Akuma-06.png,4331,4331,80,16,28672,0,exact timing
+02-Akuma-07.png,4451,4451,80,16,28672,0,exact timing
+02-Akuma-08.png,5190,5190,80,16,28672,0,exact timing
+03-Charlie-05.png,3937,3937,96,16,21504,0,exact timing
+04-Chun-Li-01.png,2482,2482,64,16,32768,0,exact timing
+05-Adon-01.png,2418,2418,96,16,24576,7473,placement
+05-Adon-02.png,2988,2988,64,16,32768,3131,animation
+05-Adon-03.png,3095,3095,64,16,32768,955,animation
+06-Sodom-01.png,2823,2823,80,16,21504,1,edge
+06-Sodom-03.png,5243,5243,96,16,21504,85,animation
+07-Guy-01.png,2419,2419,112,16,20480,0,exact timing
+07-Guy-02.png,2651,2651,112,16,20480,0,exact timing
+07-Guy-04.png,4585,4585,64,16,32768,3468,placement
+08-Birdie-01.png,2419,2419,96,16,21504,0,exact timing
+08-Birdie-02.png,3619,3619,96,16,21504,757,animation
+08-Birdie-03.png,3681,3681,96,16,21504,115,animation
+09-Rose-01.png,2417,2417,80,16,25088,11185,palette
+09-Rose-02.png,3495,3495,80,16,25088,52,animation
+09-Rose-04.png,4309,4309,112,16,17920,307,placement
+0A-M. Bison-03.png,4813,4813,96,16,24576,436,palette
+0A-M. Bison-04.png,5021,5021,96,16,24576,436,palette
+0B-Sagat-02.png,3208,3208,96,16,21504,429,palette
+0B-Sagat-03.png,4397,4397,96,16,24576,0,exact timing
+0C-Dan-01.png,2419,2419,96,16,18432,0,exact timing
+0D-Sakura-03.png,4015,4015,80,16,28672,0,exact timing
+0D-Sakura-04.png,5072,5072,96,16,24576,3803,animation
+0D-Sakura-05.png,4928,4928,96,16,24576,6139,animation
+0D-Sakura-06.png,5897,5897,96,16,24576,5905,placement
+0E-Rolento-02.png,3150,3150,96,16,24576,0,exact timing
+0E-Rolento-06.png,4886,4886,80,16,25088,66,art
+10-Zangief-01.png,2421,2421,96,16,24576,0,exact timing
+10-Zangief-04.png,5067,5259,96,16,24576,1418,animation

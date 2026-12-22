@@ -1,0 +1,5 @@
+set -eu
+root=$PWD
+mkdir -p local/evidence/EXP-0079
+cd local/evidence/EXP-0079
+ID=$2 SDL_MAC_BACKGROUND_APP=1 SDL_VIDEODRIVER=dummy mame "$1" -noreadconfig -nowriteconfig -rompath "$root/local/references/arcade" -video none -videodriver dummy -sound none -nothrottle -cfg_directory cfg -nvram_directory nvram -snapshot_directory . -autoboot_delay 0 -autoboot_script "$root/research/experiments/EXP-0079/gfx.lua" -seconds_to_run 160 > log 2>&1
