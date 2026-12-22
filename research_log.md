@@ -3725,3 +3725,25 @@ Rejected or corrected on the way:
 - The object table rule does not explain every fitted record of other
   endings (M. Bison's `00D0` sits 32 right and 72 up of it). Not followed up:
   one routine for this experiment.
+
+## 2026-12-22 — Ken's ending drawn from his routine; placement tables corrected (EXP-0075, ART-005)
+
+[EXP-0075](research/experiments/EXP-0075/README.md) adds Ken to
+`EXP-0074/scenes.py`: six scenes from disc data, five stills equal pixel for
+pixel (D-090).
+
+Rejected or corrected on the way:
+
+- EXP-0073's `decode.py` (and EXP-0053's `layout.py`, left as it is) read a
+  placement table as "start y, then (dx, cmd)". The drawer reads x, y, tiles
+  − 1, then (dx, cmd). The record pictures were right, their place relative
+  to the object was not. EXP-0074's offsets (x − 32, 256 − y) were measured
+  on Dan's one record and hid the swap; the origin is (x − 16, 240 − y), as
+  the code says. `records.csv` changed, `match.csv` did not.
+- EXP-0074's note that M. Bison's record `00D0` sits "32 right and 72 up" of
+  its table object used the swapped positions. With the fix it is 56 left
+  and 16 down; that object is still not explained.
+- Hypothesis: Ken's fifth scene shows a picture. Disproven: both planes are
+  scrolled to an empty part and the window is black, with no text.
+  The capture kept no frame between 2446 and 3048, so the screen did not
+  change through that scene.

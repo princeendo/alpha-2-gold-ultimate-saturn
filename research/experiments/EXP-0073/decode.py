@@ -134,16 +134,20 @@ def record(data: bytes, at: int) -> list[tuple[int, int, int]]:
 
 
 def placement(data: bytes, at: int, count: int) -> list[tuple[int, int]]:
-    """Tile positions relative to the object (EXP-0053 layout.py)."""
+    """Tile positions relative to the object's origin (0.BIN 0x06012FB6).
+
+    The table is x, y and tiles - 1 of the first run, then (dx, cmd) per run:
+    dx from the last tile, cmd >> 6 pixels down, (cmd & 0x3F) + 1 tiles.
+    """
     pointer = struct.unpack_from(">I", data, at + 4 - ENDING_BASE)[0]
-    y, cursor, x, out = signed(word(data, pointer)), pointer + 2, 0, []
-    while len(out) < count:
+    x, y = signed(word(data, pointer)), signed(word(data, pointer + 2))
+    cursor, run, out = pointer + 6, word(data, pointer + 4), []
+    while True:
+        out += [(x + 16 * i, y) for i in range(run + 1)]
+        if len(out) >= count:
+            break
         dx, cmd = signed(word(data, cursor)), word(data, cursor + 2)
-        if cmd & 0x0400:
-            y += 16
-        x += dx
-        out += [(x + 16 * i, y) for i in range((cmd & 0xFF) + 1)]
-        x = out[-1][0]
+        x, y, run = out[-1][0] + dx, y + (signed(cmd) >> 6), cmd & 0x3F
         cursor += 4
     return out[:count]
 
@@ -203,7 +207,7 @@ def check() -> None:
     data += struct.pack(">7H", 5, 0x21, 1, 0x4009, 2, 0, 0xFFFF)
     data += struct.pack(">hhHhH", -16, -8, 1, -16, 0x0400)
     assert record(data, at) == [(5, 1, 1), (6, 1, 1), (9, 2, 1)], record(data, at)
-    assert placement(data, at, 3) == [(-8, -16), (8, -16), (-8, 0)]
+    assert placement(data, at, 3) == [(-16, -8), (0, -8), (-16, 8)]
     assert headers(data, at, at + len(data)) == [at]
 
 

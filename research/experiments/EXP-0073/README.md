@@ -127,7 +127,12 @@ entries were not compared.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `build/endings/packs/records.csv` | 13380 | `2de06de565b2553209250de2e71a24931927b56d08698b7c45c55a0c9f65c0ac` |
+| `build/endings/packs/records.csv` | 13405 | `4d291e160668287b9f54b07ec9c7d98a80c45e8e13912a0614c205d6b9ed405c` |
+
+Correction ([EXP-0075](../EXP-0075/README.md)): `decode.py` first read a
+placement table's two start words as y then x; they are x then y. The
+record pictures and `match.csv` did not change. `records.csv`'s `x` and `y`
+columns did (first written as 13,380 bytes, `2de06de5…9f65c0ac`).
 
 ## Conclusion and uncertainty
 

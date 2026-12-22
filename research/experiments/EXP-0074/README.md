@@ -87,7 +87,8 @@ layout block (EXP-0073). The screen origin routine `0x0601381C` gives
 scroll position from `0x06046580[+0E]` (read, not tested).
 
 Dan's objects: 5–8 show records `0000`, `000C`, `0018`, `0024` for one
-frame and then nothing; object 9 at (192, 96) rests on record `0030`, the
+frame and then nothing, and are freed at the next scene (EXP-0075);
+object 9 at (192, 96) rests on record `0030`, the
 67-tile foreground of scene 3.
 
 **Model and result.** With these rules `scenes.py` draws each screen:
@@ -99,7 +100,11 @@ frame and then nothing; object 9 at (192, 96) rests on record `0030`, the
 - A layer shows plane row (784 − y scroll + screen row) and column (x
   scroll + screen column). 784 fits both NBG0 and NBG2 in all three scenes
   and agrees with D-070.
-- A tile of an object's record is at (x − 32 + tile x, 256 − y + tile y).
+- An object's origin is (x − 16, 240 − y) (`0x0601391C`), and its record's
+  tiles are placed from there. Corrected in
+  [EXP-0075](../EXP-0075/README.md): this first read (x − 32, 256 − y),
+  two measured offsets that made up for a swapped x and y in EXP-0073's
+  placement decoder.
 - The picture window is the hole in NBG2.
 
 | Scene | Window from NBG2 (screen) | Curated crop (frame, 8 lines lower) | Window pixels equal |
@@ -115,9 +120,9 @@ which the script does not draw. Scene 3 was 84.1% in EXP-0073's fit: its
 
 | File (ignored `build/endings/scenes/`) | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `0C-Dan-01.png` | 7873 | `de7e1fa52861813b3830413230e0e45e2b12531a14459813de167d34d6e2263b` |
-| `0C-Dan-02.png` | 12868 | `b2c9883f3b8e500e62ea24ac5f939566accbaa5e66edcb95482327d9ba4f43c0` |
-| `0C-Dan-03.png` | 16668 | `9afb3f408cb833d507b41639708dd105ff5d9192fe0617caa2c1e93421040092` |
+| `0C-Dan-scene1.png` | 7873 | `de7e1fa52861813b3830413230e0e45e2b12531a14459813de167d34d6e2263b` |
+| `0C-Dan-scene2.png` | 12868 | `b2c9883f3b8e500e62ea24ac5f939566accbaa5e66edcb95482327d9ba4f43c0` |
+| `0C-Dan-scene3.png` | 16668 | `9afb3f408cb833d507b41639708dd105ff5d9192fe0617caa2c1e93421040092` |
 | `objects.csv` | 5199 | `877f1703cfa8b16e94922817d46de5208815ba4056b591be6692a2bccf87fbcb` |
 
 Trace log `local/evidence/EXP-0072/trace-0C.log`
@@ -130,14 +135,12 @@ are enough to draw all three scenes without a capture.
 
 Limits:
 
-- One ending. The other 17 routines are not read. In EXP-0073's fits
-  several records of other endings do not sit where the table formula puts
-  them (M. Bison's `00D0`, for one), so those objects move, follow a scroll
-  layer (`+0E` = 2) or belong to other handlers.
+- One ending. The other 17 routines are not read; many make objects of
+  other types with their own handlers (EXP-0075).
 - The scene facts are entered by hand in `scenes.py` and asserted against
   the bytes; nothing executes the routine.
-- Taken from the trace or measured, not found in code: the constants 784,
-  32 and 256, the common display set-up (map registers `18`, `10`/`14`,
+- Taken from the trace or measured, not found in code: the constant 784,
+  the common display set-up (map registers `18`, `10`/`14`,
   `02`; character and plane sizes), and sprite priority 3 for colour word
   `5xxx`.
 - A drawn scene is its resting state: objects that show for one frame

@@ -237,3 +237,9 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   scenes equal the captures pixel for pixel (D-089). Not covered: the other
   17 routines, objects that move or follow a layer, the text. Recorded in
   [EXP-0074](research/experiments/EXP-0074/README.md).
+- **ART-005 · DONE** — Ken's scene routine and his own object type read: his
+  six scenes draw from disc data and his five stills are equal pixel for
+  pixel (D-090). This found that EXP-0073's decoder had swapped the x and y
+  start words of placement tables; fixed, an object's origin now comes from
+  code alone. Not covered: the other 16 routines and their object types.
+  Recorded in [EXP-0075](research/experiments/EXP-0075/README.md).
