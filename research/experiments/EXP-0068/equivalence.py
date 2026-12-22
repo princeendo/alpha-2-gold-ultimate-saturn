@@ -5,7 +5,7 @@ usage: equivalence.py STOCK-0.BIN [BUILT-0.BIN]
 Uses the unit tests' SH-2 model (tests/unit/sh2_cpu.py) on 0x06022648 and its
 literals from each program file, with the bank copy replaced by a recorder.
 Without BUILT-0.BIN the block is applied to the stock file in memory. For IDs
-0x00-0x1E, variants 0-1 (all the table holds), marks 0/1 and both sides, both
+0x00-0x1E, variants 0-5 (all the table holds), marks 0/1 and both sides, both
 must make the same copies in the same order; only classic Cammy (0x1E, mark 1)
 must get the new entry in place of her own and the reds in bank 0x51 last.
 """
@@ -55,7 +55,7 @@ def main() -> None:
     built = Path(sys.argv[2]).read_bytes() if len(sys.argv) > 2 else fig.build(stock)
     same = classic = 0
     for fighter in range(fig.win.CAMMY_ID + 1):
-        for variant in (0, 1):
+        for variant in range(6):
             for mark in (0, 1):
                 for side in (0, 1):
                     case = (side, fighter, variant, mark)

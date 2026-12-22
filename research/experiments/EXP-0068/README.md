@@ -58,7 +58,7 @@ reach the title.
 | `0.BIN` | `01f65b36…bf64537d` | 291,368 |
 | `figure_colours.py` (as built) | `fa517f8d…614640ee` | 6,240 |
 | `build.sh` (as run) | `4efd4817…87490b54` | 976 |
-| `equivalence.py` | `fff87a64…c68cd9ae` | 2,886 |
+| `equivalence.py` | `4aef7fbb…e011f691` | 2,888 |
 | `figures.py` (`late-*` legs) | `9337a9e6…cb6b23d2` | 3,840 |
 | `run.sh` | `7638937b…c067b69e` | 1,522 |
 
@@ -88,14 +88,14 @@ Rounds are decided by debugger writes of life and the round timer
 
 - **Build.** Image Track 1 `31a0c727…f412d60b`; control `6f7d429e…942834c1`, the
   EXP-0067 image. They differ in sectors 82 (`0.BIN`) and 19082 (`CONT.Z`).
-- **Other fighters.** `equivalence.py`: 244 cases equal, 4 classic Cammy cases
-  as designed. With the control as the built file it stops at classic, as it
+- **Other fighters.** `equivalence.py`: 732 cases equal, 12 classic Cammy cases
+  as designed (variants 0-5; before review round 23 only 0 and 1). With the control as the built file it stops at classic, as it
   should.
 - **Continue.** By eye, classic is green with a red beret for the whole
   countdown and after Start, when she lights up to her fight green
   (`over-0320.png`, `continue-0420.png`), with no cart and 4 MiB. The control
   is blue until Start. Regular Cammy is blue with a blue beret.
-- **GAME OVER.** The figure stays on screen for about 100 frames after the
+- **GAME OVER.** The figure stays on screen for under 100 frames after the
   countdown. Classic's suit is green there (blue on the control). Her beret is
   red in the first shot (`late-classic-none/over-1460.png`) and green in the
   next (`over-1480.png`): her pose changes to frame entries `BE00` and `BE10`,

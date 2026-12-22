@@ -3470,3 +3470,10 @@ pixels, not 4 to 43). The scripts reviewer found that no test noticed a `0.BIN` 
 built from the stock program instead of the merged one; `test_main_applies_the_option`
 now covers all five beret and colour patches that chain. No game file changed. Clean
 rounds: still zero.
+
+Review round 23 (EXP-0066 to EXP-0069, on `cf32a39`): the records reviewer found
+nothing. The code reviewer found that five pixels left of the braid in `C344` are
+beret, not sleeve as judged in round 21; its box now covers both sides. The scripts
+reviewer found that EXP-0068 `equivalence.py` and its test covered two of the table's
+six variants; both now cover all six (732 cases equal, 12 as designed). The image was
+rebuilt and every EXP-0069 run repeated. Clean rounds: still zero.

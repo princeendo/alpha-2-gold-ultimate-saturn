@@ -64,7 +64,7 @@ STOCK = [(0, 0x60), (1, 0x62), (2, 0x63), (3, 0x66), (4, 0x7A)]
 
 
 @pytest.mark.parametrize("side", [0, 1])
-@pytest.mark.parametrize("variant", [0, 1])
+@pytest.mark.parametrize("variant", range(6))
 def test_copies(side: int, variant: int) -> None:
     for fighter in range(0x1F):
         for mark in (0, 1, 0xFF):

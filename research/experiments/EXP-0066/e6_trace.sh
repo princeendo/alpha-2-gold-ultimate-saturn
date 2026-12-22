@@ -4,9 +4,11 @@
 # RUN must not exist. Uses build/EXPERIMENT/image, which made SRC/CHECKPOINT.mc0.
 set -euo pipefail
 [[ $# == 4 ]] || { sed -n 3p "$0" >&2; exit 2; }
-mkdir "$1"; run=$(cd "$1" && pwd)
+mkdir "$1"
+run=$(cd -- "$1" && pwd) src=$(cd -- "$3" && pwd)
+cd "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
 trap 'kill "$(cat "$run/mednafen.pid")" "$(cat "$run/fifo-holder.pid")" 2>/dev/null || true' EXIT
-cp "$3/$4.mc0" "$run/"
+cp "$src/$4.mc0" "$run/"
 GOLD_CART=none bash research/experiments/EXP-0025/launch.sh "$run" "$PWD/build/$2/image/Street Fighter Collection (USA) (Disc 2).cue"
 sleep 5
 ./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" e6 2400 "load $4" win 'watch 0604F66A' 'watch 0604F5E0-0604F5E1' > "$run/e6.log" 2>&1
