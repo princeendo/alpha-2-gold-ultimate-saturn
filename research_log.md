@@ -3549,3 +3549,9 @@ reviewer found no wrong statement, but several cited save states, dumps and scre
 no recorded hash. Each of the four experiments now has an `evidence.tsv`. EXP-0069 also
 gives the full commands of its two runs by hand. The game files did not change. Clean
 rounds: still zero.
+
+Review round 32 (EXP-0066 to EXP-0069, on `0e2c4a8`): the code and records reviewers had
+no findings. The scripts reviewer found that EXP-0066 `e6_trace.sh` exited 0 when it had
+logged no write or the fight was not won. It now checks both. The three kept logs pass the
+check; a new run (`EXP-0069/e6-r32/`) passes with the same writes, and a run from a
+checkpoint outside a round exits 1. The game files did not change. Clean rounds: still zero.

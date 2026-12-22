@@ -453,7 +453,8 @@ print(len(d), sorted({i // 2352 for i in d}))' \
 
 The two `+0xE6` replays (EXP-0066 `e6_trace.sh`; the first runs used a copy of it
 without the argument check, and round 23 made it work from any folder; run again
-as `EXP-0069/e6-try/`, two frames earlier with the same double count):
+as `EXP-0069/e6-try/`, two frames earlier with the same double count, and as
+`EXP-0069/e6-r32/` after round 32 made it fail without a logged write or a won fight):
 
 ```sh
 x=research/experiments/EXP-0066/e6_trace.sh
