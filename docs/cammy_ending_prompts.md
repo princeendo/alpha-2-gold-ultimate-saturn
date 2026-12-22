@@ -17,6 +17,8 @@ The left column preserves the supplied wording, regrouped by picture. Bison risi
 
 ## Drawing Cammy
 
+Use the [Cammy art profile](cammy_art_profile.md) for the X-Men victory glove, Alpha 3 cheek and braid views, and Gold colour samples.
+
 Use Gold’s VS portrait as the face model across pictures 1, 3 and 4. Preserve the cheek width, short rounded chin, long single forelock, small cap and high collar. Change the brows, eyelids and mouth to carry the story. In picture 4 keep her irises visible. A steady gaze recalls Dhalsim’s warning without adding a supernatural effect.
 
 Two additional pose references are in the local packet. EXP-0069 `t00-alpha/t-6C00.png` shows the open mouth and slack arm during a throw. Ignore the green palette, opponent and pose direction. EXP-0068 `cammy-none/entry-0010.png` shows the paired braids from behind and the width of the forearm guards. Use it for construction only. A close side view of this same uniform and a large view of the glove at rest would add the most detail still missing.

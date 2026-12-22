@@ -3881,3 +3881,14 @@ Colin chose four pictures. Added the supplied and proposed wording side by
 side, with memory loss still a draft. The local four-picture packet adds
 EXP-0068 name entry and EXP-0069 throw references for construction and
 expression. No change to the three-picture build.
+
+## 2026-12-22 — Cammy art profile (ART-011)
+
+[EXP-0081](research/experiments/EXP-0081/README.md) added SRC-006 and
+compared X-Men and Alpha 3 portraits with existing Gold captures. The CPU
+fight trials lost. A two-player timeout exposed the victory portrait.
+A 60-frame interval missed the portrait, so the final route samples every
+frame through the transition. One repeat selected Chun-Li. With host input
+providers disabled all ten selected arcade captures reproduced byte for
+byte. D-096 records the matched regions. The [profile](docs/cammy_art_profile.md)
+keeps the sampled Gold colours separate from a proposed glove ramp.

@@ -80,6 +80,17 @@ SHA-256, is in [sfa_roms.tsv](sfa_roms.tsv); every stored CRC matched on read.
 | --- | ---: | --- |
 | `sfa.zip` | 7365585 | `77db97d4f3e892f1cabcf4378c884046f7cf6ab811e3b7bbf398784e1d0da8de` |
 
+## Street Fighter Alpha 3 arcade sets
+
+`SRC-006` covers the [nine supplied archives](sfa3_roms.tsv) in ignored
+`local/references/arcade/`. The table includes archive and member sizes,
+member CRC-32 and SHA-256 for both levels. MAME 0.289 verified the Europe
+980904 parent `sfa3`, USA 980904 `sfa3u`, and `sfa3b`, `sfa3h`, `sfa3hr1`,
+`sfa3ud`, `sfa3ur1` and `sfa3us` with the existing QSound device archive.
+Only Europe and USA 980904 were run for [EXP-0081](../research/experiments/EXP-0081/README.md).
+`sfa3xl` is inventoried only, with no matching short name in this build.
+Capcom game data and captures stay local.
+
 ## Input Inventory
 
 The original archives are from the supplied `alpha_2_base` folder, with

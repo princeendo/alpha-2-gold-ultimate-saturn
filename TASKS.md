@@ -283,3 +283,7 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-010 · DONE** — [Cammy ending composition review and prompts](docs/cammy_ending_prompts.md).
   Colin selected four pictures. Wording, art selection
   and implementation remain open. CAM-035 is unchanged.
+- **ART-011 · DONE** — [Cammy art profile](docs/cammy_art_profile.md)
+  from X-Men vs. Street Fighter, Alpha 3 and Gold. [EXP-0081](research/experiments/EXP-0081/README.md)
+  verifies ten arcade frames and four existing Saturn references. Local
+  illustrated guide and ZIP in build/EXP-0081. Art selection remains open.
