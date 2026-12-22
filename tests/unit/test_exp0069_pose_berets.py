@@ -195,7 +195,7 @@ def test_main_applies_the_option(
         return {}
 
     def build_components(*args: Any) -> list[Any]:
-        seen.append(args[13])
+        seen.extend([args[11], args[13]])
         return []
 
     monkeypatch.setattr(reader, "disc_files", lambda *a: dict.fromkeys(names, b""))
@@ -214,7 +214,9 @@ def test_main_applies_the_option(
     with pytest.raises(FileNotFoundError):
         combined.main()
     on = option if value == "on" else None
-    assert seen == [on == "--portrait-beret", on == "--pose-berets"]
+    assert seen == [
+        on == f"--{n}" for n in ("winner-beret", "portrait-beret", "pose-berets")
+    ]
     want = {combined.PROGRAM: b"merged " + (on.encode() if on in chain else b"")}
     if on == "--portrait-beret":
         want = {combined.PROGRAM: b"merged face", face.PACK: b"demomerged face"}
@@ -240,7 +242,7 @@ def test_the_reviewed_boxes() -> None:
     lists = [sorted(d.items()) for d in (bh.BERET_BOX, bh.POSE_BOX)]
     lists += [sorted(d) for d in (bh.NO_BERET, bh.HAIR_SHARE)]
     assert hashlib.sha256(repr(lists).encode()).hexdigest() == (
-        "28deddf0830cccd37e98230f60d026c5fe6d55a6690886e2ff3550c347122acc"
+        "6bf20e872427f4b2df68fdfa7fffb0024279568f18a23364e584ae3c3906c7bf"
     )
 
 

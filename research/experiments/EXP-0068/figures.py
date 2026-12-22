@@ -10,7 +10,8 @@ is 1.3 (continue) or 1.4 (GAME OVER, name entry); ``start FRAME`` presses Start
 at that frame and adds shots right after it. For each shot it prints the state,
 the human's ID, variant and classic mark, the CRAM shadow banks the figure uses
 and the VDP1 sprites per bank. Exits 1 if no shot
-shows state 1.4 or, with ``start``, the continue accepted (1.3.1.7).
+shows state 1.4 or, with ``start``, the continue accepted (1.3.1.7), or if
+``win`` reaches the continue screen (the match was lost).
 """
 
 import sys
@@ -66,6 +67,8 @@ def main() -> None:
         state = fight.snapshot(agent)
         if state["main"][:2] not in SCREENS:
             break
+        if result == "win" and state["main"][1] == 3:
+            raise SystemExit(f"lost the match: {state}")
         if frame == press:
             pad.hold("start", 2)
             at += 3

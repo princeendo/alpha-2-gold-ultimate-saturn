@@ -127,7 +127,9 @@ Rounds are decided by debugger writes of life and the round timer
   Round 24 made it drop a shot due within two frames of the press (now
   `f744cc56…e509abd5`, 4,112 B; tried at frame 319 in `EXP-0069/start-r24/`).
   Round 26 made `run.sh` require the ending in the clear (now `754ec506…d8fd27f6`, 1,610 B;
-  the cited clear logs show it).
+  the cited clear logs show it). Round 27
+  made `figures.py … win` fail when the match is lost (now `26a87b3c…b8f3a345`, 4,287 B; tried in
+  `EXP-0069/entry-r27/`; every shot in the cited `entry.log` is state 1.4).
 
 | Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
 |---|---|---|

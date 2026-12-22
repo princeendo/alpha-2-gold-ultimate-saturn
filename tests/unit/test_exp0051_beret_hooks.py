@@ -131,6 +131,13 @@ def test_room_rejects_files_past_their_ram_slots() -> None:
         raise AssertionError(f"accepted CHA {cha} Z {z}")
 
 
+def test_grow_checks_the_grown_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bh, "plan", lambda *a, **k: ([], [{}]))
+    monkeypatch.setattr(bh, "grow_z", lambda *a, **k: bytes(bh.Z_ROOM + 1))
+    with pytest.raises(ValueError, match="or a Z"):
+        bh.grow(b"", [(b"", 0)], {})
+
+
 def beret_tile() -> bytes:
     """Rows 0-1, columns 0-3: beret colour 9; row 2 columns 0-3: hair E."""
     tile = bytearray(128)

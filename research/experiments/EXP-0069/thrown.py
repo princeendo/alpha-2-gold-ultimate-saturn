@@ -8,7 +8,8 @@ three standing kicks, then P1 walks up and throws her with each strong button,
 both ways, twice. Prints each animation record P2 shows (object ``+0x18``), its
 frame entry, how long it stayed and how many sprites used the overlay bank 0x51
 on its last frame. A record held for four frames is saved once, at its fourth, as
-LABEL-RECORD.png. Exits 1 if she was never thrown.
+LABEL-RECORD.png. Exits 1 if she was never thrown,
+or if the game took an SH-2 exception, left the round or stood still at the end.
 """
 
 import struct
@@ -48,6 +49,7 @@ def main() -> None:
     if not s.until(cp.ACTIVE, 4000, 5):
         raise SystemExit("no live round")
     s.advance(20)
+    s.set_pcs(dict.fromkeys(cp.EXCEPTIONS, "exception"))  # drain() exits on a hit
     watch = fw.Watch(s, {}, 0)
     shown: dict[int, list[int]] = {}  # record: [frames, most overlay sprites]
     saved: set[int] = set()
@@ -103,6 +105,8 @@ def main() -> None:
     print(" ".join(f"{r:04X}:{n},{most}" for r, (n, most) in table.items()))
     if not table:
         raise SystemExit("she was never thrown")
+    if s.main() != cp.ACTIVE or last < 0 or held >= 120:
+        raise SystemExit(f"stopped: main {s.main()}, {last:04X} for {held} frames")
 
 
 if __name__ == "__main__":

@@ -3505,3 +3505,14 @@ box rule passed all tests, and that the scripts that win to the title accepted a
 run; both are checked now. The records reviewer found 15 boxed frames that the EXP-0069
 README did not explain. New image `68a9f6d4…8e02c7dc`, all runs repeated. Clean rounds:
 still zero.
+
+Review round 27 (EXP-0066 to EXP-0069, on `459c215`): the code reviewer found three beret
+pixels still green in each of `CABC` and `CB10`, just outside the sleeve's outline, where
+they touch the sleeve and so escaped the patch search. A listing of all suit-coloured
+pixels that touch the red found one more in each of `D1A0` and `D26C` and nothing else.
+The scripts reviewer found that `thrown.py` accepted a run that crashed or froze after
+the first throw, that `figures.py … win` accepted a lost match as the name entry, and
+that no test covered the pack half of `--winner-beret` or `grow`'s size check; all are
+fixed. The records reviewer found a mistyped hash, a wrong run date and a run missing
+from the perfect-round counts. New image `4f4b0e64…27679101`, all runs repeated. Clean
+rounds: still zero.
