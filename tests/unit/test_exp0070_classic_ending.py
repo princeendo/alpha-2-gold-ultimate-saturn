@@ -345,7 +345,7 @@ def test_recolour_leaves_blues_paler_than_each_areas_limit(
 
 @pytest.mark.parametrize(
     ("panel", "digest"),
-    [(0, "9f43e070baea8d9b"), (1, "1f8e0c37252aec78"), (2, "b6ea00ea724d5ac5")],
+    [(0, "1895dd10dc4dc47b"), (1, "57e50e1053941d80"), (2, "d94c17ddd19dbe93")],
 )
 def test_recolour_keeps_every_shade_limit_and_box(panel: int, digest: str) -> None:
     """A checksum over blues of every hue, saturation and brightness in every
@@ -357,7 +357,7 @@ def test_recolour_keeps_every_shade_limit_and_box(panel: int, digest: str) -> No
     low = top * (n * 104729 % 101) // 100
     middle = low + (top - low) * (n * 1299709 % 97) // 96
     picture = np.stack([low, middle, top], 2)
-    picture[::4] = picture[::4][..., [0, 2, 1]]  # and some greens, which must stay
+    picture[::4] = picture[::4][..., [1, 2, 0]]  # yellow-greens, which must stay
     out = art.recolour(picture.astype(np.uint8), panel)
     assert hashlib.sha256(out.tobytes()).hexdigest()[:16] == digest
 
