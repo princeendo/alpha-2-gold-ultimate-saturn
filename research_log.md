@@ -3463,3 +3463,10 @@ replay showed the time-over writer running twice in one round. The scripts revie
 found that `check_banks.py` ignored the suit colour and that `figures.py … start`
 passed when Start was ignored; both now fail. The image was rebuilt and every
 EXP-0069 run repeated. Clean rounds: still zero.
+
+Review round 22 (EXP-0066 to EXP-0069, on `15b6c56`): the code reviewer found nothing.
+The records reviewer found one wrong range in the EXP-0069 README (2 to 43 beret
+pixels, not 4 to 43). The scripts reviewer found that no test noticed a `0.BIN` patch
+built from the stock program instead of the merged one; `test_main_applies_the_option`
+now covers all five beret and colour patches that chain. No game file changed. Clean
+rounds: still zero.

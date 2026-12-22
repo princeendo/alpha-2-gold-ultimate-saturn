@@ -79,7 +79,7 @@ as stock; full runs reach the title.
 | `portraits.py` | `37687b46…de7ea144` | 5,134 |
 | `equivalence.py` | `f5649062…872c2b9b` | 4,904 |
 | `check_banks.py` | `6bbc1493…fa584923` | 3,388 |
-| `changes.py` | `17ff3996…560c8794` | 1,269 |
+| `changes.py` | `c425b16a…cfa976b5` | 1,283 |
 | `select.sh`, `shots.sh`, `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build and the
@@ -95,7 +95,7 @@ After the runs, review round 15 changed four scripts. `launch.sh` now fails
 when Mednafen does not start, and `check_banks.py` and `changes.py` got stricter
 checks (wrong marks, missing portraits, missing files); both were rerun with the same results. Round 17 made
 `check_banks.py` require the beret bank on the VS screen too, and round 21 the
-green sweater (hash above; rerun on the image's logs, all pass). Round 18 made `changes.py` refuse empty folders,
+green sweater (hash above; rerun on the image's logs, all pass). Round 18 made `changes.py` refuse empty folders (round 22: comment only),
 and `arcade_run.py` fail without a roster or with the wrong Cammy. Round 19
 made `equivalence.py` check the slot that the VS copy gets (hash above; rerun, same
 counts). In

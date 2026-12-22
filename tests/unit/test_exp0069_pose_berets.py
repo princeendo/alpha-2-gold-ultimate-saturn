@@ -159,13 +159,21 @@ NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm
 
 @pytest.mark.skipif(not NWD.exists(), reason="needs the NWD assembler")
 @pytest.mark.parametrize(
-    "option", ["--pose-berets", "--figure-colours", "--portrait-beret"]
+    "option",
+    [
+        "--pose-berets",
+        "--figure-colours",
+        "--portrait-beret",
+        "--winner-beret",
+        "--hud-beret",
+        "--map-beret",
+    ],
 )
 @pytest.mark.parametrize("value", ["on", "off"])
 def test_main_applies_the_option(
     monkeypatch: pytest.MonkeyPatch, option: str, value: str
 ) -> None:
-    """Each option reaches classic_files, or both files its module patches."""
+    """Each option reaches classic_files, or patches the merged program."""
     classic = import_module("research.experiments.EXP-0048.classic")
     face = import_module("research.experiments.EXP-0067.portrait_beret")
     figure = import_module("research.experiments.EXP-0068.figure_colours")
@@ -173,7 +181,15 @@ def test_main_applies_the_option(
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     names = (combined.PROGRAM, figure.PACK, face.PACK, *classic.GROWN)
     seen = []
-    merged = {combined.PROGRAM: b""}
+    merged = {combined.PROGRAM: b"merged "}
+    chain = {
+        "--winner-beret": "EXP-0065.winner_beret",
+        "--hud-beret": "EXP-0060.hud_beret",
+        "--map-beret": "EXP-0059.map_beret",
+    }
+    for flag, name in chain.items():
+        module = import_module(f"research.experiments.{name}")
+        monkeypatch.setattr(module, "build", lambda p, flag=flag: p + flag.encode())
 
     def classic_files(files: Any, poses: bool = False) -> dict[str, bytes]:
         seen.append(poses)
@@ -200,11 +216,11 @@ def test_main_applies_the_option(
         combined.main()
     on = option if value == "on" else None
     assert seen == [on == "--portrait-beret", on == "--pose-berets"]
-    want = {combined.PROGRAM: b""}
+    want = {combined.PROGRAM: b"merged " + (on.encode() if on in chain else b"")}
     if on == "--portrait-beret":
-        want = {combined.PROGRAM: b"face", face.PACK: b"demoface"}
+        want = {combined.PROGRAM: b"merged face", face.PACK: b"demomerged face"}
     if on == "--figure-colours":
-        want = {combined.PROGRAM: b"figure", figure.PACK: b"cont"}
+        want = {combined.PROGRAM: b"merged figure", figure.PACK: b"cont"}
     assert merged == want
 
 

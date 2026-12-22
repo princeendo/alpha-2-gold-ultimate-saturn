@@ -19,7 +19,7 @@ A static check of all 376 entries against the EXP-0068 image found three gaps:
   that have an overlay elsewhere. No other array is longer than 64. The array
   holds the poses she takes while an opponent throws her (seen below).
 - The automatic beret rule finds nothing in `BE00`, `BE10`, `C300`, `C5C4`,
-  `C810` and `D628`, where 4 to 43 beret pixels show. EXP-0051 also left seven
+  `C810` and `D628`, where 2 to 43 beret pixels show. EXP-0051 also left seven
   frames stock as hidden or unclear that show 6 to 13 of them: `CA78`, `CA84`,
   `CC30`, `CC58`, `D2CC`, `D32C` and `D39C`.
 - In sixteen frames EXP-0051's overlay is wrong. It colours a thigh stripe
@@ -43,7 +43,7 @@ the game changes.
 |---|---|---|---|
 | `PL1E0.Z` | `78a10df2…976bb9fb` (104,077 B) | `f70e31f6…cf1f1efd` (108,824 B) | P1: 812 record frame offsets (126 records gain an overlay; the rest follow moved entries), new entries and layouts, grown cell table |
 | `PL1E1.Z` | `06580492…bfe51725` (104,077 B) | `a58d2d52…493ea56d` (108,824 B) | P2: the same |
-| `PL1E_CHA.BIN` | `e324b062…e8ebda56` (415,190 B) | `4b97159d…d354d882` (415,111 B) | Overlay cells from file offset `0x62A20` (404,000) on |
+| `PL1E_CHA.BIN` | `e324b062…e8ebda56` (415,190 B) | `4b97159d…d354d882` (415,111 B) | Overlay cells from file offset `0x62A20` (404,000) on; first differing byte `0x6335B` |
 
 In both Z files, only record frame offsets and the cell table's address change
 before the old table's start at `0x101F8`; `check_poses.py` compares every byte.
@@ -179,10 +179,10 @@ Commands are in [Reproduction](#reproduction).
 - **Full runs.** All four `over` runs reached the title. Classic Cammy met Shin Akuma
   in `over-none` and `over-4m`.
 - These runs replace three sets on earlier images, kept in `first/` (before review
-  round 17, `08ce6d40…5687b005`) `second/` (before round 20,
+  round 17, `08ce6d40…5687b005`), `second/` (before round 20,
   `4da2ff71…a5f72601`) and `third/` (before round 21, `121426b6…8d37811a`).
 - `start/continue.log`: EXP-0068 `figures.py continue … start 400`, run by hand on
-  this image to try its round-21 check that the continue is accepted.
+  this image from `over-none/fight1-active.mc0` to try its round-21 check that the continue is accepted.
 
 | Evidence (`local/evidence/EXP-0069/`) | SHA-256 | Bytes |
 |---|---|---|

@@ -351,7 +351,7 @@ is `0x90` (144); [EXP-0044](../EXP-0044/README.md) logged both. In the five firs
 equals the number of the first 14 rounds (seven fights) that ended with P1 life
 still 144 (2, 3, 10, 6 and 7, counted from `observe.log` by the last command in
 Reproduction). In three later runs it is one higher: `cammy-none-r18` (7 against
-6), EXP-0067 `cammy-none` (9 against 8) and EXP-0068 `classic-none` (6 against 5).
+6, from its `clear-vs14.mc0`; the replay in `shin.log` reached 8), EXP-0067 `cammy-none` (9 against 8) and EXP-0068 `classic-none` (6 against 5).
 A replay of the EXP-0067 fight where it rose by 3, from its checkpoint
 `clear-vs04` with writes to `+0xE6` logged (`e6-67-vs04/e6.log`), shows why there:
 the time-over routine ran twice in the second round (frames 1066 and 1095), with

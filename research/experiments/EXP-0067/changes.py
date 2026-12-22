@@ -21,7 +21,7 @@ def main() -> None:
         if len(a) != len(b):
             raise SystemExit(f"{path}: {len(a)} and {len(b)} bytes")
         at = [i for i in range(len(a)) if a[i] != b[i]] if a != b else []
-        # Runs with gaps under 8 bytes are joined.
+        # Runs with up to 6 equal bytes between them are joined.
         runs: list[list[int]] = []
         for i in at:
             if runs and i - runs[-1][1] < 8:
