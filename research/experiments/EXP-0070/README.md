@@ -139,8 +139,8 @@ Commands are in [Reproduction](#reproduction).
   screenshots, 16 frames in a row at four points of his three scenes, are the same
   file on all three.
 - Cammy's ending keeps its length (2,535 frames) for both looks. The state before
-  it, which loads the pack, took 255 frames in all four runs; of 46 older runs
-  (EXP-0065 to EXP-0069), 35 took 240 and 11 took 255 (sampled every 15 frames).
+  it, which loads the pack, took 255 frames in all four runs (sampled every 15 frames), which is not
+  new: older runs took 240 (EXP-0069 `over-none/`) or 255 (EXP-0068 `classic-none/`).
 - All four runs reached the title, with no logged exception.
 - The unit tests run the stub in the SH-2 model for IDs `00`–`1E`, both marks and
   the human on either side, and load the pack through each list in a memory model:

@@ -3612,8 +3612,17 @@ Clean rounds for this change: zero.
 
 Review round 39 (on `27a3462`): the game-code reviewer had no findings. The records reviewer
 found one false sentence in the EXP-0070 README: the 255 frames before the ending are not new,
-since 11 of the 46 older runs have them too. The test reviewer found three gaps: panels in
+since older runs have them too. The test reviewer found three gaps: panels in
 the wrong scene, the saturation limits of panels 1 and 3 (the one that keeps Bison's cape
 blue), and `build_combined.py` dropping what the ending step returns or the patches before
 it. New tests cover these; 27 injected faults, round 38's included, are all caught. No game
 or builder code changed. Clean rounds for this change: still zero.
+
+Review round 40 (on `5ef1280`): the game-code reviewer had no findings again. The records
+reviewer found that round 39's count of older runs left out five; the EXP-0070 README now
+names one run of each length instead. The test reviewer found faults that the tests missed in
+the pack's plane and zero sprite chunk, panel 1's hair ties and the pairing of pictures with
+areas. The `ending.build()` test now loads the pack through each fighter's list and reads
+back every pixel, pattern name and palette of the panels, for classic, regular Cammy and the
+stock banks for `0A` and `18`. 37 injected faults, the earlier ones included, are all
+caught. No game or builder code changed. Clean rounds for this change: still zero.

@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import random
 import struct
 import sys
 from importlib import import_module
@@ -38,8 +39,12 @@ def stock_files() -> tuple[bytes, bytes]:
         for literal in literals:
             program[literal - BASE : literal - BASE + 4] = table.to_bytes(4, "big")
     entry = 0x06045B30
-    at = ending.TRANSFERS - BASE + 4 * ending.BISON
-    program[at : at + 4] = entry.to_bytes(4, "big")
+    for fighter in (ending.BISON, 0x18):  # both read his pack
+        at = ending.TRANSFERS - BASE + 4 * fighter
+        program[at : at + 4] = entry.to_bytes(4, "big")
+    at = ending.NAMES - BASE
+    bison = program[at + 4 * ending.BISON : at + 4 * ending.BISON + 4]
+    program[at + 4 * 0x18 : at + 4 * 0x18 + 4] = bison
     for i, pair in enumerate(STOCK):
         struct.pack_into(">II", program, entry - BASE + 8 * i, *pair)
     chunks = [(d, bytes([i + 1]) * s) for i, (s, d) in enumerate(STOCK)]
@@ -132,14 +137,17 @@ def test_the_loader_tables_get_classic_after_cammy() -> None:
 def test_build_gives_each_fighter_her_or_his_own_pictures(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """From build()'s three files alone: follow the literals and tables."""
+    """Follow the literals and tables in build()'s three files, load the pack
+    and read every pixel of the panels back as VDP2 does."""
     program, stock = stock_files()
 
     def tiles(colour: int, count: int) -> Any:
-        """Each panel's first palette is short, as the quantizer may give."""
+        """Random pixels; the first palette is short, as the quantizer may give."""
         size = ending.PANEL_COLS * ending.PANEL_ROWS
-        palettes = [[colour] * 14] + [[colour] * 15] * (count - 1)
-        return palettes, [0] * size, [[colour % 15 + 1] * 256] * size
+        rng = random.Random(colour)
+        palettes = [[colour + 16 * n] * (14 if n == 0 else 15) for n in range(count)]
+        choice = [rng.randrange(count) for _ in range(size)]
+        return palettes, choice, [rng.choices(range(16), k=256) for _ in range(size)]
 
     monkeypatch.setattr(ending, "panel_tiles", tiles)
     files = {"0.BIN": program, ending.PACK: stock, "ENDING.Z": stock_ending()}
@@ -154,29 +162,54 @@ def test_build_gives_each_fighter_her_or_his_own_pictures(
     assert data[stub:] == ending.CLASSIC_STUB
     literals = {table: at for table, _, at in ending.TABLES}
     table = ending.u32(patched, literals[ending.TRANSFERS][0], BASE)
-    colours, cells = 0x06053C0C, 0x25E20000 + 0x8C80
-    mine = ending.FREE_BANKS[: 3 * ending.PANEL_PALETTES]
+    colours, count = 0x06053C0C, ending.PANEL_PALETTES
+    mine = ending.FREE_BANKS[: 3 * count]
     for fighter, own in (
         (ending.CAMMY, looks[0]),
         (ending.CLASSIC, looks[1]),
-        (ending.BISON, None),
+        (ending.BISON, []),
+        (0x18, []),
     ):
         at = ending.u32(data, table + 4 * fighter, ending.ENDING_BASE)
         at -= ending.ENDING_BASE
         end = at
-        while not data[end] >> 7 and data[end + 4] >> 7 == 0:
+        while data[end + 4] >> 7 == 0:
             end += 8
         memory = load(out[ending.PACK], data[at : end + 8])
+
+        def read(address: int, size: int, memory: Any = memory) -> bytes:
+            return bytes(memory[address + i] for i in range(size))
+
         assert colours + 0x1000 not in memory  # nothing past the palettes
         for bank in range(128):
-            first = [memory[colours + 32 * bank + i] for i in (2, 3)]
-            want = 0x0303  # stock
-            if own and bank in mine:
-                want = own[mine.index(bank) // ending.PANEL_PALETTES]
-            assert bytes(first) == want.to_bytes(2, "big")
-        for scene, colour in enumerate(own or []):
-            size = ending.PANEL_COLS * ending.PANEL_ROWS * 128
-            assert memory[cells + scene * size] == colour % 15 * 0x11 + 0x11
+            if not own or bank not in mine:
+                assert read(colours + 32 * bank, 32) == b"\3" * 32  # stock
+        if not own:
+            continue
+        # His sprites draw nothing, and the other look's chunks are gone.
+        assert not any(read(0x05C44000, 0x5000))
+        for scene, colour in enumerate(own):
+            palettes, choice, pixels = tiles(colour, count)
+            banks = mine[scene * count : (scene + 1) * count]
+            for bank, words in zip(banks, palettes, strict=True):
+                want = struct.pack(f">{len(words) + 1}H", 0x8000, *words)
+                assert read(colours + 32 * bank, 32) == want.ljust(32, b"\0")
+            left, top = ending.PANEL_ORIGINS[scene]
+            for tile in range(len(choice)):
+                row, col = divmod(tile, ending.PANEL_COLS)
+                name = 0x25E00000 + ending.entry_address(
+                    left + col * 16, top + row * 16
+                )
+                bank, cell = struct.unpack(">HH", read(name, 4))
+                assert bank == banks[choice[tile]]
+                raw = read(0x25E00000 + cell * 32, 128)
+                # Four 8x8 cells of 4-bit pixels: top left, top right, bottom.
+                seen = []
+                for y in range(16):
+                    for x in range(16):
+                        byte = raw[(y // 8 * 2 + x // 8) * 32 + y % 8 * 4 + x % 8 // 2]
+                        seen.append(byte & 15 if x % 2 else byte >> 4)
+                assert seen == pixels[tile]
 
 
 @pytest.mark.parametrize("slot", [0x0604F584, 0x0604F984])
@@ -280,12 +313,14 @@ def test_recolour_leaves_blues_paler_than_each_areas_limit(
 def test_each_panel_gets_its_own_areas(monkeypatch: pytest.MonkeyPatch) -> None:
     np = pytest.importorskip("numpy")
     art = import_module("research.experiments.EXP-0070.classic_art")
-    blue = np.full((100, 100, 3), (41, 192, 248), np.uint8)
-    picture = SimpleNamespace(convert=lambda mode: blue)
-    image = SimpleNamespace(open=lambda path: picture, fromarray=lambda pixels: pixels)
+    blues = [np.full((100, 100, 3), (41, 192, 248 - n), np.uint8) for n in range(3)]
+    image = SimpleNamespace(
+        open=lambda path: SimpleNamespace(convert=lambda mode: blues[int(path)]),
+        fromarray=lambda pixels: pixels,
+    )
     monkeypatch.setitem(sys.modules, "PIL", SimpleNamespace(Image=image))
-    for panel, out in enumerate(art.panels(["1", "2", "3"])):
-        assert (out == art.recolour(blue, panel)).all()
+    for panel, out in enumerate(art.panels(["0", "1", "2"])):
+        assert (out == art.recolour(blues[panel], panel)).all()
 
 
 @pytest.mark.parametrize("panel", [0, 1, 2])
@@ -296,7 +331,8 @@ def test_recolour_keeps_to_each_panels_parts(panel: int) -> None:
     art = import_module("research.experiments.EXP-0070.classic_art")
     out = art.recolour(np.full((1000, 1000, 3), (41, 192, 248), np.uint8), panel)
     beret, suit, others = (
-        ([(0.44, 0.13), (0.55, 0.1), (0.385, 0.25)], [(0.3, 0.9), (0.52, 0.66)],
+        ([(0.44, 0.13), (0.55, 0.1), (0.385, 0.25)],
+         [(0.3, 0.9), (0.52, 0.66), (0.285, 0.13), (0.705, 0.13)],  # and hair ties
          [(0.44, 0.29), (0.56, 0.29), (0.5, 0.49), (0.08, 0.2), (0.95, 0.9)]),
         ([(0.45, 0.05), (0.54, 0.1), (0.38, 0.2)], [(0.3, 0.9), (0.5, 0.67)],
          [(0.44, 0.34), (0.56, 0.34)]),
