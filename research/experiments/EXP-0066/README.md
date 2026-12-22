@@ -292,7 +292,7 @@ watches (the `grep` in Reproduction).
 | `bison-none/select.log` | `9ec29ae0…f5b47f66` | 147 |
 
 [`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
-dump and log in that folder (written on 2026-12-22, review round 31), and of
+dump, log and sample table in that folder (written on 2026-12-22, review round 31), and of
 `screenshots.tsv` there, which lists every screenshot the same way. To check them:
 
 ```sh
@@ -454,7 +454,10 @@ print(len(d), sorted({i // 2352 for i in d}))' \
 The two `+0xE6` replays (EXP-0066 `e6_trace.sh`; the first runs used a copy of it
 without the argument check, and round 23 made it work from any folder; run again
 as `EXP-0069/e6-try/`, two frames earlier with the same double count, and as
-`EXP-0069/e6-r32/` after round 32 made it fail without a logged write or a won fight):
+`EXP-0069/e6-r32/` after round 32 made it fail unless the fight was won. Round 33 made it
+fail too when a perfect round logs no `+0xE6` write: `e6-r33/` and `e6-r33-damaged/` there
+are the two replays below again with the same writes, and `e6-r33-broken/`, with the watch
+on `0604F66C`, exits 1):
 
 ```sh
 x=research/experiments/EXP-0066/e6_trace.sh

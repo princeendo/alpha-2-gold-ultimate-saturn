@@ -220,7 +220,7 @@ opponent; step 3 has none.
 | `final/bison-demo3.png` | `a1d7fa6c…ff772a5d` | 21,116 |
 
 [`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
-dump and log in that folder (written on 2026-12-22, review round 31), and of
+dump, log and sample table in that folder (written on 2026-12-22, review round 31), and of
 `screenshots.tsv` there, which lists every screenshot the same way. To check them:
 
 ```sh

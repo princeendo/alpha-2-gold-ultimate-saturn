@@ -136,7 +136,7 @@ versions are EXP-0067's, unchanged. `select/` holds cold boots that try
 `launch.sh`, or EXP-0028 `launch.sh` for Versus (two pads): isolated profile, dummy
 SDL, `-sound.volume 0`. Run date 2026-12-22 (`first/` to
 `sixth/`, `select/`, `start-r24/`, `over-r24/` and the unused `e6-try/`: 2026-12-21;
-`e6-r32/`, of EXP-0066's replay: 2026-12-22).
+`e6-r32/` and `e6-r33*/`, of EXP-0066's replays: 2026-12-22).
 The `over-*` runs use `arcade_run.py` and `figures.py` as changed in review rounds 24 and 27;
 `over-r24/` was a first try of them on the image in `fifth/`, with the same "lost" shot.
 
@@ -185,7 +185,7 @@ Commands are in [Reproduction](#reproduction).
   records of the array: Ryu at all eight attempts, Rose and Dan at four each (the
   others show records outside it). On the image every one drew overlay sprites,
   with no cart (Ryu, Rose) and 4 MiB (Dan), and the shots show a red beret; on the
-  control (Ryu, Dan) none did, and it is green. `6C18`, `6C54` and `6C9C` never
+  control (Ryu, Dan, both with no cart) none did, and it is green. `6C18`, `6C54` and `6C9C` never
   lasted the four frames a shot needs in classic's image runs, so only the sprite count
   covers them. The other 64 records were not shown
   by these three fighters.
@@ -257,7 +257,7 @@ Commands are in [Reproduction](#reproduction).
 | `fourth/start/continue.log` | `cd9e38a5…807793d9` | 8,038 |
 
 [`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
-dump and log in that folder (written on 2026-12-22, review round 32), and of
+dump, log and sample table in that folder (written on 2026-12-22, review round 33), and of
 `screenshots.tsv` there, which lists every screenshot the same way. To check them:
 
 ```sh

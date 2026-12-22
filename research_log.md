@@ -3555,3 +3555,11 @@ no findings. The scripts reviewer found that EXP-0066 `e6_trace.sh` exited 0 whe
 logged no write or the fight was not won. It now checks both. The three kept logs pass the
 check; a new run (`EXP-0069/e6-r32/`) passes with the same writes, and a run from a
 checkpoint outside a round exits 1. The game files did not change. Clean rounds: still zero.
+
+Review round 33 (EXP-0066 to EXP-0069, on `53b4e57`): the code and records reviewers had
+no findings. The scripts reviewer found that round 32's check in `e6_trace.sh` proved
+little: the script also watches P1's life, which is written between rounds in every won
+fight. It now requires a write by `0x0607B818` when a round ended with full life, and says
+so when none did. Both replays pass with the same writes as before; with the watch moved
+off `+0xE6` the script exits 1 (`EXP-0069/e6-r33*/`). `evidence.tsv` now also lists the
+`t-meter.tsv` files. The game files did not change. Clean rounds: still zero.
