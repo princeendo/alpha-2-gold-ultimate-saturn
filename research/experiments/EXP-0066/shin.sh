@@ -45,7 +45,8 @@ fresh() { # RUN: refuse a folder that already holds files
     mkdir -p "$1"
 }
 
-titled() { # LOG: observe.py stopped on the title state
+titled() { # LOG: observe.py saw the ending (a loss has none) and stopped on the title
+    grep -q "'main': (1, 5," "$1" || { echo "no ending in $1"; fail=1; }
     grep -q "^stop .*'main': (2, 1, 0, 0)" "$1" || { echo "no title in $1"; fail=1; }
 }
 

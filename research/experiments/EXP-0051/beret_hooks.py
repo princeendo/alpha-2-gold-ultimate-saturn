@@ -286,9 +286,9 @@ BERET_BOX = {
 }
 # EXP-0069 (``poses``): thrown and "lost" poses, and frames where EXP-0051 took
 # a sleeve or the suit, or missed beret pixels, drawn by eye the same way. These
-# boxes win over the lists above.
+# boxes win over the lists above. A tuple of boxes follows a sleeve's edge.
 POSES_LIMIT = 128  # records; the longest array has 74
-POSE_BOX = {
+POSE_BOX: dict[int, tuple] = {
     0xBE00: (-6, -97, 5, -88),
     0xBE10: (-2, -91, 2, -89),
     0xBE2C: (-8, -96, 1, -91),
@@ -297,6 +297,16 @@ POSE_BOX = {
     0xC310: (20, -90, 28, -83),
     0xC31C: (-14, -73, -7, -66),
     0xC344: (-7, -21, 0, -14),
+    0xC590: (
+        (6, -93, 7, -93),
+        (5, -92, 8, -92),
+        (4, -91, 8, -91),
+        (3, -90, 8, -90),
+        (2, -89, 8, -89),
+        (0, -88, 7, -88),
+        (-1, -87, 6, -86),
+        (0, -85, 3, -85),
+    ),
     0xC5C4: (-43, -91, -32, -84),
     0xC62C: (15, -76, 24, -69),
     0xC810: (21, -87, 24, -85),
@@ -304,9 +314,9 @@ POSE_BOX = {
     0xCA78: (35, -32, 37, -30),
     0xCA84: (32, -35, 36, -27),
     0xCABC: (37, -63, 41, -60),
-    0xCAD0: (-18, -12, -16, -10),
+    0xCAD0: ((-18, -12, -17, -11), (-19, -10, -16, -10)),
     0xCB10: (53, -63, 57, -60),
-    0xCB28: (-2, -12, 0, -10),
+    0xCB28: ((-2, -12, -1, -11), (-3, -10, 0, -10)),
     0xCC0C: (-32, -6, -30, -4),
     0xCC30: (-19, -9, -18, -6),
     0xCC58: (-2, -23, 1, -22),
@@ -339,12 +349,13 @@ POSE_BOX = {
 
 
 def boxed(box):
-    """A beret rule: the 8-C pixels inside ``box``."""
-    x0, y0, x1, y1 = box
+    """A beret rule: the 8-C pixels inside ``box``, one box or several."""
+    boxes = box if isinstance(box[0], tuple) else (box,)
     return lambda pix: {
         (x, y)
         for (x, y), p in pix.items()
-        if 8 <= p <= 12 and x0 <= x <= x1 and y0 <= y <= y1
+        if 8 <= p <= 12
+        and any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in boxes)
     }
 
 

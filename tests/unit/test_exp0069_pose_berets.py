@@ -223,6 +223,16 @@ def test_main_applies_the_option(
     assert merged == want
 
 
+def test_boxed_takes_its_edges_and_colours() -> None:
+    field = {(x, y): 9 for x in range(-6, 7) for y in range(-6, 7)}
+    one, two = (-3, -2, 1, 4), (3, 5, 3, 6)
+    inside = {(x, y) for x in range(-3, 2) for y in range(-2, 5)}
+    assert bh.boxed(one)(field) == inside
+    assert bh.boxed((one, two))(field) == inside | {(3, 5), (3, 6)}
+    row = {(x, 0): x for x in range(16)}
+    assert bh.boxed((0, 0, 15, 0))(row) == {(x, 0) for x in range(8, 13)}
+
+
 def test_the_reviewed_boxes() -> None:
     """The hand lists as last looked at on renders of every frame (EXP-0069).
 
@@ -230,7 +240,7 @@ def test_the_reviewed_boxes() -> None:
     lists = [sorted(d.items()) for d in (bh.BERET_BOX, bh.POSE_BOX)]
     lists += [sorted(d) for d in (bh.NO_BERET, bh.HAIR_SHARE)]
     assert hashlib.sha256(repr(lists).encode()).hexdigest() == (
-        "da4f0d2a7db88567f99ed063c658aa00e7c636c5e75e5bc761cbf1c783fc5a61"
+        "28deddf0830cccd37e98230f60d026c5fe6d55a6690886e2ff3550c347122acc"
     )
 
 

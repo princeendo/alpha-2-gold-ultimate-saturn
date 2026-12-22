@@ -25,5 +25,6 @@ figure continue fight1-active lose start 400
 ./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" clear 70000 \
     'load fight1-active' win 'until 2.1.0.0' > "$run/observe.log" 2>&1
 grep -q "^stop .*'main': (2, 1, 0, 0)" "$run/observe.log"
+grep -q "'main': (1, 5," "$run/observe.log" # the ending: a loss also gets to the title
 figure entry clear-vs0a win
 echo done

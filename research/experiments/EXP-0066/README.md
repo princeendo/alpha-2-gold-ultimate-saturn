@@ -328,7 +328,8 @@ its demo and the retry is Cammy's (round 6), in checking the selected ID
 and printing its usage without fixed line numbers (round 7), none of which changes
 the recorded runs (absolute paths without quotes): then `af020011…470a2028` (5,188 B).
 Round 18 made it check the fighter in each demo and set its trap before the launch: now
-`8d2cc444…02b14f17` (5,251 B), run once as `clear … none cammy` (`cammy-none-r18/`, 2026-12-21).
+`8d2cc444…02b14f17` (5,251 B; since review round 26 `082fdb52…8dbed310`, 5,355 B, which also requires the
+ending before the title; all kept clear logs show it), run once as `clear … none cammy` (`cammy-none-r18/`, 2026-12-21).
 She met Shin Akuma again there (route `01 09 08 0E 04 0B 03 14 0A`), then Bison and the title: `observe.log` `bf1d7dea…2dfcf46c` (26,862 B), `shin.log` `2db2f01b…27ae65ea` (2,976 B), `final.log` `bb2663b3…a1f50c56` (3,569 B).
 
 ## Conclusion and uncertainty

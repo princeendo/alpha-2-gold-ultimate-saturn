@@ -80,7 +80,7 @@ as stock; full runs reach the title.
 | `equivalence.py` | `f5649062…872c2b9b` | 4,904 |
 | `check_banks.py` | `6bbc1493…fa584923` | 3,388 |
 | `changes.py` | `c425b16a…cfa976b5` | 1,283 |
-| `select.sh`, `shots.sh` (as run), `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
+| `select.sh`, `shots.sh` (as run), `legs.sh` (as run) | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build and the
 emulator profile are EXP-0066's, unchanged. Reused, read-only and unchanged:
@@ -101,8 +101,9 @@ made `equivalence.py` check the slot that the VS copy gets (hash above; rerun, s
 counts). Round 24 made `shots.sh` fail when a log lacks its VS or exchange shot (now
 `0b75600d…0a78716d`, 1,696 B) and `portraits.py` refuse unknown words (now
 `1212ed2e…04bff595`, 5,309 B). Round 25 corrected a byte count in the docstring of
-`portrait_beret.py` (now `230ffaa2…7c95a555`, 9,627 B; same code). Both were run once more with no cart, in `shots-r24/`
-(`check_banks.py` passes) and, on the control, `shots-control-r24/`. In
+`portrait_beret.py` (now `230ffaa2…7c95a555`, 9,627 B; same code). `shots.sh` and `portraits.py` were run once more with no cart, in `shots-r24/`
+(`check_banks.py` passes) and, on the control, `shots-control-r24/`. Round 26 made
+`legs.sh clear` require the ending (now `8b1459df…0f26da57`, 1,582 B; all kept clear logs show it). In
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.
 EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`

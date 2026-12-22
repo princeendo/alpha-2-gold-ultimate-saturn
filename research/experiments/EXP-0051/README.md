@@ -552,5 +552,6 @@ P2 `Z_ROOM` past `0x060DB774` and slot sharing between the two fighters
 Follow-up (2026-12-21, [EXP-0069](../EXP-0069/README.md)): the record scan above
 skipped one 74-record array (its limit is 64), the thrown poses, and sixteen
 overlays here lie on a sleeve, a thigh stripe or the suit, or miss part of the
-beret. `CA78 CA84 CC30 CC58 D2CC D32C D39C`, left stock here, do show some of it.
+beret. `CA78 CA84 CC30 CC58 D2CC D32C D39C`, and `C590`, left stock here, do show
+some of it.
 `--pose-berets on` corrects all of these.

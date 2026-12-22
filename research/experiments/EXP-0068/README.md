@@ -60,7 +60,7 @@ reach the title.
 | `build.sh` (as run) | `4efd4817…87490b54` | 976 |
 | `equivalence.py` | `4aef7fbb…e011f691` | 2,888 |
 | `figures.py` (`late-*` legs) | `9337a9e6…cb6b23d2` | 3,840 |
-| `run.sh` | `7638937b…c067b69e` | 1,522 |
+| `run.sh` (as run) | `7638937b…c067b69e` | 1,522 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build, the
 emulator profile, the reused NWD and `sor_collection_saturn` tools and all tool
@@ -126,6 +126,8 @@ Rounds are decided by debugger writes of life and the round timer
   the continue is not accepted (then `f37d051e…618e3e42`, 3,954 B; run in EXP-0069).
   Round 24 made it drop a shot due within two frames of the press (now
   `f744cc56…e509abd5`, 4,112 B; tried at frame 319 in `EXP-0069/start-r24/`).
+  Round 26 made `run.sh` require the ending in the clear (now `754ec506…d8fd27f6`, 1,610 B;
+  the cited clear logs show it).
 
 | Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
 |---|---|---|

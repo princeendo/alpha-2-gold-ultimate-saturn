@@ -3494,3 +3494,14 @@ there runs on down her arm. The scripts reviewer found that the EXP-0067 address
 colours, the EXP-0068 reds and the `HAIR_SHARE` list could change without failing a
 test; they are pinned now. New image `5b4495ae…07cf0663`, all runs repeated. Clean
 rounds: still zero.
+
+Review round 26 (EXP-0066 to EXP-0069, on `fdde9aa`): the code reviewer found that
+`C590`, taken for hidden since EXP-0051 and looked at again in round 25, shows most of
+the beret: its head is the one of `C54C`. It has boxes along the sleeve's edge now (50
+pixels), and `CAD0` and `CB28` lost their last green pixel the same way. Lining up all
+heads found no other case. A new script, `held.py`, holds single records on screen; it
+showed the five frames of rounds 25 and 26 red. The scripts reviewer found that a wrong
+box rule passed all tests, and that the scripts that win to the title accepted a lost
+run; both are checked now. The records reviewer found 15 boxed frames that the EXP-0069
+README did not explain. New image `68a9f6d4…8e02c7dc`, all runs repeated. Clean rounds:
+still zero.
