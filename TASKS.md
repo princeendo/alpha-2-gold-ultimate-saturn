@@ -243,3 +243,11 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   start words of placement tables; fixed, an object's origin now comes from
   code alone. Not covered: the other 16 routines and their object types.
   Recorded in [EXP-0075](research/experiments/EXP-0075/README.md).
+- **ART-006 · DONE** — All 18 stock endings covered: every one of the 86
+  stills is drawn from disc art plus the game's state (register shadow,
+  palette buffer, object slots) and is equal pixel for pixel, as are rows
+  0–159 of the whole screen (D-091). Found on the way: the two-frame and
+  one-frame display delays, the real object slots, the queued flag, state 2
+  and the scroll fraction. Not covered: reading the other 16 routines, so
+  their scene values come from work RAM, and motion between stills.
+  Recorded in [EXP-0076](research/experiments/EXP-0076/README.md).

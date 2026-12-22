@@ -3747,3 +3747,29 @@ Rejected or corrected on the way:
   scrolled to an empty part and the window is black, with no text.
   The capture kept no frame between 2446 and 3048, so the screen did not
   change through that scene.
+
+## 2026-12-22 — All 18 stock endings drawn from disc art and game state (EXP-0076, ART-006)
+
+[EXP-0076](research/experiments/EXP-0076/README.md) reads the register
+shadow, palette buffer and object slots at each still's frame and draws the
+screen with the EXP-0074/EXP-0075 rules: 86 of 86 stills equal pixel for
+pixel (D-091). The other 16 routines were not read.
+
+Rejected or corrected on the way:
+
+- Taking all state from the still's own frame: 67 of 86 equal. The screen
+  shows registers and objects two frames late and the palette one frame
+  late. Picking the best of three frames per still was dropped for that one
+  fixed rule.
+- Listing live objects from the pointers at `0x06052D54`: that is the
+  free-slot stack, and it drops live objects once slots are reused (Akuma's
+  last scene). `scenes.py` reads no RAM, so Dan's and Ken's results stand.
+- Drawing every live object: one that has not been queued yet (byte 1 = 0)
+  or is in state 2 is not on screen.
+- Using the whole part of the y scroll alone: wrong by one row while the
+  fraction is non-zero (Ryu's fifth and sixth stills).
+- A guessed rule that some objects skip the 16-pixel origin offset, a
+  vertical object flip and other byte 12 palette modes: no still needs
+  them, so they were removed and `compose.py` stops if one appears.
+- EXP-0075's open point on M. Bison's record `00D0`: it is drawn by his own
+  object type `34`, not by a table object.
