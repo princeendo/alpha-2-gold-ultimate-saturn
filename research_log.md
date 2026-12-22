@@ -3572,3 +3572,8 @@ which follows the log round by round, with a unit test. It passes the seven kept
 logs and fails the broken-watch log, a lost match and logs with one round's writes cut. The
 opponent check in `shin.sh` could match a life value; it now reads the ID only. The game
 files did not change. Clean rounds: zero again, as round 35 had findings.
+
+Review rounds 36 and 37 (EXP-0066 to EXP-0069, both on `2ea4da0`): no findings from any of
+the six reviewers. Clean rounds: two in a row on the same commit, which completes the
+review of these four experiments. Still open: the ending art's colours (CAM-031, a question
+for Colin), throws by the other fighters, a 1 MiB cartridge and a physical Saturn.
