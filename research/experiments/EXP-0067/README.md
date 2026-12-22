@@ -219,6 +219,15 @@ opponent; step 3 has none.
 | `final/shin-demo4.png` | `8361762a…5c77fecd` | 21,262 |
 | `final/bison-demo3.png` | `a1d7fa6c…ff772a5d` | 21,116 |
 
+[`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
+dump and log in that folder (written on 2026-12-22, review round 31), and of
+`screenshots.tsv` there, which lists every screenshot the same way. To check them:
+
+```sh
+awk -F'\t' '{print $3 "  " $1}' research/experiments/EXP-0067/evidence.tsv |
+  (cd local/evidence/EXP-0067 && shasum -a 256 -c --quiet)
+```
+
 `shots.r1/` holds a superseded first pass (its VS shots were taken during
 loading) and `scope/` the scoping run.
 

@@ -27,6 +27,7 @@ Confidence: UNKNOWN | HYPOTHESIS | SUPPORTED | CONFIRMED | DISPROVEN
 ```
 
 Record filenames, sizes and SHA-256 hashes for evidence used in the conclusion.
+For many files, track them as an `evidence.tsv` (path, bytes, SHA-256).
 Include enough information to recreate the starting checkpoint. For binary
 changes, give the file offset or runtime address, original and replacement
 bytes, and purpose. For visible or audible changes, include matched

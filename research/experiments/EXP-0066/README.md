@@ -291,6 +291,15 @@ watches (the `grep` in Reproduction).
 | `cammy-none-control/select.log` | `65f19fe1…b68568de` | 146 |
 | `bison-none/select.log` | `9ec29ae0…f5b47f66` | 147 |
 
+[`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
+dump and log in that folder (written on 2026-12-22, review round 31), and of
+`screenshots.tsv` there, which lists every screenshot the same way. To check them:
+
+```sh
+awk -F'\t' '{print $3 "  " $1}' research/experiments/EXP-0066/evidence.tsv |
+  (cd local/evidence/EXP-0066 && shasum -a 256 -c --quiet)
+```
+
 Starting checkpoints (`local/evidence/EXP-0066/`; each `clear` leg starts
 from its own `fight1-active.mc0`, saved by `arcade_run.py select` after a
 cold boot; the traces start from the checkpoint before `clear-vs14` or

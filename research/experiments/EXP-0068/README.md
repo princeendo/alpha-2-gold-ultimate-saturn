@@ -200,6 +200,15 @@ Rounds are decided by debugger writes of life and the round timer
 | `late-control-classic/over-1460.png` | `5f1ed8fe…adc68595` | 5,005 |
 | `late-control-classic/over-1480.png` | `49db02ed…1bef5066` | 6,417 |
 
+[`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
+dump and log in that folder (written on 2026-12-22, review round 31), and of
+`screenshots.tsv` there, which lists every screenshot the same way. To check them:
+
+```sh
+awk -F'\t' '{print $3 "  " $1}' research/experiments/EXP-0068/evidence.tsv |
+  (cd local/evidence/EXP-0068 && shasum -a 256 -c --quiet)
+```
+
 `first/` holds a superseded pass (stopped; Start pressed too early).
 
 ## Conclusion and uncertainty

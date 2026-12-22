@@ -3540,3 +3540,12 @@ builder and compares ten of its files with the EXP-0069 image (`0.BIN` without t
 art); 25 faults were tried and all fail a test. The records reviewer found that EXP-0067
 called three portrait cells without beret pixels beret cells. The game files did not
 change. Clean rounds: still zero.
+
+Review round 31 (EXP-0066 to EXP-0069, on `59fa852`): the code reviewer had no findings.
+The scripts reviewer found that `test_the_default_build` compared ten of the files the
+builder writes; dropping the stage race fix or the option screen patch passed. It now
+compares all of them except the ending art's two, and both faults fail it. The records
+reviewer found no wrong statement, but several cited save states, dumps and screenshots had
+no recorded hash. Each of the four experiments now has an `evidence.tsv`. EXP-0069 also
+gives the full commands of its two runs by hand. The game files did not change. Clean
+rounds: still zero.

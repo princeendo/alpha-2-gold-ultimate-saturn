@@ -181,23 +181,39 @@ def test_cammy_applies_its_options(
 
 BUILT = {
     "0.BIN": "aa75d5a7963270a96e9088068c045089a89337f190e71b1414dbf031a3952543",
+    "OPTION.Z": "a7c32650f042bd3da74131d76eed4e74a33cb47f7a9e62ce32331a2db4302251",
+    "SELECT.Z": "e41011a9e9228dc81dee6d6d5ee8ce85b510fc34a7f6e17f61a6c4f9db761028",
+    "PL1E0.Z": "10d0b46fe2589a513364cba68e872fbbc9094d29fe6adcb91799d1d67c17f871",
+    "PL1E1.Z": "5e5e2bcf3185d1f49c6159b9b1b37360bf03ad37846b115be4e59c9bf4d23b41",
+    "ST01.Z": "d0e05dde233236ac80e804af920e91b9a60aa11353fa2601aa4a58a97974dac9",
+    "ST04.Z": "c3bf12521ea962fffaf6bfe65c1710729e2145c3e1ab196f1c7e160e500890a1",
+    "ST05.Z": "92e105dcbf21dee4bf10bc7ec74cca854f23acbb9f25fd56122dd7d823e4f7d9",
+    "ST07.Z": "78aab4716df329e924460f905a9ea3405801bf90bd92b67579ebcd699a78e7c2",
+    "ST0C.Z": "e6f863e03f4e943e221e6a02250f6eac09239e3c18c8db663664c1bfbd71edb5",
+    "ST0D.Z": "6fb51b39780d44f1e9a8bd6c2656e5c4f2cfb026de0e96bc448bc9ce6b800b33",
+    "ST0E.Z": "1fadce1aef2a4a8bf62f786d8416815844dcd18760c50c27ccc688326c0b7de2",
+    "ST0F.Z": "6cb5ec2a730ab9d45370d86121e5e81f6fa86158b87c521c817acd6a4e580615",
+    "ST10.Z": "563b20ba554750df705d4f1ad421bb4d492e07d96f265424b718d4fc29c54752",
+    "ST12.Z": "cfffde1351c67e08d77a336a31347aa7508c385465588b9ada0e217c4b7146cc",
     "PLAYER.Z": "c0c4c598b3b5a5b23bd6166286635227673a5aeba7085cfc99cbe199cf8aecc1",
     "STDEMO.PAK": "9d8a25c556abca0d58af506df235abd657a0592a0449dceb29d8e54a05b39d91",
     "CONT.Z": "b010994685e4c43a500ea066d9608f09aee208e13088293e02dc21461099328f",
+    "AR090.SET": "0fea39a19164912d0bf34a69899621ee6a976907d26a63544b21219cdc02a8d8",
+    "AZ100.SET": "bf6455a42a804834a611cb722599033208b3673ce8d56740a3d6f78f675ace4d",
+    "AZ200.SET": "2759a63285371e2d0b6551a82c7476b1fc42850953b3f62f25f56863010e0bd6",
     "BDMUS1E.PAK": "a1051e3d3833ce8d588a57eeae3d060d126d3e32ca952c318871fd31717020de",
     "CDMWUS1E.PAK": "c7c3a514a44113efd1772e4a6cdd60da22528ba4d86b683288e45304b8a0a1b6",
-    "PL1E0.Z": "10d0b46fe2589a513364cba68e872fbbc9094d29fe6adcb91799d1d67c17f871",
-    "PL1E1.Z": "5e5e2bcf3185d1f49c6159b9b1b37360bf03ad37846b115be4e59c9bf4d23b41",
+    "S3D0.MUS": "4ddc24720f3ed15d5290dacb36fa31fdfc41e25c67f0059ddc2004748879ae8c",
+    "S3D1.MUS": "0a218c5ac7c2f7fba66f6b854cc66d686b3dd07abfde2c3aa498ce6dc25aa4d2",
     "PL1E_CHA.BIN": "3721bfbc311f26a9973b6600a3480545f99f1499cd1ff0bd6674c1d3e24d6230",
-    "SELECT.Z": "e41011a9e9228dc81dee6d6d5ee8ce85b510fc34a7f6e17f61a6c4f9db761028",
 }
 
 
 def test_the_default_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """main() on the real disc makes the files of the EXP-0069 image.
+    """main() on the real disc makes every changed file of the EXP-0069 image.
 
-    The ending art is off (it needs Pillow): only its pointers in 0.BIN differ from
-    the image. After an intended change, run the new build before new digests."""
+    The ending art is off (it needs Pillow): its two files are left out and its
+    pointers in 0.BIN differ from the image. After an intended change, run the new build before new digests."""
     local = Path(__file__).resolve().parents[2] / "local"
     evidence = local / "evidence"
     catalog = evidence / "EXP-0003/track1-files.json"
@@ -233,4 +249,4 @@ def test_the_default_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> N
     argv = [str(p) for p in ("build", disc, tmp_path / "out", catalog, wav, portrait)]
     monkeypatch.setattr("sys.argv", [*argv, "--cammy-ending", "off"])
     combined.main()
-    assert {name: hashlib.sha256(built[name]).hexdigest() for name in BUILT} == BUILT
+    assert {n: hashlib.sha256(data).hexdigest() for n, data in built.items()} == BUILT

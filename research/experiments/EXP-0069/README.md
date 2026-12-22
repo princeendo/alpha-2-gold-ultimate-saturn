@@ -255,6 +255,15 @@ Commands are in [Reproduction](#reproduction).
 | `start-r28/continue.log` | `b40f7bb9…d69aa087` | 7,398 |
 | `fourth/start/continue.log` | `cd9e38a5…807793d9` | 8,038 |
 
+[`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
+dump and log in that folder (written on 2026-12-22, review round 31), and of
+`screenshots.tsv` there, which lists every screenshot the same way. To check them:
+
+```sh
+awk -F'\t' '{print $3 "  " $1}' research/experiments/EXP-0069/evidence.tsv |
+  (cd local/evidence/EXP-0069 && shasum -a 256 -c --quiet)
+```
+
 ## Conclusion and uncertainty
 
 Classic Cammy's beret is red in every frame of her animations where the beret can
@@ -265,7 +274,8 @@ Mednafen for the cases above.
   intro coat's hood, not the beret.
 - In 24 frames (`BCE8 BCF4 C290 C328 C350 C364 C370 C52C C54C C560 C590 C6C4
   C6D8 C6F4 C780 C7B8 CA38 CA44 CC98 CE98 CED8 D4F8 D64C D84C`) small patches of
-  the suit's colours (1 to 24 pixels) within 7 pixels of the beret
+  the suit's colours (1 to 24 pixels, joined also at corners) within 7 pixels of the beret
+  across and down
   stay green. By eye most are
   sleeve, collar or suit; the smallest (one to three pixels) cannot be told apart.
 - `CCF0` and `CCFC` are Cammy frames that no record names; they stay stock.
@@ -317,4 +327,16 @@ for b in image control; do
     > "$e/held-$b/held.log"
   kill "$(cat "$e/held-$b/mednafen.pid")" "$(cat "$e/held-$b/fifo-holder.pid")"
 done
+# the name entry and Start runs by hand; 317 fits the recorded checkpoint
+hand() { # folder, checkpoint, figures.py arguments
+  mkdir "$e/$1"; cp "$e/over-none/$2.mc0" "$e/$1/"
+  GOLD_CART=none bash research/experiments/EXP-0025/launch.sh "$PWD/$e/$1" \
+    "$PWD/build/EXP-0069/image/Street Fighter Collection (USA) (Disc 2).cue"
+  sleep 5
+  ./invenv.sh python -B research/experiments/EXP-0068/figures.py "$e/$1" "$3" "$2" "${@:4}" \
+    > "$e/$1/$3.log"
+  kill "$(cat "$e/$1/mednafen.pid")" "$(cat "$e/$1/fifo-holder.pid")"
+}
+hand entry-r27 clear-vs0a entry win
+hand start-r28 fight1-active continue lose start 317
 ```
