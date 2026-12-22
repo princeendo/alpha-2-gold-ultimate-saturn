@@ -3,13 +3,14 @@
 import csv
 import hashlib
 import io
+import os
 import sys
 import zipfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path("local/evidence/EXP-0063")
+ROOT = Path(os.environ.get("ENDINGS_EVIDENCE", "local/evidence/EXP-0063"))
 OUT = Path("build/endings")
 NAMES = (
     "Ryu",
@@ -74,7 +75,7 @@ PICKS = {
     ],
     5: [
         (303, 192, 128),
-        (900, 256, 128),
+        (899, 256, 128),  # the kick shows only in a white flash; its faintest frame
         (960, 256, 128),
         (1107, 256, 128),
         (1235, 192, 112),
@@ -94,7 +95,7 @@ PICKS = {
         (1706, 224, 128),
     ],
     9: [
-        (300, 224, 112),
+        (303, 224, 112),  # first frame after the fade-in
         (1319, 224, 112),
         (1619, 192, 96),
         (1933, 160, 112, 98),

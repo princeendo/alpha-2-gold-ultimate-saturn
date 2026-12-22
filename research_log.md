@@ -3654,3 +3654,27 @@ builder's three panel files; a rebuild shows a fault there in the Track 1 hash.
 
 Colin's decision (2026-12-22): classic Cammy's ending keeps the recoloured panels, so
 `--classic-ending on` stays the default (CAM-031). Only the records changed.
+
+## 2026-12-22 — Ending stills on the Mac and their art style (EXP-0072, ART-002)
+
+Colin asked whether the ending images are fully extracted and the art style
+profiled. Neither was: EXP-0063's outputs were only on the Windows machine and
+no style record existed. He chose a Mac re-capture without Cammy's ending.
+
+[EXP-0072](research/experiments/EXP-0072/README.md): the EXP-0063 scripts, made
+portable through `ENDINGS_EVIDENCE`, ran with the macOS Beetle Saturn libretro
+core. All 18 endings reached the credits with EXP-0063's unique-frame counts.
+`profile.py` measured the 86 crops (D-087).
+
+Rejected on the way: a crop-edge check that compared the columns just outside
+each window flagged every still, because the backdrop is not uniform there; it
+was dropped and the crops were reviewed by eye. A first-fit count of 15-colour
+banks is kept in `style.csv` only as an estimate: the composed screen mixes
+layers, so it is not the pack's bank count.
+
+Found while measuring: Rose 01 (frame 300) and Adon 02 (frame 900) were fade
+frames. Rose moved to 303, the first frame after the fade-in. Adon's kick shows
+only during a white flash, so it moved to 899, the faintest frame. A scan for
+clean frames unlike every pick showed pans and animation states outside the
+curated set (listed in the experiment). No image byte changed; no emulator
+sound was output.

@@ -213,3 +213,11 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   `build/endings/variants/`, and visually reviewed into 86 curated picture
   crops packaged in local `build/endings/ending-stills.zip` (`overview.png`
   and `index.csv`). Recorded in [EXP-0063](research/experiments/EXP-0063/README.md).
+- **ART-002 · DONE** — The same 18 endings captured again on the Mac with the
+  macOS build of the core (same unique-frame counts as EXP-0063 for every
+  ending), and the art style of the 86 crops measured: 4 bits a channel,
+  about 50 colours a picture, almost no pure black, little dither outside
+  gradients. Two picks moved off fade frames (Rose 01, Adon 02). Cammy's
+  ending left out (Colin, 2026-12-22). Not covered: a pack-level decode,
+  pans and animation states, outline and shading-ramp measures.
+  Recorded in [EXP-0072](research/experiments/EXP-0072/README.md).

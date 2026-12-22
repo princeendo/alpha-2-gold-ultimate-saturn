@@ -39,6 +39,11 @@ d=local/evidence/EXP-0063
 ./invenv.sh --with pillow==13.0.0 python "$p/stills.py" 0
 ```
 
+Since [EXP-0072](../EXP-0072/README.md) both scripts take another evidence
+folder from `ENDINGS_EVIDENCE` and load any `mednafen_saturn_libretro.*`
+in it; two picks (Rose 01, Adon 02) moved there, so a rebuild no longer
+gives the zip hash below.
+
 Capture accepts one or more decimal IDs (0–17). The first run boots
 Arcade, forces time-over wins by setting both CPU life words at
 `0604F9E0` to `0001` and the timer at `0604F3CD` to `01`, once per

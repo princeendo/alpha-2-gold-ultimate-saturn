@@ -1,17 +1,19 @@
 """Collect changes in the upper 160 scanlines of each stock Arcade ending.
 
-Windows x64, EXP-0063 only. Run from root with decimal IDs. The headless
-libretro frontend discards all audio. Use a clean, private evidence folder.
+Run from root with decimal IDs. The headless libretro frontend discards all
+audio. Use a clean, private evidence folder: ENDINGS_EVIDENCE, or EXP-0063's.
+It must hold the Beetle Saturn core (mednafen_saturn_libretro.*) and the BIOS.
 """
 
 import ctypes as c
+import os
 import sys
 from pathlib import Path
 
 from PIL import Image
 
-d = Path("local/evidence/EXP-0063").resolve()
-core = c.CDLL(str(d / "mednafen_saturn_libretro.dll"))
+d = Path(os.environ.get("ENDINGS_EVIDENCE", "local/evidence/EXP-0063")).resolve()
+core = c.CDLL(str(next(d.glob("mednafen_saturn_libretro.*"))))
 u, p, b, i, s = c.c_uint, c.c_void_p, c.c_bool, c.c_int16, c.c_size_t
 refs = []
 
@@ -76,7 +78,9 @@ class Game(c.Structure):
     _fields_ = [("path", c.c_char_p), ("data", p), ("size", s), ("meta", p)]
 
 
-game = Game(bytes(next(Path("local").glob("Alpha*/source/*.cue")).resolve()))
+cues = [*Path("local").glob("Alpha*/source/*.cue")]
+cues += Path("local/disc_images/saturn_gold_us").glob("*.cue")
+game = Game(bytes(cues[0].resolve()))
 core.retro_load_game.restype = b
 if not core.retro_load_game(c.byref(game)):
     raise ValueError("Cannot load disc")
