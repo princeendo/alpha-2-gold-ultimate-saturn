@@ -3484,3 +3484,13 @@ its VS or exchange shots, and that tests compared the pack constants with themse
 and did not see whether the grown files are written. The scripts now fail; the tests
 hold literals, a digest of the reviewed beret boxes, and a run of the builder's write
 loop. No game file changed. Clean rounds: still zero.
+
+Review round 25 (EXP-0066 to EXP-0069, on `08729ba`): the records reviewer found
+nothing. The code reviewer found that four frames listed as hiding the beret show some
+of it: `CAD0` and `CB28` a triangle of seven pixels between sleeve and hair, red in the
+poses before and after, and `D1A0` and `D26C` an edge of three beside the hair. All four
+have a box now; `POSE_HIDDEN` is gone. `C590` was looked at again and left: the green
+there runs on down her arm. The scripts reviewer found that the EXP-0067 addresses and
+colours, the EXP-0068 reds and the `HAIR_SHARE` list could change without failing a
+test; they are pinned now. New image `5b4495ae…07cf0663`, all runs repeated. Clean
+rounds: still zero.

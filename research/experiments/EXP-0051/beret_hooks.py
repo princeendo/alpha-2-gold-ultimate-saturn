@@ -304,7 +304,9 @@ POSE_BOX = {
     0xCA78: (35, -32, 37, -30),
     0xCA84: (32, -35, 36, -27),
     0xCABC: (37, -63, 41, -60),
+    0xCAD0: (-18, -12, -16, -10),
     0xCB10: (53, -63, 57, -60),
+    0xCB28: (-2, -12, 0, -10),
     0xCC0C: (-32, -6, -30, -4),
     0xCC30: (-19, -9, -18, -6),
     0xCC58: (-2, -23, 1, -22),
@@ -312,8 +314,10 @@ POSE_BOX = {
     0xCEE4: (-24, -55, -17, -54),
     0xCF98: (-44, -6, -33, 0),
     0xD180: (6, -31, 17, -29),
+    0xD1A0: (19, -13, 21, -11),
     0xD1BC: (-8, -2, 2, 1),
     0xD1F4: (-14, -49, -7, -47),
+    0xD26C: (-22, -8, -20, -6),
     0xD2CC: (29, -6, 31, -4),
     0xD32C: (17, -9, 18, -6),
     0xD39C: (-2, -23, 1, -22),
@@ -332,8 +336,6 @@ POSE_BOX = {
     0xD9A4: (-74, -10, -67, -2),
     0xD9F8: (-58, -13, -52, -5),
 }
-# No beret in view: ``top_beret`` marks the shoulder or a sleeve.
-POSE_HIDDEN = frozenset({0xCAD0, 0xCB28, 0xD1A0, 0xD26C})
 
 
 def boxed(box):
@@ -354,7 +356,7 @@ def plan(zs, tiles, frames=FRAMES, records=RECORDS, poses=False):
     keys: dict[tuple[int, bytes], int] = {}
     out = []
     boxes = BERET_BOX | POSE_BOX if poses else BERET_BOX
-    hidden = (NO_BERET | POSE_HIDDEN) - set(POSE_BOX) if poses else NO_BERET
+    hidden = NO_BERET - set(POSE_BOX) if poses else NO_BERET
     limit = POSES_LIMIT if poses else 64
     for z, base in zs:
         entries = parse_entries(z, frames)

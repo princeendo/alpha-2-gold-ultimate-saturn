@@ -74,7 +74,7 @@ as stock; full runs reach the title.
 | `STDEMO.PAK` on it | `a5b53a80…017b3a6e` | 309,248 |
 | `0.BIN` on it | `01f65b36…bf64537d` | 291,368 |
 | `EXP-0027/build_combined.py` | `09f3bf80…575d8495` | 34,804 |
-| `portrait_beret.py` | `306b99af…621ccf24` | 9,627 |
+| `portrait_beret.py` (as run) | `306b99af…621ccf24` | 9,627 |
 | `build.sh` (as run) | `1458377f…3b59f77d` | 898 |
 | `portraits.py` (as run) | `37687b46…de7ea144` | 5,134 |
 | `equivalence.py` | `f5649062…872c2b9b` | 4,904 |
@@ -100,7 +100,8 @@ and `arcade_run.py` fail without a roster or with the wrong Cammy. Round 19
 made `equivalence.py` check the slot that the VS copy gets (hash above; rerun, same
 counts). Round 24 made `shots.sh` fail when a log lacks its VS or exchange shot (now
 `0b75600d…0a78716d`, 1,696 B) and `portraits.py` refuse unknown words (now
-`1212ed2e…04bff595`, 5,309 B). Both were run once more with no cart, in `shots-r24/`
+`1212ed2e…04bff595`, 5,309 B). Round 25 corrected a byte count in the docstring of
+`portrait_beret.py` (now `230ffaa2…7c95a555`, 9,627 B; same code). Both were run once more with no cart, in `shots-r24/`
 (`check_banks.py` passes) and, on the control, `shots-control-r24/`. In
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.

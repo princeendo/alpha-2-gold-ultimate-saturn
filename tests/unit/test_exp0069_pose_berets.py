@@ -71,7 +71,6 @@ def test_long_record_arrays_need_the_poses_limit() -> None:
 def test_pose_lists_apply_only_with_poses(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert not bh.POSE_HIDDEN & (set(bh.POSE_BOX) | set(bh.BERET_BOX) | bh.NO_BERET)
     base, frames, records = 0x06100000, (0x20, 0x2C), (0x10, 0x20)
     zs = [(bytes(synthetic_z(base)), base)]
     tiles = {5: beret_tile()}
@@ -87,10 +86,9 @@ def test_pose_lists_apply_only_with_poses(
     assert bh.plan(zs, tiles, frames, records, poses=True)[0] == keys
     assert bh.plan(zs, tiles, frames, records) == ([], [{}])
     monkeypatch.setattr(bh, "NO_BERET", frozenset())
+    monkeypatch.setattr(bh, "BERET_BOX", bh.POSE_BOX)  # and one only there counts
     monkeypatch.setattr(bh, "POSE_BOX", {})
-    monkeypatch.setattr(bh, "POSE_HIDDEN", frozenset({0x20}))
-    assert bh.plan(zs, tiles, frames, records, poses=True) == ([], [{}])
-    assert bh.plan(zs, tiles, frames, records) == stock
+    assert bh.plan(zs, tiles, frames, records, poses=True)[0] == keys
 
 
 def long_z(base: int) -> tuple[bytes, dict[str, tuple[int, int]]]:
@@ -230,9 +228,9 @@ def test_the_reviewed_boxes() -> None:
 
     Look at the frames again before changing the digest."""
     lists = [sorted(d.items()) for d in (bh.BERET_BOX, bh.POSE_BOX)]
-    lists += [sorted(d) for d in (bh.NO_BERET, bh.POSE_HIDDEN)]
+    lists += [sorted(d) for d in (bh.NO_BERET, bh.HAIR_SHARE)]
     assert hashlib.sha256(repr(lists).encode()).hexdigest() == (
-        "ee9d89e764f896b0eb3b52954ce34f3f4feaf2a211a58e16c97603ce4099cdd1"
+        "da4f0d2a7db88567f99ed063c658aa00e7c636c5e75e5bc761cbf1c783fc5a61"
     )
 
 

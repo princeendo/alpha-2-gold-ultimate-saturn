@@ -153,6 +153,31 @@ def test_the_pack_data() -> None:
     assert (face.RECORD, face.BLOB) == (0x24114, 0x05C5AEB0)
     assert face.RUN.hex() == "06550003000a"
     assert face.NEW_RUN.hex() == "06550000000a"  # palette 0 for the first 11 cells
+    assert (face.CHUNK, face.CHUNK_VRAM) == (0xD800, 0x05C44000)
+
+
+def test_the_program_addresses() -> None:
+    """Literals from the EXP-0067 change table and the stock pools."""
+    assert (face.DEMO, face.DEMO_END) == ((0x0602486A, 0x060248B8), 0x060248F2)
+    assert face.VS == (0x0602ABC8, 0x0602AC1A)
+    assert (face.DEMO_A2, face.VS_A2) == (0x060248BC, 0x0602AC62)
+    assert (face.LONG_OFFSETS, face.LONG_TABLE) == (0x0602AC6C, 0x0602AC70)
+    assert (face.LONG_BLOB, face.LONG_VRAM) == (0x0602AC74, 0x0602AC78)
+    assert (face.LONG_COPY, face.COPY) == (0x0602AC7C, 0x0602A480)
+
+
+def test_the_classic_colours() -> None:
+    """The portrait's three ramps as mocked up and seen on screen (EXP-0056)."""
+    cue = import_module("research.experiments.EXP-0056.select_cue")
+    ramps = [
+        b"".join(w.to_bytes(2, "big") for w in r).hex(" ", 2)
+        for r in (cue.SWEATER, cue.COLLAR, cue.BERET)
+    ]
+    assert ramps == [
+        "8108 8d68 99ea aa6e b6d2 c735",
+        "8108 8d68 95c9 a22c ae8f bad2 c735",
+        "800a 800e 8012 8015 8018 801c 801f",
+    ]
 
 
 def test_patch_stdemo(monkeypatch: pytest.MonkeyPatch) -> None:

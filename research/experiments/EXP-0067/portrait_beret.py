@@ -17,7 +17,7 @@ VS screen. The object setup ``0x0602AB4C`` saves banks ``0x6B``-``0x6D`` (P2
 first copies her beret block to ``0x6B`` (P2 ``0x70``), one of the saved
 banks. ``STDEMO.PAK`` holds the cells' record: its first run (cells 0-10, the
 beret and hair cells that do not use 9-15) moves from palette 3 to 0, and the
-classic colours go into 338 bytes of ``FF`` padding, which VDP1 VRAM holds at
+classic colours go into 336 bytes of ``FF`` padding, which VDP1 VRAM holds at
 ``0x05C5AEB0`` while the screen is up. The copy moves three blocks, so the
 two banks after the beret's also change; the stock copies that follow
 rewrite all but P2's ``0x71``, which this screen does not draw and which is

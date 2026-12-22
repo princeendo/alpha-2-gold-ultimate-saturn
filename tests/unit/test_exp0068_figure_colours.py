@@ -90,6 +90,7 @@ def test_the_pack_data() -> None:
     """Literals from the EXP-0068 change table: the tests below use the names."""
     assert (fig.ENTRIES, fig.CLASSIC, fig.STOCK_ENTRY) == (0x27AC, 192, 35)
     assert fig.DIM_SUIT == (0xA5A9, 0x9927, 0x90E5, 0x8883, 0x8043)
+    assert fig.REDS == (0x801F, 0x801A, 0x8015, 0x8010, 0x800A)
 
 
 def test_patch_cont(monkeypatch: pytest.MonkeyPatch) -> None:
