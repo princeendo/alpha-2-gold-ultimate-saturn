@@ -338,7 +338,8 @@ and printing its usage without fixed line numbers (round 7), none of which chang
 the recorded runs (absolute paths without quotes): then `af020011…470a2028` (5,188 B).
 Round 18 made it check the fighter in each demo and set its trap before the launch: now
 `8d2cc444…02b14f17` (5,251 B; since review round 26 `082fdb52…8dbed310`, 5,355 B, which also requires the
-ending before the title; all kept clear logs show it), run once as `clear … none cammy` (`cammy-none-r18/`, 2026-12-21).
+ending before the title; all kept clear logs show it; since round 35 `3356522f…32dcafc5`, 5,359 B, whose
+trace check no longer takes a life value for the opponent's ID; all kept trace logs pass it), run once as `clear … none cammy` (`cammy-none-r18/`, 2026-12-21).
 She met Shin Akuma again there (route `01 09 08 0E 04 0B 03 14 0A`), then Bison and the title: `observe.log` `bf1d7dea…2dfcf46c` (26,862 B), `shin.log` `2db2f01b…27ae65ea` (2,976 B), `final.log` `bb2663b3…a1f50c56` (3,569 B).
 
 ## Conclusion and uncertainty
@@ -454,10 +455,10 @@ print(len(d), sorted({i // 2352 for i in d}))' \
 The two `+0xE6` replays (EXP-0066 `e6_trace.sh`; the first runs used a copy of it
 without the argument check, and round 23 made it work from any folder; run again
 as `EXP-0069/e6-try/`, two frames earlier with the same double count, and as
-`EXP-0069/e6-r32/` after round 32 made it fail unless the fight was won. Round 33 made it
-fail too when a perfect round logs no `+0xE6` write: `e6-r33/` and `e6-r33-damaged/` there
-are the two replays below again with the same writes, and `e6-r33-broken/`, with the watch
-on `0604F66C`, exits 1):
+`EXP-0069/e6-r32/`, `e6-r33/`, `e6-r33-damaged/` and `e6-r35/` with the same writes while review
+rounds 32 to 35 gave it a check of its log. `e6_check.awk` now requires a won match and, for each
+round that ended with P1's life full, a write by `0x0607B818`; all these logs pass it, and
+`e6-r33-broken/`, with the watch on `0604F66C`, fails):
 
 ```sh
 x=research/experiments/EXP-0066/e6_trace.sh

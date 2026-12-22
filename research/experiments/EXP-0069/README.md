@@ -136,7 +136,7 @@ versions are EXP-0067's, unchanged. `select/` holds cold boots that try
 `launch.sh`, or EXP-0028 `launch.sh` for Versus (two pads): isolated profile, dummy
 SDL, `-sound.volume 0`. Run date 2026-12-22 (`first/` to
 `sixth/`, `select/`, `start-r24/`, `over-r24/` and the unused `e6-try/`: 2026-12-21;
-`e6-r32/` and `e6-r33*/`, of EXP-0066's replays: 2026-12-22).
+`e6-r32/`, `e6-r33*/` and `e6-r35/`, of EXP-0066's replays: 2026-12-22).
 The `over-*` runs use `arcade_run.py` and `figures.py` as changed in review rounds 24 and 27;
 `over-r24/` was a first try of them on the image in `fifth/`, with the same "lost" shot.
 
@@ -257,7 +257,7 @@ Commands are in [Reproduction](#reproduction).
 | `fourth/start/continue.log` | `cd9e38a5…807793d9` | 8,038 |
 
 [`evidence.tsv`](evidence.tsv) lists path, bytes and SHA-256 of every save state, memory
-dump, log and sample table in that folder (written on 2026-12-22, review round 33), and of
+dump, log and sample table in that folder (written on 2026-12-22, review round 35), and of
 `screenshots.tsv` there, which lists every screenshot the same way. To check them:
 
 ```sh

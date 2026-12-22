@@ -3563,3 +3563,12 @@ fight. It now requires a write by `0x0607B818` when a round ended with full life
 so when none did. Both replays pass with the same writes as before; with the watch moved
 off `+0xE6` the script exits 1 (`EXP-0069/e6-r33*/`). `evidence.tsv` now also lists the
 `t-meter.tsv` files. The game files did not change. Clean rounds: still zero.
+
+Review round 34 (EXP-0066 to EXP-0069, on `b25d6b2`): no findings from any of the three
+reviewers. Round 35, on the same commit: the code and records reviewers had no findings.
+The scripts reviewer found that the check in `e6_trace.sh` took a lost match for a won one
+and let one counter write stand for every perfect round. The check is now `e6_check.awk`,
+which follows the log round by round, with a unit test. It passes the seven kept good
+logs and fails the broken-watch log, a lost match and logs with one round's writes cut. The
+opponent check in `shin.sh` could match a life value; it now reads the ID only. The game
+files did not change. Clean rounds: zero again, as round 35 had findings.

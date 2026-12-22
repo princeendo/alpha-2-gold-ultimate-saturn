@@ -51,7 +51,7 @@ titled() { # LOG: observe.py saw the ending (a loss has none) and stopped on the
 }
 
 ended() { # LOG ID: demo_trace.py reached the demo before the CPU fighter ID (decimal)
-    [[ $(tail -1 "$1") == end\ *"'ids': ("*", $2)"* ]] || { echo "no demo in $1"; fail=1; }
+    tail -1 "$1" | grep -Eq "^end .*'ids': \([0-9]+, $2\)" || { echo "no demo in $1"; fail=1; }
 }
 
 before() { # RUN NAME: the checkpoint saved just before RUN/NAME.mc0
