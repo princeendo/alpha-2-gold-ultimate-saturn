@@ -78,7 +78,7 @@ the later defaults below).
 the select screen (CAM-018, EXP-0056): a grown ``SELECT.Z`` gives her
 portrait and small sprite beret banks of their own, red with the arcade suit
 greens when the classic mark is set. ``--select-cue off`` with
-``--cammy-shin off`` reproduces the EXP-0054 image.
+``--cammy-shin off`` and ``--ending-palettes off`` reproduces the EXP-0054 image.
 ``--map-beret on`` (default with ``--select-cue on``) gives classic Cammy her
 red beret on the next-battle map (CAM-019, EXP-0059): the EXP-0051 overlay
 dispatcher in ``0.BIN`` also accepts the map figure's base ``0x8800``, read
@@ -112,15 +112,16 @@ exchanges (CAM-032, CAM-028; EXP-0067): the beret cells of ``STDEMO.PAK``'s and
 ``BDMUS1E.PAK``'s portrait records move to banks of their own, both files hold
 the classic colours, and the two palette loaders in ``0.BIN`` pick them when
 the classic mark is set. ``--portrait-beret off`` keeps her stock colours there;
-with ``--figure-colours off`` and ``--pose-berets off`` it reproduces the
-EXP-0066 image.
+with ``--figure-colours off``, ``--pose-berets off``, ``--classic-ending off`` and
+``--ending-palettes off`` it reproduces the EXP-0066 image.
 ``--figure-colours on`` (the default with ``--select-cue on``) gives classic
 Cammy her green suit and red beret on the continue, GAME OVER and name-entry
 figure (CAM-030, CAM-029; EXP-0068): ``CONT.Z`` holds her dimmed palette and the
 reds after its palette table, and the figure's palette routine in ``0.BIN``
 loads them when the classic mark is set (the beret needs an overlay in the
 pose shown). ``--figure-colours off`` keeps the
-stock routine and, with ``--pose-berets off``, reproduces the EXP-0067 image.
+stock routine and, with ``--pose-berets off``, ``--classic-ending off`` and
+``--ending-palettes off``, reproduces the EXP-0067 image.
 ``--pose-berets on`` (the default with ``--select-cue on``) gives classic Cammy's
 thrown and "lost" poses the red beret overlay too (CAM-033, EXP-0069).
 ``--pose-berets off``, with ``--classic-ending off`` and ``--ending-palettes off``,

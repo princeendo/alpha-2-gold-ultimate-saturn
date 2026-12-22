@@ -3599,3 +3599,13 @@ pixels in most screenshots). The monitor and the lightning flicker, and a screen
 screenshots are the same on the EXP-0066, EXP-0070 and EXP-0071 images.
 
 Also seen: 16 black rows under the third panel, for both looks (CAM-035, not started).
+
+Review round 38 (EXP-0070 and EXP-0071, on `b18e699`): two of three reviewers found that three
+recipes in the docstring of `build_combined.py` ("reproduces the EXP-0054 / 0066 / 0067
+image") had become false, since the two new options default to on. They are corrected, and
+each was built as now written: the recorded Track 1 hashes come out. The third found that
+the tests did not cover `ending.build()` itself (classic's panels, table entries, the stub's
+literal or the whole banks could be dropped, and Bison given Cammy's list, unnoticed) nor the
+recolour's hue, saturation and per-panel limits. New tests cover them; 14 injected faults are
+all caught. The game files did not change: the default build still gives `1288acc7…946dc699`.
+Clean rounds for this change: zero.

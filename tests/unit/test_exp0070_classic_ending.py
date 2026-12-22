@@ -3,7 +3,9 @@
 import argparse
 import hashlib
 import struct
+import sys
 from importlib import import_module
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -79,8 +81,8 @@ def test_each_list_leaves_only_its_own_panels() -> None:
     assert kept == stock_memory
 
 
-def test_the_loader_tables_get_classic_after_cammy() -> None:
-    program, _ = stock_files()
+def stock_ending() -> bytes:
+    """An ENDING.Z with what patch_ending reads."""
     data = bytearray(0x1B000)
     at = ending.STEP0_PATCH - ending.ENDING_BASE
     data[at : at + len(ending.STEP0_STOCK)] = ending.STEP0_STOCK
@@ -100,7 +102,12 @@ def test_the_loader_tables_get_classic_after_cammy() -> None:
         for i in range(count):
             at = table - ending.ENDING_BASE + 4 * i
             data[at : at + 4] = ending.ROUTINE.to_bytes(4, "big")
-    args = (bytes(data), program, b"A" * 8, b"B" * 8)
+    return bytes(data)
+
+
+def test_the_loader_tables_get_classic_after_cammy() -> None:
+    program, _ = stock_files()
+    args = (stock_ending(), program, b"A" * 8, b"B" * 8)
     _, _, loader = ending.patch_ending(*args)
     assert loader == ending.LOADER
     built, tables, loader = ending.patch_ending(*args, b"C" * 8)
@@ -119,6 +126,49 @@ def test_the_loader_tables_get_classic_after_cammy() -> None:
         assert built[at : at + 8] == want
     patched = ending.patch_program(program, tables, loader)
     assert ending.u32(patched, ending.LOADER_LITERAL, BASE) == loader
+
+
+def test_build_gives_each_fighter_her_or_his_own_pictures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """From build()'s three files alone: follow the literals and tables."""
+    program, stock = stock_files()
+
+    def tiles(colour: int, count: int) -> Any:
+        """Each panel's first palette is short, as the quantizer may give."""
+        size = ending.PANEL_COLS * ending.PANEL_ROWS
+        palettes = [[colour] * 14] + [[colour] * 15] * (count - 1)
+        return palettes, [0] * size, [[colour % 15 + 1] * 256] * size
+
+    monkeypatch.setattr(ending, "panel_tiles", tiles)
+    files = {"0.BIN": program, ending.PACK: stock, "ENDING.Z": stock_ending()}
+    out = ending.build(files, program, [0x8001] * 3, [0x8002] * 3, True)
+    data, patched = out["ENDING.Z"], out["0.BIN"]
+    stub = ending.u32(patched, ending.LOADER_LITERAL, BASE) - ending.ENDING_BASE
+    assert data[stub:] == ending.CLASSIC_STUB
+    literals = {table: at for table, _, at in ending.TABLES}
+    table = ending.u32(patched, literals[ending.TRANSFERS][0], BASE)
+    colours, cells = 0x06053C0C, 0x25E20000 + 0x8C80
+    mine = ending.FREE_BANKS[: 3 * ending.PANEL_PALETTES]
+    for fighter, own in (
+        (ending.CAMMY, 0x8001),
+        (ending.CLASSIC, 0x8002),
+        (ending.BISON, None),
+    ):
+        at = ending.u32(data, table + 4 * fighter, ending.ENDING_BASE)
+        at -= ending.ENDING_BASE
+        end = at
+        while not data[end] >> 7 and data[end + 4] >> 7 == 0:
+            end += 8
+        memory = load(out[ending.PACK], data[at : end + 8])
+        assert colours + 0x1000 not in memory  # nothing past the palettes
+        for bank in range(128):
+            first = [memory[colours + 32 * bank + i] for i in (2, 3)]
+            changed = own is not None and bank in mine
+            want = own.to_bytes(2, "big") if own and changed else b"\3\3"
+            assert bytes(first) == want
+        if own:
+            assert memory[cells] == own % 15 * 0x11 + 0x11
 
 
 @pytest.mark.parametrize("slot", [0x0604F584, 0x0604F984])
@@ -158,10 +208,11 @@ def test_the_option_follows_the_cue_and_the_ending(
     assert args.classic_ending == (given or ("on" if cue == own == "on" else "off"))
 
 
-def test_main_refuses_the_panels_without_the_ending(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("missing", ["--cammy-ending", "--classic-cammy"])
+def test_main_refuses_the_panels_without_the_ending_or_classic(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], missing: str
 ) -> None:
-    argv = ["build", "s", "o", "c", "w", "p", "--cammy-ending", "off"]
+    argv = ["build", "s", "o", "c", "w", "p", missing, "off"]
     monkeypatch.setattr("sys.argv", [*argv, "--classic-ending", "on"])
     with pytest.raises(SystemExit):
         combined.main()
@@ -182,6 +233,28 @@ def test_recolour_changes_only_the_suit_and_beret_blues() -> None:
     assert (out[70:, :90] == (66, 107, 33)).all()
     assert (out[30:70] == picture[30:70]).all()
     assert (out[70:, 90:] == picture[70:, 90:]).all()
+
+
+def test_recolour_leaves_other_hues_and_pale_blues_in_its_areas() -> None:
+    np = pytest.importorskip("numpy")
+    art = import_module("research.experiments.EXP-0070.classic_art")
+    # Too green, too blue, too pale; then a blue that light washed out a little.
+    row = [(0, 245, 248), (0, 41, 248), (150, 220, 248), (100, 200, 250)]
+    out = art.recolour(np.array([[c] * 9 for c in row] * 9, np.uint8), 1)
+    assert out[:3, 0].tolist() == [list(c) for c in row[:3]]
+    # Three quarters of the red, one of the brightness.
+    assert np.abs(out[3, 0].astype(int) - (236, 80, 80)).max() <= 1
+
+
+def test_each_panel_gets_its_own_areas(monkeypatch: pytest.MonkeyPatch) -> None:
+    np = pytest.importorskip("numpy")
+    art = import_module("research.experiments.EXP-0070.classic_art")
+    blue = np.full((100, 100, 3), (41, 192, 248), np.uint8)
+    picture = SimpleNamespace(convert=lambda mode: blue)
+    image = SimpleNamespace(open=lambda path: picture, fromarray=lambda pixels: pixels)
+    monkeypatch.setitem(sys.modules, "PIL", SimpleNamespace(Image=image))
+    for panel, out in enumerate(art.panels(["1", "2", "3"])):
+        assert (out == art.recolour(blue, panel)).all()
 
 
 @pytest.mark.parametrize("panel", [0, 1, 2])

@@ -69,7 +69,8 @@ TIMING = 0x00C0  # frames per message, as Bison's
 LOADER_LITERAL, LOADER = 0x0602FA1C, 0x0600E430
 FADE_IN_LITERAL, FADE_IN = 0x0602FA44, 0x0601ACF2
 # The loader's one call (0x0602F95A) has the ID in r4 and the game state
-# 0x0604F384 in r14, whose +0x78 is the human's slot; +0x11F is the classic mark.
+# 0x0604F384 in r14, whose +0x78 is the last winner's slot (in an ending the
+# human's); its +0x11F is the classic mark.
 CLASSIC = 0x1F  # the entry after Cammy's in the tables the loader reads
 CLASSIC_STUB = bytes.fromhex(
     "6043"  # mov r4,r0

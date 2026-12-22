@@ -3,7 +3,7 @@
 usage: palettes.py RUN-DIR CHECKPOINT ENDING0A.PAK
 
 Restores CHECKPOINT.mc0 (main state 1.5.0.1, before the ending's pack loads) in a
-launch.sh run and steps to 60 frames into the scenes (1.5.1.1). Prints the first
+launch.sh run and steps to 60 frames into the scenes (1.5.1.1). Prints each
 frame at which the 18 bytes after the palette buffer (0x06054C0C, the start of
 the second buffer) change, and then, for each bank that Cammy's panels do not use
 and the ending does not animate, whether the first buffer (0x06053C0C) holds the

@@ -50,7 +50,7 @@ pixel index 0 left transparent. Palette banks avoid `0x00`–`0x1F` (shared),
 | Stock `0.BIN` / `ENDING.Z` / `ENDING0A.PAK` | `01f65b36…537d` / `ed33b131…1b20` / `3e12d6ba…44d2` |
 | `cammy-1.png` / `-2` / `-3` | `18aa9cc8…a2fb` / `16ca30b5…f18d` / `96127f5e…0eb7` |
 | `assets/cammy_ending/scripts/preview.py` | `739d1802…f57d` |
-| [ending.py](ending.py) / [offline.py](offline.py) | `c8bdcc83…8ad5` / `3cf47572…97ed` (as run; since EXP-0070 they also take classic Cammy's panels, now `f63445b7…93bdaf2e` / `ed4e76e5…feeb8e37`; `--classic-ending off --ending-palettes off` gives the same files) |
+| [ending.py](ending.py) / [offline.py](offline.py) | `c8bdcc83…8ad5` / `3cf47572…97ed` (as run; since EXP-0070 they also take classic Cammy's panels, now `6a763350…dbaef31e` / `ed4e76e5…feeb8e37`; `--classic-ending off --ending-palettes off` gives the same files) |
 | `EXP-0027/build_combined.py` / `cammy_checks.sh` | `63683926…da8d` / `ac27dcf7…7ffa` |
 | `EXP-0026/observe.py` / `EXP-0025/launch.sh` | `e2f45acd…a1b8` / `42c02920…0319` (as run; on 2026-12-21 `launch.sh` gained a check that Mednafen started) |
 | `EXP-0025/arcade_run.py` / `cammy_checks.sh` (with `bison18`) | `a964ed71…2826` / `0e8c0ed5…b90f` |

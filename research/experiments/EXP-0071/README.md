@@ -15,7 +15,8 @@ every later bank down by two bytes per missing colour.
 Each panel bank is written after the shifts before it, so the panels are right (EXP-0070:
 every pixel). In the banks that the panels do not use, `0x2F` is moved by one colour,
 `0x40`–`0x42` (the ending's NBG1) by two and those from `0x6C` on by eight or nine
-(classic's chunk: by one, and five or six). The last 18 bytes (classic: 12) go past the
+(in classic's chunk `0x2F` stays,
+`0x40`–`0x42` move by one and those from `0x6C` on by five or six). The last 18 bytes (classic: 12) go past the
 palette buffer at `0x06053C0C`, onto the first colours of the second one at `0x06054C0C`.
 
 Hypothesis: writing whole 32-byte banks puts those colours back and ends the
@@ -39,14 +40,19 @@ use; the panels keep every pixel; Bison's ending is the same; full runs reach th
 
 | Input | SHA-256 | Bytes |
 |---|---|---|
-| `EXP-0027/build_combined.py` | `27b92d9f…1fb68bc1` | 38,719 |
-| `EXP-0054/ending.py` | `f63445b7…93bdaf2e` | 23,016 |
+| `EXP-0027/build_combined.py` | `0c2b07a1…d250cdf3` | 38,858 |
+| `EXP-0054/ending.py` | `6a763350…dbaef31e` | 23,055 |
 | `EXP-0054/offline.py` | `ed4e76e5…feeb8e37` | 1,898 |
 | `EXP-0070/run.sh` | `08d82223…630b11e2` | 1,316 |
 | `EXP-0070/check_panels.py` | `c311a982…3c65d094` | 1,416 |
 | `EXP-0071/build.sh` | `369e33f5…d8020db5` | 979 |
-| `EXP-0071/palettes.py` | `ef036632…3e0ccaeb` | 2,308 |
+| `EXP-0071/palettes.py` | `4bc8600d…067e75b3` | 2,303 |
 | `EXP-0071/frames.py` | `df6a7cee…0d8e7b98` | 1,393 |
+
+Review round 38 changed only comments and docstrings in `build_combined.py` (as built
+`27b92d9f…1fb68bc1`, 38,719 B), `ending.py` (`f63445b7…93bdaf2e`, 23,016 B)
+and `palettes.py` (as run `ef036632…3e0ccaeb`, 2,308 B); the default build
+still gives this image.
 
 Everything else is as in [EXP-0070](../EXP-0070/README.md), including `-sound.volume 0`.
 Run date 2026-12-22.
