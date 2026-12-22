@@ -213,7 +213,8 @@ def test_the_default_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> N
     """main() on the real disc makes every changed file of the EXP-0069 image.
 
     The ending art is off (it needs Pillow): its two files are left out and its
-    pointers in 0.BIN differ from the image. After an intended change, run the new build before new digests."""
+    pointers in 0.BIN differ from the image. After an intended change, run the new
+    build before new digests."""
     local = Path(__file__).resolve().parents[2] / "local"
     evidence = local / "evidence"
     catalog = evidence / "EXP-0003/track1-files.json"
