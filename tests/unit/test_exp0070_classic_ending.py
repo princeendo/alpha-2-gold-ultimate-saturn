@@ -1,0 +1,242 @@
+"""Checks for classic Cammy's ending panels (CAM-031, EXP-0070)."""
+
+import argparse
+import hashlib
+import struct
+from importlib import import_module
+from typing import Any
+
+import pytest
+
+from tests.unit.sh2_cpu import Cpu, poke
+
+combined = import_module("research.experiments.EXP-0027.build_combined")
+ending = import_module("research.experiments.EXP-0054.ending")
+
+BASE = ending.PROGRAM_BASE
+# Stock chunk sizes and destinations; the fourth is the sprite chunk.
+STOCK = (
+    (0x8C80, 0x25E20000),
+    (0x14000, 0x25E08000),
+    (0x1000, 0x06053C0C),
+    (0x5000, 0x05C44000),
+    (0x1820, 0x25E77000),
+    (0xCC00, 0x25E40000 | 0x80000000),
+)
+
+
+def stock_files() -> tuple[bytes, bytes]:
+    """A 0.BIN with the tables, literals and Bison's list, and his pack."""
+    program = bytearray(0x48000)
+    for table, size, literals in ending.TABLES:
+        for i in range(ending.STOCK_ENTRIES):
+            at = table - BASE + size * i
+            program[at : at + size] = (0x100 + i).to_bytes(size, "big")
+        for literal in literals:
+            program[literal - BASE : literal - BASE + 4] = table.to_bytes(4, "big")
+    entry = 0x06045B30
+    at = ending.TRANSFERS - BASE + 4 * ending.BISON
+    program[at : at + 4] = entry.to_bytes(4, "big")
+    for i, pair in enumerate(STOCK):
+        struct.pack_into(">II", program, entry - BASE + 8 * i, *pair)
+    chunks = [(d, bytes([i + 1]) * s) for i, (s, d) in enumerate(STOCK)]
+    return bytes(program), ending.join_pack(chunks)[0]
+
+
+def look(colour: int) -> list[Any]:
+    tiles = ending.PANEL_COLS * ending.PANEL_ROWS
+    return [([[colour] * 15], [0] * tiles, [[colour % 15 + 1] * 256] * tiles)] * 3
+
+
+def load(pack: bytes, transfers: bytes) -> dict[int, int]:
+    """Memory after the pack loader; it must read the whole pack."""
+    memory: dict[int, int] = {}
+    offset = 0
+    for at in range(0, len(transfers), 8):
+        size, destination = struct.unpack_from(">II", transfers, at)
+        poke(memory, destination & 0x7FFFFFFF, pack[offset : offset + size])
+        offset = (offset + size + 2047) // 2048 * 2048
+        assert bool(destination >> 31) == (at + 8 == len(transfers))
+    assert offset == len(pack)
+    return memory
+
+
+def test_each_list_leaves_only_its_own_panels() -> None:
+    program, stock = stock_files()
+    plain, classic = look(0x8001), look(0x8002)
+    alone, cammy, _, none = ending.build_pack(program, stock, plain)
+    assert none is None
+    pack, *lists = ending.build_pack(program, stock, plain, classic)
+    second, second_list, _, _ = ending.build_pack(program, stock, classic)
+    assert load(pack, lists[0]) == load(alone, cammy)
+    assert load(pack, lists[2]) == load(second, second_list)
+    assert load(pack, lists[0]) != load(pack, lists[2])
+    # Bison keeps everything outside the VRAM that only Cammy's cells use.
+    spare = 0x25E20000 + 0x8C80
+    mine = load(pack, lists[1])
+    stock_memory = load(stock, struct.pack(">12I", *(w for p in STOCK for w in p)))
+    kept = {a: v for a, v in mine.items() if not spare <= a < spare + 0x7E00}
+    assert kept == stock_memory
+
+
+def test_the_loader_tables_get_classic_after_cammy() -> None:
+    program, _ = stock_files()
+    data = bytearray(0x1B000)
+    at = ending.STEP0_PATCH - ending.ENDING_BASE
+    data[at : at + len(ending.STEP0_STOCK)] = ending.STEP0_STOCK
+    at = ending.STEP0_LITERAL - ending.ENDING_BASE
+    data[at : at + 4] = (0x0601C13A).to_bytes(4, "big")
+    words = (
+        ending.MESSAGE_LIST,
+        ending.TIMING_LIST,
+        ending.STEPS,
+        ending.SUBSTEPS,
+        ending.SCENE3_SCROLL,
+    )
+    for i, word in enumerate(words):
+        at = ending.ROUTINE - ending.ENDING_BASE + 0x200 + 4 * i
+        data[at : at + 4] = word.to_bytes(4, "big")
+    for table, count in ((ending.STEPS, 2), (ending.SUBSTEPS, 7)):
+        for i in range(count):
+            at = table - ending.ENDING_BASE + 4 * i
+            data[at : at + 4] = ending.ROUTINE.to_bytes(4, "big")
+    args = (bytes(data), program, b"A" * 8, b"B" * 8)
+    _, _, loader = ending.patch_ending(*args)
+    assert loader == ending.LOADER
+    built, tables, loader = ending.patch_ending(*args, b"C" * 8)
+    assert loader % 4 == 0
+    assert built[loader - ending.ENDING_BASE :] == ending.CLASSIC_STUB
+
+    def entry(table: int, fighter: int) -> int:
+        address = tables[table] + 4 * fighter
+        return int(ending.u32(built, address, ending.ENDING_BASE))
+
+    for table in (ending.NAMES, ending.LAYOUTS):
+        bison = ending.u32(program, table + 4 * ending.BISON, BASE)
+        assert entry(table, ending.CAMMY) == entry(table, ending.CLASSIC) == bison
+    for fighter, want in ((ending.CAMMY, b"A" * 8), (ending.CLASSIC, b"C" * 8)):
+        at = entry(ending.TRANSFERS, fighter) - ending.ENDING_BASE
+        assert built[at : at + 8] == want
+    patched = ending.patch_program(program, tables, loader)
+    assert ending.u32(patched, ending.LOADER_LITERAL, BASE) == loader
+
+
+@pytest.mark.parametrize("slot", [0x0604F584, 0x0604F984])
+@pytest.mark.parametrize("mark", [0, 1])
+def test_the_stub_asks_for_classic_only_with_her_mark(slot: int, mark: int) -> None:
+    start, state = 0x06081000, 0x0604F384
+    for fighter in range(0x1F):
+        memory: dict[int, int] = {}
+        poke(memory, state + 0x78, slot.to_bytes(4, "big"))
+        poke(memory, slot + 0x11F, bytes([mark]))
+        poke(memory, (0x0604F584 ^ 0x0604F984 ^ slot) + 0x11F, bytes([1 - mark]))
+        cpu = Cpu(ending.CLASSIC_STUB, start, memory)
+        cpu.r[4], cpu.r[14] = fighter, state
+        assert cpu.run(start, {ending.LOADER}, limit=20) == ending.LOADER
+        classic = fighter == ending.CAMMY and mark
+        assert cpu.r[4] == (ending.CLASSIC if classic else fighter)
+        assert cpu.r[14] == state
+
+
+@pytest.mark.parametrize("cue", ["on", "off"])
+@pytest.mark.parametrize("own", ["on", "off"])
+@pytest.mark.parametrize("given", [None, "on", "off"])
+def test_the_option_follows_the_cue_and_the_ending(
+    cue: str, own: str, given: str | None
+) -> None:
+    names = "map_beret hud_beret start_cue winner_beret portrait_beret"
+    names += " figure_colours pose_berets cammy_shin ending_palettes"
+    args = argparse.Namespace(
+        cammy_demo="final",
+        classic_cammy=None,
+        select_cue=cue,
+        cammy_ending=own,
+        classic_ending=given,
+        **dict.fromkeys(names.split()),
+    )
+    combined.fill_defaults(args)
+    assert args.classic_ending == (given or ("on" if cue == own == "on" else "off"))
+
+
+def test_main_refuses_the_panels_without_the_ending(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv = ["build", "s", "o", "c", "w", "p", "--cammy-ending", "off"]
+    monkeypatch.setattr("sys.argv", [*argv, "--classic-ending", "on"])
+    with pytest.raises(SystemExit):
+        combined.main()
+    want = "--classic-ending on needs classic Cammy and --cammy-ending on"
+    assert want in capsys.readouterr().err
+
+
+def test_recolour_changes_only_the_suit_and_beret_blues() -> None:
+    np = pytest.importorskip("numpy")
+    art = import_module("research.experiments.EXP-0070.classic_art")
+    picture = np.zeros((100, 100, 3), np.uint8)
+    picture[:] = (90, 90, 140)  # the machines
+    picture[:30] = (41, 192, 248)  # beret
+    picture[70:] = (0, 90, 158)  # suit, in shade
+    picture[70:, 90:] = (255, 173, 0)  # tie
+    out = art.recolour(picture, 1)
+    assert (out[:30] == (231, 24, 24)).all(2).mean() == 1
+    assert (out[70:, :90] == (66, 107, 33)).all()
+    assert (out[30:70] == picture[30:70]).all()
+    assert (out[70:, 90:] == picture[70:, 90:]).all()
+
+
+@pytest.mark.parametrize("panel", [0, 1, 2])
+def test_recolour_keeps_to_each_panels_parts(panel: int) -> None:
+    """On an all-blue picture, points of the real pictures (shares of width and
+    height) turn red on the beret, green on the suit, and stay blue elsewhere."""
+    np = pytest.importorskip("numpy")
+    art = import_module("research.experiments.EXP-0070.classic_art")
+    out = art.recolour(np.full((1000, 1000, 3), (41, 192, 248), np.uint8), panel)
+    beret, suit, others = (
+        ([(0.44, 0.13), (0.55, 0.1), (0.385, 0.25)], [(0.3, 0.9), (0.52, 0.66)],
+         [(0.44, 0.29), (0.56, 0.29), (0.5, 0.49), (0.08, 0.2), (0.95, 0.9)]),
+        ([(0.45, 0.05), (0.54, 0.1), (0.38, 0.2)], [(0.3, 0.9), (0.5, 0.67)],
+         [(0.44, 0.34), (0.56, 0.34)]),
+        ([(0.2, 0.28), (0.26, 0.28)], [(0.12, 0.8), (0.24, 0.68)],
+         [(0.2, 0.47), (0.8, 0.9), (0.7, 0.1), (0.12, 0.15)]),
+    )[panel]  # fmt: skip
+
+    def at(points: list[tuple[float, float]]) -> list[list[int]]:
+        return [out[int(y * 1000), int(x * 1000)].tolist() for x, y in points]
+
+    assert all(r > 2 * max(g, b) for r, g, b in at(beret))
+    assert all(g > max(r, b) for r, g, b in at(suit))
+    assert at(others) == [[41, 192, 248]] * len(others)
+
+
+@pytest.mark.parametrize("value", ["on", "off"])
+def test_main_gives_the_ending_the_classic_panels(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    classic = import_module("research.experiments.EXP-0048.classic")
+    art = import_module("research.experiments.EXP-0070.classic_art")
+    reader = import_module("research.experiments.EXP-0009.analyze_residency")
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    names = (combined.PROGRAM, ending.PACK, "ENDING.Z", *classic.GROWN)
+    seen = []
+
+    def build(files: Any, program: bytes, paths: Any, own: Any, whole: bool) -> Any:
+        assert not whole
+        seen.append((paths, own))
+        return dict.fromkeys((combined.PROGRAM, "ENDING.Z", ending.PACK), b"")
+
+    monkeypatch.setattr(reader, "disc_files", lambda *a: dict.fromkeys(names, b""))
+    monkeypatch.setattr(arcade, "STOCK_PROGRAM", hashlib.sha256(b"").hexdigest())
+    monkeypatch.setattr(combined, "build_components", lambda *a: [])
+    monkeypatch.setattr(combined, "merge", lambda *a: {combined.PROGRAM: b""})
+    monkeypatch.setattr(classic, "classic_files", lambda files, poses: {})
+    monkeypatch.setattr(ending, "build", build)
+    monkeypatch.setattr(art, "panels", lambda paths: ("classic", paths))
+    argv = ["build", "s", "o", "missing", "w", "p", "--select-cue", "off"]
+    argv += ["--classic-cammy", "on", "--classic-ending", value]
+    argv += ["--ending-palettes", "off"]
+    monkeypatch.setattr("sys.argv", argv)
+    # Past the options, main opens the catalogue, which does not exist.
+    with pytest.raises(FileNotFoundError):
+        combined.main()
+    paths = combined.ENDING_PANELS
+    assert seen == [(paths, ("classic", paths) if value == "on" else None)]

@@ -199,7 +199,7 @@ recorded when it was edited; no script checks this, as that version was
 not kept)
 through [build.sh](build.sh) `f61263c4…d1e779b9` (the run's version; on 2026-12-19
 EXP-0066 added `--cammy-shin off` to both builds and a comment line, so they
-stay as recorded under that option's new default: then `dd00b81a…bb587f6f`; on 2026-12-21 EXP-0067 and EXP-0068 added `--portrait-beret off` and `--figure-colours off` for the same reason: then `f44fe67f…c1144649`, and with EXP-0069's `--pose-berets off` now `19ff2a3c…e9f2938c`; not rerun), with the EXP-0061
+stay as recorded under that option's new default: then `dd00b81a…bb587f6f`; on 2026-12-21 EXP-0067 and EXP-0068 added `--portrait-beret off` and `--figure-colours off` for the same reason: then `f44fe67f…c1144649`, and with EXP-0069's `--pose-berets off` `19ff2a3c…e9f2938c`; with EXP-0070's and EXP-0071's `--classic-ending off --ending-palettes off` now `90f60e16…788d6846`, rerun on 2026-12-22: both images reproduced), with the EXP-0061
 builder's inputs: the stock disc `local/disc_images/saturn_gold_us`,
 `local/evidence/EXP-0003/track1-files.json` `6ca4a98a…9d8cf04e`,
 `local/evidence/EXP-0005/final-isolated/run.wav` `dfb503d4…957cff59` and

@@ -1,7 +1,11 @@
-"""Replay entry 1E's transfer list from an extracted image into VDP2 VRAM and
-the CRAM shadow, and render the three panel windows of the NBG0 plane.
+"""Replay a transfer list from an extracted image into VDP2 VRAM and the CRAM
+shadow, and render the three panel windows of the NBG0 plane.
 
-usage: offline.py FILES-DIR OUT-DIR   (writes panel-N.ppm, magenta = transparent)
+usage: offline.py FILES-DIR OUT-DIR [ID]
+
+ID is the table entry whose list is read: 1E (the default) or, on images with
+EXP-0070's option, 1F for classic Cammy. Writes panel-N.ppm (magenta =
+transparent).
 """
 
 import struct
@@ -13,10 +17,11 @@ e = import_module("research.experiments.EXP-0054.ending")
 plane = import_module("research.experiments.EXP-0053.plane")
 
 files, out = Path(sys.argv[1]), Path(sys.argv[2])
+fighter = int(sys.argv[3], 16) if len(sys.argv) > 3 else e.CAMMY
 program, ending = (files / "0.BIN").read_bytes(), (files / "ENDING.Z").read_bytes()
 pack = (files / e.PACK).read_bytes()
 transfers = e.u32(program, 0x0600E540, e.PROGRAM_BASE)  # the repointed literal
-entry = e.u32(ending, transfers + 4 * e.CAMMY, e.ENDING_BASE)
+entry = e.u32(ending, transfers + 4 * fighter, e.ENDING_BASE)
 vram, cram, offset = bytearray(0x80000), bytearray(0x1000), 0
 while True:
     size, dest = struct.unpack_from(">II", ending, entry - e.ENDING_BASE)

@@ -17,6 +17,12 @@ Design (draft plan 2026-12-10, route A chosen by Colin; EXP-0052, EXP-0053):
   palette chunk, and a zero sprite chunk, so Bison's sprite objects draw
   only transparent pixels. Palettes use banks that only Bison's pictures
   and sprites used.
+- CAM-031 (EXP-0070): ``build(..., classic=panels)`` also puts classic Cammy's
+  panels in the pack. The tables the pack loader reads get an entry ``1F``
+  with her transfer list, and the loader's literal goes to a stub that asks
+  for ``1F`` when the human's classic mark is set. Each list sends the other
+  look's three chunks, in pieces no longer than the sprite chunk, to the
+  sprites' address, where that chunk is read last.
 """
 
 from __future__ import annotations
@@ -62,6 +68,26 @@ TIMING = 0x00C0  # frames per message, as Bison's
 # setup without the fade-in; a real ending restores both stock targets.
 LOADER_LITERAL, LOADER = 0x0602FA1C, 0x0600E430
 FADE_IN_LITERAL, FADE_IN = 0x0602FA44, 0x0601ACF2
+# The loader's one call (0x0602F95A) has the ID in r4 and the game state
+# 0x0604F384 in r14, whose +0x78 is the human's slot; +0x11F is the classic mark.
+CLASSIC = 0x1F  # the entry after Cammy's in the tables the loader reads
+CLASSIC_STUB = bytes.fromhex(
+    "6043"  # mov r4,r0
+    "881E"  # cmp/eq #0x1E,r0
+    "8B06"  # bf go
+    "E078"  # mov #0x78,r0
+    "01EE"  # mov.l @(r0,r14),r1  (human slot)
+    "9006"  # mov.w @(mark,PC),r0
+    "001C"  # mov.b @(r0,r1),r0
+    "8801"  # cmp/eq #1,r0
+    "8B00"  # bf go
+    "E41F"  # mov #0x1F,r4
+    "D001"  # go: mov.l @(loader,PC),r0
+    "402B"  # jmp @r0
+    "0009"  # nop
+    "011F"  # mark
+    "0600E430"  # loader
+)
 
 # The ending NBG0 plane: VDP2 VRAM 0x18000 = pack chunk 2 offset 0x10000.
 CELL_VRAM, PAGE_VRAM, PLANE_VRAM = 0x20000, 0x08000, 0x18000
@@ -169,15 +195,16 @@ def load_preview():
     return module
 
 
-def panel_tiles(path: Path, count: int):
-    """A panel at 192x112 as 84 16x16 tiles: (palettes, tile palette index,
-    tile pixel indices 1..15). The quantizer is preview.py's (EXP-0053)."""
+def panel_tiles(source, count: int):
+    """A panel (a path or an open image) at 192x112 as 84 16x16 tiles: (palettes,
+    tile palette index, tile pixel indices 1..15). The quantizer is preview.py's
+    (EXP-0053)."""
     import numpy as np
     from PIL import Image
 
     preview = load_preview()
     image = (
-        Image.open(path)
+        (source if isinstance(source, Image.Image) else Image.open(source))
         .convert("RGB")
         .resize((PANEL_COLS * TILE, PANEL_ROWS * TILE), Image.LANCZOS)
     )
@@ -234,14 +261,14 @@ def entry_address(px: int, py: int) -> int:
     return PLANE_VRAM + page * 0x1000 + ((row % 32) * 32 + col % 32) * 4
 
 
-def build_pack(program: bytes, stock: bytes, panels) -> tuple[bytes, bytes]:
-    """The grown ENDING0A.PAK and Cammy's transfer list, from the stock pack
-    and three panel_tiles() results."""
-    split = split_pack(program, stock, BISON)
-    if join_pack(split)[0] != stock:
-        raise ValueError("ENDING0A.PAK does not split as stock")
-    (cell_dest, stock_cells), (page_dest, stock_pages) = split[0], split[1]
-    (colour_dest, stock_colours), (sprite_dest, stock_sprites) = split[2], split[3]
+def panel_chunks(
+    stock: list[tuple[int, bytes]], panels, whole_banks: bool
+) -> list[tuple[int, bytes]]:
+    """The cell, plane and palette chunks that draw three panel_tiles() results
+    over the stock chunks. Without ``whole_banks``, a palette of fewer than 15
+    colours moves every later bank down, as EXP-0054 did (CAM-034, EXP-0071)."""
+    (cell_dest, stock_cells), (page_dest, stock_pages) = stock[0], stock[1]
+    colour_dest, stock_colours = stock[2]
     pages, colours = bytearray(stock_pages), bytearray(stock_colours)
     new_cells = b""
     first_cell = (CELL_VRAM + len(stock_cells)) // 0x20
@@ -255,7 +282,8 @@ def build_pack(program: bytes, stock: bytes, panels) -> tuple[bytes, bytes]:
             entry = struct.pack(">H", 0x8000) + b"".join(
                 struct.pack(">H", w) for w in words
             )
-            colours[bank * 32 : bank * 32 + len(entry)] = entry.ljust(32, b"\0")[:32]
+            size = 32 if whole_banks else len(entry)
+            colours[bank * 32 : bank * 32 + size] = entry.ljust(32, b"\0")[:32]
         ox, oy = PANEL_ORIGINS[scene]
         for tile, (index, pixels) in enumerate(zip(choice, indices, strict=True)):
             row, col = divmod(tile, PANEL_COLS)
@@ -267,27 +295,53 @@ def build_pack(program: bytes, stock: bytes, panels) -> tuple[bytes, bytes]:
     if CELL_VRAM + len(stock_cells) + len(new_cells) > 0x40000:
         raise ValueError("cells reach the credits chunk at VDP2 0x40000")
     plane = PLANE_VRAM - PAGE_VRAM
-    tail = [
+    return [
         (cell_dest + len(stock_cells), new_cells),
         (page_dest + plane, bytes(pages[plane : plane + 0x4000])),
         (colour_dest, bytes(colours)),
-        (sprite_dest, bytes(len(stock_sprites))),
     ]
-    tail[-1] = (tail[-1][0] | 0x80000000, tail[-1][1])
+
+
+def build_pack(
+    program: bytes, stock: bytes, panels, classic=None, whole_banks: bool = False
+) -> tuple[bytes, bytes, bytes, bytes | None]:
+    """The grown ENDING0A.PAK and Cammy's, Bison's and (given her panels)
+    classic Cammy's transfer lists, from the stock pack and three panel_tiles()
+    results per look."""
+    split = split_pack(program, stock, BISON)
+    if join_pack(split)[0] != stock:
+        raise ValueError("ENDING0A.PAK does not split as stock")
     stock_list = [(d & 0x7FFFFFFF, data) for d, data in split]
-    tail_pack, tail_list = join_pack(tail)
     _, stock_transfers = join_pack(stock_list)
+    cell_dest, stock_cells = split[0]
+    sprite_dest, stock_sprites = split[3]
+    sprites = (sprite_dest | 0x80000000, bytes(len(stock_sprites)))
+    plain = panel_chunks(split, panels, whole_banks)
+    other = panel_chunks(split, classic, whole_banks) if classic else []
+
+    def unseen(chunks):
+        """The same bytes sent, in pieces, where the zero sprites land last."""
+        step = len(stock_sprites) // 2048 * 2048
+        return [
+            (sprite_dest, data[i : i + step])
+            for _, data in chunks
+            for i in range(0, len(data), step)
+        ]
+
+    tail_pack, tail_list = join_pack([*plain, *unseen(other), sprites])
+    _, classic_list = join_pack([*unseen(plain), *other, sprites])
     # Bison's list must also read the tail: stopping after the six stock
     # chunks hung his ending at (1,5,1,0) (run 2). His tail goes to the VRAM
     # only Cammy's cells use, each chunk over the last.
     spare = cell_dest + len(stock_cells)
-    bison_tail = [(spare, data) for _, data in tail]
+    bison_tail = [(spare, data) for _, data in (*plain, *other, sprites)]
     bison_tail[-1] = (spare | 0x80000000, bison_tail[-1][1])
     _, bison_tail_list = join_pack(bison_tail)
     return (
         stock + tail_pack,
         stock_transfers + tail_list,
         stock_transfers + bison_tail_list,
+        stock_transfers + classic_list if classic else None,
     )
 
 
@@ -356,11 +410,25 @@ def step_table(ending: bytes, address: int, count: int, delta: int) -> bytes:
     return out
 
 
-def patch_ending(ending: bytes, program: bytes, transfers: bytes, bison: bytes):
-    """ENDING.Z with Cammy's data appended; returns (data, table addresses)."""
+def patch_ending(
+    ending: bytes,
+    program: bytes,
+    transfers: bytes,
+    bison: bytes,
+    classic: bytes | None = None,
+):
+    """ENDING.Z with Cammy's data appended; returns (data, table addresses, the
+    address the pack loader's literal gets)."""
     out = Appender(ending)
     transfer = out.add(transfers)
     bison_transfer = out.add(bison)
+    classic_values = {}
+    if classic:
+        classic_values = {
+            table: u32(program, table + 4 * BISON, PROGRAM_BASE)
+            for table in (NAMES, LAYOUTS)
+        }
+        classic_values[TRANSFERS] = out.add(classic)
     lines, records = {}, []
     for scene in SCENES:
         for message in scene:
@@ -421,16 +489,22 @@ def patch_ending(ending: bytes, program: bytes, transfers: bytes, bison: bytes):
             for i in range(0, len(data), 4):
                 if data[i : i + 4] == stock_list.to_bytes(4, "big"):
                     data[i : i + 4] = bison_transfer.to_bytes(4, "big")
+        if table in classic_values:
+            data += classic_values[table].to_bytes(size, "big")
         tables[table] = out.add(bytes(data))
-    return bytes(out.data), tables
+    loader = out.add(CLASSIC_STUB) if classic else LOADER
+    return bytes(out.data), tables, loader
 
 
 # -------------------------------------------------------------------- 0.BIN
 
 
-def patch_program(program: bytes, tables: dict[int, int]) -> bytes:
+def patch_program(
+    program: bytes, tables: dict[int, int], loader: int = LOADER
+) -> bytes:
     """Repoint the six table literals (route A) and restore the stock pack
-    loader and fade-in targets that EXP-0026 replaced."""
+    loader (or classic's stub before it) and fade-in targets that EXP-0026
+    replaced."""
     out = bytearray(program)
 
     def swap(address: int, old: int, new: int) -> None:
@@ -442,17 +516,31 @@ def patch_program(program: bytes, tables: dict[int, int]) -> bytes:
     for table, _, literals in TABLES:
         for literal in literals:
             swap(literal, table, tables[table])
-    for literal, stock in ((LOADER_LITERAL, LOADER), (FADE_IN_LITERAL, FADE_IN)):
+    for literal, target in ((LOADER_LITERAL, loader), (FADE_IN_LITERAL, FADE_IN)):
         current = u32(out, literal, PROGRAM_BASE)
-        if current != stock:
-            swap(literal, current, stock)
+        if current != target:
+            swap(literal, current, target)
     return bytes(out)
 
 
-def build(files: dict[str, bytes], program: bytes, panel_paths) -> dict[str, bytes]:
+def build(
+    files: dict[str, bytes],
+    program: bytes,
+    panel_paths,
+    classic=None,
+    whole_banks: bool = False,
+) -> dict[str, bytes]:
     """The grown ENDING0A.PAK and ENDING.Z, and 0.BIN, from stock files and
-    a program that may already carry other patches."""
-    panels = [panel_tiles(Path(p), PANEL_PALETTES) for p in panel_paths]
-    pack, transfers, bison = build_pack(files["0.BIN"], files[PACK], panels)
-    ending, tables = patch_ending(files["ENDING.Z"], files["0.BIN"], transfers, bison)
-    return {PACK: pack, "ENDING.Z": ending, "0.BIN": patch_program(program, tables)}
+    a program that may already carry other patches. ``classic``: classic
+    Cammy's three panels, if she gets her own (EXP-0070). ``whole_banks``: keep
+    the other palettes in place (EXP-0071)."""
+    panels = [panel_tiles(p, PANEL_PALETTES) for p in panel_paths]
+    own = [panel_tiles(p, PANEL_PALETTES) for p in classic] if classic else None
+    pack, transfers, bison, second = build_pack(
+        files["0.BIN"], files[PACK], panels, own, whole_banks
+    )
+    ending, tables, loader = patch_ending(
+        files["ENDING.Z"], files["0.BIN"], transfers, bison, second
+    )
+    program = patch_program(program, tables, loader)
+    return {PACK: pack, "ENDING.Z": ending, "0.BIN": program}

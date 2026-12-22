@@ -31,6 +31,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--start-cue {on,off}] [--winner-beret {on,off}]
                          [--cammy-shin {on,off}] [--portrait-beret {on,off}]
                          [--figure-colours {on,off}] [--pose-berets {on,off}]
+                         [--classic-ending {on,off}] [--ending-palettes {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -122,7 +123,18 @@ pose shown). ``--figure-colours off`` keeps the
 stock routine and, with ``--pose-berets off``, reproduces the EXP-0067 image.
 ``--pose-berets on`` (the default with ``--select-cue on``) gives classic Cammy's
 thrown and "lost" poses the red beret overlay too (CAM-033, EXP-0069).
-``--pose-berets off`` reproduces the EXP-0068 image.
+``--pose-berets off``, with ``--classic-ending off`` and ``--ending-palettes off``,
+reproduces the EXP-0068 image.
+``--classic-ending on`` (the default with ``--select-cue on`` and
+``--cammy-ending on``) shows classic Cammy's green suit and red beret in her
+ending's three panels (CAM-031, EXP-0070): ``ENDING0A.PAK`` also holds the
+recoloured panels, and a stub before the pack loader picks them when the
+classic mark is set. ``--classic-ending off`` shows both looks the blue panels;
+with ``--ending-palettes off`` it reproduces the EXP-0069 image.
+``--ending-palettes on`` (the default with ``--cammy-ending on``) keeps the
+palettes that Cammy's ending panels do not use in place (CAM-034, EXP-0071):
+EXP-0054 moved them by up to nine colours. ``--ending-palettes off`` reproduces
+the EXP-0070 image.
 """
 
 import argparse
@@ -658,6 +670,11 @@ def fill_defaults(args: argparse.Namespace) -> None:
         args.figure_colours = args.select_cue
     if args.pose_berets is None:
         args.pose_berets = args.select_cue
+    if args.classic_ending is None:
+        both = args.select_cue == "on" and args.cammy_ending == "on"
+        args.classic_ending = "on" if both else "off"
+    if args.ending_palettes is None:
+        args.ending_palettes = args.cammy_ending
     if args.cammy_shin is None:
         args.cammy_shin = "on" if args.cammy_demo == "final" else "off"
 
@@ -687,12 +704,15 @@ def main() -> None:
     parser.add_argument("--portrait-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--figure-colours", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--pose-berets", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--classic-ending", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--ending-palettes", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
     portrait_flag = "--portrait-beret" if args.portrait_beret else "--select-cue"
     figure_flag = "--figure-colours" if args.figure_colours else "--select-cue"
+    ending_flag = "--classic-ending" if args.classic_ending else "--select-cue"
     pose_flag = "--pose-berets" if args.pose_berets else "--select-cue"
     fill_defaults(args)
     try:
@@ -707,6 +727,10 @@ def main() -> None:
         parser.error(f"{figure_flag} on needs classic Cammy")
     if args.pose_berets == "on" and not classic:
         parser.error(f"{pose_flag} on needs classic Cammy")
+    if args.classic_ending == "on" and not (classic and args.cammy_ending == "on"):
+        parser.error(f"{ending_flag} on needs classic Cammy and --cammy-ending on")
+    if args.ending_palettes == "on" and args.cammy_ending != "on":
+        parser.error("--ending-palettes on needs --cammy-ending on")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
@@ -747,7 +771,17 @@ def main() -> None:
     if args.cammy_ending == "on":
         # After the merge: ENDING.Z grows; the 0.BIN literals are checked stock.
         ending = import_module("research.experiments.EXP-0054.ending")
-        built = ending.build(files, merged[PROGRAM], ENDING_PANELS)
+        own = None
+        if args.classic_ending == "on":
+            art = import_module("research.experiments.EXP-0070.classic_art")
+            own = art.panels(ENDING_PANELS)
+        built = ending.build(
+            files,
+            merged[PROGRAM],
+            ENDING_PANELS,
+            own,
+            args.ending_palettes == "on",
+        )
         merged[PROGRAM] = built[PROGRAM]
         grown["ENDING.Z"] = built["ENDING.Z"]
         grown[ending.PACK] = built[ending.PACK]

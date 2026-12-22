@@ -108,8 +108,9 @@ counts). Round 24 made `shots.sh` fail when a log lacks its VS or exchange shot 
 option that was given.
 EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`
 to `build.sh` (then `f80745ec…84f72fdd`, 946 B; with EXP-0069's
-`--pose-berets off` now `1678cc4a…1755f75b`, 982 B, not rerun); its control build reproduces
-this image. `figures/` holds one screenshot, VDP1 dump and work-RAM dump each of
+`--pose-berets off` `1678cc4a…1755f75b`, 982 B; with EXP-0070's and EXP-0071's `--classic-ending off --ending-palettes off` now
+`279df2b4…5ecf0307`, 1,074 B, rerun on 2026-12-22: both images reproduced); its control
+build reproduces this image. `figures/` holds one screenshot, VDP1 dump and work-RAM dump each of
 the continue and name-entry screens, taken by hand for EXP-0068.
 
 ## Procedure and exact commands

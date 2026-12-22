@@ -122,7 +122,7 @@ overlay bank; full runs still reach the title.
 | `EXP-0025/fight.py` | `fb645d1a…c982caa6` | 3,158 |
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
 | `EXP-0028/launch.sh` | `cc2face1…56ffe233` | 2,508 |
-| `build.sh` | `b7f8b233…07d2ad21` | 967 |
+| `build.sh` (as run) | `b7f8b233…07d2ad21` | 967 |
 | `check_poses.py` | `6e2a2a93…cbd03732` | 7,550 |
 | `thrown.py` | `75dd2b86…823a013b` | 4,505 |
 | `run.sh` | `11e5aea6…27cf2346` | 1,854 |
@@ -139,6 +139,8 @@ SDL, `-sound.volume 0`. Run date 2026-12-22 (`first/` to
 `e6-r32/`, `e6-r33*/` and `e6-r35/`, of EXP-0066's replays: 2026-12-22).
 The `over-*` runs use `arcade_run.py` and `figures.py` as changed in review rounds 24 and 27;
 `over-r24/` was a first try of them on the image in `fifth/`, with the same "lost" shot.
+EXP-0070 and EXP-0071 added `--classic-ending off --ending-palettes off` to both builds in `build.sh` (now
+`97d1fa73…fd971fa0`, 1,053 B; rerun on 2026-12-22: both images reproduced).
 
 ## Procedure and exact commands
 

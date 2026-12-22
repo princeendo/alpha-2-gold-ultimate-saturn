@@ -87,7 +87,7 @@ required argument; EXP-0065's `build.sh` now passes `--cammy-shin off` so its
 recorded hashes should still hold (its image hash `7fdb4315…ba37b9b1` equals
 this run's control, built through EXP-0066's `build.sh` with the same
 builder inputs and `--cammy-shin off`, so with the new builder and another
-output folder; EXP-0065's updated `build.sh` was not rerun).
+output folder; EXP-0065's updated `build.sh`, rerun on 2026-12-22, gives it too).
 
 | Location | Original | Replacement | Purpose |
 |---|---|---|---|
@@ -144,8 +144,8 @@ input was changed. Run date 2026-12-19; the `+0xE6` replays `e6-*/`: 2026-12-21.
 ## Procedure and exact commands
 
 1. `build.sh EV` builds the image (default options at the time; now also
-   `--portrait-beret off --figure-colours off --pose-berets off`, see EXP-0067 to
-   EXP-0069) and the control (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
+   `--portrait-beret off --figure-colours off --pose-berets off --classic-ending off
+   --ending-palettes off`, see EXP-0067 to EXP-0071) and the control (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
    its logs into `EV`.
 2. `shin.sh clear RUN CART FIGHTER [image|control]`: cold boot, select the
    fighter on P1, win every round on time from `fight1-active` to the title
@@ -327,8 +327,9 @@ leg's route:
 
 Scripts: `build.sh` as run `dad01c9c…e5d538fc` (890 B; commit `044312e`); on
 2026-12-21 EXP-0067 added its new option's `off` value to both builds, so they stay as
-recorded: then `4669f56a…e55642ac`, and with EXP-0068's `--figure-colours off` `87f4b3a8…3daab530` (1,064 B), and with EXP-0069's `--pose-berets off` now `3e602fe4…0f4fdc69` (1,100 B), not rerun, though EXP-0067's control, the
-same options through its own `build.sh`, has this image's Track 1 hash; `shin.sh` as run
+recorded: then `4669f56a…e55642ac`, and with EXP-0068's `--figure-colours off` `87f4b3a8…3daab530` (1,064 B), and with EXP-0069's `--pose-berets off` `3e602fe4…0f4fdc69` (1,100 B), and with
+EXP-0070's and EXP-0071's `--classic-ending off --ending-palettes off` now `d0f593e2…23d8c717` (1,198 B), rerun on 2026-12-22:
+both images reproduced; `shin.sh` as run
 `de87be0f…bf1b597f` (4,189 B; that version not kept); since the run it changed only in its header comment, in taking a
 relative RUN or SRC from the caller's folder, in its EXIT trap reading
 the pid files through a variable (round-2 review) and in finding its own

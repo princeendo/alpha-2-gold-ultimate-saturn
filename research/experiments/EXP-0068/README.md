@@ -113,7 +113,8 @@ Rounds are decided by debugger writes of life and the round timer
   state's first frame was this routine's stock palette being lit up.
 - After the builds, round 16 changed only docstrings in `build_combined.py` and
   `figure_colours.py`. EXP-0069 added `--pose-berets off` to both builds in
-  `build.sh` (now `5a8ac11a…39b151eb`, 1,031 B, not rerun); its control
+  `build.sh` (then `5a8ac11a…39b151eb`, 1,031 B; with EXP-0070's and EXP-0071's `--classic-ending off --ending-palettes off` now
+  `e856bd39…77731bee`, 1,127 B, rerun on 2026-12-22: both images reproduced); its control
   reproduces this image.
 - Script versions: the cold-boot runs took their shots with earlier versions of
   `figures.py` (fewer shot times; `cammy-none`'s `over` and `continue` before the

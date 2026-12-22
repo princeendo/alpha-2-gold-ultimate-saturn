@@ -3,7 +3,10 @@
 Three source pictures for Cammy's ending (CAM-006), selected by Colin on
 2026-12-07 in the order jolt, programmed, ready. The development build
 uses them in [EXP-0054](../../research/experiments/EXP-0054/README.md).
-The 0.1.0 release excludes this ending.
+The 0.1.0 release excludes this ending. For classic Cammy the builder
+recolours them (green suit, red beret) as it builds
+([EXP-0070](../../research/experiments/EXP-0070/README.md)); those
+pictures are not stored.
 
 | File | Panel | Pixels | Bytes | SHA-256 |
 | --- | --- | --- | ---: | --- |

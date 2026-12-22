@@ -3577,3 +3577,25 @@ Review rounds 36 and 37 (EXP-0066 to EXP-0069, both on `2ea4da0`): no findings f
 the six reviewers. Clean rounds: two in a row on the same commit, which completes the
 review of these four experiments. Still open: the ending art's colours (CAM-031, a question
 for Colin), throws by the other fighters, a 1 MiB cartridge and a physical Saturn.
+
+## 2026-12-22 — EXP-0070 classic Cammy's ending (CAM-031), EXP-0071 its palettes (CAM-034)
+
+CAM-031 had waited for Colin's answer on whether classic should keep the blue ending
+panels. It was implemented without one, as an option that can be turned off. The panels are
+recoloured from the tracked art when the image is built, and a stub before the ending's
+pack loader picks them by the classic mark. A first recolour also turned the eyes and some
+hair red in panel 1 and tinted Bison's cape in panel 3; tighter boxes and saturation limits
+fixed both before any image was built. In Mednafen every pixel of the three panels is as
+built, for classic (no cart, 4 MiB) and for regular Cammy.
+
+Listing the pack's chunks showed a fault from EXP-0054: palettes of fewer than 15 colours
+moved the later ones and 18 bytes went past the buffer. EXP-0071 fixes it as a
+second option. The hypothesis that the wrong banks could be seen was not confirmed: the
+88 frames of her ending compared are the same with and without the fix.
+
+A Bison run on the fixed image first seemed to differ from the earlier one (811 to 18,681
+pixels in most screenshots). The monitor and the lightning flicker, and a screenshot every
+60 frames keeps meeting the same phase. Frame by frame from the start of the scenes, 64
+screenshots are the same on the EXP-0066, EXP-0070 and EXP-0071 images.
+
+Also seen: 16 black rows under the third panel, for both looks (CAM-035, not started).

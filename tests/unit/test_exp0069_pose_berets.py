@@ -41,7 +41,7 @@ def test_main_refuses_the_poses_without_classic(
 @pytest.mark.parametrize("given", [None, "on", "off"])
 def test_pose_berets_follow_the_select_cue(cue: str, given: str | None) -> None:
     names = "cammy_ending map_beret hud_beret start_cue winner_beret portrait_beret"
-    names += " figure_colours"
+    names += " figure_colours classic_ending ending_palettes"
     args = argparse.Namespace(
         cammy_demo="final",
         classic_cammy=None,
