@@ -221,3 +221,12 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   ending left out (Colin, 2026-12-22). Not covered: a pack-level decode,
   pans and animation states, outline and shading-ramp measures.
   Recorded in [EXP-0072](research/experiments/EXP-0072/README.md).
+- **ART-003 · DONE** — The stock ending pictures decoded from the 18 packs and
+  `ENDING.Z`: the pattern pages as planes and all 350 sprite layout records.
+  Placed in the captured stills and drawn with palettes found on the disc,
+  they reproduce 57 of the 86 stills pixel for pixel and 65 at 99% or more;
+  the rest differ by run-time effects. A picture uses a median of 8 colour
+  banks (2–32). IDs `12`–`1D` share a stock pack, layout and routine. Not
+  covered: reading the scene routines (positions and palette loads are known
+  only for the captured frames), run-time effects, whole-scene composites,
+  Cammy's ending. Recorded in [EXP-0073](research/experiments/EXP-0073/README.md).

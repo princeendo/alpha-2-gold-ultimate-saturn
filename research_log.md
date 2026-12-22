@@ -3678,3 +3678,28 @@ only during a white flash, so it moved to 899, the faintest frame. A scan for
 clean frames unlike every pick showed pans and animation states outside the
 curated set (listed in the experiment). No image byte changed; no emulator
 sound was output.
+
+## 2026-12-22 — Ending pictures decoded from the packs (EXP-0073, ART-003)
+
+[EXP-0073](research/experiments/EXP-0073/README.md) decodes the pattern pages
+and all 350 sprite layout records of the 18 stock endings and fits them to the
+EXP-0072 stills: 57 of 86 are reproduced pixel for pixel from disc data, 65 at
+99% or more (D-088). No image byte changed and no emulator ran.
+
+Rejected or corrected on the way:
+
+- A sequential parse of a layout block stopped at the third record of
+  M. Bison's block: type `00` and `02` records carry four more bytes than
+  their count gives. A header scan (pointer inside the block, type low byte
+  `00`/`02`/`04`/`06`, body parses) replaced it.
+- "Type `18pp`" in EXP-0053's `layout.py` is type `04` or `00` with palette
+  `0x18` in the high byte.
+- Hypothesis: mismatched backgrounds use a VDP2 colour RAM offset. Disproven:
+  no offset 0–7 reproduced Dan's third scene. Their palettes are loaded from
+  `ENDING.Z` by the scene routines.
+- Hypothesis: the pages hold pictures as 8x8 cells or one-page planes too.
+  Not supported: those readings added no match beyond page 0's backdrop.
+- Hypothesis: unmatched skies and floors are shaded line by line at run
+  time. Disproven: each index showed one colour, equal to the pack's. The
+  matcher had dropped banks partly hidden behind sprites; the pack's palette
+  is now the default and only other banks are searched for.
