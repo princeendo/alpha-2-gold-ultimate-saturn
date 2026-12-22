@@ -3422,3 +3422,13 @@ short records got no shot, and that no test covered how two options reach the
 files. The records reviewer found four wrong counts in the EXP-0069 README. All
 corrected; the image was rebuilt and every EXP-0069 run repeated. Clean rounds:
 still zero.
+
+Review round 18 (EXP-0066 to EXP-0069, on `6c0c3bc`): no reviewer found a defect in
+the game. The code reviewer found two stale notes on how to reproduce the
+EXP-0066 image. The records reviewer found two sentences wider than their
+evidence. The scripts reviewer found that `check_poses.py` counted covered overlay
+pixels, that no test covered how `--portrait-beret` and the `CONT.Z` half of
+`--figure-colours` reach the files, that a "classic" run passed with plain Cammy,
+that `arcade_run.py` waited for the roster forever, and that `shin.sh` accepted
+Bison's demo as Shin Akuma's. All corrected; the recorded results stand. In all,
+EXP-0069 corrects twelve EXP-0051 overlays. Clean rounds: still zero.

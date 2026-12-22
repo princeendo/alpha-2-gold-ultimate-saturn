@@ -150,41 +150,63 @@ def test_poses_reach_the_plan_and_both_files(
     assert seen == [poses] * 3
 
 
-class Reached(Exception):
-    pass
-
-
-@pytest.mark.parametrize("option", ["--pose-berets", "--figure-colours"])
+@pytest.mark.parametrize(
+    "option", ["--pose-berets", "--figure-colours", "--portrait-beret"]
+)
 @pytest.mark.parametrize("value", ["on", "off"])
 def test_main_applies_the_option(
     monkeypatch: pytest.MonkeyPatch, option: str, value: str
 ) -> None:
-    """--pose-berets reaches classic_files; --figure-colours runs its build."""
+    """Each option reaches classic_files, or both files its module patches."""
     classic = import_module("research.experiments.EXP-0048.classic")
+    face = import_module("research.experiments.EXP-0067.portrait_beret")
     figure = import_module("research.experiments.EXP-0068.figure_colours")
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
-    names = (combined.PROGRAM, figure.PACK, *classic.GROWN)
+    names = (combined.PROGRAM, figure.PACK, face.PACK, *classic.GROWN)
     seen = []
+    merged = {combined.PROGRAM: b""}
 
     def classic_files(files: Any, poses: bool = False) -> dict[str, bytes]:
         seen.append(poses)
         return {}
 
-    def build(program: bytes) -> bytes:
-        raise Reached
+    def build_components(*args: Any) -> list[Any]:
+        seen.append(args[13])
+        return []
 
     monkeypatch.setattr(reader, "disc_files", lambda *a: dict.fromkeys(names, b""))
     monkeypatch.setattr(arcade, "STOCK_PROGRAM", hashlib.sha256(b"").hexdigest())
-    monkeypatch.setattr(combined, "build_components", lambda *a, **k: [])
-    monkeypatch.setattr(combined, "merge", lambda *a: {combined.PROGRAM: b""})
+    monkeypatch.setattr(combined, "build_components", build_components)
+    monkeypatch.setattr(combined, "merge", lambda *a: merged)
     monkeypatch.setattr(classic, "classic_files", classic_files)
-    monkeypatch.setattr(figure, "build", build)
+    monkeypatch.setattr(face, "build", lambda program: program + b"face")
+    monkeypatch.setattr(face, "patch_stdemo", lambda pack, program: b"demo" + program)
+    monkeypatch.setattr(figure, "build", lambda program: program + b"figure")
+    monkeypatch.setattr(figure, "patch_cont", lambda pack: b"cont")
     argv = ["build", "s", "o", "missing", "w", "p", "--select-cue", "off"]
     argv += ["--cammy-ending", "off", "--classic-cammy", "on", option, value]
     monkeypatch.setattr("sys.argv", argv)
-    figure_on = (option, value) == ("--figure-colours", "on")
     # Past the options, main opens the catalogue, which does not exist.
-    with pytest.raises(Reached if figure_on else FileNotFoundError):
+    with pytest.raises(FileNotFoundError):
         combined.main()
-    assert seen == [(option, value) == ("--pose-berets", "on")]
+    on = option if value == "on" else None
+    assert seen == [on == "--portrait-beret", on == "--pose-berets"]
+    want = {combined.PROGRAM: b""}
+    if on == "--portrait-beret":
+        want = {combined.PROGRAM: b"face", face.PACK: b"demoface"}
+    if on == "--figure-colours":
+        want = {combined.PROGRAM: b"figure", figure.PACK: b"cont"}
+    assert merged == want
+
+
+def test_a_covered_overlay_pixel_is_not_red(monkeypatch: pytest.MonkeyPatch) -> None:
+    poses = import_module("research.experiments.EXP-0069.check_poses")
+    files = poses.Files.__new__(poses.Files)
+    files.z, files.base = bytes(8), 0
+    files.tile = lambda cell: b"\x90" + bytes(127)
+    for cells, want in (([1, bh.FIRST_NEW], {(0, 0)}), ([bh.FIRST_NEW, 1], set())):
+        entry = argparse.Namespace(layout=0, total=2, cells=[(c, 0) for c in cells])
+        monkeypatch.setattr(bh, "parse_entry", lambda z, at, e=entry: e)
+        monkeypatch.setattr(bh.fs, "layout", lambda *a: [(0, 0), (0, 0)])
+        assert files.frame(0)[1:] == ({(0, 0): 9}, want)

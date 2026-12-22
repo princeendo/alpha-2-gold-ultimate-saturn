@@ -3,7 +3,7 @@
 # EXP-0025 launch.sh (muted, off-screen); output goes to RUN only, which must
 # not exist yet or be empty (relative RUN and SRC are taken from the caller's
 # folder). Exits non-zero if any step fails, the selected ID is wrong, a trace
-# does not end on its demo (`end` line), the retry is not Cammy's, or the
+# does not end on its demo (`end` line, with that opponent), the retry is not Cammy's, or the
 # title is not reached.
 #
 # usage:
@@ -28,12 +28,12 @@ mode=${1:-}
 fail=0
 
 start() { # RUN CART BUILD: log to RUN/driver.log, launch, stop the emulator on exit
+    pids=$1
     exec > "$1/driver.log" 2>&1
     set -x
+    trap 'kill "$(cat "$pids/mednafen.pid")" "$(cat "$pids/fifo-holder.pid")" 2>/dev/null || true' EXIT
     GOLD_CART="$2" bash research/experiments/EXP-0025/launch.sh "$1" \
         "$PWD/build/EXP-0066/$3/Street Fighter Collection (USA) (Disc 2).cue"
-    pids=$1
-    trap 'kill "$(cat "$pids/mednafen.pid")" "$(cat "$pids/fifo-holder.pid")" 2>/dev/null || true' EXIT
     t=(./invenv.sh python -B research/experiments/EXP-0041/demo_trace.py "$1")
 }
 
@@ -49,8 +49,8 @@ titled() { # LOG: observe.py stopped on the title state
     grep -q "^stop .*'main': (2, 1, 0, 0)" "$1" || { echo "no title in $1"; fail=1; }
 }
 
-ended() { # LOG: demo_trace.py reached the demo (it prints budget and exits 0 otherwise)
-    [[ $(tail -1 "$1") == end\ * ]] || { echo "no demo in $1"; fail=1; }
+ended() { # LOG ID: demo_trace.py reached the demo before the CPU fighter ID (decimal)
+    [[ $(tail -1 "$1") == end\ *"'ids': ("*", $2)"* ]] || { echo "no demo in $1"; fail=1; }
 }
 
 before() { # RUN NAME: the checkpoint saved just before RUN/NAME.mc0
@@ -68,7 +68,7 @@ clear)
     start "$run" "$cart" "$build"
     ./invenv.sh python -B research/experiments/EXP-0025/arcade_run.py "$run" select "$fighter" \
         > "$run/select.log" 2>&1
-    # classic Cammy shares 1E, so this does not tell her apart (its selected.png does)
+    # classic Cammy shares 1E; arcade_run.py tells her apart by the mark
     want=$([[ $fighter == bison ]] && echo 0a || echo 1e)
     grep -q "^selected $want" "$run/select.log" || { echo "selected the wrong fighter"; exit 1; }
     "${o[@]}" "$run" clear 70000 'load fight1-active' win 'until 2.1.0.0' > "$run/observe.log" 2>&1 ||
@@ -84,7 +84,7 @@ clear)
         echo "${pair%%:*} from $ck"
         "${t[@]}" "${pair%%:*}" "$ck" 12000 win > "$run/${pair%%:*}.log" 2>&1 ||
             { echo "trace exit $?"; fail=1; }
-        ended "$run/${pair%%:*}.log"
+        ended "$run/${pair%%:*}.log" "$((16#${pair#*:clear-vs}))"
     done
     ;;
 cont)
@@ -101,7 +101,7 @@ cont)
         'hold x 6' 'idle 70' snap 'hold x 6' 'idle 40' snap > "$run/reselect-keys.log" 2>&1
     "${o[@]}" "$run" reselect 15 > "$run/reselect.log" 2>&1
     "${t[@]}" retry reselect-s001 12000 win > "$run/retry.log" 2>&1 || { echo "retry exit $?"; fail=1; }
-    ended "$run/retry.log"
+    ended "$run/retry.log" 10 # Bison
     grep -q 'human 0604F584 id=1E' "$run/retry.log" || { echo "retry is not Cammy"; fail=1; }
     "${o[@]}" "$run" after 40000 win 'until 2.1.0.0' > "$run/after.log" 2>&1 ||
         { echo "after exit $?"; fail=1; }

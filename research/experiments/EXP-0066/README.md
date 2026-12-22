@@ -144,7 +144,8 @@ input was changed. Run date 2026-12-19.
 ## Procedure and exact commands
 
 1. `build.sh EV` builds the image (default options at the time; now also
-   `--portrait-beret off --figure-colours off`, see EXP-0067 and EXP-0068) and the control (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
+   `--portrait-beret off --figure-colours off --pose-berets off`, see EXP-0067 to
+   EXP-0069) and the control (`--cammy-shin off`) into `build/EXP-0066/`, replacing them, and writes
    its logs into `EV`.
 2. `shin.sh clear RUN CART FIGHTER [image|control]`: cold boot, select the
    fighter on P1, win every round on time from `fight1-active` to the title
@@ -164,12 +165,14 @@ check reads was written; the rounds won this way still feed the game's own
 counters such as `+0xE6`.
 
 `shin.sh` refuses a RUN folder that holds files and exits non-zero if any
-step fails, `select.log` shows the wrong fighter ID (`1e` or `0a`; classic
-Cammy also has `1E`, so `selected.png` tells her apart), a `demo_trace.py` log does not end on its demo (`end`; it
+step fails, `select.log` shows the wrong fighter ID (`1e` or `0a`) or
+`arcade_run.py` finds the wrong classic mark, a `demo_trace.py` log does not end
+on its demo against the right fighter (`end`; it
 prints `budget` and exits 0 when it runs out of frames), the retry trace
 is not Cammy's (`id=1E`), or a run does not stop on the title state
 (`2.1.0.0`). The trace-end and retry checks (round-6 review) and the
-selected-ID check (round 7) were added after the runs; the others were in
+selected-ID check (round 7) were added after the runs, as were the mark and the
+demo's fighter (round 18); the others were in
 the version run. All nine cited trace logs end on `end`, both retry logs show
 `id=1E`, and the `select.log` files show `selected 1e` for the Cammy legs
 and `0a` for `bison-none`.
@@ -321,7 +324,10 @@ the pid files through a variable (round-2 review) and in finding its own
 file for the usage text (round 3) and in checking that each trace reaches
 its demo and the retry is Cammy's (round 6), in checking the selected ID
 and printing its usage without fixed line numbers (round 7), none of which changes
-the recorded runs (absolute paths without quotes): now `af020011…470a2028` (5,188 B).
+the recorded runs (absolute paths without quotes): then `af020011…470a2028` (5,188 B).
+Round 18 made it check the fighter in each demo and set its trap before the launch: now
+`8d2cc444…02b14f17` (5,251 B), run once as `clear … none cammy` (`cammy-none-r18/`, 2026-12-21).
+She met Shin Akuma again there (route `01 09 08 0E 04 0B 03 14 0A`), then Bison and the title: `observe.log` `bf1d7dea…2dfcf46c` (26,862 B), `shin.log` `2db2f01b…27ae65ea` (2,976 B), `final.log` `bb2663b3…a1f50c56` (3,569 B).
 
 ## Conclusion and uncertainty
 

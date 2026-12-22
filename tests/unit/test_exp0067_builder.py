@@ -3,6 +3,7 @@
 import argparse
 from importlib import import_module
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -61,3 +62,41 @@ def test_main_names_the_option_that_was_given(
     with pytest.raises(SystemExit):
         combined.main()
     assert "error: --select-cue on needs classic Cammy" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_the_option_reaches_the_exchange_pack(
+    monkeypatch: pytest.MonkeyPatch, on: bool
+) -> None:
+    """cammy() lays out demo_cells' cells and ships demo_colours' pack."""
+    catalog = Path("local/evidence/EXP-0003/track1-files.json")
+    source = Path(
+        "local/disc_images/saturn_gold_us/"
+        "Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
+    )
+    portrait = Path("local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin")
+    if not (catalog.exists() and source.exists() and portrait.exists()):
+        pytest.skip("needs the pinned source disc and portrait under local/")
+    if not (
+        Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
+    ).exists():
+        pytest.skip("needs the NWD assembler")
+    reader = import_module("research.experiments.EXP-0009.analyze_residency")
+    demo = import_module("research.experiments.EXP-0042.demo_pack")
+    face = import_module("research.experiments.EXP-0067.portrait_beret")
+    files = reader.disc_files(catalog, combined.WANTED)
+    laid, own_layout = [], demo.own_layout
+
+    def spy(cells: Any) -> Any:
+        laid.append({palette for _, _, palette, _ in cells})
+        return own_layout(cells)
+
+    monkeypatch.setattr(demo, "own_layout", spy)
+    built = combined.cammy(
+        files, portrait, "default", demo="final", classic=True, portrait_beret=on
+    ).additions
+    consts = import_module("research.experiments.EXP-0042.constants")
+    (pack,) = (data for name, data, _ in built if name == consts.CAMMY_PACK)
+    blob = face.win.classic_blob(files[combined.PROGRAM])
+    assert [face.DEMO_PALETTE in palettes for palettes in laid] == [on]
+    assert (blob in pack) == on

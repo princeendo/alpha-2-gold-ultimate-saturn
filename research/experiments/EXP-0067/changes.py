@@ -14,6 +14,8 @@ def main() -> None:
     ]
     if trees[0] != trees[1]:
         raise SystemExit(f"files differ: {sorted(trees[0] ^ trees[1])}")
+    if not trees[0]:
+        raise SystemExit("no files")
     for path in sorted(trees[1]):
         a, b = (old / path).read_bytes(), (new / path).read_bytes()
         if len(a) != len(b):

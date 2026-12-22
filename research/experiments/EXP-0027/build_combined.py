@@ -111,7 +111,8 @@ exchanges (CAM-032, CAM-028; EXP-0067): the beret cells of ``STDEMO.PAK``'s and
 ``BDMUS1E.PAK``'s portrait records move to banks of their own, both files hold
 the classic colours, and the two palette loaders in ``0.BIN`` pick them when
 the classic mark is set. ``--portrait-beret off`` keeps her stock colours there;
-with ``--figure-colours off`` it reproduces the EXP-0066 image.
+with ``--figure-colours off`` and ``--pose-berets off`` it reproduces the
+EXP-0066 image.
 ``--figure-colours on`` (the default with ``--select-cue on``) gives classic
 Cammy her green suit and red beret on the continue, GAME OVER and name-entry
 figure (CAM-030, CAM-029; EXP-0068): ``CONT.Z`` holds her dimmed palette and the

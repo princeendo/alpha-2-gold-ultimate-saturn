@@ -79,7 +79,7 @@ as stock; full runs reach the title.
 | `portraits.py` | `37687b46…de7ea144` | 5,134 |
 | `equivalence.py` | `9917abed…19eb9c42` | 4,824 |
 | `check_banks.py` | `a7ec7b26…62060bed` | 3,175 |
-| `changes.py` | `5a621dd0…5dff5882` | 1,211 |
+| `changes.py` | `17ff3996…560c8794` | 1,269 |
 | `select.sh`, `shots.sh`, `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build and the
@@ -95,7 +95,8 @@ After the runs, review round 15 changed four scripts. `launch.sh` now fails
 when Mednafen does not start, and `check_banks.py` and `changes.py` got stricter
 checks (wrong marks, missing portraits, missing files); both were rerun with the same results. Round 17 made
 `check_banks.py` require the beret bank on the VS screen too (hash above; rerun
-on the image's logs, all pass). In
+on the image's logs, all pass). Round 18 made `changes.py` refuse empty folders,
+and `arcade_run.py` fail without a roster or with the wrong Cammy. In
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.
 EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`

@@ -10,7 +10,9 @@ the fighter from Ryu's cell (Right, Right, Down, Down, Down; two Start
 presses for Cammy, three for classic Cammy, one for Bison's alternate ID
 18; a screenshot after each press), confirms Manual and Normal speed, and saves
 ``fight1-active.mc0`` once round one is live. ``--unlock`` writes the stock
-Cammy unlock value ``FF`` to ``0x0600CC3A`` at the roster.
+Cammy unlock value ``FF`` to ``0x0600CC3A`` at the roster. It fails if the
+roster never comes up, or if the fight does not have the Cammy asked for (the
+classic mark, P1 slot ``+0x11F``; EXP-0047).
 
 ``win`` finishes the current match. In each live round it sets the CPU's
 actual and displayed life words to 1, the method validated in EXP-0024,
@@ -60,8 +62,12 @@ def select(run: Path, fighter: str, unlock: bool) -> None:
     time.sleep(30)  # Power-on logos.
     # Title, then Mode Select with Arcade as the default row. The menu
     # overlay is already resident on the title, so wait for SELECT.Z.
-    while overlay(agent) != ROSTER:
+    for _ in range(30):
+        if overlay(agent) == ROSTER:
+            break
         menu(pad, "start", 6)
+    else:
+        raise RuntimeError("the roster did not come up")
     time.sleep(6)  # Roster fade-in.
     agent.screenshot(run / "roster.png")
     agent.savestate(run / "roster.mc0")
@@ -86,6 +92,10 @@ def select(run: Path, fighter: str, unlock: bool) -> None:
     ram = agent.read("workramh", 0x4F3E5, 1) + agent.read("workramh", 0x4F476, 8)
     print("fight1", state, "course", ram[:1].hex(), "route", ram[1:].hex(" "))
     agent.screenshot(run / "fight1-active.png")
+    mark = agent.read("workramh", 0x4F6A3, 1)[0]
+    print(f"mark {mark:02x}")
+    if fighter in ("cammy", "classic") and mark != (fighter == "classic"):
+        raise RuntimeError(f"classic mark {mark:02x} is wrong for {fighter}")
 
 
 def win(run: Path, label: str) -> None:

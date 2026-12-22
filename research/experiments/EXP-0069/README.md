@@ -106,13 +106,17 @@ overlay bank; full runs still reach the title.
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
 | `EXP-0028/launch.sh` | `cc2face1…56ffe233` | 2,508 |
 | `build.sh` | `b7f8b233…07d2ad21` | 967 |
-| `check_poses.py` | `91000f44…d26a272f` | 7,451 |
+| `check_poses.py` | `d15b5c99…85838b70` | 7,574 |
 | `thrown.py` | `c44c94ad…90c83ff9` | 4,200 |
 | `run.sh` | `7bbf489f…19d10740` | 1,728 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build, the
 emulator profile, the reused NWD and `sor_collection_saturn` tools and all tool
-versions are EXP-0067's, unchanged. Runs go through EXP-0025 `launch.sh`, or
+versions are EXP-0067's, unchanged. After the runs, review round 18 changed a docstring in
+`build_combined.py` (hash above: as built), and made `check_poses.py` count only
+overlay pixels that no later part covers (hash above; same output) and EXP-0025
+`arcade_run.py` fail with the wrong Cammy (tried in `select/`: mark `01` for
+`classic`, `00` for `cammy`). Runs go through EXP-0025 `launch.sh`, or
 EXP-0028 `launch.sh` for Versus (two pads): isolated profile, dummy SDL,
 `-sound.volume 0`. Run date 2026-12-21.
 
@@ -152,7 +156,7 @@ Commands are in [Reproduction](#reproduction).
   others show records outside it). On the image every one drew overlay sprites,
   with no cart (Ryu, Rose) and 4 MiB (Dan), and the shots show a red beret; on the
   control (Ryu, Dan) none did, and it is green. `6C18`, `6C54` and `6C9C` never
-  lasted the four frames a shot needs in the image runs, so only the sprite count
+  lasted the four frames a shot needs in classic's image runs, so only the sprite count
   covers them. The other 64 records were not shown
   by these three fighters.
 - **Standing kick.** The corrected `C310` appears in records `756C` and `7578`

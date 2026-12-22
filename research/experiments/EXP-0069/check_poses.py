@@ -18,8 +18,6 @@ import sys
 from importlib import import_module
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 bh = import_module("research.experiments.EXP-0051.beret_hooks")
@@ -55,7 +53,7 @@ class Files:
         return self.tiles[cell]
 
     def frame(self, record: int) -> tuple[int, dict, set]:
-        """(entry, {pixel: colour}, overlay pixels) of a record's frame."""
+        """(entry, {pixel: colour}, visible overlay pixels) of a record's frame."""
         at = bh.FRAMES[0] + struct.unpack_from(">h", self.z, record + 4)[0]
         entry = bh.parse_entry(self.z, at)
         spots = bh.fs.layout(self.z, entry.layout - self.base, entry.total)
@@ -70,10 +68,14 @@ class Files:
                     pixels[x + dx, y + dy] = colour
                     if cell >= bh.FIRST_NEW:
                         red.add((x + dx, y + dy))
+                    else:
+                        red.discard((x + dx, y + dy))
         return at, pixels, red
 
 
 def sheet(frames: dict[int, tuple[dict, set]], words, path: Path) -> None:
+    from PIL import Image, ImageDraw  # not in the test environment
+
     rows = -(-len(frames) // COLS)
     image = Image.new("RGB", (COLS * W * SCALE, rows * H * SCALE), (90, 60, 90))
     draw = ImageDraw.Draw(image)
