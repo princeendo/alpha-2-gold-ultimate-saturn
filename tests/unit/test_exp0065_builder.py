@@ -117,7 +117,7 @@ def test_the_option_reaches_the_winner_pack(
     winner = import_module("research.experiments.EXP-0065.winner_beret")
     files = dict.fromkeys((arcade.CLDEMOW, arcade.BISON_PACK), b"")
     files[build_combined.PROGRAM] = b"program"
-    portrait = Path(arcade.__file__)  # any file: portrait_cells is a stub
+    portrait = Path(__file__)  # any file: portrait_cells is a stub
     monkeypatch.setattr(arcade, "check_frame_offset", lambda data: None)
     monkeypatch.setattr(arcade, "portrait_cells", lambda *a: "cells")
     monkeypatch.setattr(arcade, "build_pack", lambda pack, program, c: (c, []))
