@@ -3441,3 +3441,14 @@ that the EXP-0067 equivalence check ignored the slot passed to the VS copy, and 
 instruction of the EXP-0067 and EXP-0068 blocks blanked in turn, the equivalence
 checks now miss only a byte extension that no fighter ID needs and the padding.
 Clean rounds: still zero (all three reviewers must be clean).
+
+Review round 20 (EXP-0066 to EXP-0069, on `b4998ce`): the records reviewer found
+nothing. The code reviewer found that `C31C` and `CE8C` (in standing kicks) had the
+red on her back and a green beret since EXP-0051, and that `CC58` and `D39C` show a
+sliver of beret. All 226 distinct head drawings were then compared, stock beside red;
+that added `BE2C`, whose red ran onto the sleeve. EXP-0069 now corrects fifteen
+EXP-0051 overlays. The scripts reviewer found that the check for the GAME OVER shot in
+`run.sh` could not fail (bash 3.2 ignores a failed `[[ ]]` under `set -e`; no other
+tracked script relies on one) and that no test covered a pose box replacing an
+EXP-0051 box. The image was rebuilt and every EXP-0069 run repeated. Clean rounds:
+still zero.

@@ -78,6 +78,9 @@ def test_pose_lists_apply_only_with_poses(
     monkeypatch.setattr(bh, "POSE_BOX", {0x20: (-999, -999, 999, -16)})
     keys, _ = bh.plan(zs, tiles, frames, records, poses=True)
     assert keys == [(5, b"\xf0" + bytes(31))] != stock[0]  # row 0 only
+    monkeypatch.setattr(bh, "BERET_BOX", {0x20: (-999, -999, 999, -15)})
+    assert bh.plan(zs, tiles, frames, records, poses=True)[0] == keys
+    monkeypatch.setattr(bh, "BERET_BOX", {})
     assert bh.plan(zs, tiles, frames, records) == stock
     monkeypatch.setattr(bh, "NO_BERET", frozenset({0x20}))  # a pose box wins
     assert bh.plan(zs, tiles, frames, records, poses=True)[0] == keys

@@ -25,7 +25,7 @@ else
     grep -q '^selected 1e' "$run/select.log"
     ./invenv.sh python -B research/experiments/EXP-0068/figures.py "$run" over \
         fight1-active lose > "$run/over.log" 2>&1
-    [[ -s $run/over-1480.png ]] # the "lost" pose
+    test -s "$run/over-1480.png" # the "lost" pose; bash 3.2 ignores a failed [[ ]]
     ./invenv.sh python -B research/experiments/EXP-0026/observe.py "$run" clear 70000 \
         'load fight1-active' win 'until 2.1.0.0' > "$run/observe.log" 2>&1
     grep -q "^stop .*'main': (2, 1, 0, 0)" "$run/observe.log"
