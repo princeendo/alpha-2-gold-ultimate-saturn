@@ -291,3 +291,6 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   captured both European arcade endings including Alpha 3’s story credits.
   [Cammy’s profile](docs/cammy_art_profile.md) separates style from posing.
   Silent clips and a 30-image reference packet are in build/EXP-0082.
+- **ART-013 · DONE** — [Four revised generator prompts](docs/cammy_ending_prompts.md#generator-prompts)
+  apply the ART-012 profile. Local prompt and reference bundles are in
+  build/cammy-prompts-v2. Generation, selection and implementation remain open.

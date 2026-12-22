@@ -3903,3 +3903,12 @@ over the portrait in the pilot. Releasing inputs and entering initials
 removed that interference. D-097 records the frame comparisons. The
 [profile](docs/cammy_art_profile.md) keeps character construction and
 colour guidance separate from scene directions and raw measurements.
+
+## 2026-12-22 — Four Cammy prompt packets (ART-013)
+
+Revised the [four prompts](docs/cammy_ending_prompts.md#generator-prompts)
+with the ART-012 profile. G1 sets Cammy’s colours throughout. XE2 informs
+pain, AE4 the chair shading and AE8 the final face. The chair source stays
+unchanged. Checked all twelve attachments against the EXP-0081 and EXP-0082
+manifests, Gold still index and chair source digest. Verified numbered
+references and ZIP contents locally. No new artwork or game changes.

@@ -17,11 +17,7 @@ The left column preserves the supplied wording, regrouped by picture. Bison risi
 
 ## Drawing Cammy
 
-Use the [Cammy art profile](cammy_art_profile.md) for the X-Men victory glove, Alpha 3 cheek and braid views, and Gold colour samples.
-
-Use Gold’s VS portrait as the face model across pictures 1, 3 and 4. Preserve the cheek width, short rounded chin, long single forelock, small cap and high collar. Change the brows, eyelids and mouth to carry the story. In picture 4 keep her irises visible. A steady gaze recalls Dhalsim’s warning without adding a supernatural effect.
-
-Two additional pose references are in the local packet. EXP-0069 `t00-alpha/t-6C00.png` shows the open mouth and slack arm during a throw. Ignore the green palette, opponent and pose direction. EXP-0068 `cammy-none/entry-0010.png` shows the paired braids from behind and the width of the forearm guards. Use it for construction only. A close side view of this same uniform and a large view of the glove at rest would add the most detail still missing.
+Follow the [Cammy art profile](cammy_art_profile.md) for character design and the [stock ending profile](ending_art_profile.md) for pixel treatment. Use the same Gold portrait in pictures 1, 3 and 4. Change the light around Cammy while keeping her local colours stable. The eyes tell the story in sequence. Pain tightens them, unconsciousness relaxes them and obedience leaves them open and still.
 
 ## Four-picture cuts
 
@@ -67,46 +63,64 @@ Give Cammy the last look. Dhalsim saw a machine in her eyes. Even players who mi
 
 ## Generator prompts
 
-Each block stands alone. Attach the named files in order. In the local packet each folder contains its own prompt and references. The [stock art profile](ending_art_profile.md) supplies the finish. The European Alpha 1 Bison ending shows Rose, so Cammy’s model comes from Gold. The retained chair source is project art. For the closest continuity, try the original chair as picture 3 before spending a generation on its optional redraw.
+Generate one picture at a time. Upload only the numbered PNGs in that picture’s folder, in order, then paste its entire prompt. The references have different jobs. The prompt supplies the scene. Ignore any captions, interface elements and extra characters in the uploads. All four prompts use the blue Alpha costume where Cammy appears. The Classic recolour is a separate pass.
 
 ### 01 · The jolt
 
+Attach **01-Gold-Cammy.png** (G1, colour and likeness), **02-XMen-pain.png** (XE2, expression) and **03-Gold-energy.png** (Rose 01, electrical edges).
+
 ```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7, designed to read at 192 × 112. Use Cammy-pain.png for the mouth of the fighter being thrown only, ignoring the green outfit and the other fighter. Use Cammy-VS.png for the fighter on the left only, Chun-Li-02.png for how to carve a face and shoulder in light, Rose-01.png for the hard violet edges of energy only.
+Create one borderless Street Fighter Alpha 2 Gold Saturn ending illustration. Landscape 12:7, designed to read at 192 × 112. Fill the entire canvas with the picture. No text, interface, logos or surrounding game screen.
 
-Cammy has just won. A single fork of blue-white current strikes her temple from the upper right. Catch the instant she folds forward toward screen left. Very tight three-quarter view, slightly above her, face filling the left half. Her eyes squeeze shut, brows pinch together, mouth open in a short cry of pain. Keep a rounded chin. One braid whips across the dark space to the right. The arc lights a narrow strip of cheek. Leave the rest of her skin warm. Behind her, two slanted slate floor seams are all we see of the arena.
+Cammy has just won the fight. A blue-white arc snaps into her temple from the upper right. Seen from slightly above, she folds toward the lower left with a short cry. Frame her tightly from the shoulders up. Her lids squeeze shut, her brows draw together and her mouth opens in pain. A gold braid swings into the dark space behind her. Let one bright edge trace the cheek while the rest of her face stays warm. Two diagonal seams in the slate floor are the only hint of the arena. Cammy is alone.
 
-Small blue garrison cap, swept blonde forelock, two plaits, high ribbed blue collar and gold tie. No chair, cables, other people or wide startled eyes. Use clean pixel clusters, thin umber and navy contours, three or four flat tones per material, near-white sparks. No soft glow, grain, text, UI or frame.
+Use the left portrait in image 1 for Cammy’s broad cheeks, short rounded chin, shallow folded blue cap, hooked blonde forelock, twin plaits, high blue collar and narrow gold tie. Take the strain in her expression from the small blue-clad Cammy at lower left inside image 2. Keep her face unobstructed. Image 3 supplies the sharp violet and white edges of the current. Confine it to one small fork at the temple.
+
+Draw crisp pixel clusters with fine umber and navy contours and three to five hard-edged flat tones per material. Preserve clear skin between the few marks that describe her features. No wide eyes, soft bloom, lab equipment or second figure.
 ```
 
 ### 02 · The limiter
 
+Attach **01-Gold-Bison.png** (Bison 02, face and armour) and **02-Gold-cape.png** (Rose 05, visor shadow and cape).
+
 ```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, 12:7 landscape, readable at 192 × 112. Use Bison-02.png for M. Bison’s face, cap and shoulder armour. Use Rose-05.png for the visor shadow and cape. Discard both backgrounds.
+Create one borderless Street Fighter Alpha 2 Gold Saturn ending illustration. Landscape 12:7, designed to read at 192 × 112. Fill the canvas with the picture. No text, interface or frame.
 
-Cammy’s low viewpoint from the arena floor. M. Bison has risen to his feet. His immense near shoulder sweeps up from the lower right. Set his head just right of centre, about two thirds of the picture height including the cap. He turns down toward the empty lower left, teeth showing in a delighted, knowing crescent. A slice of cold light catches the teeth. The cape falls into a dark triangle on the left, with a glimpse of slate floor beyond it. His calm is the point.
+From Cammy’s viewpoint near the arena floor, look up at M. Bison as he regains his feet. He has just lost the fight and is delighted to reveal the Psycho Limiter. His head fills roughly two thirds of the picture height, just right of centre. He looks down toward the lower left. His near steel shoulder curves in from the lower right. His cape sweeps across the left, leaving a wedge of cold slate arena behind him. A thin blue-white reflection from the last discharge catches his teeth. His grin is the brightest point.
 
-High flared red cap with winged skull, dark band and curved visor hiding the forehead, tiny white eyes close under the brim, broad compressed cheeks, massive flat cleft chin, red stand collar and domed steel pauldron. Keep hands out of frame. No device, energy attack, lab or second character. Crisp one-pixel coloured edges at native scale, oxblood cloth shadows, teal steel, sharply cut cel planes. No gradients on skin, lettering, UI or border.
+Use the grinning man in image 1 for the wide compressed face, huge cleft chin, high red cap with winged skull, stand collar and domed shoulder armour. Use image 2 for the curved visor pulled down to the bridge of the nose, slivers of white eyes and broad folds of the dark cape. Keep the upward curl of the grin from image 1. Show Bison alone, hands outside the picture. The limiter is inside Cammy. Show no remote, beam or laboratory.
+
+Use compact Saturn pixel art, narrow coloured contours and broad connected shadows. Shade the red cloth in oxblood and the armour in muted blue-green. Three to five flat tones per material. No airbrushing or surface noise.
 ```
 
-### 03 · The implant, optional redraw
+### 03 · The implant
+
+Attach **01-Chair.png** (original project art, composition), **02-Gold-Cammy.png** (G1, identity and colour) and **03-Alpha3-Cammy.png** (AE4, figure shading).
 
 ```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7 for 192 × 112. Use Cammy-back.png only for braid length and spacing. Follow Chair.png closely for the straight-on camera, Cammy’s position, collar, paired contacts, cables and monitor. Use Cammy-VS.png for her face and uniform on the left, Bison-02.png only for the pixel treatment of the distant laboratory.
+Create one borderless Street Fighter Alpha 2 Gold Saturn ending illustration. Landscape 12:7, designed to read at 192 × 112. Fill the canvas with the picture. No text, interface or frame.
 
-A dead-centre, nearly symmetrical head-and-shoulders portrait. Cammy sits upright against the squared headrest. Eyes closed, lips settled, all tension gone. Keep the little blue cap, one curved blonde forelock, twin plaits, soft jaw, ribbed blue collar and gold tie. One metal contact touches each temple. The cables turn away in two simple curves. A small tilted mint monitor high on the left breaks the symmetry. White light has swallowed the far wall. Keep the headrest dark around the hair so her silhouette survives the flash. Her face is the stillest part of the picture.
+White light floods the Shadaloo laboratory. Cammy sits unconscious in the programming chair. Follow image 1 closely for the straight-on camera, centred head and shoulders, dark squared headrest, paired temple contacts and simple cable curves. Keep the small tilted monitor high on the left. Her eyelids rest gently closed, mouth relaxed, shoulders still. The last trace of pain has left her face. Keep a dark rim of headrest around the gold hair as the far wall disappears into ivory light.
 
-Use pale ivory, cool blue, slate and lavender in flat interlocking pixel shapes. Fine tinted contours, four tones per material, no texture on the face. No Bison, lightning, floating memories, text, borders or UI.
+Use the left portrait in image 2 for the broad cheeks, short rounded chin, shallow folded blue cap, single curved forelock, twin gold plaits, high blue collar and slim gold tie. Image 3 shows how to simplify the figure into solid areas of colour. Keep the seated pose and closed eyes from image 1. Leave out the purple vortex.
+
+Render clean pixel art with thin tinted outlines, warm skin and a few hard-edged blue shadows. Keep Cammy’s normal colours intact against the bright room. Reserve the lightest marks for the contacts and edges of the hair. No electricity, ghost faces, lettering or other people.
 ```
 
 ### 04 · The order
 
+Attach **01-Gold-Cammy.png** (G1, likeness and colour), **02-Alpha3-face.png** (AE8, facial detail), **03-Gold-glass.png** (Birdie 04, observation window) and **04-Gold-Bison.png** (Bison 02, commander).
+
 ```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7, composed for 192 × 112. Cammy-VS.png and Cammy-fight.png show Cammy on the left. Use them for her face, uniform and red gauntlet. Cammy-back.png shows the width of the guards and braid spacing only. Birdie-04.png shows the observation window and distant commander. Bison-02.png defines his cap and jaw. Omit the other fighters and scientists.
+Create one borderless Street Fighter Alpha 2 Gold Saturn ending illustration. Landscape 12:7, designed to read at 192 × 112. Fill the entire canvas. No text, interface, logos or frame.
 
-Eye level. Cammy stands free of the chair, close to us on the left. Her face is the largest shape. Turn her shoulders slightly right but bring her blue eyes straight out at the viewer, level, awake and utterly impersonal. Mouth closed. One relaxed red segmented forearm guard enters the bottom edge. Small blue cap, blonde forelock, twin braids, rounded chin, ribbed blue uniform, gold tie. No wires remain attached.
+The procedure is over. At eye level, Cammy stands close to us on the left, free of the chair. Her face is the largest and sharpest shape. Her shoulders turn slightly toward the room while her eyes look directly out at the viewer. The eyes are awake and perfectly still, with small blue irises and a single restrained highlight. Brows level, mouth closed. She is waiting for an order.
 
-Across the room on the upper right, a much smaller M. Bison gives an order in profile behind green observation glass. His peaked cap, projecting chin and broad steel shoulders make him recognizable in three dark shapes. Keep a strip of empty glass between the two heads. Warm skin and gold hair against muted sea green. Thin local-colour outlines, crisp flat pixel planes, three to five tones per surface. No smile on Cammy, glowing eyes, fighting pose, screens full of data, text, UI or border.
+On the upper right, far behind green observation glass, M. Bison gives that order. His peaked cap, projecting chin and broad steel shoulders form a small dark silhouette. Leave empty glass between the two heads. A small mint monitor glows below the window. Only Cammy and Bison appear.
+
+Use the left portrait in image 1 for Cammy’s warm skin, shallow blue cap, hooked gold forelock, twin braids, high blue collar and narrow gold tie. Use the large face on the left of image 2 for the simple eyelids, fine warm cheek scar and short rounded jaw. Relax the determined expression. Image 3 supplies only the green glass and the distance to the commander. Image 4 supplies Bison’s cap and silhouette.
+
+Keep Cammy bright against muted blue-green shadows. Use crisp pixel clusters, fine coloured outlines and three to five flat tones per material. No glowing eyes, smile, fighting stance, attached cables or busy machinery.
 ```
 
 ## Production check
