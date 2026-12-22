@@ -131,7 +131,7 @@ def test_plan_and_grow_z_reach_the_long_array_only_with_poses(poses: bool) -> No
 
 
 @pytest.mark.parametrize("poses", [False, True])
-def test_poses_reach_the_plan_and_both_files(
+def test_poses_reach_the_plan_and_each_side_keeps_its_file(
     monkeypatch: pytest.MonkeyPatch, poses: bool
 ) -> None:
     classic = import_module("research.experiments.EXP-0048.classic")
@@ -144,12 +144,15 @@ def test_poses_reach_the_plan_and_both_files(
 
     def grow_z(z: bytes, *args: Any, poses: bool = False) -> bytes:
         seen.append(poses)
-        return z
+        return z + b" grown"
 
     monkeypatch.setattr(census, "from_bytes", lambda z, cha: (z, cha, [], []))
     monkeypatch.setattr(bh, "plan", plan)
     monkeypatch.setattr(bh, "grow_z", grow_z)
-    classic.classic_files(dict.fromkeys(classic.GROWN, b""), poses=poses)
+    monkeypatch.setattr(bh, "grow_cha", lambda cha, *a: (cha + b" grown", []))
+    files = {name: name.encode() for name in classic.GROWN}
+    built = classic.classic_files(files, poses=poses)
+    assert built == {name: data + b" grown" for name, data in files.items()}
     assert seen == [poses] * 3
 
 
@@ -257,7 +260,8 @@ def test_main_writes_the_merged_and_the_grown_files(
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     names = (combined.PROGRAM, figure.PACK, *classic.GROWN)
     grown = dict.fromkeys(classic.GROWN, b"grown")
-    merged = {combined.PROGRAM: b"merged ", classic.GROWN[0]: b"not this"}
+    merged = {combined.PROGRAM: b"merged ", classic.GROWN[1]: b"patched"}
+    given = []
     written = {}
     appended = []
 
@@ -277,6 +281,10 @@ def test_main_writes_the_merged_and_the_grown_files(
         appended.append(relocated)
         return dict.fromkeys(relocated, 0)
 
+    def classic_files(files: Any, poses: bool) -> dict[str, bytes]:
+        given.append(files)
+        return grown
+
     monkeypatch.setattr(reader, "disc_files", lambda *a: dict.fromkeys(names, b""))
     monkeypatch.setattr(arcade, "STOCK_PROGRAM", hashlib.sha256(b"").hexdigest())
     monkeypatch.setattr(arcade, "Track", Track)
@@ -284,7 +292,7 @@ def test_main_writes_the_merged_and_the_grown_files(
     monkeypatch.setattr(combined, "merge", lambda *a: merged)
     monkeypatch.setattr(combined, "append_files", append_files)
     monkeypatch.setattr(combined.build_noop, "build_noop", build_noop)
-    monkeypatch.setattr(classic, "classic_files", lambda *a, **k: grown)
+    monkeypatch.setattr(classic, "classic_files", classic_files)
     monkeypatch.setattr(figure, "build", lambda program: program + b"figure")
     monkeypatch.setattr(figure, "patch_cont", lambda pack: b"cont")
     catalog = tmp_path / "catalog.json"
@@ -297,6 +305,7 @@ def test_main_writes_the_merged_and_the_grown_files(
     combined.main()
     assert written == {combined.PROGRAM: b"merged figure", figure.PACK: b"cont"}
     assert appended == [grown]
+    assert given == [dict.fromkeys(classic.GROWN, b"") | {"PL1E0.Z": b"patched"}]
 
 
 def test_a_covered_overlay_pixel_is_not_red(monkeypatch: pytest.MonkeyPatch) -> None:

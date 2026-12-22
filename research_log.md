@@ -3496,7 +3496,7 @@ test; they are pinned now. New image `5b4495ae…07cf0663`, all runs repeated. C
 rounds: still zero.
 
 Review round 26 (EXP-0066 to EXP-0069, on `fdde9aa`): the code reviewer found that
-`C590`, taken for hidden since EXP-0051 and looked at again in round 25, shows most of
+`C590`, stock since EXP-0051, taken for hidden in EXP-0069 and looked at again in round 25, shows most of
 the beret: its head is the one of `C54C`. It has boxes along the sleeve's edge now (50
 pixels), and `CAD0` and `CB28` lost their last green pixel the same way. Lining up all
 heads found no other case. A new script, `held.py`, holds single records on screen; it
@@ -3516,3 +3516,10 @@ that no test covered the pack half of `--winner-beret` or `grow`'s size check; a
 fixed. The records reviewer found a mistyped hash, a wrong run date and a run missing
 from the perfect-round counts. New image `4f4b0e64…27679101`, all runs repeated. Clean
 rounds: still zero.
+
+Review round 28 (EXP-0066 to EXP-0069, on `e8090b1`): the code reviewer had no findings.
+The scripts reviewer found that `figures.py … start` stopped when a shot was due exactly
+three frames after the press, and that no test noticed when the grown files were built
+from the stock files or P2 got P1's file; both are fixed. The records reviewer found a
+wrong run date for `sixth/` and that `C590` was never judged in EXP-0051. The game files
+did not change. Clean rounds: still zero.

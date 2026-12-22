@@ -130,6 +130,7 @@ Rounds are decided by debugger writes of life and the round timer
   the cited clear logs show it). Round 27
   made `figures.py … win` fail when the match is lost (now `26a87b3c…b8f3a345`, 4,287 B; tried in
   `EXP-0069/entry-r27/`; every shot in the cited `entry.log` is state 1.4).
+  Round 28 made it drop a shot due three frames after Start (now `22a1d495…ace9bbfd`, 4,291 B; `EXP-0069/start-r28/`).
 
 | Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
 |---|---|---|

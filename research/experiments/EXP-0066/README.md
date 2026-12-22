@@ -139,7 +139,7 @@ and `kill` of macOS 26.7.3. The harness (`EXP-0025/drive.py`, through
 read-only, not changed). Builder as run (file
 times before the builds): `EXP-0027/build_combined.py` `c53e7c9a…4e26c060`
 (32,867 B; commit `044312e`; its docstring changed on 2026-12-21, after review round 12) and `EXP-0042/build_demo.py` `5640f4c7…9311dc6e` (12,495 B). No
-input was changed. Run date 2026-12-19.
+input was changed. Run date 2026-12-19; the `+0xE6` replays `e6-*/`: 2026-12-21.
 
 ## Procedure and exact commands
 

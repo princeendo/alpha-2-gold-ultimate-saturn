@@ -115,3 +115,17 @@ def test_main_passes_the_option_to_build_components(
     with pytest.raises(SystemExit):
         build_combined.main()
     assert seen == [want]
+
+
+def test_main_accepts_the_skipped_demo(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``--cammy-demo skip`` turns the option off, so main goes on to the disc."""
+    reader = import_module("research.experiments.EXP-0009.analyze_residency")
+
+    def disc_files(*args: object) -> None:
+        raise LookupError
+
+    monkeypatch.setattr(reader, "disc_files", disc_files)
+    argv = ["build", "s", "o", "c", "w", "p", "--cammy-demo", "skip"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(LookupError):
+        build_combined.main()

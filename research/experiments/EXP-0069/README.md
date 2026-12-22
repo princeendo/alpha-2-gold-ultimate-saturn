@@ -19,10 +19,10 @@ A static check of all 376 entries against the EXP-0068 image found these gaps:
   that have an overlay elsewhere. No other array is longer than 64. The array
   holds the poses she takes while an opponent throws her (seen below).
 - Among the frames that other records name, the automatic beret rule finds nothing
-  in `BE00`, `BE10`, `C300`, `C5C4`, `C810` and `D628`, where 2 to 43 beret pixels
-  show. EXP-0051 also left eight frames stock as hidden or unclear that show some:
-  6 to 13 in `CA78`, `CA84`, `CC30`, `CC58`, `D2CC`, `D32C` and `D39C`, and 50 in
-  `C590` (her sleeve crosses one corner; the head is the one of `C54C`).
+  in `BE00`, `BE10`, `C300`, `C590`, `C5C4`, `C810` and `D628`, where 2 to 50 beret
+  pixels show (50 in `C590`: her sleeve crosses one corner; the head is the one of
+  `C54C`). EXP-0051 also left seven frames stock as hidden or unclear that show 6 to 13:
+  `CA78`, `CA84`, `CC30`, `CC58`, `D2CC`, `D32C` and `D39C`.
 - In sixteen frames EXP-0051's overlay is wrong. It colours a thigh stripe
   (`C310`, a standing kick), a sleeve (`CABC CB10 CAD0 CB28`, and in
   part `BE2C`) or the suit (`C31C CC0C CE8C D180`), or misses beret pixels (`CA04 C0CC C344 C62C
@@ -117,7 +117,7 @@ overlay bank; full runs still reach the title.
 | `EXP-0027/build_combined.py` | `f9d89054…244ad556` | 36,810 |
 | `EXP-0048/classic.py` | `5ddc9520…79470431` | 2,615 |
 | `EXP-0051/beret_hooks.py` | `ce55f419…48006789` | 18,644 |
-| `EXP-0068/figures.py` | `26a87b3c…b8f3a345` | 4,287 |
+| `EXP-0068/figures.py` (as run) | `26a87b3c…b8f3a345` | 4,287 |
 | `EXP-0025/arcade_run.py` | `df0cc89c…c8adbaaa` | 6,314 |
 | `EXP-0025/fight.py` | `fb645d1a…c982caa6` | 3,158 |
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
@@ -135,8 +135,8 @@ versions are EXP-0067's, unchanged. `select/` holds cold boots that try
 `00` for `cammy`; round 19, with the ID: `classic-r19`). Runs go through EXP-0025
 `launch.sh`, or EXP-0028 `launch.sh` for Versus (two pads): isolated profile, dummy
 SDL, `-sound.volume 0`. Run date 2026-12-22 (`first/` to
-`fifth/`, `select/`, `start-r24/` and `over-r24/`: 2026-12-21).
-The `over-*` runs use `arcade_run.py` and `figures.py` as changed in review round 24;
+`sixth/`, `select/`, `start-r24/`, `over-r24/` and the unused `e6-try/`: 2026-12-21).
+The `over-*` runs use `arcade_run.py` and `figures.py` as changed in review rounds 24 and 27;
 `over-r24/` was a first try of them on the image in `fifth/`, with the same "lost" shot.
 
 ## Procedure and exact commands
@@ -206,6 +206,9 @@ Commands are in [Reproduction](#reproduction).
   `seventh/over-4m`, on an image that differs only in the three files above.
 - **Name entry.** `figures.py … win` as changed in round 27, by hand on the image from
   `over-none/clear-vs0a.mc0` (`entry-r27/`): it reached the name entry.
+- **Start.** Round 28 made `figures.py` drop a shot due three frames after the press, on which
+  it stopped (now `22a1d495…ace9bbfd`, 4,291 B). `start-r28/`, by hand on the image from
+  `over-none/fight1-active.mc0` with `start 317`: the continue was accepted, all shots taken.
 - These runs replace seven sets on earlier images, kept in `first/` (before review
   round 17, `08ce6d40…5687b005`), `second/` (before round 20,
   `4da2ff71…a5f72601`), `third/` (before round 21, `121426b6…8d37811a`),
@@ -248,6 +251,7 @@ Commands are in [Reproduction](#reproduction).
 | `held-control/held.log` | `0db8a07c…a7a65c2b` | 259 |
 | `held-control/held-7908.png` | `246118cd…a2c8c4ff` | 25,548 |
 | `entry-r27/entry-r27.log` | `c8a57dc7…1da03bf6` | 5,764 |
+| `start-r28/continue.log` | `b40f7bb9…d69aa087` | 7,398 |
 | `fourth/start/continue.log` | `cd9e38a5…807793d9` | 8,038 |
 
 ## Conclusion and uncertainty
