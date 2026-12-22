@@ -58,7 +58,9 @@ def main() -> None:
         pad.advance(1 if state["main"][1] in (3, 4) else 5)
     after = {press + n for n in (0, 6, 12, 20, 30, 45, 60, 90)} if press > 0 else set()
     at, late = 0, False
-    for frame in sorted({*SHOTS, *after}):
+    # The press itself takes three frames, so a shot due in the next two is dropped.
+    late_shots = {press + 1, press + 2} if press else set()
+    for frame in sorted({*SHOTS, *after} - late_shots):
         pad.advance(frame - at)
         at = frame
         state = fight.snapshot(agent)

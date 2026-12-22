@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fight
 
 ACTIVE = (1, 2, 2, 1)
+STARTS = {"cammy": 2, "classic": 3, "bison": 0, "bison18": 1}
 ROSTER = bytes.fromhex("D03DD23E")  # First words of SELECT.Z.
 EXCEPTIONS = ("PC=06036EB4", "PC=06036EBC", "PC=06036EC4", "PC=06036ECC")
 
@@ -75,7 +76,7 @@ def select(run: Path, fighter: str, unlock: bool) -> None:
         agent.write("workramh", 0xCC3A, b"\xff")
     for direction in ("right", "right", "down", "down", "down"):
         menu(pad, direction, 0.4)
-    for press in range({"cammy": 2, "classic": 3, "bison18": 1}.get(fighter, 0)):
+    for press in range(STARTS[fighter]):
         menu(pad, "start", 0.7)
         agent.screenshot(run / f"press-{press + 1}.png")
     agent.screenshot(run / "selected.png")
@@ -150,7 +151,7 @@ def win(run: Path, label: str) -> None:
 
 def main() -> None:
     run = Path(sys.argv[1]).resolve()
-    if sys.argv[2] == "select":
+    if sys.argv[2] == "select" and sys.argv[3] in STARTS:
         select(run, sys.argv[3], "--unlock" in sys.argv[4:])
     elif sys.argv[2] == "win":
         win(run, sys.argv[3])

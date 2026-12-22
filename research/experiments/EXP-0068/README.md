@@ -123,7 +123,9 @@ Rounds are decided by debugger writes of life and the round timer
   record pointer `+0x18` on the image from the lost match to the end of GAME OVER (main state `1.7.0.0`; hand-run,
   script not kept). Round 17 made `figures.py` fail when GAME OVER is not
   reached, round 19 refuse a missing frame number, and round 21 `start` fail when
-  the continue is not accepted (now `f37d051e…618e3e42`, 3,954 B; run in EXP-0069).
+  the continue is not accepted (then `f37d051e…618e3e42`, 3,954 B; run in EXP-0069).
+  Round 24 made it drop a shot due within two frames of the press (now
+  `f744cc56…e509abd5`, 4,112 B; tried at frame 319 in `EXP-0069/start-r24/`).
 
 | Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
 |---|---|---|

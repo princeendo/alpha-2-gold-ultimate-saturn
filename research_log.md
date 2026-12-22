@@ -3477,3 +3477,10 @@ beret, not sleeve as judged in round 21; its box now covers both sides. The scri
 reviewer found that EXP-0068 `equivalence.py` and its test covered two of the table's
 six variants; both now cover all six (732 cases equal, 12 as designed). The image was
 rebuilt and every EXP-0069 run repeated. Clean rounds: still zero.
+
+Review round 24 (EXP-0066 to EXP-0069, on `71cb34c`): the code and records reviewers
+found nothing. The scripts reviewer found that EXP-0067 `shots.sh` could finish without
+its VS or exchange shots, and that tests compared the pack constants with themselves
+and did not see whether the grown files are written. The scripts now fail; the tests
+hold literals, a digest of the reviewed beret boxes, and a run of the builder's write
+loop. No game file changed. Clean rounds: still zero.

@@ -76,11 +76,11 @@ as stock; full runs reach the title.
 | `EXP-0027/build_combined.py` | `09f3bf80…575d8495` | 34,804 |
 | `portrait_beret.py` | `306b99af…621ccf24` | 9,627 |
 | `build.sh` (as run) | `1458377f…3b59f77d` | 898 |
-| `portraits.py` | `37687b46…de7ea144` | 5,134 |
+| `portraits.py` (as run) | `37687b46…de7ea144` | 5,134 |
 | `equivalence.py` | `f5649062…872c2b9b` | 4,904 |
 | `check_banks.py` | `6bbc1493…fa584923` | 3,388 |
 | `changes.py` | `c425b16a…cfa976b5` | 1,283 |
-| `select.sh`, `shots.sh`, `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
+| `select.sh`, `shots.sh` (as run), `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
 
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build and the
 emulator profile are EXP-0066's, unchanged. Reused, read-only and unchanged:
@@ -98,7 +98,10 @@ checks (wrong marks, missing portraits, missing files); both were rerun with the
 green sweater (hash above; rerun on the image's logs, all pass). Round 18 made `changes.py` refuse empty folders (round 22: comment only),
 and `arcade_run.py` fail without a roster or with the wrong Cammy. Round 19
 made `equivalence.py` check the slot that the VS copy gets (hash above; rerun, same
-counts). In
+counts). Round 24 made `shots.sh` fail when a log lacks its VS or exchange shot (now
+`0b75600d…0a78716d`, 1,696 B) and `portraits.py` refuse unknown words (now
+`1212ed2e…04bff595`, 5,309 B). Both were run once more with no cart, in `shots-r24/`
+(`check_banks.py` passes) and, on the control, `shots-control-r24/`. In
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.
 EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`

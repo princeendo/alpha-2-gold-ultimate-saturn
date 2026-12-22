@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import struct
 from importlib import import_module
 from pathlib import Path
@@ -222,6 +223,70 @@ def test_main_applies_the_option(
     if on == "--figure-colours":
         want = {combined.PROGRAM: b"merged figure", figure.PACK: b"cont"}
     assert merged == want
+
+
+def test_the_reviewed_boxes() -> None:
+    """The hand lists as last looked at on renders of every frame (EXP-0069).
+
+    Look at the frames again before changing the digest."""
+    lists = [sorted(d.items()) for d in (bh.BERET_BOX, bh.POSE_BOX)]
+    lists += [sorted(d) for d in (bh.NO_BERET, bh.POSE_HIDDEN)]
+    assert hashlib.sha256(repr(lists).encode()).hexdigest() == (
+        "ee9d89e764f896b0eb3b52954ce34f3f4feaf2a211a58e16c97603ce4099cdd1"
+    )
+
+
+@pytest.mark.skipif(not NWD.exists(), reason="needs the NWD assembler")
+def test_main_writes_the_merged_and_the_grown_files(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A patched file is written in place, unless classic_files grew it."""
+    classic = import_module("research.experiments.EXP-0048.classic")
+    figure = import_module("research.experiments.EXP-0068.figure_colours")
+    reader = import_module("research.experiments.EXP-0009.analyze_residency")
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    names = (combined.PROGRAM, figure.PACK, *classic.GROWN)
+    grown = dict.fromkeys(classic.GROWN, b"grown")
+    merged = {combined.PROGRAM: b"merged ", classic.GROWN[0]: b"not this"}
+    written = {}
+    appended = []
+
+    class Track:
+        def __init__(self, handle: Any) -> None:
+            pass
+
+        def replace_file(self, lba: int, old: bytes, new: bytes) -> None:
+            written[names[lba]] = new
+
+    def build_noop(source: Path, output: Path) -> str:
+        output.mkdir()
+        (output / combined.build_noop.COMPONENTS[0].filename).touch()
+        return "cue"
+
+    def append_files(track: Any, additions: Any, relocated: Any) -> dict[str, int]:
+        appended.append(relocated)
+        return dict.fromkeys(relocated, 0)
+
+    monkeypatch.setattr(reader, "disc_files", lambda *a: dict.fromkeys(names, b""))
+    monkeypatch.setattr(arcade, "STOCK_PROGRAM", hashlib.sha256(b"").hexdigest())
+    monkeypatch.setattr(arcade, "Track", Track)
+    monkeypatch.setattr(combined, "build_components", lambda *a: [])
+    monkeypatch.setattr(combined, "merge", lambda *a: merged)
+    monkeypatch.setattr(combined, "append_files", append_files)
+    monkeypatch.setattr(combined.build_noop, "build_noop", build_noop)
+    monkeypatch.setattr(classic, "classic_files", lambda *a, **k: grown)
+    monkeypatch.setattr(figure, "build", lambda program: program + b"figure")
+    monkeypatch.setattr(figure, "patch_cont", lambda pack: b"cont")
+    catalog = tmp_path / "catalog.json"
+    rows = [{"path": f"{name};1", "lsn": lba} for lba, name in enumerate(names)]
+    catalog.write_text(json.dumps({"files": rows}))
+    argv = ["build", "s", str(tmp_path / "out"), str(catalog), "w", "p"]
+    argv += ["--select-cue", "off", "--cammy-ending", "off"]
+    argv += ["--classic-cammy", "on", "--figure-colours", "on"]
+    monkeypatch.setattr("sys.argv", argv)
+    combined.main()
+    assert written == {combined.PROGRAM: b"merged figure", figure.PACK: b"cont"}
+    assert appended == [grown]
 
 
 def test_a_covered_overlay_pixel_is_not_red(monkeypatch: pytest.MonkeyPatch) -> None:

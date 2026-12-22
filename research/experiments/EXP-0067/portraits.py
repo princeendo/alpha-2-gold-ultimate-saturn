@@ -57,6 +57,11 @@ def sprites(vram: bytes) -> list[tuple[int, int, int, int]]:
 def main() -> None:
     run, label, checkpoint = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
     rest = sys.argv[4:]
+    at = 0
+    while at < len(rest):
+        at += {"poke": 3, "p2mark": 1, "paint": 2}.get(rest[at], len(rest) + 1)
+    if at != len(rest):
+        raise SystemExit(__doc__)
     p2mark = "p2mark" in rest
     paint = [int(rest[i + 1], 16) for i, w in enumerate(rest) if w == "paint"]
     pad = fight.Pad(run)

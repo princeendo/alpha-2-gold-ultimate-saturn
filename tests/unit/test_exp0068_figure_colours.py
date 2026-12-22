@@ -86,6 +86,12 @@ def test_build_changes_only_the_routine(monkeypatch: pytest.MonkeyPatch) -> None
     assert (built[:at], built[end:]) == (program[:at], program[end:])
 
 
+def test_the_pack_data() -> None:
+    """Literals from the EXP-0068 change table: the tests below use the names."""
+    assert (fig.ENTRIES, fig.CLASSIC, fig.STOCK_ENTRY) == (0x27AC, 192, 35)
+    assert fig.DIM_SUIT == (0xA5A9, 0x9927, 0x90E5, 0x8883, 0x8043)
+
+
 def test_patch_cont(monkeypatch: pytest.MonkeyPatch) -> None:
     pack = bytearray(b"\xff" * 0x6000)
     own = fig.ENTRIES + 32 * fig.STOCK_ENTRY

@@ -148,6 +148,13 @@ def test_build_changes_only_its_blocks(monkeypatch: pytest.MonkeyPatch) -> None:
     assert built == program
 
 
+def test_the_pack_data() -> None:
+    """Literals from the EXP-0067 change table: the tests below use the names."""
+    assert (face.RECORD, face.BLOB) == (0x24114, 0x05C5AEB0)
+    assert face.RUN.hex() == "06550003000a"
+    assert face.NEW_RUN.hex() == "06550000000a"  # palette 0 for the first 11 cells
+
+
 def test_patch_stdemo(monkeypatch: pytest.MonkeyPatch) -> None:
     pack = bytearray(0x25000)
     pack[face.RECORD + 8 : face.RECORD + 14] = face.RUN

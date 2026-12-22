@@ -109,8 +109,8 @@ overlay bank; full runs still reach the title.
 | `EXP-0027/build_combined.py` | `f9d89054…244ad556` | 36,810 |
 | `EXP-0048/classic.py` | `5ddc9520…79470431` | 2,615 |
 | `EXP-0051/beret_hooks.py` | `fa8c02bb…36b9b2b3` | 18,098 |
-| `EXP-0068/figures.py` | `f37d051e…618e3e42` | 3,954 |
-| `EXP-0025/arcade_run.py` | `406a3189…5a8b6276` | 6,267 |
+| `EXP-0068/figures.py` (as run) | `f37d051e…618e3e42` | 3,954 |
+| `EXP-0025/arcade_run.py` (as run) | `406a3189…5a8b6276` | 6,267 |
 | `EXP-0025/fight.py` | `fb645d1a…c982caa6` | 3,158 |
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
 | `EXP-0028/launch.sh` | `cc2face1…56ffe233` | 2,508 |
@@ -126,6 +126,9 @@ versions are EXP-0067's, unchanged. `select/` holds cold boots that try
 `00` for `cammy`; round 19, with the ID: `classic-r19`). Runs go through EXP-0025
 `launch.sh`, or EXP-0028 `launch.sh` for Versus (two pads): isolated profile, dummy
 SDL, `-sound.volume 0`. Run date 2026-12-21.
+Review round 24 made `arcade_run.py` refuse an unknown fighter name (now
+`df0cc89c…c8adbaaa`, 6,314 B) and changed `figures.py` (EXP-0068 README); both were
+run once more as `over-r24/`, with the same "lost" shot.
 
 ## Procedure and exact commands
 
