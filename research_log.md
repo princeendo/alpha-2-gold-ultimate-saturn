@@ -3635,3 +3635,10 @@ for each panel, and of the three files `ending.build()` makes from synthetic one
 injected faults, the earlier ones included, are all caught. Only a comment changed in the
 builder's code, and the default build still gives `1288acc7…946dc699`. Clean rounds for this
 change: still zero.
+
+Review round 42 (on `8a1e6c1`): the game-code and records reviewers had no findings. The test
+reviewer found that no test ran the builder without options, so that either new option could
+become off by default unnoticed, and that `--ending-palettes off` was not tested for regular
+Cammy's palettes. New tests cover both. A docstring in `classic_art.py` now names panel 1's
+hair ties. 57 injected faults, the earlier ones included, are all caught. The default build
+still gives `1288acc7…946dc699`. Clean rounds for this change: still zero.

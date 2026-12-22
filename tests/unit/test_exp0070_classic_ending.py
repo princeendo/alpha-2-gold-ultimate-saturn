@@ -167,6 +167,9 @@ def test_build_gives_each_fighter_her_or_his_own_pictures(
     assert patched[:5] == b"other"
     stub = ending.u32(patched, ending.LOADER_LITERAL, BASE) - ending.ENDING_BASE
     assert data[stub:] == ending.CLASSIC_STUB
+    # EXP-0054's palettes, for the older images: also in regular Cammy's chunk.
+    older = ending.build(files, merged, *looks, False)[ending.PACK]
+    assert hashlib.sha256(older).hexdigest()[:16] == "72f5d8fd932439b2"
     literals = {table: at for table, _, at in ending.TABLES}
     table = ending.u32(patched, literals[ending.TRANSFERS][0], BASE)
     colours, count = 0x06053C0C, ending.PANEL_PALETTES
@@ -256,6 +259,29 @@ def test_the_option_follows_the_cue_and_the_ending(
     assert args.classic_ending == (given or ("on" if cue == own == "on" else "off"))
 
 
+def test_a_build_without_options_has_all_of_cammys_changes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = {}
+    fill = combined.fill_defaults
+
+    def stop(args: argparse.Namespace) -> None:
+        fill(args)
+        seen.update(vars(args))
+        raise SystemExit
+
+    monkeypatch.setattr(combined, "fill_defaults", stop)
+    monkeypatch.setattr("sys.argv", ["build", "s", "o", "c", "w", "p"])
+    with pytest.raises(SystemExit):
+        combined.main()
+    names = "cammy_ending select_cue map_beret hud_beret start_cue winner_beret"
+    names += " portrait_beret figure_colours pose_berets classic_ending"
+    names += " ending_palettes cammy_shin"
+    assert {name: seen[name] for name in names.split()} == dict.fromkeys(
+        names.split(), "on"
+    )
+
+
 @pytest.mark.parametrize("missing", ["--cammy-ending", "--classic-cammy"])
 def test_main_refuses_the_panels_without_the_ending_or_classic(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], missing: str
@@ -319,7 +345,7 @@ def test_recolour_leaves_blues_paler_than_each_areas_limit(
 
 @pytest.mark.parametrize(
     ("panel", "digest"),
-    [(0, "49be081647746612"), (1, "c7c4b6b8a55e1d31"), (2, "e37255347375ec12")],
+    [(0, "9f43e070baea8d9b"), (1, "1f8e0c37252aec78"), (2, "b6ea00ea724d5ac5")],
 )
 def test_recolour_keeps_every_shade_limit_and_box(panel: int, digest: str) -> None:
     """A checksum over blues of every hue, saturation and brightness in every
@@ -330,7 +356,9 @@ def test_recolour_keeps_every_shade_limit_and_box(panel: int, digest: str) -> No
     top = n * 7919 % 256
     low = top * (n * 104729 % 101) // 100
     middle = low + (top - low) * (n * 1299709 % 97) // 96
-    out = art.recolour(np.stack([low, middle, top], 2).astype(np.uint8), panel)
+    picture = np.stack([low, middle, top], 2)
+    picture[::4] = picture[::4][..., [0, 2, 1]]  # and some greens, which must stay
+    out = art.recolour(picture.astype(np.uint8), panel)
     assert hashlib.sha256(out.tobytes()).hexdigest()[:16] == digest
 
 

@@ -2,10 +2,11 @@
 
 usage: classic_art.py OUT-DIR    write the three recoloured panels as PNGs
 
-``recolour(pixels, panel)`` changes the blues of the beret and the suit only.
-Those are the picture's one group of saturated colours of hue 185-222; the
-machines are bluer or greyer and the monitor greener. ``AREAS`` says which part
-is beret and which is suit and keeps out panel 1's tongue. Each blue takes the
+``recolour(pixels, panel)`` changes the blues of the beret, the suit and
+panel 1's hair ties only. Those are the picture's one group of saturated colours
+of hue 185-222; the machines are bluer or greyer and the monitor greener.
+``AREAS`` says which part is beret and which is suit and keeps out panel 1's
+tongue. Each blue takes the
 colour of the same brightness on its new ramp; where lightning washes a blue out
 towards white (panel 1), the new colour is washed out as much.
 

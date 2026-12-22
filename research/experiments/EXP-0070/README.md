@@ -97,7 +97,7 @@ cart and 4 MiB.
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
 | `EXP-0025/arcade_run.py` | `df0cc89c…c8adbaaa` | 6,314 |
 | `EXP-0026/observe.py` | `e2f45acd…c162a1b8` | 7,811 |
-| `EXP-0070/classic_art.py` | `4b8ef7ad…bcd11358` | 3,912 |
+| `EXP-0070/classic_art.py` | `066407b0…d25889f9` | 3,933 |
 | `EXP-0070/build.sh` (now) | `2d5ea1f5…9cfad7ad` | 1,046 |
 | `EXP-0070/run.sh` (as run) | `ad01abfc…5a00bf54` | 1,244 |
 | `EXP-0070/run.sh` (now) | `08d82223…630b11e2` | 1,316 |
@@ -106,6 +106,8 @@ cart and 4 MiB.
 `build_combined.py`, `ending.py` and `build.sh` gained EXP-0071's option
 after the image was built; `build.sh` passes it `off`, and EXP-0071's control
 build reproduces this image. `run.sh` gained its fourth argument after the runs.
+Review round 42 changed only the docstring of `classic_art.py` (as built
+`4b8ef7ad…bcd11358`, 3,912 B).
 The panels' hashes are in the [asset README](../../../assets/cammy_ending/README.md).
 The builder's other inputs, the BIOS, the Mednafen 1.32.1 agent build, the
 emulator profile, the reused NWD and `sor_collection_saturn` tools and all tool
