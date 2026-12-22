@@ -3773,3 +3773,32 @@ Rejected or corrected on the way:
   them, so they were removed and `compose.py` stops if one appears.
 - EXP-0075's open point on M. Bison's record `00D0`: it is drawn by his own
   object type `34`, not by a table object.
+
+## 2026-12-22 — The stock endings run from their own code (EXP-0077, ART-007)
+
+[EXP-0077](research/experiments/EXP-0077/README.md) runs each ending's scene
+routine and object handlers from `0.BIN` and `ENDING.Z` in a small SH-2
+interpreter with zeroed RAM. All 86 stills are equal pixel for pixel, and
+the register shadow and the changed palette banks equal the game's on all
+45,154 frames (D-092).
+
+Rejected or corrected on the way:
+
+- Reading the 16 routines by hand: about 12,000 lines; running them reads
+  them exactly.
+- Stubbing the fades: 48 of 86 stills. The fades are engine tasks and had
+  to run.
+- Zero for the random number word: Sodom's type `2E` and Birdie's type
+  `2D` objects were in other places. The word is `578E` before every ending in these
+  runs.
+- Skipping a frame whenever the routine left a step before the trace did:
+  81 of 86. Waits that do not show in the step number were missed, and
+  Ryu's last two stills stayed off. Two counter bytes the game keeps give the frames the
+  loop and the scene code ran, and replaced the rule.
+- Starting the fade tasks with the routine's first frame: one frame late.
+  The loading step starts the first fade and it steps on that same frame.
+- Akuma's stored trace log lacked 17 lines. I had first reported that all
+  18 re-traces matched the stored logs; that was wrong for Akuma's. Two
+  re-runs agree with each other, so the stored log was replaced.
+- The stub names `wait`, `screen set-up` and `VRAM copy` for four set-up
+  services were guesses; they are now listed as not read.

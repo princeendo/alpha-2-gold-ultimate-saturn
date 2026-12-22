@@ -251,3 +251,13 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   and the scroll fraction. Not covered: reading the other 16 routines, so
   their scene values come from work RAM, and motion between stills.
   Recorded in [EXP-0076](research/experiments/EXP-0076/README.md).
+- **ART-007 · DONE** — The 18 scene routines and their object handlers run
+  from `0.BIN` and `ENDING.Z` in a small SH-2 interpreter with zeroed RAM:
+  all 86 stills are equal pixel for pixel, and the register shadow and the
+  changed palette banks equal the game's on all 45,154 frames (D-092).
+  Three inputs are still measured from the emulator: six bytes of work RAM
+  set before the ending, the frames on which the main loop or the scene
+  code waits (the sound driver is not run), and when each scene's text
+  ends. Not covered: palette colours and objects between stills, Akuma's
+  line scroll table, what follows the last still, and hardware.
+  Recorded in [EXP-0077](research/experiments/EXP-0077/README.md).

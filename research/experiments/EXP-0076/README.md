@@ -75,6 +75,10 @@ $py -B research/experiments/EXP-0076/facts.py build/EXP-0073/files \
 The traces ran six at a time. Akuma's also saved frames 2990–3070 while his
 last scene was looked into; the result does not use them.
 
+Correction (EXP-0077, 2026-12-22): the stored `trace-02.log` lacked 17 lines
+that two later runs of the same command both print. It was replaced and its
+row in `evidence.tsv` updated. No result here reads the logs' lines.
+
 ## Observed result and evidence
 
 `compose.py`: "86 stills; equal 100%: 86". `facts.py`: "86 stills; whole
