@@ -3874,3 +3874,10 @@ reading is a writing proposal. Local reference packet uses the indexed
 Saturn stills in build/endings/stills, EXP-0067 shots/cammy-vs.png and
 shots/cammy-fight.png, and the unchanged cammy-2.png. No new game finding,
 generated artwork, scene implementation or emulator run.
+
+### ART-010 follow-up — 2026-12-22
+
+Colin chose four pictures. Added the supplied and proposed wording side by
+side, with memory loss still a draft. The local four-picture packet adds
+EXP-0068 name entry and EXP-0069 throw references for construction and
+expression. No change to the three-picture build.

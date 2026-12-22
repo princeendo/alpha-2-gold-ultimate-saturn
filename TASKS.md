@@ -281,5 +281,5 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-009 residuals · DONE** — [EXP-0080](research/experiments/EXP-0080/README.md)
   resolved Adon 03, Birdie 02 and all four Ken 02 / Sodom 01 edge pixels.
 - **ART-010 · DONE** — [Cammy ending composition review and prompts](docs/cammy_ending_prompts.md).
-  Four pictures proposed, three-picture alternative retained. Art selection
+  Colin selected four pictures. Wording, art selection
   and implementation remain open. CAM-035 is unchanged.

@@ -1,10 +1,27 @@
 # Cammy’s ending — four pictures for twelve messages
 
-**Recommendation for review.** Give Bison his own shot. Before the fight he calls Cammy a worthless defect. After she beats him he has to admit she was too powerful. Let the player see him enjoying that admission. Save the chair for the moment the light takes her memories.
+**Four pictures selected by Colin, 2026-12-22. Wording still under review.** Give Bison his own shot. Before the fight he calls Cammy a worthless defect. After she beats him he has to admit she was too powerful. Let the player see him enjoying that admission. Save the chair for the moment the light takes her memories.
 
 The [supplied script](cammy_arcade_scripts.md) has three slides. The [development build](../research/experiments/EXP-0054/ending.py) holds them for 3, 6 and 3 messages. The proposal below changes two cuts and keeps all twelve messages, including the existing corrections. Each numbered line is one message with its screen wrapping removed.
 
-## Proposed cuts
+## Original and proposed wording
+
+The left column preserves the supplied wording, regrouped by picture. Bison rising moves from slide 1 to picture 2. Slide 2 splits between pictures 2 and 3. The two spelling and usage fixes are already in the development build. Only picture 3 adds a story interpretation.
+
+| Picture | Original | Proposed |
+| --- | --- | --- |
+| 1 · The jolt | "Yaaaaaaaaaahhhh!!"<br>Suddenly, Cammy is hit in the head by a bolt of electric current. | "Yaaaaaaaaaahhhh!!"<br>Suddenly, Cammy is hit in the head by a bolt of electric current. |
+| 2 · The limiter | Bison stands up, with the gloating smile of matchless evil.<br>"Cammy... you were never meant to be this powerful. Time to use the Pyscho Limiter we placed inside you..." | Bison stands up, with the gloating smile of matchless evil.<br>"Cammy... you were never meant to be this powerful. Time to use the Psycho Limiter we placed inside you..." |
+| 3 · The implant | Everything is wrapped in a white light. This meeting... Her recovered memories. Cammy gets a new memory implant recovered from the Shadaloo base, finally knowing her true power as an assassin... | White light fills her vision. The fight... Her memories... Gone. Shadaloo installs a new memory implant recovered from its base. Now she knows her true power as an assassin... |
+| 4 · The order | "This experiment has truly succeeded expectations! Begin M Project release preparations. Muhahaha!! She could destroy an entire country alone!" | "This experiment has truly exceeded expectations! Begin M Project release preparations. Muhahaha!! She could destroy an entire country alone!" |
+
+## Drawing Cammy
+
+Use Gold’s VS portrait as the face model across pictures 1, 3 and 4. Preserve the cheek width, short rounded chin, long single forelock, small cap and high collar. Change the brows, eyelids and mouth to carry the story. In picture 4 keep her irises visible. A steady gaze recalls Dhalsim’s warning without adding a supernatural effect.
+
+Two additional pose references are in the local packet. EXP-0069 `t00-alpha/t-6C00.png` shows the open mouth and slack arm during a throw. Ignore the green palette, opponent and pose direction. EXP-0068 `cammy-none/entry-0010.png` shows the paired braids from behind and the width of the forearm guards. Use it for construction only. A close side view of this same uniform and a large view of the glove at rest would add the most detail still missing.
+
+## Four-picture cuts
 
 ### 1 · The jolt
 
@@ -46,8 +63,6 @@ The script leaves one question open. Does Cammy keep her recovered memories? I r
 
 Give Cammy the last look. Dhalsim saw a machine in her eyes. Even players who missed that fight should see what Bison has done.
 
-**Three-picture alternative.** Keep the existing 3 / 6 / 3 cuts. Use the alternate opening below, the original chair picture unchanged, then the final prompt. This keeps the working scene count and makes the first image busier. It also shows the outcome while Bison is still explaining the limiter. That timing is the strongest reason to choose four.
-
 ## Generator prompts
 
 Each block stands alone. Attach the named files in order. In the local packet each folder contains its own prompt and references. The [stock art profile](ending_art_profile.md) supplies the finish. The European Alpha 1 Bison ending shows Rose, so Cammy’s model comes from Gold. The retained chair source is project art. For the closest continuity, try the original chair as picture 3 before spending a generation on its optional redraw.
@@ -55,7 +70,7 @@ Each block stands alone. Attach the named files in order. In the local packet ea
 ### 01 · The jolt
 
 ```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7, designed to read at 192 × 112. Use Cammy-VS.png for the fighter on the left only, Chun-Li-02.png for how to carve a face and shoulder in light, Rose-01.png for the hard violet edges of energy only.
+Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7, designed to read at 192 × 112. Use Cammy-pain.png for the mouth of the fighter being thrown only, ignoring the green outfit and the other fighter. Use Cammy-VS.png for the fighter on the left only, Chun-Li-02.png for how to carve a face and shoulder in light, Rose-01.png for the hard violet edges of energy only.
 
 Cammy has just won. A single fork of blue-white current strikes her temple from the upper right. Catch the instant she folds forward toward screen left. Very tight three-quarter view, slightly above her, face filling the left half. Her eyes squeeze shut, brows pinch together, mouth open in a short cry of pain. Keep a rounded chin. One braid whips across the dark space to the right. The arc lights a narrow strip of cheek. Leave the rest of her skin warm. Behind her, two slanted slate floor seams are all we see of the arena.
 
@@ -75,7 +90,7 @@ High flared red cap with winged skull, dark band and curved visor hiding the for
 ### 03 · The implant, optional redraw
 
 ```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7 for 192 × 112. Follow Chair.png closely for the straight-on camera, Cammy’s position, collar, paired contacts, cables and monitor. Use Cammy-VS.png for her face and uniform on the left, Bison-02.png only for the pixel treatment of the distant laboratory.
+Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7 for 192 × 112. Use Cammy-back.png only for braid length and spacing. Follow Chair.png closely for the straight-on camera, Cammy’s position, collar, paired contacts, cables and monitor. Use Cammy-VS.png for her face and uniform on the left, Bison-02.png only for the pixel treatment of the distant laboratory.
 
 A dead-centre, nearly symmetrical head-and-shoulders portrait. Cammy sits upright against the squared headrest. Eyes closed, lips settled, all tension gone. Keep the little blue cap, one curved blonde forelock, twin plaits, soft jaw, ribbed blue collar and gold tie. One metal contact touches each temple. The cables turn away in two simple curves. A small tilted mint monitor high on the left breaks the symmetry. White light has swallowed the far wall. Keep the headrest dark around the hair so her silhouette survives the flash. Her face is the stillest part of the picture.
 
@@ -85,21 +100,11 @@ Use pale ivory, cool blue, slate and lavender in flat interlocking pixel shapes.
 ### 04 · The order
 
 ```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7, composed for 192 × 112. Cammy-VS.png and Cammy-fight.png show Cammy on the left. Use them for her face, uniform and red gauntlet. Birdie-04.png shows the observation window and distant commander. Bison-02.png defines his cap and jaw. Omit the other fighters and scientists.
+Draw one borderless Street Fighter Alpha 2 Gold Saturn ending still, landscape 12:7, composed for 192 × 112. Cammy-VS.png and Cammy-fight.png show Cammy on the left. Use them for her face, uniform and red gauntlet. Cammy-back.png shows the width of the guards and braid spacing only. Birdie-04.png shows the observation window and distant commander. Bison-02.png defines his cap and jaw. Omit the other fighters and scientists.
 
 Eye level. Cammy stands free of the chair, close to us on the left. Her face is the largest shape. Turn her shoulders slightly right but bring her blue eyes straight out at the viewer, level, awake and utterly impersonal. Mouth closed. One relaxed red segmented forearm guard enters the bottom edge. Small blue cap, blonde forelock, twin braids, rounded chin, ribbed blue uniform, gold tie. No wires remain attached.
 
 Across the room on the upper right, a much smaller M. Bison gives an order in profile behind green observation glass. His peaked cap, projecting chin and broad steel shoulders make him recognizable in three dark shapes. Keep a strip of empty glass between the two heads. Warm skin and gold hair against muted sea green. Thin local-colour outlines, crisp flat pixel planes, three to five tones per surface. No smile on Cammy, glowing eyes, fighting pose, screens full of data, text, UI or border.
-```
-
-### 01B · Combined opening for three pictures
-
-```text
-Draw one borderless Street Fighter Alpha 2 Gold Saturn ending picture, landscape 12:7 for 192 × 112. Use Cammy-VS.png for Cammy on the left, Bison-02.png for the grinning commander, Charlie-01.png for the depth between near and far figures only.
-
-At floor level a blue-white spark strikes Cammy’s temple. Her head and near shoulder fill the left two thirds in profile facing right, eyes clenched shut, open cry of pain, rounded chin. A blonde braid flies off the left edge. Keep her blue cap, swept forelock, ribbed blue collar and gold tie. Across a wedge of empty dark floor at upper right, M. Bison is rising from one knee. His red peaked cap, steel shoulder dome and broad white grin catch the same flash. Keep his face clear of the arc. No beam from his hand. Let Cammy’s pain register first and his smile second.
-
-Use compact pixel shapes, navy and brown edges, hard three-step shadows, muted slate arena and a single near-white accent at the temple. No chair, lab, lettering, UI or frame.
 ```
 
 ## Production check
