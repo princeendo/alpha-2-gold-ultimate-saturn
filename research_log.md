@@ -3609,3 +3609,11 @@ literal or the whole banks could be dropped, and Bison given Cammy's list, unnot
 recolour's hue, saturation and per-panel limits. New tests cover them; 14 injected faults are
 all caught. The game files did not change: the default build still gives `1288acc7…946dc699`.
 Clean rounds for this change: zero.
+
+Review round 39 (on `27a3462`): the game-code reviewer had no findings. The records reviewer
+found one false sentence in the EXP-0070 README: the 255 frames before the ending are not new,
+since 11 of the 46 older runs have them too. The test reviewer found three gaps: panels in
+the wrong scene, the saturation limits of panels 1 and 3 (the one that keeps Bison's cape
+blue), and `build_combined.py` dropping what the ending step returns or the patches before
+it. New tests cover these; 27 injected faults, round 38's included, are all caught. No game
+or builder code changed. Clean rounds for this change: still zero.

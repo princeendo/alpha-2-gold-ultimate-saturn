@@ -5,6 +5,7 @@ import hashlib
 import struct
 import sys
 from importlib import import_module
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -142,8 +143,13 @@ def test_build_gives_each_fighter_her_or_his_own_pictures(
 
     monkeypatch.setattr(ending, "panel_tiles", tiles)
     files = {"0.BIN": program, ending.PACK: stock, "ENDING.Z": stock_ending()}
-    out = ending.build(files, program, [0x8001] * 3, [0x8002] * 3, True)
+    # One colour a panel: Cammy's 0x8001-3, classic's 0x8004-6. The program already
+    # carries another patch, which must stay.
+    merged = b"other" + program[5:]
+    looks = [[0x8001, 0x8002, 0x8003], [0x8004, 0x8005, 0x8006]]
+    out = ending.build(files, merged, *looks, True)
     data, patched = out["ENDING.Z"], out["0.BIN"]
+    assert patched[:5] == b"other"
     stub = ending.u32(patched, ending.LOADER_LITERAL, BASE) - ending.ENDING_BASE
     assert data[stub:] == ending.CLASSIC_STUB
     literals = {table: at for table, _, at in ending.TABLES}
@@ -151,8 +157,8 @@ def test_build_gives_each_fighter_her_or_his_own_pictures(
     colours, cells = 0x06053C0C, 0x25E20000 + 0x8C80
     mine = ending.FREE_BANKS[: 3 * ending.PANEL_PALETTES]
     for fighter, own in (
-        (ending.CAMMY, 0x8001),
-        (ending.CLASSIC, 0x8002),
+        (ending.CAMMY, looks[0]),
+        (ending.CLASSIC, looks[1]),
         (ending.BISON, None),
     ):
         at = ending.u32(data, table + 4 * fighter, ending.ENDING_BASE)
@@ -164,11 +170,13 @@ def test_build_gives_each_fighter_her_or_his_own_pictures(
         assert colours + 0x1000 not in memory  # nothing past the palettes
         for bank in range(128):
             first = [memory[colours + 32 * bank + i] for i in (2, 3)]
-            changed = own is not None and bank in mine
-            want = own.to_bytes(2, "big") if own and changed else b"\3\3"
-            assert bytes(first) == want
-        if own:
-            assert memory[cells] == own % 15 * 0x11 + 0x11
+            want = 0x0303  # stock
+            if own and bank in mine:
+                want = own[mine.index(bank) // ending.PANEL_PALETTES]
+            assert bytes(first) == want.to_bytes(2, "big")
+        for scene, colour in enumerate(own or []):
+            size = ending.PANEL_COLS * ending.PANEL_ROWS * 128
+            assert memory[cells + scene * size] == colour % 15 * 0x11 + 0x11
 
 
 @pytest.mark.parametrize("slot", [0x0604F584, 0x0604F984])
@@ -246,6 +254,29 @@ def test_recolour_leaves_other_hues_and_pale_blues_in_its_areas() -> None:
     assert np.abs(out[3, 0].astype(int) - (236, 80, 80)).max() <= 1
 
 
+@pytest.mark.parametrize(
+    ("panel", "x", "y", "limit"),
+    [
+        (0, 0.44, 0.13, 0.4),
+        (0, 0.3, 0.9, 0.12),
+        (1, 0.45, 0.05, 0.5),
+        (1, 0.3, 0.9, 0.5),
+        (2, 0.2, 0.28, 0.6),
+        (2, 0.12, 0.8, 0.6),  # Bison's cape beside her has 0.3 to 0.6
+    ],
+)
+def test_recolour_leaves_blues_paler_than_each_areas_limit(
+    panel: int, x: float, y: float, limit: float
+) -> None:
+    np = pytest.importorskip("numpy")
+    art = import_module("research.experiments.EXP-0070.classic_art")
+    for saturation in (limit - 0.04, limit + 0.04):
+        blue = [220 * (1 - saturation), 220 * (1 - saturation / 2), 220]  # hue 210
+        picture = np.full((100, 100, 3), blue, np.uint8)
+        out = art.recolour(picture, panel)[int(y * 100), int(x * 100)]
+        assert (out == picture[0, 0]).all() == (saturation < limit)
+
+
 def test_each_panel_gets_its_own_areas(monkeypatch: pytest.MonkeyPatch) -> None:
     np = pytest.importorskip("numpy")
     art = import_module("research.experiments.EXP-0070.classic_art")
@@ -283,33 +314,60 @@ def test_recolour_keeps_to_each_panels_parts(panel: int) -> None:
 
 @pytest.mark.parametrize("value", ["on", "off"])
 def test_main_gives_the_ending_the_classic_panels(
-    monkeypatch: pytest.MonkeyPatch, value: str
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, value: str
 ) -> None:
+    """And puts the three files that come back in the image."""
     classic = import_module("research.experiments.EXP-0048.classic")
     art = import_module("research.experiments.EXP-0070.classic_art")
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
     names = (combined.PROGRAM, ending.PACK, "ENDING.Z", *classic.GROWN)
     seen = []
+    placed: dict[int | str, bytes] = {}
 
     def build(files: Any, program: bytes, paths: Any, own: Any, whole: bool) -> Any:
         assert not whole
+        assert program == b"merged"
         seen.append((paths, own))
-        return dict.fromkeys((combined.PROGRAM, "ENDING.Z", ending.PACK), b"")
+        return {
+            combined.PROGRAM: b"program",
+            "ENDING.Z": b"ending",
+            ending.PACK: b"pack",
+        }
+
+    def image(source: Path, output: Path) -> Path:
+        output.mkdir()
+        (output / combined.build_noop.COMPONENTS[0].filename).touch()
+        return output
+
+    class Track:
+        def __init__(self, handle: Any) -> None:
+            pass
+
+        def replace_file(self, lba: int, stock: bytes, data: bytes) -> None:
+            placed[lba] = data
+
+    def append(track: Any, additions: Any, grown: dict[str, bytes]) -> Any:
+        placed.update(grown)
+        return dict.fromkeys(grown, 0)
 
     monkeypatch.setattr(reader, "disc_files", lambda *a: dict.fromkeys(names, b""))
     monkeypatch.setattr(arcade, "STOCK_PROGRAM", hashlib.sha256(b"").hexdigest())
+    monkeypatch.setattr(arcade, "Track", Track)
     monkeypatch.setattr(combined, "build_components", lambda *a: [])
-    monkeypatch.setattr(combined, "merge", lambda *a: {combined.PROGRAM: b""})
+    monkeypatch.setattr(combined, "merge", lambda *a: {combined.PROGRAM: b"merged"})
+    monkeypatch.setattr(combined, "append_files", append)
+    monkeypatch.setattr(combined.build_noop, "build_noop", image)
     monkeypatch.setattr(classic, "classic_files", lambda files, poses: {})
     monkeypatch.setattr(ending, "build", build)
     monkeypatch.setattr(art, "panels", lambda paths: ("classic", paths))
-    argv = ["build", "s", "o", "missing", "w", "p", "--select-cue", "off"]
-    argv += ["--classic-cammy", "on", "--classic-ending", value]
-    argv += ["--ending-palettes", "off"]
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(f'{{"files": [{{"path": "{combined.PROGRAM};1", "lsn": 7}}]}}')
+    argv = ["build", "s", str(tmp_path / "out"), str(catalog), "w", "p"]
+    argv += ["--select-cue", "off", "--classic-cammy", "on"]
+    argv += ["--classic-ending", value, "--ending-palettes", "off"]
     monkeypatch.setattr("sys.argv", argv)
-    # Past the options, main opens the catalogue, which does not exist.
-    with pytest.raises(FileNotFoundError):
-        combined.main()
+    combined.main()
     paths = combined.ENDING_PANELS
     assert seen == [(paths, ("classic", paths) if value == "on" else None)]
+    assert placed == {7: b"program", "ENDING.Z": b"ending", ending.PACK: b"pack"}

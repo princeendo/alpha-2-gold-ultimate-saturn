@@ -27,7 +27,8 @@ One option, `build_combined.py --classic-ending` (on by default with
 `--select-cue on` and `--cammy-ending on`).
 
 **Art.** [classic_art.py](classic_art.py) recolours the tracked panels when the
-image is built; no new picture is stored. It changes only saturated blues of hue
+image is built; no new picture is stored. It changes only blues above a
+saturation set per box (low for panel 1's suit, which the light washes out) and of hue
 185–222 inside boxes drawn by eye around the beret, the suit and panel 1's hair
 ties. Each blue takes the red or green of its brightness; the ramps follow
 EXP-0056's `R2` and `SUIT`, tinted blue for panel 1, which is lit by lightning. The tie,
@@ -137,9 +138,9 @@ Commands are in [Reproduction](#reproduction).
   on the EXP-0066 image (stock list plus EXP-0054's tail) and on EXP-0071's: 64
   screenshots, 16 frames in a row at four points of his three scenes, are the same
   file on all three.
-- Cammy's ending keeps its length (2,535 frames) for both looks. The state
-  before it, which loads the pack, took 255 frames instead of 240 in
-  the older runs (sampled every 15 frames).
+- Cammy's ending keeps its length (2,535 frames) for both looks. The state before
+  it, which loads the pack, took 255 frames in all four runs; of 46 older runs
+  (EXP-0065 to EXP-0069), 35 took 240 and 11 took 255 (sampled every 15 frames).
 - All four runs reached the title, with no logged exception.
 - The unit tests run the stub in the SH-2 model for IDs `00`–`1E`, both marks and
   the human on either side, and load the pack through each list in a memory model:
