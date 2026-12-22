@@ -3651,3 +3651,6 @@ the three reviewers in either round. Two consecutive clean rounds, so the review
 this change is met. Optional remarks were left as they are: unit tests do not cover the
 Pillow part of `panel_tiles()`, its colour conversion or three error guards, nor the order of the
 builder's three panel files; a rebuild shows a fault there in the Track 1 hash.
+
+Colin's decision (2026-12-22): classic Cammy's ending keeps the recoloured panels, so
+`--classic-ending on` stays the default (CAM-031). Only the records changed.

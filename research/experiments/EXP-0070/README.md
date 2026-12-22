@@ -18,8 +18,8 @@ Hypothesis: a second set of the three panels in the pack, and one test of the
 mark before the pack loader, gives classic her colours and changes nothing for
 regular Cammy or for Bison, whose pack this is.
 
-Colin has not chosen the art. The audit left it as a question; the recolour was
-made without an answer, as an option that can be turned off.
+The audit left the art as a question. The recolour was made without an answer, as
+an option that can be turned off; Colin then chose to keep it (2026-12-22).
 
 ## Controlled change and prediction
 
@@ -188,7 +188,8 @@ With the option on, classic Cammy's ending shows her green suit and red beret in
 all three panels; regular Cammy's and Bison's endings are unchanged. This was
 the last screen of the EXP-0065 audit without classic's colours.
 
-- The colours and the boxes are judgements by eye. Colin has not seen them.
+- The colours and the boxes are judgements by eye. Colin chose the recolour over
+  the blue panels (2026-12-22); exact shades were not discussed.
 - Not covered: a human P2 in play (the stub is tested for it in the model), ID
   `18`'s ending (same list as Bison's), 1 MiB and other carts, a physical Saturn.
 - Seen in passing: under panel 3 the picture window has 16 black rows, for both
