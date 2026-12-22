@@ -3864,3 +3864,13 @@ mirrored. All 17 persistent Birdie pixels belong to visible speed lines.
 Earlier capture changed the streak arrangement, but both runs matched
 their respective object lists exactly. Map controls isolated Ken's three
 foreground dots and Sodom's exposed background. [Experiment](research/experiments/EXP-0080/README.md).
+
+## 2026-12-22 — Cammy ending composition review (ART-010)
+
+Compared the twelve EXP-0054 messages with the regular Cammy captures in
+EXP-0070 and the stock art profile. [Proposed cuts and prompts](docs/cammy_ending_prompts.md)
+give Bison messages 3–5 and hold the chair until message 6. The erasure
+reading is a writing proposal. Local reference packet uses the indexed
+Saturn stills in build/endings/stills, EXP-0067 shots/cammy-vs.png and
+shots/cammy-fight.png, and the unchanged cammy-2.png. No new game finding,
+generated artwork, scene implementation or emulator run.
