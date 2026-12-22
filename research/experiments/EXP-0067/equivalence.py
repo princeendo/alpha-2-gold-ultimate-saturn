@@ -50,6 +50,7 @@ def versus(program: bytes, slot: int, fighter: int, variant: int, mark: int) -> 
     copies: Copies = []
 
     def by_id(c: Cpu) -> None:  # 0x0602A480's address arithmetic
+        assert c.r[4] == slot, "the copy reads the variant from the slot in r4"
         copies.append((c.r[5] * 0x120 + variant * 0x60 + c.r[6], c.r[7]))
         c.r[0:8] = [0xDEAD0000] * 8
 

@@ -11,8 +11,8 @@ presses for Cammy, three for classic Cammy, one for Bison's alternate ID
 18; a screenshot after each press), confirms Manual and Normal speed, and saves
 ``fight1-active.mc0`` once round one is live. ``--unlock`` writes the stock
 Cammy unlock value ``FF`` to ``0x0600CC3A`` at the roster. It fails if the
-roster never comes up, or if the fight does not have the Cammy asked for (the
-classic mark, P1 slot ``+0x11F``; EXP-0047).
+roster never comes up, or if the fight does not have the Cammy asked for (P1's
+ID, and the classic mark, slot ``+0x11F``; EXP-0047).
 
 ``win`` finishes the current match. In each live round it sets the CPU's
 actual and displayed life words to 1, the method validated in EXP-0024,
@@ -94,8 +94,9 @@ def select(run: Path, fighter: str, unlock: bool) -> None:
     agent.screenshot(run / "fight1-active.png")
     mark = agent.read("workramh", 0x4F6A3, 1)[0]
     print(f"mark {mark:02x}")
-    if fighter in ("cammy", "classic") and mark != (fighter == "classic"):
-        raise RuntimeError(f"classic mark {mark:02x} is wrong for {fighter}")
+    want = (0x1E, fighter == "classic")
+    if fighter in ("cammy", "classic") and (state["ids"][0], mark) != want:
+        raise RuntimeError(f"ID {state['ids'][0]:02x} mark {mark:02x}, not {fighter}")
 
 
 def win(run: Path, label: str) -> None:

@@ -116,7 +116,10 @@ versions are EXP-0067's, unchanged. After the runs, review round 18 changed a do
 `build_combined.py` (hash above: as built), and made `check_poses.py` count only
 overlay pixels that no later part covers (hash above; same output) and EXP-0025
 `arcade_run.py` fail with the wrong Cammy (tried in `select/`: mark `01` for
-`classic`, `00` for `cammy`). Runs go through EXP-0025 `launch.sh`, or
+`classic`, `00` for `cammy`). Round 19 made `figures.py` refuse a missing frame number
+(now `3dcf61a4…106c0dbd`, 3,973 B), and the pad driver (EXP-0025 `fight.py`) fail
+when Mednafen is gone instead of waiting; `t00-r19/` repeats `t00-none` with it and
+shows the same thrown records with the same sprite counts. Runs go through EXP-0025 `launch.sh`, or
 EXP-0028 `launch.sh` for Versus (two pads): isolated profile, dummy SDL,
 `-sound.volume 0`. Run date 2026-12-21.
 

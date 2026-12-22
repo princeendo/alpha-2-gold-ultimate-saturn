@@ -3432,3 +3432,12 @@ pixels, that no test covered how `--portrait-beret` and the `CONT.Z` half of
 that `arcade_run.py` waited for the roster forever, and that `shin.sh` accepted
 Bison's demo as Shin Akuma's. All corrected; the recorded results stand. In all,
 EXP-0069 corrects twelve EXP-0051 overlays. Clean rounds: still zero.
+
+Review round 19 (EXP-0066 to EXP-0069, on `f5b7d43`): the code and records reviewers
+found nothing. The scripts reviewer found a test that failed instead of skipping
+without the NWD assembler, that a pad driver blocked forever once Mednafen had died,
+that the EXP-0067 equivalence check ignored the slot passed to the VS copy, and that
+`arcade_run.py select cammy` accepted another fighter. All corrected. With each
+instruction of the EXP-0067 and EXP-0068 blocks blanked in turn, the equivalence
+checks now miss only a byte extension that no fighter ID needs and the padding.
+Clean rounds: still zero (all three reviewers must be clean).

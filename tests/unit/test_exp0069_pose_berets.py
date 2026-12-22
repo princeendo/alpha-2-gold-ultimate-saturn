@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import struct
 from importlib import import_module
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -150,6 +151,10 @@ def test_poses_reach_the_plan_and_both_files(
     assert seen == [poses] * 3
 
 
+NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
+
+
+@pytest.mark.skipif(not NWD.exists(), reason="needs the NWD assembler")
 @pytest.mark.parametrize(
     "option", ["--pose-berets", "--figure-colours", "--portrait-beret"]
 )

@@ -38,8 +38,10 @@ def snapshot(agent) -> dict:
 class Pad:
     def __init__(self, run: Path):
         self.agent = drive.connect(run)
+        # Ask first: without Mednafen this times out, but the open blocks forever.
+        halted = self.agent.halted()
         self.pipe = (run / "keys.fifo").open("wb", buffering=0)
-        if not self.agent.halted():
+        if not halted:
             self.agent.pause()
 
     def advance(self, frames: int) -> None:

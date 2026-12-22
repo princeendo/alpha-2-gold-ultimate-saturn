@@ -77,7 +77,7 @@ as stock; full runs reach the title.
 | `portrait_beret.py` | `306b99af…621ccf24` | 9,627 |
 | `build.sh` (as run) | `1458377f…3b59f77d` | 898 |
 | `portraits.py` | `37687b46…de7ea144` | 5,134 |
-| `equivalence.py` | `9917abed…19eb9c42` | 4,824 |
+| `equivalence.py` | `f5649062…872c2b9b` | 4,904 |
 | `check_banks.py` | `a7ec7b26…62060bed` | 3,175 |
 | `changes.py` | `17ff3996…560c8794` | 1,269 |
 | `select.sh`, `shots.sh`, `legs.sh` | `61e418a1…e4a933fa`, `6c40f217…1ba57a41`, `97900f89…fb7a4125` | 809, 1,522, 1,490 |
@@ -96,7 +96,9 @@ when Mednafen does not start, and `check_banks.py` and `changes.py` got stricter
 checks (wrong marks, missing portraits, missing files); both were rerun with the same results. Round 17 made
 `check_banks.py` require the beret bank on the VS screen too (hash above; rerun
 on the image's logs, all pass). Round 18 made `changes.py` refuse empty folders,
-and `arcade_run.py` fail without a roster or with the wrong Cammy. In
+and `arcade_run.py` fail without a roster or with the wrong Cammy. Round 19
+made `equivalence.py` check the slot that the VS copy gets (hash above; rerun, same
+counts). In
 `build_combined.py` (hash above: as built) one error message now names the
 option that was given.
 EXP-0068 then added `--figure-colours` to the builder and `--figure-colours off`

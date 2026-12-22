@@ -34,7 +34,7 @@ BUDGET = 25000
 def main() -> None:
     run, label, checkpoint, result = Path(sys.argv[1]).resolve(), *sys.argv[2:5]
     life = {"lose": 0x4F5E0, "win": 0x4F9E0}[result]
-    press = int(sys.argv[6]) if sys.argv[5:] else 0
+    press = int(sys.argv[6]) if len(sys.argv) == 7 else 0
     if sys.argv[5:] and (sys.argv[5] != "start" or press <= 0):
         raise SystemExit(__doc__)
     pad = fight.Pad(run)

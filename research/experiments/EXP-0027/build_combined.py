@@ -78,11 +78,11 @@ the select screen (CAM-018, EXP-0056): a grown ``SELECT.Z`` gives her
 portrait and small sprite beret banks of their own, red with the arcade suit
 greens when the classic mark is set. ``--select-cue off`` with
 ``--cammy-shin off`` reproduces the EXP-0054 image.
-``--map-beret on`` (the default with classic Cammy) gives classic Cammy her
+``--map-beret on`` (default with ``--select-cue on``) gives classic Cammy her
 red beret on the next-battle map (CAM-019, EXP-0059): the EXP-0051 overlay
 dispatcher in ``0.BIN`` also accepts the map figure's base ``0x8800``, read
 as P1. ``--map-beret off`` keeps EXP-0051's dispatcher.
-``--hud-beret on`` (the default with classic Cammy) gives classic Cammy her
+``--hud-beret on`` (default with ``--select-cue on``) gives classic Cammy her
 red beret in the timer portrait (CAM-020, EXP-0060): the fight HUD block in
 ``0.BIN`` draws its eight sprites from a table and, after a classic side's
 face, draws the face's rows 0-11 again through a look-up table that sends
