@@ -3892,3 +3892,14 @@ frame through the transition. One repeat selected Chun-Li. With host input
 providers disabled all ten selected arcade captures reproduced byte for
 byte. D-096 records the matched regions. The [profile](docs/cammy_art_profile.md)
 keeps the sampled Gold colours separate from a proposed glove ramp.
+
+## 2026-12-22 — Cammy arcade endings (ART-012)
+
+[EXP-0082](research/experiments/EXP-0082/README.md) captured X-Men vs.
+Street Fighter and Alpha 3 from assisted clears. Zero opponent life worked
+in X-Men. In Alpha 3 zero left the fight running and FFFF stalled at KO.
+One life plus attacks advanced the route. A held direction cycled initials
+over the portrait in the pilot. Releasing inputs and entering initials
+removed that interference. D-097 records the frame comparisons. The
+[profile](docs/cammy_art_profile.md) keeps character construction and
+colour guidance separate from scene directions and raw measurements.

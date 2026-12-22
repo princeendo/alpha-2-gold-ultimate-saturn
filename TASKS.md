@@ -287,3 +287,7 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   from X-Men vs. Street Fighter, Alpha 3 and Gold. [EXP-0081](research/experiments/EXP-0081/README.md)
   verifies ten arcade frames and four existing Saturn references. Local
   illustrated guide and ZIP in build/EXP-0081. Art selection remains open.
+- **ART-012 · DONE** — [EXP-0082](research/experiments/EXP-0082/README.md)
+  captured both European arcade endings including Alpha 3’s story credits.
+  [Cammy’s profile](docs/cammy_art_profile.md) separates style from posing.
+  Silent clips and a 30-image reference packet are in build/EXP-0082.

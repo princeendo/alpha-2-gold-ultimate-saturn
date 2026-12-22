@@ -101,19 +101,17 @@ def measure(im):
 def package():
     path = OUT / "cammy-references.zip"
     guide = Path("docs/cammy_art_profile.md").read_text()
+    guide += "\n## Portrait and sprite gallery\n"
     for key in SOURCES:
-        guide = guide.replace(f"**{key} ·", f"![{key}]({key}.png)\n\n**{key} ·")
-    guide = guide.replace(
-        "**A4 →", "![A4](A4.png) ![A2](A2.png) ![A3](A3.png)\n\n**A4 →"
-    )
-    guide = guide.replace(
-        "**G1** is",
-        "![G1](G1.png) ![G2](G2.png) ![G3](G3.png) ![G4](G4.png)\n\n**G1** is",
-    )
+        guide += f"\n**{key}**\n\n![{key}]({key}.png)\n"
     with ZipFile(path, "w", ZIP_DEFLATED) as z:
         guide_zip = guide.replace(
             "../research/experiments/EXP-0081/README.md", "experiment.md"
         )
+        guide_zip = guide_zip.replace(
+            "../research/experiments/EXP-0082/README.md", "endings.md"
+        )
+        z.write(Path(__file__).parent.parent / "EXP-0082/README.md", "endings.md")
         z.writestr("cammy_art_profile.md", guide_zip)
         z.write(Path(__file__).with_name("README.md"), "experiment.md")
         for name in ("cammy_ending_prompts.md", "ending_art_profile.md"):
