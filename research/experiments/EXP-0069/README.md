@@ -208,7 +208,8 @@ Commands are in [Reproduction](#reproduction).
   `over-none/clear-vs0a.mc0` (`entry-r27/`): it reached the name entry.
 - **Start.** Round 28 made `figures.py` drop a shot due three frames after the press, on which
   it stopped (now `22a1d495…ace9bbfd`, 4,291 B). `start-r28/`, by hand on the image from
-  `over-none/fight1-active.mc0` with `start 317`: the continue was accepted, all shots taken.
+  `over-none/fight1-active.mc0` with `start 317`: the continue was accepted, and every
+  shot due while that screen lasted was taken.
 - These runs replace seven sets on earlier images, kept in `first/` (before review
   round 17, `08ce6d40…5687b005`), `second/` (before round 20,
   `4da2ff71…a5f72601`), `third/` (before round 21, `121426b6…8d37811a`),

@@ -1,14 +1,12 @@
 """Builder checks for the CAM-027 --winner-beret option (EXP-0065)."""
 
 import argparse
-import sys
 from importlib import import_module
 from pathlib import Path
 
 import pytest
 
 build_combined = import_module("research.experiments.EXP-0027.build_combined")
-NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
 
 
 def test_cammy_refuses_the_winner_beret_without_classic() -> None:
@@ -104,38 +102,6 @@ def test_build_components_passes_the_option_to_cammy(
         {}, Path("w"), Path("p"), "combined", winner_beret=on
     )
     assert seen == [on]
-
-
-@pytest.mark.parametrize("on", [True, False])
-def test_the_option_reaches_the_winner_pack(
-    monkeypatch: pytest.MonkeyPatch, on: bool
-) -> None:
-    """cammy() builds the pack from winner_cells' cells and patches it."""
-    if not NWD.exists():
-        pytest.skip("needs the NWD assembler")
-    arcade = import_module("research.experiments.EXP-0025.build_arcade")
-    winner = import_module("research.experiments.EXP-0065.winner_beret")
-    files = dict.fromkeys((arcade.CLDEMOW, arcade.BISON_PACK), b"")
-    files[build_combined.PROGRAM] = b"program"
-    portrait = Path(__file__)  # any file: portrait_cells is a stub
-    monkeypatch.setattr(arcade, "check_frame_offset", lambda data: None)
-    monkeypatch.setattr(arcade, "portrait_cells", lambda *a: "cells")
-    monkeypatch.setattr(arcade, "build_pack", lambda pack, program, c: (c, []))
-    monkeypatch.setattr(winner, "winner_cells", lambda c: c + " moved")
-    monkeypatch.setattr(winner, "patch_pack", lambda pack, program: pack + " patched")
-    seen = []
-
-    def stop(program: bytes) -> None:
-        frame = sys._getframe(1)
-        seen.append(frame.f_locals["pack"])
-        raise LookupError
-
-    monkeypatch.setattr(arcade, "pack_transfers", stop)
-    with pytest.raises(LookupError):
-        build_combined.cammy(
-            files, portrait, "default", demo="final", classic=True, winner_beret=on
-        )
-    assert seen == ["cells moved patched" if on else "cells"]
 
 
 changes = import_module("research.experiments.EXP-0065.changes")

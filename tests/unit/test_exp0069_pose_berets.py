@@ -166,6 +166,7 @@ NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm
         "--pose-berets",
         "--figure-colours",
         "--portrait-beret",
+        "--cammy-shin",
         "--winner-beret",
         "--hud-beret",
         "--map-beret",
@@ -198,7 +199,7 @@ def test_main_applies_the_option(
         return {}
 
     def build_components(*args: Any) -> list[Any]:
-        seen.extend([args[11], args[13]])
+        seen.extend(args[11:14])
         return []
 
     monkeypatch.setattr(reader, "disc_files", lambda *a: dict.fromkeys(names, b""))
@@ -211,15 +212,15 @@ def test_main_applies_the_option(
     monkeypatch.setattr(figure, "build", lambda program: program + b"figure")
     monkeypatch.setattr(figure, "patch_cont", lambda pack: b"cont")
     argv = ["build", "s", "o", "missing", "w", "p", "--select-cue", "off"]
-    argv += ["--cammy-ending", "off", "--classic-cammy", "on", option, value]
+    argv += ["--cammy-ending", "off", "--classic-cammy", "on"]
+    argv += ["--cammy-shin", "off", option, value]
     monkeypatch.setattr("sys.argv", argv)
     # Past the options, main opens the catalogue, which does not exist.
     with pytest.raises(FileNotFoundError):
         combined.main()
     on = option if value == "on" else None
-    assert seen == [
-        on == f"--{n}" for n in ("winner-beret", "portrait-beret", "pose-berets")
-    ]
+    flags = ("--winner-beret", "--cammy-shin", "--portrait-beret", "--pose-berets")
+    assert seen == [on == flag for flag in flags]
     want = {combined.PROGRAM: b"merged " + (on.encode() if on in chain else b"")}
     if on == "--portrait-beret":
         want = {combined.PROGRAM: b"merged face", face.PACK: b"demomerged face"}

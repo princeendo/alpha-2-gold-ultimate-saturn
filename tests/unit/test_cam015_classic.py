@@ -145,11 +145,31 @@ def test_append_files_relocates_a_grown_stock_file(
     pvd[80:88] = arcade.both_endian(11)
     rows = record(b"A.Z;1", 5, 3) + record(b"B.Z;1", 6, 2)
     track = FakeTrack({1: bytes(pvd), 2: rows.ljust(2048, b"\0"), 5: b"abc"})
-    starts = build.append_files(track, [], {"A.Z": b"x" * 3000})
+    data = bytes(i // 7 % 251 for i in range(3000))  # no two sectors alike
+    starts = build.append_files(track, [], {"A.Z": data})
     assert starts == {"A.Z": 10}
     got = list(arcade.directory_records(track.read(2)))
     assert [arcade.identifier(r) for r in got] == [b"A.Z;1", b"B.Z;1"]
     assert got[0][2:18] == arcade.both_endian(10) + arcade.both_endian(3000)
     assert got[1] == record(b"B.Z;1", 6, 2)
-    assert track.read(10) == b"x" * 2048 and track.read(11)[:952] == b"x" * 952
+    assert (track.read(10) + track.read(11))[:3000] == data
     assert track.read(1)[80:88] == arcade.both_endian(13)
+
+
+def test_append_files_writes_a_new_file_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    arcade = import_module("research.experiments.EXP-0025.build_arcade")
+    for name, value in (
+        ("PVD", 1), ("DIRECTORY", range(2, 3)), ("TAIL", 10),
+        ("TRACK_END", 11), ("VOLUME_END", 11),
+    ):  # fmt: skip
+        monkeypatch.setattr(arcade, name, value)
+    pvd = bytearray(2048)
+    pvd[80:88] = arcade.both_endian(11)
+    rows = record(b"A.Z;1", 5, 3) + record(b"C.Z;1", 6, 2)
+    track = FakeTrack({1: bytes(pvd), 2: rows.ljust(2048, b"\0")})
+    data = bytes(i // 7 % 251 for i in range(3000))  # no two sectors alike
+    assert build.append_files(track, [("B.Z", data, "A.Z;1")]) == {"B.Z": 10}
+    got = list(arcade.directory_records(track.read(2)))
+    assert [arcade.identifier(r) for r in got] == [b"A.Z;1", b"B.Z;1", b"C.Z;1"]
+    assert got[1][2:18] == arcade.both_endian(10) + arcade.both_endian(3000)
+    assert (track.read(10) + track.read(11))[:3000] == data

@@ -3523,3 +3523,11 @@ three frames after the press, and that no test noticed when the grown files were
 from the stock files or P2 got P1's file; both are fixed. The records reviewer found a
 wrong run date for `sixth/` and that `C590` was never judged in EXP-0051. The game files
 did not change. Clean rounds: still zero.
+
+Review round 29 (EXP-0066 to EXP-0069, on `da73c17`): the code and records reviewers had
+no findings. The scripts reviewer found builder faults that no test noticed: the place and
+length of the patch blocks, the WINNER cell lists, files written to several sectors, and,
+without the disc, options that `cammy()` ignores. `test_patch_bytes.py` now pins every
+beret patch by address, length and digest, checked against the EXP-0069 image, and runs
+`cammy()` on stubs; 19 such faults were tried and all fail a test. The game files did not
+change. Clean rounds: still zero.
