@@ -91,7 +91,7 @@ cart and 4 MiB.
 | Input | SHA-256 | Bytes |
 |---|---|---|
 | `EXP-0027/build_combined.py` (now) | `0c2b07a1…d250cdf3` | 38,858 |
-| `EXP-0054/ending.py` (now) | `6a763350…dbaef31e` | 23,055 |
+| `EXP-0054/ending.py` (now) | `432b8922…07997121` | 23,119 |
 | `EXP-0054/offline.py` | `ed4e76e5…feeb8e37` | 1,898 |
 | `assets/cammy_ending/scripts/preview.py` | `739d1802…62a9f57d` | 4,549 |
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |

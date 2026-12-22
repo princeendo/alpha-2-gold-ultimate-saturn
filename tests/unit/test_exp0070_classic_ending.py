@@ -156,6 +156,13 @@ def test_build_gives_each_fighter_her_or_his_own_pictures(
     merged = b"other" + program[5:]
     looks = [[0x8001, 0x8002, 0x8003], [0x8004, 0x8005, 0x8006]]
     out = ending.build(files, merged, *looks, True)
+    # Every byte, so that no later edit changes the files unnoticed. If a change is
+    # meant, check it in the emulator and update these.
+    assert {n: hashlib.sha256(d).hexdigest()[:16] for n, d in out.items()} == {
+        ending.PACK: "3678309dbc1d39f9",
+        "ENDING.Z": "4241f7d276a64619",
+        "0.BIN": "5682f14e1d275266",
+    }
     data, patched = out["ENDING.Z"], out["0.BIN"]
     assert patched[:5] == b"other"
     stub = ending.u32(patched, ending.LOADER_LITERAL, BASE) - ending.ENDING_BASE
@@ -308,6 +315,23 @@ def test_recolour_leaves_blues_paler_than_each_areas_limit(
         picture = np.full((100, 100, 3), blue, np.uint8)
         out = art.recolour(picture, panel)[int(y * 100), int(x * 100)]
         assert (out == picture[0, 0]).all() == (saturation < limit)
+
+
+@pytest.mark.parametrize(
+    ("panel", "digest"),
+    [(0, "49be081647746612"), (1, "c7c4b6b8a55e1d31"), (2, "e37255347375ec12")],
+)
+def test_recolour_keeps_every_shade_limit_and_box(panel: int, digest: str) -> None:
+    """A checksum over blues of every hue, saturation and brightness in every
+    place. If a change is meant, look at the panels and update it."""
+    np = pytest.importorskip("numpy")
+    art = import_module("research.experiments.EXP-0070.classic_art")
+    n = np.arange(500 * 500).reshape(500, 500)
+    top = n * 7919 % 256
+    low = top * (n * 104729 % 101) // 100
+    middle = low + (top - low) * (n * 1299709 % 97) // 96
+    out = art.recolour(np.stack([low, middle, top], 2).astype(np.uint8), panel)
+    assert hashlib.sha256(out.tobytes()).hexdigest()[:16] == digest
 
 
 def test_each_panel_gets_its_own_areas(monkeypatch: pytest.MonkeyPatch) -> None:

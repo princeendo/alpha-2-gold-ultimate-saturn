@@ -3626,3 +3626,12 @@ areas. The `ending.build()` test now loads the pack through each fighter's list 
 back every pixel, pattern name and palette of the panels, for classic, regular Cammy and the
 stock banks for `0A` and `18`. 37 injected faults, the earlier ones included, are all
 caught. No game or builder code changed. Clean rounds for this change: still zero.
+
+Review round 41 (on `f2b5a70`): the game-code reviewer had no findings. The records reviewer
+found an old false comment in EXP-0054's `ending.py` (Bison's list reads the whole pack, not
+six chunks); corrected. The test reviewer found that the recolour's shades and hue limit
+could change unnoticed. The tests now hold checksums of the recolour of a synthetic picture
+for each panel, and of the three files `ending.build()` makes from synthetic ones. 51
+injected faults, the earlier ones included, are all caught. Only a comment changed in the
+builder's code, and the default build still gives `1288acc7…946dc699`. Clean rounds for this
+change: still zero.

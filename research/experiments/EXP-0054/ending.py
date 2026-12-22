@@ -9,7 +9,8 @@ Design (draft plan 2026-12-10, route A chosen by Colin; EXP-0052, EXP-0053):
   copy of Bison's scene routine whose message list and timing lists are
   Cammy's.
 - The stock directory has no room for a new file, so ENDING0A.PAK grows: its
-  stock bytes stay first (Bison and ID 18 read only those six chunks), and
+  stock bytes stay first (Bison and ID 18 use only those six chunks; their list
+  sends the rest to VRAM that only Cammy's cells use), and
   Cammy's transfer list reads them too, then four more chunks that overwrite
   what differs: her cells after chunk 1, the NBG0 plane (the three panels
   where Bison's scenes look through the window: scene 1 rows 800-911, scene

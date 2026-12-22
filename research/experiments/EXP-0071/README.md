@@ -41,7 +41,7 @@ use; the panels keep every pixel; Bison's ending is the same; full runs reach th
 | Input | SHA-256 | Bytes |
 |---|---|---|
 | `EXP-0027/build_combined.py` | `0c2b07a1…d250cdf3` | 38,858 |
-| `EXP-0054/ending.py` | `6a763350…dbaef31e` | 23,055 |
+| `EXP-0054/ending.py` | `432b8922…07997121` | 23,119 |
 | `EXP-0054/offline.py` | `ed4e76e5…feeb8e37` | 1,898 |
 | `EXP-0070/run.sh` | `08d82223…630b11e2` | 1,316 |
 | `EXP-0070/check_panels.py` | `c311a982…3c65d094` | 1,416 |
@@ -49,7 +49,7 @@ use; the panels keep every pixel; Bison's ending is the same; full runs reach th
 | `EXP-0071/palettes.py` | `4bc8600d…067e75b3` | 2,303 |
 | `EXP-0071/frames.py` | `df6a7cee…0d8e7b98` | 1,393 |
 
-Review round 38 changed only comments and docstrings in `build_combined.py` (as built
+Review rounds 38 and 41 changed only comments and docstrings in `build_combined.py` (as built
 `27b92d9f…1fb68bc1`, 38,719 B), `ending.py` (`f63445b7…93bdaf2e`, 23,016 B)
 and `palettes.py` (as run `ef036632…3e0ccaeb`, 2,308 B); the default build
 still gives this image.
