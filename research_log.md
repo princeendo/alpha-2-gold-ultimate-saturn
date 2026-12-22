@@ -3452,3 +3452,14 @@ EXP-0051 overlays. The scripts reviewer found that the check for the GAME OVER s
 tracked script relies on one) and that no test covered a pose box replacing an
 EXP-0051 box. The image was rebuilt and every EXP-0069 run repeated. Clean rounds:
 still zero.
+
+Review round 21 (EXP-0066 to EXP-0069, on `f8c7b25`): the code reviewer found two
+beret pixels past a braid still green in `C62C` (sixteen EXP-0051 overlays are now
+corrected; the README lists the 25 frames whose small green patches stay). The records
+reviewer found that human `+0xE6` is one higher than the perfect-round count in three
+later runs, against the lead recorded in EXP-0066, and a stale `figures.py` hash. The
+code settles the rule: both writers add 1 when the winner's life is 144. A logged
+replay showed the time-over writer running twice in one round. The scripts reviewer
+found that `check_banks.py` ignored the suit colour and that `figures.py … start`
+passed when Start was ignored; both now fail. The image was rebuilt and every
+EXP-0069 run repeated. Clean rounds: still zero.

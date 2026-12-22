@@ -122,7 +122,8 @@ Rounds are decided by debugger writes of life and the round timer
   `fight1-active.mc0`, into the `late-*` folders. `pose/pose.log` logs the
   record pointer `+0x18` on the image from the lost match to the end of GAME OVER (main state `1.7.0.0`; hand-run,
   script not kept). Round 17 made `figures.py` fail when GAME OVER is not
-  reached (now `dd0b48a8…87c8b8f9`, 3,967 B; run in EXP-0069).
+  reached, round 19 refuse a missing frame number, and round 21 `start` fail when
+  the continue is not accepted (now `f37d051e…618e3e42`, 3,954 B; run in EXP-0069).
 
 | Evidence (`local/evidence/EXP-0068/`) | SHA-256 | Bytes |
 |---|---|---|

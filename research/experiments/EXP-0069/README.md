@@ -19,12 +19,13 @@ A static check of all 376 entries against the EXP-0068 image found three gaps:
   that have an overlay elsewhere. No other array is longer than 64. The array
   holds the poses she takes while an opponent throws her (seen below).
 - The automatic beret rule finds nothing in `BE00`, `BE10`, `C300`, `C5C4`,
-  `C810` and `D628`, where a few beret pixels show. EXP-0051 also left seven
+  `C810` and `D628`, where 4 to 43 beret pixels show. EXP-0051 also left seven
   frames stock as hidden or unclear that show 6 to 13 of them: `CA78`, `CA84`,
   `CC30`, `CC58`, `D2CC`, `D32C` and `D39C`.
-- In fifteen frames EXP-0051's overlay is wrong. It colours a thigh stripe
+- In sixteen frames EXP-0051's overlay is wrong. It colours a thigh stripe
   (`C310`, a standing kick), a sleeve (`CABC CB10 CAD0 CB28`, and in
-  part `BE2C`) or the suit (`C31C CC0C CE8C D180`), or misses beret pixels (`CA04 C0CC C344 CEE4 D4D0`).
+  part `BE2C`) or the suit (`C31C CC0C CE8C D180`), or misses beret pixels (`CA04 C0CC C344 C62C
+  CEE4 D4D0`).
 
 Hypothesis: raising the limit and giving those frames hand-drawn beret boxes, as
 EXP-0051 did for six others, makes the beret red in all these poses and changes
@@ -40,9 +41,9 @@ the game changes.
 
 | File | Control | Image | Change |
 |---|---|---|---|
-| `PL1E0.Z` | `78a10df2…976bb9fb` (104,077 B) | `f5df6885…fce669a5` (108,824 B) | P1: 812 record frame offsets (126 records gain an overlay; the rest follow moved entries), new entries and layouts, grown cell table |
-| `PL1E1.Z` | `06580492…bfe51725` (104,077 B) | `4e03e73a…2724cde9` (108,824 B) | P2: the same |
-| `PL1E_CHA.BIN` | `e324b062…e8ebda56` (415,190 B) | `3f5fb8b2…cac3087b` (415,103 B) | Overlay cells from file offset `0x62A20` (404,000) on |
+| `PL1E0.Z` | `78a10df2…976bb9fb` (104,077 B) | `f70e31f6…cf1f1efd` (108,824 B) | P1: 812 record frame offsets (126 records gain an overlay; the rest follow moved entries), new entries and layouts, grown cell table |
+| `PL1E1.Z` | `06580492…bfe51725` (104,077 B) | `a58d2d52…493ea56d` (108,824 B) | P2: the same |
+| `PL1E_CHA.BIN` | `e324b062…e8ebda56` (415,190 B) | `4b97159d…d354d882` (415,111 B) | Overlay cells from file offset `0x62A20` (404,000) on |
 
 In both Z files, only record frame offsets and the cell table's address change
 before the old table's start at `0x101F8`; `check_poses.py` compares every byte.
@@ -61,6 +62,7 @@ inside), drawn by eye on enlarged renders:
 | `C31C` | `(-14, -73, -7, -66)` |
 | `C344` | `(-2, -21, 0, -14)` |
 | `C5C4` | `(-43, -91, -32, -84)` |
+| `C62C` | `(15, -76, 24, -69)` |
 | `C810` | `(21, -87, 24, -85)` |
 | `CA04` | `(-40, -55, -28, -49)` |
 | `CA78` | `(35, -32, 37, -30)` |
@@ -106,14 +108,14 @@ overlay bank; full runs still reach the title.
 |---|---|---|
 | `EXP-0027/build_combined.py` | `f9d89054…244ad556` | 36,810 |
 | `EXP-0048/classic.py` | `5ddc9520…79470431` | 2,615 |
-| `EXP-0051/beret_hooks.py` | `ac8a5645…c2d0c224` | 18,066 |
-| `EXP-0068/figures.py` | `3dcf61a4…106c0dbd` | 3,973 |
+| `EXP-0051/beret_hooks.py` | `0c1cd9f9…8cb66ba0` | 18,098 |
+| `EXP-0068/figures.py` | `f37d051e…618e3e42` | 3,954 |
 | `EXP-0025/arcade_run.py` | `406a3189…5a8b6276` | 6,267 |
 | `EXP-0025/fight.py` | `fb645d1a…c982caa6` | 3,158 |
 | `EXP-0025/launch.sh` | `57215320…be1a9ecf` | 1,766 |
 | `EXP-0028/launch.sh` | `cc2face1…56ffe233` | 2,508 |
 | `build.sh` | `b7f8b233…07d2ad21` | 967 |
-| `check_poses.py` | `76d11e0d…5ece90e1` | 7,582 |
+| `check_poses.py` | `4b0add8f…09c12901` | 7,590 |
 | `thrown.py` | `c44c94ad…90c83ff9` | 4,200 |
 | `run.sh` | `6a9a5267…bfd24d46` | 1,762 |
 
@@ -144,11 +146,11 @@ Commands are in [Reproduction](#reproduction).
 
 ## Observed result and evidence
 
-- **Build.** Image Track 1 `121426b6…8d37811a`; control `31a0c727…f412d60b`, the
+- **Build.** Image Track 1 `a70c90e9…3f3bec9a`; control `31a0c727…f412d60b`, the
   EXP-0068 image. Only the three files above differ.
 - **Files.** `check_poses.py`: in each Z file all 1,114 records draw the stock
   pixels, 126 records gain an overlay (70 of the 74, and 56 others that name one
-  of the thirteen frames without one before), and the fifteen wrong frames changed.
+  of the thirteen frames without one before), and the sixteen wrong frames changed.
   In all, 82 frames gain an overlay in some record; 35 of them had one in others.
   Of the 350 frames that records name, 13 have none (`BARE` in the script). The
   largest that gains one has 37 parts; stock frames reach 64. It fails with the
@@ -175,39 +177,42 @@ Commands are in [Reproduction](#reproduction).
 - **GAME OVER.** Classic's beret stays red in the "lost" pose with no cart and
   4 MiB (`over-1480.png`); on the control it turns green. Regular Cammy is blue.
 - **Full runs.** All four `over` runs reached the title. Classic Cammy met Shin Akuma
-  in `over-4m` and in `second/over-none`.
-- These runs replace two sets on earlier images, kept in `first/` (before review
-  round 17, `08ce6d40…5687b005`) and `second/` (before round 20,
-  `4da2ff71…a5f72601`).
+  in `over-none` and `over-4m`.
+- These runs replace three sets on earlier images, kept in `first/` (before review
+  round 17, `08ce6d40…5687b005`) `second/` (before round 20,
+  `4da2ff71…a5f72601`) and `third/` (before round 21, `121426b6…8d37811a`).
+- `start/continue.log`: EXP-0068 `figures.py continue … start 400`, run by hand on
+  this image to try its round-21 check that the continue is accepted.
 
 | Evidence (`local/evidence/EXP-0069/`) | SHA-256 | Bytes |
 |---|---|---|
-| `build/build-image.log` | `c412ced8…0c39ab1c` | 13,759 |
+| `build/build-image.log` | `53350460…737637d9` | 13,759 |
 | `build/build-control.log` | `28ef8435…09d91207` | 13,761 |
-| `build/tracks.sha256` | `b4f9b0b0…c315f840` | 286 |
-| `check-poses.log` | `e9af8df6…e92a7bf2` | 851 |
-| `t00-none/thrown.log` | `181a0234…6b0b9f7e` | 104,680 |
-| `t09-none/thrown.log` | `3f752ce5…b02e2ba3` | 126,708 |
-| `t0c-4m/thrown.log` | `f3581beb…e15d79c4` | 138,102 |
-| `t00-control/thrown.log` | `7b2972ec…4d3e9e69` | 104,726 |
-| `t0c-control/thrown.log` | `d6d96458…979da39c` | 138,185 |
-| `t00-alpha/thrown.log` | `2d722849…00406c86` | 96,418 |
+| `build/tracks.sha256` | `1df4468c…2bf3aa75` | 286 |
+| `check-poses.log` | `d9dafd64…55fb2e8f` | 856 |
+| `t00-none/thrown.log` | `314ea0a6…9350c8ee` | 104,680 |
+| `t09-none/thrown.log` | `df262d89…880510b3` | 126,708 |
+| `t0c-4m/thrown.log` | `20d79b4c…f2d65371` | 138,102 |
+| `t00-control/thrown.log` | `b46527c7…00721aa9` | 104,726 |
+| `t0c-control/thrown.log` | `88fa8d53…7c5220f6` | 138,185 |
+| `t00-alpha/thrown.log` | `24048f16…1af07869` | 96,418 |
 | `t00-none/t-6CA8.png` | `3e96f69c…2015dacc` | 18,497 |
 | `t00-control/t-6CA8.png` | `c2e86422…44581d0d` | 18,502 |
 | `t0c-4m/t-6CA8.png` | `115ee5ab…c1b5b1a7` | 18,460 |
 | `t09-none/t-6AF8.png` | `44160f11…3f65b139` | 18,985 |
-| `over-none/over.log` | `0da9afed…44c022c0` | 14,346 |
+| `over-none/over.log` | `d9c85a2b…c24be72c` | 14,352 |
 | `over-none/over-1480.png` | `ddba4ad4…6681469c` | 6,422 |
-| `over-none/observe.log` | `de38b496…0bc92650` | 24,426 |
-| `over-4m/over.log` | `13492965…a4696982` | 14,348 |
+| `over-none/observe.log` | `f1d069ec…dcda6a91` | 26,898 |
+| `over-4m/over.log` | `62cd60f5…ac8275a8` | 14,346 |
 | `over-4m/over-1480.png` | `ddba4ad4…6681469c` | 6,422 |
-| `over-4m/observe.log` | `fdbd9e75…13f5b5b8` | 26,505 |
-| `over-cammy/over.log` | `1b835b41…c294fe79` | 14,184 |
+| `over-4m/observe.log` | `366279ab…c8a48921` | 27,505 |
+| `over-cammy/over.log` | `64378faf…fa977d4a` | 14,188 |
 | `over-cammy/over-1480.png` | `49db02ed…1bef5066` | 6,417 |
-| `over-cammy/observe.log` | `57a7e27d…54a9d79b` | 27,304 |
-| `over-control/over.log` | `9428ee75…6ad724d2` | 14,276 |
+| `over-cammy/observe.log` | `725a67f5…840fd195` | 24,133 |
+| `over-control/over.log` | `3c8fd8c9…37607195` | 14,274 |
 | `over-control/over-1480.png` | `29d802a5…880942c6` | 6,407 |
-| `over-control/observe.log` | `c9fff0ca…78f099fb` | 27,001 |
+| `over-control/observe.log` | `958a100b…3efd2063` | 26,828 |
+| `start/continue.log` | `cd9e38a5…807793d9` | 8,038 |
 
 ## Conclusion and uncertainty
 
@@ -218,6 +223,10 @@ Mednafen for the cases above.
 - Left stock: `C590` (her arm covers the beret; at most a few pixels) and the
   frames that hide it (`C8F8 CAD0 CB28 D18C D1A0 D234 D26C`). The BD14–BD80 frames show the
   intro coat's hood, not the beret.
+- In 25 frames (`BCE8 BCF4 C290 C328 C344 C350 C364 C370 C52C C54C C560 C590 C6C4
+  C6D8 C6F4 C780 C7B8 CA38 CA44 CC98 CE98 CED8 D4F8 D64C D84C`) small patches of
+  the suit's colours (1 to 24 pixels) near the head stay green. By eye most are
+  sleeve, collar or suit; the smallest (one to three pixels) cannot be told apart.
 - `CCF0` and `CCFC` are Cammy frames that no record names; they stay stock.
 - The boxes are judgements by eye, not data from the game.
 - Not covered: throws by the other fighters, a thrown P1 (`PL1E0.Z` is checked

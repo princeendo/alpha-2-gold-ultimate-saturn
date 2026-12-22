@@ -283,6 +283,8 @@ watches (the `grep` in Reproduction).
 | `cammy-none-2-cont/after.log` | `ce1754b7…3d2559f6` | 5,877 |
 | `cammy-none-2/shin-m01.png` | `23601e20…2f388a8d` | 20,197 |
 | `cammy-none-2/shin-m02.png` | `16d2bdc9…c2183b60` | 20,922 |
+| `e6-67-vs04/e6.log` | `1c052487…e9297af3` | 3,347 |
+| `e6-r18-vs0e/e6.log` | `ea7d1beb…bd36af3f` | 3,342 |
 | `cammy-none/select.log` | `8b8352ff…e28809a0` | 147 |
 | `cammy-none-2/select.log` | `900912f5…d097aa87` | 147 |
 | `cammy-extram4/select.log` | `9c221afe…068e41a9` | 147 |
@@ -342,14 +344,21 @@ and the title; when `+0xE6` was 2 (`cammy-none`) the check ran and declined
 stock fighter with `+0xE6` < 3 was run).
 On the control it was not called at the traced eighth-fight checks, even
 with `+0xE6` = 6. `+0xE6`
-appears to count perfect rounds, a lead from
-[EXP-0044](../EXP-0044/README.md): in all five `clear` legs it equals the
-number of the first 14 rounds (seven fights) that ended with P1 life still
-144 (2, 3, 10, 6 and 7, counted from `observe.log` by the last command in
-Reproduction). EXP-0044 logged two writers in rounds won
-perfect, `PC=0607B818` (time over) and `PC=0607B0DE` (KO); the condition
-they write under, and whether there are others, is open, so this is not
-confirmed. The win-on-time method (debugger writes, see Procedure) left it
+is raised in two places, by a static reading of the battle code in a saved state:
+the KO win routine `0x0607B0B4` (write `0x0607B0DE`) and the time-over one
+`0x0607B7E2` (write `0x0607B818`). Each adds 1 when the winner's life word `+0x5C`
+is `0x90` (144); [EXP-0044](../EXP-0044/README.md) logged both. In the five first `clear` legs it
+equals the number of the first 14 rounds (seven fights) that ended with P1 life
+still 144 (2, 3, 10, 6 and 7, counted from `observe.log` by the last command in
+Reproduction). In three later runs it is one higher: `cammy-none-r18` (7 against
+6), EXP-0067 `cammy-none` (9 against 8) and EXP-0068 `classic-none` (6 against 5).
+A replay of the EXP-0067 fight where it rose by 3, from its checkpoint
+`clear-vs04` with writes to `+0xE6` logged (`e6-67-vs04/e6.log`), shows why there:
+the time-over routine ran twice in the second round (frames 1066 and 1095), with
+life 144 both times. A replay of the `cammy-none-r18` fight (`e6-r18-vs0e/`) went
+differently and did not raise it. So it can exceed the number of perfect rounds.
+Why the routine runs twice, whether that needs the win-on-time writes, and
+whether there are other writers is open. The win-on-time method (debugger writes, see Procedure) left it
 between 2 and 10. After a loss to Shin Akuma and a continue she
 went on to the Bison demo and Bison, and Shin Akuma was not offered again;
 both `+0x1C` = `01` and human `+0xD3` = `01` were observed at that check,
@@ -365,7 +374,7 @@ both recorded `1E` faults on that path (D-033's BDMUS name, EXP-0042's
 
 Not covered: Cammy as P2 or a challenger joining (`arcade_run.py` selects
 P1 only), classic Cammy (same ID; she has since met him with 4 MiB, EXP-0067, and
-with no cart, EXP-0068 `classic-none` and EXP-0069 `second/over-none`), a stock
+with no cart, EXP-0068 `classic-none` and EXP-0069 `over-none`), a stock
 fighter's continue after losing to Shin Akuma, a run where the rival check
 fires at the eighth fight, the `+0x8C` path (Shin Akuma chosen at once at
 any fight's check, with mask `0x30042210`, so Cammy would get `+0x8B` =
@@ -429,6 +438,15 @@ print(len(d), sorted({i // 2352 for i in d}))' \
   "build/EXP-0066/image/Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
 # -D skip: each leg's keys.fifo would block a plain recursive grep
 /usr/bin/grep -D skip -rlE '06036E(B4|BC|C4|CC)' local/evidence/EXP-0066 || echo none
+```
+
+The two `+0xE6` replays (EXP-0066 `e6_trace.sh`; the first runs used a copy of it
+without the argument check):
+
+```sh
+x=research/experiments/EXP-0066/e6_trace.sh
+bash $x local/evidence/EXP-0066/e6-67-vs04 EXP-0067 local/evidence/EXP-0067/cammy-none clear-vs04
+bash $x local/evidence/EXP-0066/e6-r18-vs0e EXP-0066 local/evidence/EXP-0066/cammy-none-r18 clear-vs0e
 ```
 
 Perfect rounds among the first 14 rounds of each `clear` leg (state

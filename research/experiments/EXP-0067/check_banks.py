@@ -6,7 +6,8 @@ The log's name (classic, p2cammy, rival, ...) says which marks it must show and
 which portraits it must hold (``WANT``). For every VS shot of a Cammy side and
 every exchange shot that draws her portrait, the beret bank must be drawn. With
 mark 0 it equals her second palette bank (so she draws as before); with mark 1
-its indices 9-15 are the reds, and the palette bank's 9-15 the collar greens.
+its indices 9-15 are the reds, the palette bank's 9-15 the collar greens, and
+indices 10-15 of her first palette bank the green sweater (not so with mark 0).
 Prints a count per log; exits 1 on a mismatch, a wrong mark or a missing
 portrait.
 """
@@ -47,31 +48,32 @@ def main() -> None:
             name, _, ids, _, marks = lines[0].split()
             banks = {f[1]: f[2] for f in map(str.split, lines) if f[0] == "bank"}
             if name == "vs":
-                sides = [(0, "6B", "6E"), (1, "70", "73")]
+                sides = [(0, "6B", "6D", "6E"), (1, "70", "72", "73")]
             elif name.startswith("demo") and "'76'" in lines[1]:
-                sides = [(0, "7F", "76")]
+                sides = [(0, "7F", "75", "76")]
             else:
                 continue
             if marks != want_marks:
                 bad += 1
                 print("WRONG MARKS", path, name, marks)
-            for side, beret, collar in sides:
+            for side, beret, suit, collar in sides:
                 if ids[2 * side : 2 * side + 2] != "1e":
                     continue
                 if f"'{beret}'" not in lines[1]:
                     bad += 1
                     print("NO BERET BANK", path, name, side)
                 red, green = banks[beret], banks[collar]
+                sweater = banks[suit][40:] == words(select.SWEATER)
                 if marks[2 * side : 2 * side + 2] == "01":
                     ok = red[36:] == words(select.BERET)
                     ok = ok and green[36:] == words(select.COLLAR)
-                    ok = ok and red[:36] == green[:36]
+                    ok = ok and red[:36] == green[:36] and sweater
                 else:
-                    ok = red == green
+                    ok = red == green and not sweater
                 found[name.rstrip("0123456789")] += 1
                 if not ok:
                     bad += 1
-                    print("MISMATCH", path, name, side, red, green)
+                    print("MISMATCH", path, name, side, red, banks[suit], green)
         if found["vs"] != want_vs or (want_demo and not found["demo"]):
             bad += 1
             print("MISSING PORTRAITS", path, found)
