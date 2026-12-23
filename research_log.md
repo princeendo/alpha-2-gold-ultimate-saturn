@@ -3941,3 +3941,55 @@ enlarged by pixel repetition to a shorter side of at least 448. The
 `build/cammy-prompts-v3/package.py` checks each source digest, the crop
 round trip, the image numbering and the shared paragraph. The enlargement
 is untested against the generator. No picture was generated.
+
+## 2026-12-22 — Second independent prompt and reference pass (ART-015)
+
+Audited the ART-014 (`500a165`) prompts, reference PNGs (`build/cammy-prompts-v3`)
+and four-panel plan against the 86 stock stills and `EXP-0054/ending.py`.
+Four `192 × 112` panels match the stock roster median/mode (7 of 18 endings,
+including M. Bison `0A`, hold 4 stills) and fit inside `ENDING0A.PAK`'s
+runtime VDP2/CRAM budget (`43,008` of `95,104` free cell bytes before
+`0x40000`, `19` of `79` free 16-colour banks per panel; D-099), with
+`CAM-035` resolved in code by shortening the final window clip height from
+128 to 112 rows.
+
+Style-leakage findings in `v3`:
+- Picture 03 attached raw `cammy-2.png` (`1642 × 958`, `113,923` colours,
+  `0.0%` RGB444, `sat = 0.493`) in Slot 1 at `4×` the pixel area of the
+  rendering authority and left its bolted metal neck restraint collar
+  unaddressed in text.
+- `01-Gold-Cammy.png` (`464 × 640`, portrait) was `32.2%` `#000000` with 15
+  off-grid (`0x0C`-offset) VS-backdrop dither colours, `0.776` foreground
+  saturation and a bright `#F01000` glove (`y >= 150` in `G1`). Connected-
+  component inspection showed Cammy's upper-body sprite (`(0, 30, 116, 150)`)
+  is 100% `RGB444` except for 16 enclosed `#000000` eye-lash/pupil pixels
+  (D-099).
+- Pixel scales and canvas ratios mixed `7×` (`02-Gold-glass.png`, which still
+  contained the second scientist at `x >= 204`), `4×` (`3:2` `Bison 04` and
+  portrait `G1`), and `1×` (`cammy-2.png`).
+- The shared style paragraph's open-eye / heavy-nose-plane sentence fought
+  closed eyes in Pictures 01 and 03, Bison's visor-shadowed pupil-less eyes
+  in Picture 02, and smooth female cheek planes, while plain-text `"no pure
+  white"` risked greying `#F0F0F0` bolts and floodlight.
+
+Changes, approved by Colin (`build/cammy-prompts-v4`, keeping `v2` and `v3`):
+- Slot 1 in all four folders is now a `768 × 448` (`12:7`, `4×`) stock Bison
+  still (`Bison 04` cropped `(0, 0, 192, 112)` in 01 and 03; `Bison 02` in 02
+  and 04).
+- `Gold-Cammy.png` crops `G1` to `(0, 30, 116, 150)` (above the red glove),
+  replaces the `6,197`-pixel border-connected VS backdrop with `#303050`
+  slate and maps the 16 enclosed `#000000` eye pixels to `#001060` (`4×` =
+  `464 × 480`, 25 `RGB444` colours).
+- `Chair-layout.png` moves to Slot 3 of Picture 03 as a `192 × 112` (`4×` =
+  `768 × 448`) 23-colour `RGB444` blockout (`0.68×` saturation, `#000000` to
+  `#101030`), and Prompt 03 explicitly includes the metal restraint collar.
+- `Gold-glass.png` crops `Birdie 04` to `(140, 0, 203, 64)` (`4×` =
+  `252 × 256`), excluding the second figure cleanly, and Prompt 04 keeps
+  slate-lavender laboratory walls outside the green glass for Classic Cammy
+  separation.
+- Refined the shared style paragraph (`~50` total colours on a 12-bit
+  palette, tinted darks, `#F0F0F0` off-white cap, compact features with clean
+  skin planes) in [docs/cammy_ending_prompts.md](docs/cammy_ending_prompts.md)
+  and aligned [docs/cammy_art_profile.md](docs/cammy_art_profile.md).
+  Verified all digests, `RGB444` bounds and ZIP members via
+  `build/cammy-prompts-v4/package.py`. No new artwork or game image built.

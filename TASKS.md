@@ -300,3 +300,15 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   Alpha 3, X-Men and Rose 01 attachments are dropped. References are cropped
   and pixel-enlarged in build/cammy-prompts-v3 (v2 kept). No picture has
   been generated from them. Generation, selection and implementation remain open.
+- **ART-015 · DONE** — Second independent style and four-panel review of the
+  ART-014 prompts ([docs/cammy_ending_prompts.md](docs/cammy_ending_prompts.md),
+  [docs/cammy_art_profile.md](docs/cammy_art_profile.md)). Confirmed four-panel
+  VDP2/CRAM headroom (`43,008` of `95,104` free cell bytes; `19` of `79` free
+  16-colour banks per panel) and a `112`-row window-clip plan for `CAM-035`.
+  Standardized all references to a uniform `4×` `RGB444` grid without pure
+  black (`build/cammy-prompts-v4`, keeping `v2` and `v3`): Slot 1 in every
+  folder is a `768 × 448` (`12:7`) stock Bison authority still, `G1` is
+  isolated from the VS backdrop and lower glove onto `#303050` slate,
+  `Birdie 04` trims the second figure, and `cammy-2.png` is demoted to Slot 3
+  as a muted 23-colour `192 × 112` layout blockout. Generation, selection and
+  implementation remain open.

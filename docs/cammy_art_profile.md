@@ -30,7 +30,7 @@ These are proposed ramps in light-to-dark order. The first three use colours sam
 
 ## Reusable style prompt
 
-> Draw Cammy in the muted, sculpted pixel art of a Street Fighter Alpha 2 Gold Saturn ending. Broad cheeks, short rounded chin, heavy upper eyelids, small blue irises. One swept blonde forelock, twin plaits built from bold gold and amber shapes, a shallow folded blue cap, high blue collar, slim gold tie and segmented red-orange guards. Use one-pixel outlines in a dark shade of the local colour and four or five hard-edged shading steps per material. Keep the figure’s colours consistent across scenes. Simplify small details until the face and silhouette read at 192 × 112. Leave the composition and expression to the scene description.
+> Draw Cammy in the muted, sculpted pixel art of a Street Fighter Alpha 2 Gold Saturn ending (~50 total colours on a 12-bit RGB444 palette, replacing pure black with deep indigo or slate darks and capping highlights at #F0F0F0 off-white). Broad smooth cheeks with clean skin planes, short rounded chin, sharp dark upper eyelids and small blue irises when her eyes are open. One swept blonde forelock, twin plaits built from bold gold and amber shapes, a shallow folded blue cap, high blue collar, slim gold tie and segmented red-orange guards. Use one-pixel outlines in a dark shade of the local colour that break where tones already separate forms, and four or five hard-edged shading steps per material. Keep the figure’s hue identity consistent across scenes while tempering saturation to the room’s lighting. Simplify small details until the face and silhouette read at 192 × 112. Leave the composition and expression to the scene description.
 
 ## Reference index
 
