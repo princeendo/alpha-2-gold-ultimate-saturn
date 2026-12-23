@@ -4042,3 +4042,13 @@ and returned through credits and ranking to title. The no-cart Bison
 control also returned to title and 64 replay frames matched EXP-0071.
 No SH-2 exceptions logged. Physical Saturn remains untested. The
 three-panel control rebuilt EXP-0071 Track 1 byte for byte.
+
+## 2026-12-22 · QA-004 and QA-005 · Full 0.1.0 rebuild on macOS
+
+[EXP-0064](research/experiments/EXP-0064/README.md#macos-rebuild--2026-12-22)
+rebuilt the release from the six pinned inputs in a fresh clone. Track 1,
+patch and ZIP matched the 2026-12-07 originals byte for byte, and the four
+decoder faults and prototype conflict behaved as expected. The first run
+stopped at `build` because the `sor_collection_saturn` sector encoder was
+an undocumented dependency. The release guide now names it and the wrapper
+checks for it before building. No game changes.

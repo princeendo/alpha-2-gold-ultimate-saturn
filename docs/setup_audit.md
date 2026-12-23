@@ -1,7 +1,8 @@
 # Project setup and release audit · 2026-12-12
 
 **The Windows setup and repack checks now pass.** The full disc rebuild
-still needs private inputs and verification on the original macOS host.
+passed on the original macOS host on 2026-12-22
+([EXP-0064](../research/experiments/EXP-0064/README.md#macos-rebuild--2026-12-22)).
 
 ## Verification after remediation
 

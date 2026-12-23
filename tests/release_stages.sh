@@ -5,10 +5,10 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 mkdir -p "$root/build"
 test_dir=$(mktemp -d "$root/build/release-stages.XXXXXXXX")
 script=research/experiments/EXP-0036/release.sh
-mkdir -p "$test_dir/project/${script%/*}" "$test_dir/night_warriors_deluxe/tools/sh2"
+mkdir -p "$test_dir/project/${script%/*}" "$test_dir/night_warriors_deluxe/tools/sh2" "$test_dir/sor_collection_saturn/tools/disc"
 cp "$root/$script" "$test_dir/project/$script"
 cd "$test_dir/project"
-touch ../night_warriors_deluxe/tools/sh2/asm.py
+touch ../night_warriors_deluxe/tools/sh2/asm.py ../sor_collection_saturn/tools/disc/iso_to_bin.py
 export GOLD_SOURCE_ZIP="$PWD/fixture.zip"
 touch "$GOLD_SOURCE_ZIP"
 cat > invenv.sh <<'SH'
@@ -32,6 +32,13 @@ for stage in build patch fresh check faults; do
     [[ $status == 17 ]] || { cat "$stage.log"; exit 1; }
 done
 MODE=conflict bash "$script" build
+mv ../sor_collection_saturn ../absent
+if MODE=conflict bash "$script" build > missing.log 2>&1; then
+    echo "Unexpected pass without the sector encoder" >&2
+    exit 1
+fi
+grep -F "Missing sor_collection_saturn sector encoder" missing.log
+mv ../absent ../sor_collection_saturn
 for mode in unrelated success output; do
     if MODE=$mode bash "$script" build; then
         echo "Unexpected pass for $mode" >&2

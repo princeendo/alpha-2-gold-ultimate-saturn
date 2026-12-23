@@ -129,7 +129,9 @@ xdelta3 must be on the path; see the [patching tools guide](../docs/patching_too
 for Windows setup and synthetic verification.
 
 Set `GOLD_SOURCE_ZIP` to the original ZIP for fresh extraction. The
-builder reads `../night_warriors_deluxe/tools/sh2/asm.py`. The full
+builder reads `../night_warriors_deluxe/tools/sh2/asm.py` and
+`../sor_collection_saturn/tools/disc/iso_to_bin.py`
+([revisions](../research/experiments/EXP-0064/README.md#macos-rebuild--2026-12-22)). The full
 script also needs `unzip` and `cmp`. Use a fresh build tree with no
 previous stage outputs. Run the input check before rebuilding. It
 checks all six local files against the EXP-0035 sizes and SHA-256 values.

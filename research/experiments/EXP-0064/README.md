@@ -121,3 +121,51 @@ failed separately when run with missing inputs in an isolated export.
 The [synthetic stage tests](../../../tests/release_stages.sh) propagated
 exit 17 through every logging pipeline and distinguished the expected
 prototype conflict from unrelated failure, success or leftover output.
+
+## macOS rebuild · 2026-12-22
+
+QA-004 and QA-005. Prediction: the pinned inputs rebuild the release image,
+patch and ZIP byte for byte on the original build host.
+
+macOS 26.7.3, uv 0.11.7, Python 3.13.13, NumPy 2.5.5, SciPy 1.18.1,
+xdelta3 3.2.2. Fresh clone at `844ff7e451e492d42c5732c36717349d2782ae25`
+under `build/QA-005/project`, with copies of the six inputs and links to two
+read-only, MIT-licensed sibling repositories:
+
+| Sibling file | Checkout revision | Git blob |
+| --- | --- | --- |
+| `night_warriors_deluxe/tools/sh2/asm.py` | `876cd71192cd0c6e6df979bf402169d14db3471d` | `1ab1d1e799123fbba88819a46b5282883bcae574` |
+| `sor_collection_saturn/tools/disc/iso_to_bin.py` | `95247a5a2c1908389e4b49a9cee9b7dfd5ecab56` | `9734b274f21d6f406a831c840bd89a3b929cae04` |
+
+The sector encoder blob is the one used in [EXP-0006](../EXP-0006/README.md).
+
+**First run failed.** Only the assembler was linked. The image build stopped
+with `No module named 'iso_to_bin'` and the wrapper exited 1 at `build`
+without running later stages. The release guide and the wrapper had named
+only the assembler. The wrapper now checks for both files before building.
+This check was added after the passing run and is covered by the
+[synthetic stage tests](../../../tests/release_stages.sh).
+
+**Second run passed**, in a new clone with both siblings. All five stages
+exited 0 in 112 seconds.
+
+| Output | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Track 1 | 481282704 | `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136` |
+| `alpha_2_gold_ultimate.Track1.xdelta` | 8316849 | `df25ab05b2c8126a3a63f9f64d67d0e36833f21f900d2744c087c044e5ddd35f` |
+| `alpha_2_gold_ultimate_0.1.0_xdelta.zip` | 8044289 | `8ef518ebf0df4f846d09133acfdda4fc17a7e5b54a6fc03c39d94bf991a52548` |
+
+`cmp` found the patch and ZIP equal to the 2026-12-07 originals. The
+generated record equals the tracked one. The original ZIP
+(`0f8b03f48421219441e40ca233db984470218c5f3222f74e0ad379556b455979`)
+was extracted afresh, and the package applied to it gave all three expected
+components. The prototype build gave the expected conflict, and the four
+bad inputs gave the expected decoder errors. The source tracks were
+unchanged afterwards. Logs are in `local/evidence/EXP-0036/run.rPWIm3F7`
+(failed) and `run.6QjYMZuB` (passed).
+
+This covers the 0.1.0 image only. No emulator or console run was made; the
+image is the one already covered by [EXP-0035](../EXP-0035/README.md).
+
+To reproduce, follow the [release guide](../../../release/README.md#rebuild-the-patch-from-this-repository)
+in a fresh clone whose parent folder holds both siblings.

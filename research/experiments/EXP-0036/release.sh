@@ -46,6 +46,9 @@ stage_build() {
     [[ -f ../night_warriors_deluxe/tools/sh2/asm.py ]] || {
         echo "Missing Night Warriors Deluxe assembler" >&2; return 1
     }
+    [[ -f ../sor_collection_saturn/tools/disc/iso_to_bin.py ]] || {
+        echo "Missing sor_collection_saturn sector encoder" >&2; return 1
+    }
     [[ ! -e $out/release && ! -e $out/prototype ]] || {
         echo "Use fresh release and prototype paths" >&2; return 1
     }
