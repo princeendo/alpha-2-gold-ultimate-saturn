@@ -1,5 +1,6 @@
 """Six fight colours for both Cammys (CAM-021)."""
 
+import argparse
 import itertools
 import struct
 from importlib import import_module
@@ -177,3 +178,12 @@ def test_ending_stub_writes_the_chosen_words(mark: int, choice: int) -> None:
 def test_ending_entries_are_hers_only() -> None:
     for classic in (False, True):
         assert {panel for panel, *_ in ec.entries(classic)} == {0, 2, 3}
+
+
+def test_colours_default_on_only_with_every_classic_feature() -> None:
+    builder = import_module("research.experiments.EXP-0027.build_combined")
+    args = argparse.Namespace(**dict.fromkeys(builder.COLOUR_NEEDS, "on"))
+    assert builder.default_colours(args) == "on"
+    for name in builder.COLOUR_NEEDS:
+        older = argparse.Namespace(**{**vars(args), name: "off"})
+        assert builder.default_colours(older) == "off"

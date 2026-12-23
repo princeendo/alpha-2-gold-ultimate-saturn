@@ -16,7 +16,7 @@ case "$version" in
         ;;
     0.2.0)
         exp=EXP-0085
-        options=(--cammy-demo final)
+        options=(--cammy-demo final --colours off) # colours came later (CAM-021)
         target=384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9
         zip_hash=9ba2ed7fe803183cb1539ff55b99e19cac24bd62952bcea7a9e22cda74705b46
         ;;

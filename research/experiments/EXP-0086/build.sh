@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The default build with six colours. usage: build.sh NAME [OPTION...] -> build/EXP-0086/NAME
+# The default build, with six colours per Cammy. usage: build.sh NAME [OPTION...] -> build/EXP-0086/NAME
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
 name=$1

@@ -1,7 +1,7 @@
 # EXP-0086 — More costume colours for both Cammys
 
 Task: CAM-021
-Status: IN_PROGRESS
+Status: DONE
 Confidence: confirmed in Mednafen 1.32.1 on every Arcade screen and in Versus
 fights, for the colours listed under Results. Not run on a physical Saturn.
 
@@ -15,6 +15,8 @@ set? Which colours, and what has to change?
 - Classic uses the SSF2 colour set.
 - Classic uses the first six; the mauve and teal sets are left out, since
   there are six face buttons.
+- The new colours are on by default. 0.2.0 stays as it is; its recipe passes
+  `--colours off`.
 - Regular uses the Alpha 3 set. X-Men vs. Street Fighter was the first idea,
   but has nothing new (below).
 
@@ -73,8 +75,7 @@ during a last step that has been removed from the script.
 
 The first plan was to extend the VRAM table. It was dropped: every other screen
 that indexes by `+0xCC` would have read past her two palettes. Instead
-[fight_colours.py](fight_colours.py) (`build_combined --colours on`, off by
-default) keeps `+0xCC` at 0 or 1 and stores the 0-5 choice at slot `+0x11E`,
+[fight_colours.py](fight_colours.py) (`build_combined --colours on`) keeps `+0xCC` at 0 or 1 and stores the 0-5 choice at slot `+0x11E`,
 which no stock code uses. A screen without the change shows a stock palette.
 
 | Button | X | A | Y | B | Z | C |

@@ -4080,7 +4080,8 @@ rebuilt, repackaged and rechecked. Nothing was published.
 
 Colin chose the SSF2 set for Classic and Alpha 3's for Regular.
 [EXP-0086](research/experiments/EXP-0086/README.md) added them behind
-`--colours on`; the default image is still 0.2.0's. The first plan, longer
+`--colours`, then turned them on by default at Colin's request. 0.1.0 and 0.2.0
+still rebuild byte for byte. The first plan, longer
 palette tables, was dropped because other screens index them by the stock
 variant. The choice has its own byte instead. Two faults were found by looking
 at shots: a PC-relative load in a delay slot gave P1 the other beret, and a

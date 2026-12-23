@@ -161,12 +161,14 @@ a successful control. It stops before publishing. The following commands
 illustrate the main steps for diagnosis. Use the wrapper for all checks.
 
 ```bash
-# 1. Build the release image (Track 1 must be 384e1511…1d1b9).
+# 1. Build the release image (Track 1 must be 384e1511…1d1b9). The six colours
+#    per Cammy (CAM-021) are newer than 0.2.0, so they are turned off here.
 ./invenv.sh python -B \
   -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
   build/EXP-0085/release local/evidence/EXP-0003/track1-files.json \
   local/evidence/EXP-0005/final-isolated/run.wav \
-  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin --cammy-demo final
+  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
+  --cammy-demo final --colours off
 # 2. Make the patch. It is encoded twice, decoded, and compared.
 ./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0085/release \
   --expect 384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9 \

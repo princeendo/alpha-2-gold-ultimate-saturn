@@ -147,9 +147,11 @@ her green suit and red beret after she is confirmed, until the first fight
 ``--map-beret`` dispatcher, and an unused cell in ``SELECT.PAK`` and
 ``SELECT_S.PAK`` holds her beret. ``--confirm-beret off`` reproduces the
 EXP-0083 image; the reproductions named above need it too.
-``--colours on`` (default off, in progress) gives each Cammy six fight colours,
+``--colours on`` (the default when every feature in ``COLOUR_NEEDS`` is on, so an
+older recipe that turns one off is unchanged) gives each Cammy six fight colours,
 one per button (CAM-021, EXP-0086), also shown on the select screen after the
 confirm, maps, VS, exchanges, WINNER, continue, name entry and endings.
+``--colours off`` reproduces the EXP-0085 image, release 0.2.0.
 """
 
 import argparse
@@ -698,6 +700,26 @@ def fill_defaults(args: argparse.Namespace) -> None:
         args.cammy_shin = "on" if args.cammy_demo == "final" else "off"
 
 
+COLOUR_NEEDS = [
+    "select_cue",
+    "map_beret",
+    "hud_beret",
+    "start_cue",
+    "winner_beret",
+    "portrait_beret",
+    "figure_colours",
+    "pose_berets",
+    "confirm_beret",
+    "classic_ending",
+    "four_panels",
+]
+
+
+def default_colours(args: argparse.Namespace) -> str:
+    """After every other default is filled."""
+    return "on" if all(getattr(args, n) == "on" for n in COLOUR_NEEDS) else "off"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("source", type=Path)
@@ -728,7 +750,7 @@ def main() -> None:
     parser.add_argument("--ending-palettes", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--confirm-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
-    parser.add_argument("--colours", choices=CAMMY_ENDING, default="off")
+    parser.add_argument("--colours", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
@@ -757,6 +779,8 @@ def main() -> None:
         args.four_panels = args.ending_palettes
     if args.four_panels == "on" and args.ending_palettes != "on":
         parser.error("--four-panels on needs --ending-palettes on")
+    if args.colours is None:
+        args.colours = default_colours(args)
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
