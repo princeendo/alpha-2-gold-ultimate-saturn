@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mednafen legs on the 0.2.0 candidate. usage: [QA=EXP-NNNN] qa.sh NAME ...
+# Mednafen legs on the 0.2.0 candidate. usage: [QA=EXP-NNNN] [RELEASE=X.Y.Z] qa.sh NAME ...
 #   LOOK-CART          cold boot, select LOOK, win every round to the title,
 #                      then 6,000 attract frames
 #   select-CART        EXP-0029 selection gate in every mode, cold boot
@@ -127,7 +127,7 @@ for name in "$@"; do
     [[ ! -e $run && ! -e $ev/$name.log ]] || { echo "$name exists" >&2; exit 2; }
     case $name in
         select-*) leg=(bash research/experiments/EXP-0029/select_gate.sh "$cue" "$ev" "$cart"
-            0.2.0 --expect cammy) ;;
+            "${RELEASE:-0.2.0}" --expect cammy) ;;
         p2-*) leg=(bash research/experiments/EXP-0035/versus_p2.sh "$cue" "$run" "$cart") ;;
         routes-*) leg=(bash research/experiments/EXP-0028/vs_routes.sh "$cue" "$ev" "$cart") ;;
         mirror-*) leg=(mirror "$run" "$cart") ;;

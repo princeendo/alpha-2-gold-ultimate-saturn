@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Release candidates: 0.1.0 (REL-001, the default) and 0.2.0 (REL-003, EXP-0085).
-# usage: [RELEASE=0.2.0] release.sh [STAGE ...]
+# Release candidates: 0.1.0 (REL-001, the default), 0.2.0 (REL-003, EXP-0085)
+# and 0.3.0 (REL-004, EXP-0087).
+# usage: [RELEASE=0.3.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
@@ -19,6 +20,12 @@ case "$version" in
         options=(--cammy-demo final --colours off) # colours came later (CAM-021)
         target=384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9
         zip_hash=9ba2ed7fe803183cb1539ff55b99e19cac24bd62952bcea7a9e22cda74705b46
+        ;;
+    0.3.0)
+        exp=EXP-0087
+        options=(--cammy-demo final --colours on)
+        target=2fdc8f135e07f05e98904204e07073581a5b99524051fea419d69a015a4bf8c7
+        zip_hash=d009681fb49d6b3ff7e26df4c7aa503f94fb8b6548bf12bfeb83cd94dd4e4917
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;
 esac

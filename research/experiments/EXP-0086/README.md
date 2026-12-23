@@ -175,5 +175,5 @@ All four clears returned to the title with no SH-2 exception logged.
 
 - The red glove in the corner of the WINNER and VS portraits keeps the stock
   red in every colour.
-- Training and Dramatic Battle are not run with the new colours.
+- Training is not run with the new colours yet ([EXP-0087](../EXP-0087/README.md)).
 - Not run on a physical Saturn.
