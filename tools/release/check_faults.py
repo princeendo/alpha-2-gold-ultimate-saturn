@@ -34,8 +34,7 @@ def expect_failure(source: Path, patch: Path, output: Path, reason: str) -> None
         raise ValueError(f"{output.name}: expected exit 1 and {reason!r}")
 
 
-def check(source: Path, patch: Path, work: Path) -> None:
-    record = REPO_ROOT / "release/alpha_2_gold_ultimate_v0.1.0.json"
+def check(source: Path, patch: Path, work: Path, record: Path) -> None:
     expected = track_patch(json.loads(record.read_text()))
     for item in COMPONENTS:
         if sha256_file(source / item.filename) != item.sha256:
@@ -63,9 +62,14 @@ def main() -> None:
     parser.add_argument("source", type=Path)
     parser.add_argument("patch", type=Path)
     parser.add_argument("scratch_parent", type=Path)
+    parser.add_argument(
+        "--record",
+        type=Path,
+        default=REPO_ROOT / "release/alpha_2_gold_ultimate_v0.1.0.json",
+    )
     args = parser.parse_args()
     with TemporaryDirectory(dir=args.scratch_parent) as folder:
-        check(args.source, args.patch, Path(folder))
+        check(args.source, args.patch, Path(folder), args.record)
 
 
 if __name__ == "__main__":

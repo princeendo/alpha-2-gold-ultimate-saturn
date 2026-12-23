@@ -46,7 +46,8 @@ class Pad:
 
     def advance(self, frames: int) -> None:
         self.agent.frames(frames)
-        self.agent.wait_halted(timeout=30)
+        # Host seconds. 600 frames took over 30 s on a loaded host (EXP-0084).
+        self.agent.wait_halted(timeout=300)
 
     def keys(self, names: str, pressed: int) -> None:
         for name in names.split("+"):

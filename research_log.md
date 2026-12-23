@@ -4052,3 +4052,14 @@ decoder faults and prototype conflict behaved as expected. The first run
 stopped at `build` because the `sor_collection_saturn` sector encoder was
 an undocumented dependency. The release guide now names it and the wrapper
 checks for it before building. No game changes.
+
+## 2026-12-22 · REL-003 · 0.2.0 release candidate
+
+Colin chose a new version over releasing 0.1.0.
+[EXP-0084](research/experiments/EXP-0084/README.md) packaged the default
+build unchanged as 0.2.0. The round trip and Mednafen checks passed, after
+repeating legs that stopped on a 30 s host wait or a missing old image.
+Reviewing the screenshots found a cosmetic defect that earlier audits
+missed: Classic Cammy's figure is blue and purple until the first fight.
+It has been in builds since EXP-0061. Filed as CAM-037 and listed in the
+release guide. Nothing was published.

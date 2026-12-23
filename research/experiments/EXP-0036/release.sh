@@ -1,21 +1,36 @@
 #!/usr/bin/env bash
-# Frozen REL-001 candidate. Run stages once in order, in a fresh build tree.
+# Release candidates: 0.1.0 (REL-001, the default) and 0.2.0 (REL-003).
+# usage: [RELEASE=0.2.0] release.sh [STAGE ...]
+# Run stages once in order, in a fresh build tree.
 set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo"
-version=0.1.0
+version=${RELEASE:-0.1.0}
 stem=alpha_2_gold_ultimate
-target=7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136
-zip_hash=8ef518ebf0df4f846d09133acfdda4fc17a7e5b54a6fc03c39d94bf991a52548
+case "$version" in
+    0.1.0)
+        exp=EXP-0036
+        options=(--cammy-demo skip)
+        target=7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136
+        zip_hash=8ef518ebf0df4f846d09133acfdda4fc17a7e5b54a6fc03c39d94bf991a52548
+        ;;
+    0.2.0)
+        exp=EXP-0084
+        options=(--cammy-demo final)
+        target=9f83816080df48606be1d90795ca4755c339d8626e684d2df335c5ba66021684
+        zip_hash=fc6671867bb30e4c539724348353f279096c2e6953a8069afad2add9d166659a
+        ;;
+    *) echo "Unknown release: $version" >&2; exit 2 ;;
+esac
 disc="Street Fighter Collection (USA) (Disc 2)"
 track="$disc (Track 1).bin"
 zip_source=${GOLD_SOURCE_ZIP:-$HOME/Downloads/alpha_2_base/$disc.zip}
-out="$repo/build/EXP-0036"
+out="$repo/build/$exp"
 rel="$repo/build/release"
 record="release/${stem}_v$version.json"
 package="$rel/v$version/${stem}_${version}_xdelta.zip"
-mkdir -p local/evidence/EXP-0036 "$out" "$rel"
-ev=$(mktemp -d local/evidence/EXP-0036/run.XXXXXXXX)
+mkdir -p "local/evidence/$exp" "$out" "$rel"
+ev=$(mktemp -d "local/evidence/$exp/run.XXXXXXXX")
 echo "Logs: $ev"
 
 verify() {
@@ -38,7 +53,7 @@ build() {
         local/evidence/EXP-0003/track1-files.json \
         local/evidence/EXP-0005/final-isolated/run.wav \
         local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
-        --cammy-demo skip "$@" > "$ev/build-$name.log" 2>&1
+        "${options[@]}" "$@" > "$ev/build-$name.log" 2>&1
 }
 
 stage_build() {
@@ -99,7 +114,7 @@ stage_check() {
 stage_faults() {
     verify "$package" "$zip_hash"
     ./invenv.sh python -B -m tools.release.check_faults "$out/fresh" \
-        "$out/roundtrip/package/$stem.Track1.xdelta" "$out"
+        "$out/roundtrip/package/$stem.Track1.xdelta" "$out" --record "$record"
 }
 
 (( $# )) || set -- build patch fresh check faults

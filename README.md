@@ -22,7 +22,7 @@ images, BIOS files, and extracted assets stay in local storage.
 - **Playable Cammy in Arcade.** Check whether the Saturn fighter can run
   through Arcade from selection to completion. The development build now
   includes her [four-panel ending](assets/cammy_ending/README.md) in both
-  Alpha and Classic colours. The 0.1.0 candidate uses the earlier credits route.
+  Alpha and Classic colours, as does the 0.2.0 release candidate.
 
 The patch base is *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`),
 which contains *Alpha 2 Gold*. The initial arcade BGM reference is *Street
@@ -36,7 +36,7 @@ compare against stock Saturn Gold before choosing changes.
 
 ## Patch Files
 
-The [release guide](release/README.md) describes the 0.1.0 xdelta patch: the
+The [release guide](release/README.md) describes the 0.2.0 xdelta patch: the
 exact source image and hashes, how to apply it, what was tested, and its
 known limits. The patch has passed its round trip but is not published
 yet. Patch files stay out of the repository.

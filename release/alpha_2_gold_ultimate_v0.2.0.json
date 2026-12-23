@@ -1,0 +1,32 @@
+{
+ "tool": "tools.disc.make_patch",
+ "ra_md5": "ee7d1c9a5dd5dfbbfe3bcc1bede79fec",
+ "xdelta3_version": "3.2.2",
+ "xdelta3_encode_flags": "-e -9 -S none -A -W 16777216 -f",
+ "patches": [
+  {
+   "component": "Street Fighter Collection (USA) (Disc 2) (Track 1).bin",
+   "patch": "alpha_2_gold_ultimate.Track1.xdelta",
+   "patch_size": 9213811,
+   "patch_sha256": "9ef0beccee0b56ef08facbb9596da095151b582e048782e2ef3ecdcfa4f0a807",
+   "source_size": 472573248,
+   "source_sha256": "75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9",
+   "target_size": 482769168,
+   "target_sha256": "9f83816080df48606be1d90795ca4755c339d8626e684d2df335c5ba66021684",
+   "deterministic": true,
+   "round_trip": true
+  }
+ ],
+ "unchanged_components": [
+  {
+   "component": "Street Fighter Collection (USA) (Disc 2) (Track 2).bin",
+   "size": 8662416,
+   "sha256": "77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2"
+  },
+  {
+   "component": "Street Fighter Collection (USA) (Disc 2).cue",
+   "size": 250,
+   "sha256": "a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345"
+  }
+ ]
+}

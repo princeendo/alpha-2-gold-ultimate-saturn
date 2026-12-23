@@ -1,6 +1,6 @@
 [project]
 name = "alpha-2-gold-ultimate-saturn"
-version = "0.1.0"
+version = "0.2.0"
 description = "Research tooling for Street Fighter Alpha 2 Gold Ultimate on Sega Saturn"
 readme = "README.md"
 requires-python = ">=3.12"

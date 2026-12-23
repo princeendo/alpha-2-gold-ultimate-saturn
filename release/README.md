@@ -1,6 +1,6 @@
 # Release Patch: Street Fighter Alpha 2 Gold Ultimate (Saturn)
 
-This folder describes the 0.1.0 patch for *Street Fighter Alpha 2 Gold* on
+This folder describes the 0.2.0 patch for *Street Fighter Alpha 2 Gold* on
 the Sega Saturn, as shipped on *Street Fighter Collection* (USA), Disc 2
 (`T-1222H V1.000`): what it changes, how to apply it, what was tested, and
 how to rebuild it.
@@ -8,15 +8,17 @@ how to rebuild it.
 **The patch files are not in the repository.** Their bytes include
 game-derived data. The package is built under ignored `build/` and is
 published only as a release asset.
-[`alpha_2_gold_ultimate_v0.1.0.json`](alpha_2_gold_ultimate_v0.1.0.json) is
+[`alpha_2_gold_ultimate_v0.2.0.json`](alpha_2_gold_ultimate_v0.2.0.json) is
 the patch record (hashes, sizes, xdelta3 version and flags), which is
-metadata only. [EXP-0036](../research/experiments/EXP-0036/README.md) holds
-the round trip and failure cases behind this guide.
+metadata only. [EXP-0084](../research/experiments/EXP-0084/README.md) holds
+the build, round trip, failure cases and checks behind this guide.
 
-**Status.** The package passed its round trip on 2026-12-07. It has not
-been published, and nobody has applied this package and run the result on
-a console. The image it produces is byte for byte the image that passed
-HW-002. Physical sign-off of the package is Colin's.
+**Status.** The package passed its round trip on 2026-12-22. It has not
+been published, and this image has not run on a console.
+0.1.0, an earlier candidate without the later Cammy work, was never
+published. Its [record](alpha_2_gold_ultimate_v0.1.0.json) and
+[experiment](../research/experiments/EXP-0036/README.md) are kept, and it
+can still be rebuilt.
 
 ## What the Patch Changes
 
@@ -32,10 +34,16 @@ HW-002. Physical sign-off of the package is Colin's.
   Rose against Ryu restores the stock mix.
 - **Cammy.** She is selectable from a cold boot with no unlock: in Arcade
   and Training on the M. Bison cell (press Start twice), and on a CAMMY
-  row at the end of the Versus list. Her Arcade run goes through Charlie
-  and Bison to her own WINNER screen and the stock credits and ranking.
-  Her Arcade fights play their stage's music; Versus and Training keep
-  her theme. Survival and Akuma keep the stock roster.
+  row at the end of the Versus list. Her Arcade fights play their stage's
+  music; Versus and Training keep her theme. Survival and Akuma keep the
+  stock roster.
+- **Classic Cammy.** A third Start press on the M. Bison cell, or one on
+  the CAMMY row in Versus, selects Cammy in her green SSFII colours with a
+  red beret and no super meter.
+- **Cammy's Arcade story.** Her run has the exchange with M. Bison before
+  the final, Dhalsim as her rival and Shin Akuma, both under the stock
+  conditions, and a four-picture ending in the selected colours before the
+  stock credits.
 
 ## Apply the Patch
 
@@ -55,12 +63,12 @@ HW-002. Physical sign-off of the package is Colin's.
    windows with Adler-32 checksums), so other VCDIFF patchers should read
    it, but none has been tried.
 
-3. **The package** `alpha_2_gold_ultimate_0.1.0_xdelta.zip` (8,044,289
+3. **The package** `alpha_2_gold_ultimate_0.2.0_xdelta.zip` (8,846,255
    bytes, SHA-256
-   `8ef518ebf0df4f846d09133acfdda4fc17a7e5b54a6fc03c39d94bf991a52548`).
+   `fc6671867bb30e4c539724348353f279096c2e6953a8069afad2add9d166659a`).
    It holds `README.txt` and `alpha_2_gold_ultimate.Track1.xdelta`
-   (8,316,849 bytes, SHA-256
-   `df25ab05b2c8126a3a63f9f64d67d0e36833f21f900d2744c087c044e5ddd35f`).
+   (9,213,811 bytes, SHA-256
+   `9ef0beccee0b56ef08facbb9596da095151b582e048782e2ef3ecdcfa4f0a807`).
 
 ### Steps
 
@@ -71,8 +79,8 @@ xdelta3 -d -s "Street Fighter Collection (USA) (Disc 2) (Track 1).bin" alpha_2_g
 ```
 
 1. xdelta3 must finish without an error.
-2. Check the result. It must be 481,282,704 bytes with SHA-256
-   `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136`.
+2. Check the result. It must be 482,769,168 bytes with SHA-256
+   `9f83816080df48606be1d90795ca4755c339d8626e684d2df335c5ba66021684`.
 3. Put it in place of Track 1 under the original file name, so the CUE
    still finds it. Keep Track 2 and the CUE unchanged.
 
@@ -82,39 +90,43 @@ patch, xdelta3 3.2.2 exits with `target window checksum mismatch` (or
 incomplete `Track 1 patched.bin` behind. Delete that file. Applying the
 patch to an already patched Track 1 fails the same way.
 
-Track 1 grows by 3,703 sectors, to 204,627. The stock CUE names each track
+Track 1 grows by 4,335 sectors, to 205,259. The stock CUE names each track
 file and stays valid.
 
 ## What Was Tested
 
 | Where | What | Result |
 | --- | --- | --- |
-| Patch round trip (xdelta3 3.2.2, macOS) | The package applied to a fresh extraction of the original ZIP | Track 1, Track 2 and the CUE equal the hashes above and the verified build byte for byte ([EXP-0036](../research/experiments/EXP-0036/README.md)) |
-| Mednafen 1.32.1, no cart and 4 MiB | Every feature above on this Track 1 hash; the jab and the Cammy selection gate also with 1 MiB | Pass ([coverage table](../research/experiments/EXP-0035/README.md#coverage-table)) |
-| Mednafen 1.32.1, no cart and 4 MiB | The patched fresh copy from a cold boot: Cammy selection in every mode | Pass ([EXP-0036](../research/experiments/EXP-0036/README.md#emulator-check-of-the-patched-copy)) |
-| NTSC-J Saturn with a Satiator | This Track 1 hash, built directly (HW-002, 2026-12-06) | Reported as a pass by eye and ear, with no recording ([EXP-0034](../research/experiments/EXP-0034/README.md#physical-results-2026-12-06)) |
+| Patch round trip (xdelta3 3.2.2, macOS) | The package applied to a fresh extraction of the original ZIP | Track 1, Track 2 and the CUE equal the hashes above and the verified build byte for byte |
+| Mednafen 1.32.1, this Track 1 hash | Cammy selection, Versus, Gen Music, Zangief and Rose routes, continues, her rival, Shin Akuma and the endings | See the [coverage table](../research/experiments/EXP-0084/README.md#emulator-results) for the cartridge used in each check |
+| Mednafen 1.32.1, the 0.1.0 image | Jab pose counts and Rose's sample timing | Pass ([EXP-0035](../research/experiments/EXP-0035/README.md#coverage-table)). Not remeasured: the code and files behind them are [byte-identical in 0.2.0](../research/experiments/EXP-0084/README.md#what-changed-since-010) |
+| NTSC-J Saturn with a Satiator | The 0.1.0 image (HW-002, 2026-12-06) | Reported as a pass by eye and ear, with no recording ([EXP-0034](../research/experiments/EXP-0034/README.md#physical-results-2026-12-06)) |
 
-No burned disc, other optical-drive emulator, other emulator or other
-cartridge type has been tested.
+**0.2.0 has not run on a console.** No burned disc, other optical-drive
+emulator, other emulator or other cartridge type has been tested.
 
 ## Known Limits
 
-The release scope carries the nine
-[known exceptions](../research/experiments/EXP-0035/README.md#known-exceptions)
-from QA-001. In short:
-
-1. Hardware results are reports by eye and ear. No capture confirms the
-   six-pose jab or Rose's mirror samples on a console.
-2. A 1 MiB cartridge was run for the jab and the selection gate only.
-3. Zangief's Lariat can play 14, 15 or 16 key-ons depending on timing.
-4. `OPENING.Z` keeps an unpatched copy of a stock stage-overlay race.
-5. Saves with the Versus bits set, and hardware boots with an existing
-   save, are untested.
-6. Cammy has no ending story, secret challengers or pre-final boss demo.
-7. Gen Music covers Gen's stage only.
-8. Cammy as P2 and in a mirror was checked without contact between the
+1. **Classic Cammy's figure is miscoloured before the first fight.** From
+   confirming her in Arcade until that fight, including after a continue,
+   the small figure on the select screen and first opponent map is blue and
+   purple. Later maps, fights, portraits and the ending are correct
+   (CAM-037).
+2. The emulator Arcade clears were won by lowering the opponent's life with
+   the debugger. The run that met Dhalsim also set the rival counter that way.
+3. Cammy's Arcade story and ending were checked for player 1 only.
+4. Cammy as P2 and in a mirror was checked without contact between the
    fighters.
-9. The root directory's capacity is unmeasured (449 records fit).
+5. A 1 MiB cartridge was run for the selection gate on this image and the
+   jab on 0.1.0 only.
+6. Hardware results for the 0.1.0 features are reports by eye and ear. No
+   capture confirms the six-pose jab or Rose's mirror samples on a console.
+7. Zangief's Lariat can play 14, 15 or 16 key-ons depending on timing.
+8. `OPENING.Z` keeps an unpatched copy of a stock stage-overlay race.
+9. Saves with the Versus bits set, and hardware boots with an existing
+   save, are untested.
+10. Gen Music covers Gen's stage only.
+11. The root directory's capacity is unmeasured (450 records fit).
 
 The disc header that RetroAchievements hashes (the first 512 bytes of
 Track 1 sector 0 user data, MD5 `ee7d1c9a5dd5dfbbfe3bcc1bede79fec`) is
@@ -140,9 +152,10 @@ See the [setup audit](../docs/setup_audit.md) for remaining validation.
 
 ```bash
 ./invenv.sh python -B -m tools.release.check_inputs
-bash research/experiments/EXP-0036/release.sh
+RELEASE=0.2.0 bash research/experiments/EXP-0036/release.sh
 ```
 
+`RELEASE` defaults to 0.1.0, which rebuilds the earlier candidate.
 The five stages are `build`, `patch`, `fresh`, `check` and `faults`.
 The wrapper also requires the exact prototype conflict, compares two
 packages to each other and the candidate digest, checks the original
@@ -151,33 +164,33 @@ a successful control. It stops before publishing. The following commands
 illustrate the main steps for diagnosis. Use the wrapper for all checks.
 
 ```bash
-# 1. Build the release image (Track 1 must be 7671b4fd…c8136).
+# 1. Build the release image (Track 1 must be 9f838160…21684).
 ./invenv.sh python -B \
   -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
-  build/EXP-0036/release local/evidence/EXP-0003/track1-files.json \
+  build/EXP-0084/release local/evidence/EXP-0003/track1-files.json \
   local/evidence/EXP-0005/final-isolated/run.wav \
-  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin --cammy-demo skip
+  local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin --cammy-demo final
 # 2. Make the patch. It is encoded twice, decoded, and compared.
-./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0036/release \
-  --expect 7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136 \
-  --stem alpha_2_gold_ultimate --out-dir build/release/v0.1.0-patch \
-  --record build/release/v0.1.0-patch/generated.json
+./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0084/release \
+  --expect 9f83816080df48606be1d90795ca4755c339d8626e684d2df335c5ba66021684 \
+  --stem alpha_2_gold_ultimate --out-dir build/release/v0.2.0-patch \
+  --record build/release/v0.2.0-patch/generated.json
 # 3. Package the reproducible zip.
-./invenv.sh python -B -m tools.release.make_zips 0.1.0 build/release/v0.1.0 \
-  --record release/alpha_2_gold_ultimate_v0.1.0.json --patches build/release/v0.1.0-patch
+./invenv.sh python -B -m tools.release.make_zips 0.2.0 build/release/v0.2.0 \
+  --record release/alpha_2_gold_ultimate_v0.2.0.json --patches build/release/v0.2.0-patch
 # 4. Extract the original ZIP to a new folder, then check every component.
-mkdir build/EXP-0036/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0036/fresh || exit 1
+mkdir build/EXP-0084/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0084/fresh || exit 1
 # Use new dedicated scratch space. check_zips refuses existing or overlapping folders.
-./invenv.sh python -B -m tools.release.check_zips 0.1.0 build/release/v0.1.0 \
-  build/EXP-0036/roundtrip --record release/alpha_2_gold_ultimate_v0.1.0.json \
-  --source-dir build/EXP-0036/fresh
+./invenv.sh python -B -m tools.release.check_zips 0.2.0 build/release/v0.2.0 \
+  build/EXP-0084/roundtrip --record release/alpha_2_gold_ultimate_v0.2.0.json \
+  --source-dir build/EXP-0084/fresh
 ```
 
 ## Before Publishing
 
 Keep complete discs, tracks, BIOS files, and extracted assets out of the
 package. Publish the zip as a release asset and keep it out of Git
-history. The version label `0.1.0` is the project version. Changing it
+history. The version label `0.2.0` is the project version. Changing it
 changes `README.txt` and the zip's hash, but not the patch file. Tagging,
 the release notes, and the hardware check of a disc made from this
 package are still to do.
