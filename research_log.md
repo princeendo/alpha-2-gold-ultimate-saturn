@@ -4095,3 +4095,12 @@ Colin asked for a feasibility study first.
 Saturn Gold, whose engine has two fighter slots. It looks feasible with 4 MiB,
 in stages that can each stop the work. Rejected on the way: `0x0604FD84` is an
 effect pool, not a third slot, although it sits exactly one slot after P2.
+
+## 2026-12-23 · DRA-002 · A third fighter's code from the cartridge
+
+Colin approved stage 1. [EXP-0089](research/experiments/EXP-0089/README.md) ran a
+third, undrawn Cammy from the 4 MiB cartridge in four fights. The game kept full
+speed, so the stage passes in Mednafen. Mednafen's default free instruction
+fetches would have hidden the cost, so its full cache mode was used. The guess
+that new poses cause the heavy frames was only partly right. In the one profiled,
+the main CPU was waiting for the second CPU to unpack artwork.

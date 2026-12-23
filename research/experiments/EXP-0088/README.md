@@ -72,7 +72,9 @@ help here.
 
 ## Plan
 
-Each stage is its own experiment and can end the project.
+Each stage is its own experiment and can end the project. Stage 1 passed in
+Mednafen: [EXP-0089](../EXP-0089/README.md). It also corrects the CPU estimate
+above and finds that artwork unpacking on the second CPU is the likely limit.
 
 | Stage | Goal | Go on if |
 |---|---|---|
