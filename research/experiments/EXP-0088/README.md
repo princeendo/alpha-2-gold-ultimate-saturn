@@ -75,7 +75,8 @@ help here.
 Each stage is its own experiment and can end the project. Stage 1 passed in
 Mednafen: [EXP-0089](../EXP-0089/README.md). It also corrects the CPU estimate
 above and finds that artwork unpacking on the second CPU is the likely limit.
-Stage 2 passed too: [EXP-0090](../EXP-0090/README.md).
+Stage 2 passed too: [EXP-0090](../EXP-0090/README.md). So did stage 3:
+[EXP-0091](../EXP-0091/README.md).
 
 | Stage | Goal | Go on if |
 |---|---|---|

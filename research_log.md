@@ -4119,3 +4119,12 @@ a third Cammy in four fights at full speed in Mednafen. Unpacking her artwork on
 the main CPU missed a frame, and doing it on the second CPU within the frame left
 as little as 2.5% spare, so she is shown one frame late. Two colour banks that
 looked free were rejected: one is the fire effect, the other P2's super meter.
+
+## 2026-12-23 · DRA-004 · A third fighter in contact
+
+Colin approved stage 3. [EXP-0091](research/experiments/EXP-0091/README.md) let
+the third fighter hit, be hit, push and throw, and rounds were won and lost by
+both sides in Mednafen. Two of EXP-0090's choices were wrong: its sprite memory
+held effect graphics and its colour bank was a stage's. The first version also
+hung after some losses, because the winner poses only when the fighter it is aimed
+at lies still. The short tests passed by luck; a round from full life showed it.

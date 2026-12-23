@@ -65,6 +65,12 @@ for P2). Hit effects change that byte for a while, so the probe replaces only P1
 usual value. In all ten pictures of the fight against `14`, `late` differs from
 the same run in shared colours only where the third stands.
 
+**Corrected by [EXP-0091](../EXP-0091/README.md):** two of these choices were
+wrong. VDP1 `0x25000` holds the graphics of effects such as dust, sparks and fire,
+which then showed pieces of the third fighter. Bank `4F` belongs to the scenery on
+at least one stage (a poster beside Rose's). The speed results do not depend on
+either address.
+
 ## Rejected on the way
 
 - **Upload hook at `0x06010660`:** the console reset within the run. That entry
