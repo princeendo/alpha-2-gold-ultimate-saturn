@@ -4111,3 +4111,11 @@ the main CPU was waiting for the second CPU to unpack artwork.
 the same Mednafen set as 0.2.0, plus Training with chosen colours. The first
 Training script confirmed the default dummy by accident; the fixed one shows two
 Cammys in their own colours. No console run.
+
+## 2026-12-23 · DRA-003 · Drawing a third fighter
+
+Colin approved stage 2. [EXP-0090](research/experiments/EXP-0090/README.md) drew
+a third Cammy in four fights at full speed in Mednafen. Unpacking her artwork on
+the main CPU missed a frame, and doing it on the second CPU within the frame left
+as little as 2.5% spare, so she is shown one frame late. Two colour banks that
+looked free were rejected: one is the fire effect, the other P2's super meter.
