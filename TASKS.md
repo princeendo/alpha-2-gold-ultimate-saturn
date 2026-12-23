@@ -312,3 +312,7 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   `Birdie 04` trims the second figure, and `cammy-2.png` is demoted to Slot 3
   as a muted 23-colour `192 × 112` layout blockout. Generation, selection and
   implementation remain open.
+- **ART-016 · DONE** — Generated four candidates per scene with the ART-015
+  prompts and numbered references. Review A–D in
+  `build/visualizations/cammy-v4.html`. Selection, palette work and integration
+  remain open.

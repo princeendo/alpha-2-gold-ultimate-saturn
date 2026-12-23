@@ -3993,3 +3993,14 @@ Changes, approved by Colin (`build/cammy-prompts-v4`, keeping `v2` and `v3`):
   and aligned [docs/cammy_art_profile.md](docs/cammy_art_profile.md).
   Verified all digests, `RGB444` bounds and ZIP members via
   `build/cammy-prompts-v4/package.py`. No new artwork or game image built.
+
+## 2026-12-22 · ART-016 · Cammy ending candidates
+
+Generated four independent images per prompt from revision `4282ff3` with
+the numbered PNGs in each corresponding `build/cammy-prompts-v4/` folder.
+Excluded early runs for 01–03 that matched extra reference filenames and
+reran them with exact folder selection. No candidate served as an approved
+Cammy reference. Verified 16 distinct SHA-256 hashes in
+`build/cammy-candidates-v4/SHA256SUMS` and reviewed nearest-neighbour
+192 × 112 previews alongside stock Bison 02. The jolt lacks a clear cheek
+scar and the final gaze varies. No palette conversion or game changes.
