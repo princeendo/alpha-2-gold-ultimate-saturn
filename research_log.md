@@ -4015,3 +4015,14 @@ to the stock RGB444 grid (44–49 visible colours). Reconstructed all 16
 192 × 112 previews exactly from the tile indices and revised RGB555 banks.
 Local scripts and hashes in `build/cammy-v5/` accompany the comparison with
 unmodified Bison 04, 02, 03 and Birdie 04. No builder or game changes.
+
+## 2026-12-22 · ART-018 · Selected ending in Classic colours
+
+Simulated the EXP-0070 ramps on ART-017’s selected tile data with new
+costume masks. Used the lit ramps on 01B and regular ramps on 03C and 04D.
+02D matches Alpha pixel for pixel. Excluding the whole bottom collar row
+left 16 colours in tile 53 of 03C. Keeping the blue fabric in the costume
+mask while excluding the metal resolved it. In `build/cammy-v5/classic/`,
+`node simulate.cjs && node test.cjs && node sheet.cjs` verified the four
+192 × 112 previews against their RGB555 banks on the RGB444 grid, 19 banks
+per panel and at most 15 visible colours per tile. No game changes.

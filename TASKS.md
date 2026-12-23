@@ -320,3 +320,6 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   Compared Colin’s provisional 01B/02D/03C/04D and Codex’s 01C/02C/03B/04D
   against stock in `build/cammy-v5/comparison-2.png`. Selection and integration
   remain open.
+- **ART-018 · DONE** — Colin selected 01B, 02D, 03C and 04D. Classic preview
+  in `build/cammy-v5/classic/preview-2.png`. Classic approval and four-panel
+  integration remain open.
