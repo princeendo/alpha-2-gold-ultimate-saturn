@@ -4004,3 +4004,14 @@ Cammy reference. Verified 16 distinct SHA-256 hashes in
 `build/cammy-candidates-v4/SHA256SUMS` and reviewed nearest-neighbour
 192 × 112 previews alongside stock Bison 02. The jolt lacks a clear cheek
 scar and the final gaze varies. No palette conversion or game changes.
+
+## 2026-12-22 · ART-017 · Scar and trance previews
+
+Kept the v4 originals. Retained local cheek or eye edits from eight image
+edits in `build/cammy-v5/source`. Used EXP-0054 `panel_tiles` with 19 banks
+per picture (79 divided across four panels), 84 tiles and indices 1–15.
+Merged similar colours by weighted squared error to 52 groups, then rounded
+to the stock RGB444 grid (44–49 visible colours). Reconstructed all 16
+192 × 112 previews exactly from the tile indices and revised RGB555 banks.
+Local scripts and hashes in `build/cammy-v5/` accompany the comparison with
+unmodified Bison 04, 02, 03 and Birdie 04. No builder or game changes.

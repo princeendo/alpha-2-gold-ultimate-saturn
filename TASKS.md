@@ -316,3 +316,7 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   prompts and numbered references. Review A–D in
   `build/visualizations/cammy-v4.html`. Selection, palette work and integration
   remain open.
+- **ART-017 · DONE** — Added cheek scars to 01A–D and blank eyes to 04A–D.
+  Compared Colin’s provisional 01B/02D/03C/04D and Codex’s 01C/02C/03B/04D
+  against stock in `build/cammy-v5/comparison-2.png`. Selection and integration
+  remain open.
