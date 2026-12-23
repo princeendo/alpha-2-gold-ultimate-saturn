@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release candidates: 0.1.0 (REL-001, the default) and 0.2.0 (REL-003).
+# Release candidates: 0.1.0 (REL-001, the default) and 0.2.0 (REL-003, EXP-0085).
 # usage: [RELEASE=0.2.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
@@ -15,10 +15,10 @@ case "$version" in
         zip_hash=8ef518ebf0df4f846d09133acfdda4fc17a7e5b54a6fc03c39d94bf991a52548
         ;;
     0.2.0)
-        exp=EXP-0084
+        exp=EXP-0085
         options=(--cammy-demo final)
-        target=9f83816080df48606be1d90795ca4755c339d8626e684d2df335c5ba66021684
-        zip_hash=fc6671867bb30e4c539724348353f279096c2e6953a8069afad2add9d166659a
+        target=384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9
+        zip_hash=9ba2ed7fe803183cb1539ff55b99e19cac24bd62952bcea7a9e22cda74705b46
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;
 esac

@@ -246,7 +246,7 @@ def test_the_option_follows_the_cue_and_the_ending(
     cue: str, own: str, given: str | None
 ) -> None:
     names = "map_beret hud_beret start_cue winner_beret portrait_beret"
-    names += " figure_colours pose_berets cammy_shin ending_palettes"
+    names += " figure_colours pose_berets cammy_shin ending_palettes confirm_beret"
     args = argparse.Namespace(
         cammy_demo="final",
         classic_cammy=None,
@@ -276,7 +276,7 @@ def test_a_build_without_options_has_all_of_cammys_changes(
         combined.main()
     names = "cammy_ending select_cue map_beret hud_beret start_cue winner_beret"
     names += " portrait_beret figure_colours pose_berets classic_ending"
-    names += " ending_palettes cammy_shin"
+    names += " ending_palettes cammy_shin confirm_beret"
     assert {name: seen[name] for name in names.split()} == dict.fromkeys(
         names.split(), "on"
     )

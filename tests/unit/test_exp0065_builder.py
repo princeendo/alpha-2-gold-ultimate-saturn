@@ -60,6 +60,7 @@ def test_winner_beret_follows_the_select_cue_by_default(
         "portrait_beret",
         "figure_colours",
         "pose_berets",
+        "confirm_beret",
         "classic_ending",
         "ending_palettes",
     )
@@ -84,6 +85,7 @@ def test_winner_beret_is_off_when_the_select_cue_is_off() -> None:
         "portrait_beret",
         "figure_colours",
         "pose_berets",
+        "confirm_beret",
         "classic_ending",
         "ending_palettes",
     )

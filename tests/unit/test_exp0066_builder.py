@@ -41,6 +41,7 @@ def test_cammy_shin_follows_the_final_demo_by_default(
         portrait_beret=None,
         figure_colours=None,
         pose_berets=None,
+        confirm_beret=None,
         classic_ending=None,
         ending_palettes=None,
         **dict.fromkeys(names),

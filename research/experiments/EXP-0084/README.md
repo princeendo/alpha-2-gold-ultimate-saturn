@@ -1,7 +1,8 @@
 # EXP-0084 — 0.2.0 release candidate
 
 Task: REL-003
-Status: DONE
+Status: DONE. Superseded by [EXP-0085](../EXP-0085/README.md), which fixes
+CAM-037 and repackages 0.2.0. The hashes here are of the first candidate.
 Confidence: CONFIRMED for the build, package and round trip (host SHA-256)
 and the listed Mednafen 1.32.1 checks. No physical result.
 
@@ -100,6 +101,8 @@ no longer kept. Those runs are under `fault/` and were repeated after the fix.
 ## Reproduction
 
 ```sh
+# release.sh now pins the EXP-0085 candidate. This image is its build command
+# plus --confirm-beret off (commit cd3c1e1 has the original pins).
 RELEASE=0.2.0 GOLD_SOURCE_ZIP=/path/to/original.zip \
   bash research/experiments/EXP-0036/release.sh
 printf '%s\n' select-{none,extram1,extram4} {p2,routes,mirror,rival}-{none,extram4} \

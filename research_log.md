@@ -4063,3 +4063,15 @@ Reviewing the screenshots found a cosmetic defect that earlier audits
 missed: Classic Cammy's figure is blue and purple until the first fight.
 It has been in builds since EXP-0061. Filed as CAM-037 and listed in the
 release guide. Nothing was published.
+
+## 2026-12-23 · CAM-037 and REL-003 · Classic Cammy's small figure
+
+Colin asked for the CAM-037 fix before release.
+[EXP-0085](research/experiments/EXP-0085/README.md) confirmed the EXP-0059
+lead with one RAM poke: its map change also caught the select screen's
+confirm pose. EXP-0084's guess that the red bank was merely unfilled was
+incomplete. The pose should never have used that bank. Restoring the old
+dispatcher would have left a green beret, so the pose got its own beret cell.
+The two-player check then found a second fault from EXP-0056: a wait on a
+flag that the background sets every frame. Both are fixed and 0.2.0 was
+rebuilt, repackaged and rechecked. Nothing was published.

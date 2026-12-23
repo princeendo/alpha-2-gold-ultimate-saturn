@@ -10,11 +10,13 @@ game-derived data. The package is built under ignored `build/` and is
 published only as a release asset.
 [`alpha_2_gold_ultimate_v0.2.0.json`](alpha_2_gold_ultimate_v0.2.0.json) is
 the patch record (hashes, sizes, xdelta3 version and flags), which is
-metadata only. [EXP-0084](../research/experiments/EXP-0084/README.md) holds
+metadata only. [EXP-0085](../research/experiments/EXP-0085/README.md) holds
 the build, round trip, failure cases and checks behind this guide.
 
-**Status.** The package passed its round trip on 2026-12-22. It has not
+**Status.** The package passed its round trip on 2026-12-23. It has not
 been published, and this image has not run on a console.
+A first 0.2.0 image ([EXP-0084](../research/experiments/EXP-0084/README.md))
+miscoloured Classic Cammy's small figure and was replaced before release.
 0.1.0, an earlier candidate without the later Cammy work, was never
 published. Its [record](alpha_2_gold_ultimate_v0.1.0.json) and
 [experiment](../research/experiments/EXP-0036/README.md) are kept, and it
@@ -63,12 +65,12 @@ can still be rebuilt.
    windows with Adler-32 checksums), so other VCDIFF patchers should read
    it, but none has been tried.
 
-3. **The package** `alpha_2_gold_ultimate_0.2.0_xdelta.zip` (8,846,255
+3. **The package** `alpha_2_gold_ultimate_0.2.0_xdelta.zip` (8,846,731
    bytes, SHA-256
-   `fc6671867bb30e4c539724348353f279096c2e6953a8069afad2add9d166659a`).
+   `9ba2ed7fe803183cb1539ff55b99e19cac24bd62952bcea7a9e22cda74705b46`).
    It holds `README.txt` and `alpha_2_gold_ultimate.Track1.xdelta`
-   (9,213,811 bytes, SHA-256
-   `9ef0beccee0b56ef08facbb9596da095151b582e048782e2ef3ecdcfa4f0a807`).
+   (9,214,235 bytes, SHA-256
+   `56d47983f14e433270079fbdc98d0947fe1daea1c7ce629889c9311976608a72`).
 
 ### Steps
 
@@ -80,7 +82,7 @@ xdelta3 -d -s "Street Fighter Collection (USA) (Disc 2) (Track 1).bin" alpha_2_g
 
 1. xdelta3 must finish without an error.
 2. Check the result. It must be 482,769,168 bytes with SHA-256
-   `9f83816080df48606be1d90795ca4755c339d8626e684d2df335c5ba66021684`.
+   `384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9`.
 3. Put it in place of Track 1 under the original file name, so the CUE
    still finds it. Keep Track 2 and the CUE unchanged.
 
@@ -98,8 +100,8 @@ file and stays valid.
 | Where | What | Result |
 | --- | --- | --- |
 | Patch round trip (xdelta3 3.2.2, macOS) | The package applied to a fresh extraction of the original ZIP | Track 1, Track 2 and the CUE equal the hashes above and the verified build byte for byte |
-| Mednafen 1.32.1, this Track 1 hash | Cammy selection, Versus, Gen Music, Zangief and Rose routes, continues, her rival, Shin Akuma and the endings | See the [coverage table](../research/experiments/EXP-0084/README.md#emulator-results) for the cartridge used in each check |
-| Mednafen 1.32.1, the 0.1.0 image | Jab pose counts and Rose's sample timing | Pass ([EXP-0035](../research/experiments/EXP-0035/README.md#coverage-table)). Not remeasured: the code and files behind them are [byte-identical in 0.2.0](../research/experiments/EXP-0084/README.md#what-changed-since-010) |
+| Mednafen 1.32.1, this Track 1 hash | Cammy selection, Versus, Gen Music, Zangief and Rose routes, continues, her rival, Shin Akuma and the endings | See the [coverage table](../research/experiments/EXP-0085/README.md#release-checks) for the cartridge used in each check |
+| Mednafen 1.32.1, the 0.1.0 image | Jab pose counts and Rose's sample timing | Pass ([EXP-0035](../research/experiments/EXP-0035/README.md#coverage-table)). Not remeasured: the code and files behind them are [byte-identical in 0.2.0](../research/experiments/EXP-0085/README.md#release-package) |
 | NTSC-J Saturn with a Satiator | The 0.1.0 image (HW-002, 2026-12-06) | Reported as a pass by eye and ear, with no recording ([EXP-0034](../research/experiments/EXP-0034/README.md#physical-results-2026-12-06)) |
 
 **0.2.0 has not run on a console.** No burned disc, other optical-drive
@@ -107,26 +109,21 @@ emulator, other emulator or other cartridge type has been tested.
 
 ## Known Limits
 
-1. **Classic Cammy's figure is miscoloured before the first fight.** From
-   confirming her in Arcade until that fight, including after a continue,
-   the small figure on the select screen and first opponent map is blue and
-   purple. Later maps, fights, portraits and the ending are correct
-   (CAM-037).
-2. The emulator Arcade clears were won by lowering the opponent's life with
+1. The emulator Arcade clears were won by lowering the opponent's life with
    the debugger. The run that met Dhalsim also set the rival counter that way.
-3. Cammy's Arcade story and ending were checked for player 1 only.
-4. Cammy as P2 and in a mirror was checked without contact between the
+2. Cammy's Arcade story and ending were checked for player 1 only.
+3. Cammy as P2 and in a mirror was checked without contact between the
    fighters.
-5. A 1 MiB cartridge was run for the selection gate on this image and the
+4. A 1 MiB cartridge was run for the selection gate on this image and the
    jab on 0.1.0 only.
-6. Hardware results for the 0.1.0 features are reports by eye and ear. No
+5. Hardware results for the 0.1.0 features are reports by eye and ear. No
    capture confirms the six-pose jab or Rose's mirror samples on a console.
-7. Zangief's Lariat can play 14, 15 or 16 key-ons depending on timing.
-8. `OPENING.Z` keeps an unpatched copy of a stock stage-overlay race.
-9. Saves with the Versus bits set, and hardware boots with an existing
+6. Zangief's Lariat can play 14, 15 or 16 key-ons depending on timing.
+7. `OPENING.Z` keeps an unpatched copy of a stock stage-overlay race.
+8. Saves with the Versus bits set, and hardware boots with an existing
    save, are untested.
-10. Gen Music covers Gen's stage only.
-11. The root directory's capacity is unmeasured (450 records fit).
+9. Gen Music covers Gen's stage only.
+10. The root directory's capacity is unmeasured (450 records fit).
 
 The disc header that RetroAchievements hashes (the first 512 bytes of
 Track 1 sector 0 user data, MD5 `ee7d1c9a5dd5dfbbfe3bcc1bede79fec`) is
@@ -164,26 +161,26 @@ a successful control. It stops before publishing. The following commands
 illustrate the main steps for diagnosis. Use the wrapper for all checks.
 
 ```bash
-# 1. Build the release image (Track 1 must be 9f838160…21684).
+# 1. Build the release image (Track 1 must be 384e1511…1d1b9).
 ./invenv.sh python -B \
   -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
-  build/EXP-0084/release local/evidence/EXP-0003/track1-files.json \
+  build/EXP-0085/release local/evidence/EXP-0003/track1-files.json \
   local/evidence/EXP-0005/final-isolated/run.wav \
   local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin --cammy-demo final
 # 2. Make the patch. It is encoded twice, decoded, and compared.
-./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0084/release \
-  --expect 9f83816080df48606be1d90795ca4755c339d8626e684d2df335c5ba66021684 \
+./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0085/release \
+  --expect 384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9 \
   --stem alpha_2_gold_ultimate --out-dir build/release/v0.2.0-patch \
   --record build/release/v0.2.0-patch/generated.json
 # 3. Package the reproducible zip.
 ./invenv.sh python -B -m tools.release.make_zips 0.2.0 build/release/v0.2.0 \
   --record release/alpha_2_gold_ultimate_v0.2.0.json --patches build/release/v0.2.0-patch
 # 4. Extract the original ZIP to a new folder, then check every component.
-mkdir build/EXP-0084/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0084/fresh || exit 1
+mkdir build/EXP-0085/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0085/fresh || exit 1
 # Use new dedicated scratch space. check_zips refuses existing or overlapping folders.
 ./invenv.sh python -B -m tools.release.check_zips 0.2.0 build/release/v0.2.0 \
-  build/EXP-0084/roundtrip --record release/alpha_2_gold_ultimate_v0.2.0.json \
-  --source-dir build/EXP-0084/fresh
+  build/EXP-0085/roundtrip --record release/alpha_2_gold_ultimate_v0.2.0.json \
+  --source-dir build/EXP-0085/fresh
 ```
 
 ## Before Publishing

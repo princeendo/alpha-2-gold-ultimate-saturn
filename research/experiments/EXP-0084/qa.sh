@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Frame-stepped Mednafen legs on the 0.2.0 candidate. usage: qa.sh NAME ...
+# Mednafen legs on the 0.2.0 candidate. usage: [QA=EXP-NNNN] qa.sh NAME ...
+#   LOOK-CART          cold boot, select LOOK, win every round to the title,
+#                      then 6,000 attract frames
 #   select-CART        EXP-0029 selection gate in every mode, cold boot
 #   p2-CART            EXP-0035 Cammy as P2 in Versus, then a Cammy mirror
 #   routes-CART        EXP-0028 Gen Music, Zangief, Rose and Ryu routes
@@ -7,13 +9,18 @@
 #                      marks, a live round with attacks, round two and Quit
 #   LOOK-cont-CART     lose to Bison, continue, reselect LOOK, win to the title
 #   rival-CART         human +0xE4 poked to 5, then win: Dhalsim must appear
-# CART is none, extram1 or extram4; LOOK is cammy or classic. The last two
-# start from an EXP-0083 checkpoint, taken on this same Track 1. Output goes
-# to local/evidence/EXP-0084/NAME, which must not exist. Exits 1 if any fails.
+# CART is none, extram1 or extram4; LOOK is cammy, classic or bison. QA names the
+# record (default EXP-0084): its image is build/QA/release and output goes to
+# local/evidence/QA/NAME, which must not exist. The cont and rival legs start
+# from a LOOK-CART checkpoint on the same Track 1: EXP-0083's for EXP-0084, else
+# this record's own, so run those legs first. Exits 1 if any fails.
 set -uo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
-ev=$PWD/local/evidence/EXP-0084
-cue="$PWD/build/EXP-0084/release/Street Fighter Collection (USA) (Disc 2).cue"
+qa=${QA:-EXP-0084}
+ev=$PWD/local/evidence/$qa
+clears=$ev
+[[ $qa != EXP-0084 ]] || clears=$PWD/local/evidence/EXP-0083
+cue="$PWD/build/$qa/release/Street Fighter Collection (USA) (Disc 2).cue"
 observe=(./invenv.sh python -B research/experiments/EXP-0026/observe.py)
 mkdir -p "$ev"
 
@@ -25,13 +32,13 @@ launch() { # RUN CART: the caller runs in a subshell, so the trap ends with it
 
 titled() { # LOG: the ending ran and the route stopped on the title
     grep -q "'main': (1, 5," "$1" && grep -q "^stop .*'main': (2, 1, 0, 0)" "$1" &&
-        ! grep -q 'SH-2 exception' "$1"
+        [[ $(grep -c 'SH-2 exception' "$1") == 0 ]]
 }
 
 cont() ( # RUN CART LOOK
     set -e
     mkdir "$1"
-    cp "local/evidence/EXP-0083/$3-$2/clear-vs0a.mc0" "$1/"
+    cp "$clears/$3-$2/clear-vs0a.mc0" "$1/"
     launch "$1" "$2"
     "${observe[@]}" "$1" cont 6000 'load clear-vs0a' lose 'at 1.3.1.6=start' \
         'until 1.1.2.0' > "$1/cont.log" 2>&1
@@ -45,11 +52,34 @@ cont() ( # RUN CART LOOK
     titled "$1/observe.log"
 )
 
+clear() ( # RUN CART LOOK: frame-stepped, so host load cannot shift the inputs
+    set -e
+    mkdir -p "$1/agent"
+    printf 'pause\n' > "$1/agent/cmd" # halt at the first agent poll (EXP-0032)
+    trap 'kill "$(cat "$1/mednafen.pid")" "$(cat "$1/fifo-holder.pid")" 2>/dev/null' EXIT
+    GOLD_CART=$2 bash research/experiments/EXP-0028/launch.sh "$1" "$cue"
+    sleep 2
+    steps=('roster 9000' 'until 1.1.2.0 1500' 'idle 360')
+    for key in right right down down down; do steps+=("hold $key 6" 'idle 14'); done
+    case $3 in cammy) n=2 want='1e 00' ;; classic) n=3 want='1e 01' ;; *) n=0 want='0a 00' ;; esac
+    for ((i = 0; i < n; i++)); do steps+=('hold start 6' 'idle 40'); done
+    steps+=(snap 'hold x 6' 'idle 70' snap 'hold x 6' 'idle 70' 'hold x 6' 'idle 60' snap
+        'until 1.2.2.1 6000' 'save fight1-active' 'read 0604F626 1' 'read 0604F6A3 1' snap)
+    ./invenv.sh python -B research/experiments/EXP-0028/pads.py "$1" to-fight "${steps[@]}" \
+        > "$1/select.log" 2>&1
+    grep -q "^'save fight1-active' .*'main': (1, 2, 2, 1)" "$1/select.log"
+    [[ $(awk '$1 == "read" {printf "%s%s", s, $3; s = " "}' "$1/select.log") == "$want" ]]
+    "${observe[@]}" "$1" clear 60000 win 'until 2.1.0.0' > "$1/observe.log" 2>&1
+    titled "$1/observe.log"
+    "${observe[@]}" "$1" attract 6000 > "$1/attract.log" 2>&1
+    [[ $(grep -c 'SH-2 exception' "$1/attract.log") == 0 ]]
+)
+
 rival() ( # RUN CART
     set -e
     mkdir "$1"
-    first=$(basename "$(ls -tr local/evidence/EXP-0083/cammy-"$2"/clear-vs*.mc0 | head -1)" .mc0)
-    cp "local/evidence/EXP-0083/cammy-$2/$first.mc0" "$1/"
+    first=$(basename "$(ls -tr "$clears"/cammy-"$2"/clear-vs*.mc0 | head -1)" .mc0)
+    cp "$clears/cammy-$2/$first.mc0" "$1/"
     launch "$1" "$2"
     "${observe[@]}" "$1" clear 70000 "load $first" 'poke 4F668 05' win 'until 2.1.0.0' \
         > "$1/observe.log" 2>&1
@@ -93,21 +123,22 @@ mirror() ( # RUN CART
 
 fail=0
 for name in "$@"; do
-    cart=${name##*-} run=$ev/$name status=0
+    cart=${name##*-} run=$ev/$name
     [[ ! -e $run && ! -e $ev/$name.log ]] || { echo "$name exists" >&2; exit 2; }
     case $name in
-        select-*) bash research/experiments/EXP-0029/select_gate.sh "$cue" "$ev" "$cart" \
-            0.2.0 --expect cammy > "$ev/$name.log" 2>&1 || status=$? ;;
-        p2-*) bash research/experiments/EXP-0035/versus_p2.sh "$cue" "$run" "$cart" \
-            > "$ev/$name.log" 2>&1 || status=$? ;;
-        routes-*) bash research/experiments/EXP-0028/vs_routes.sh "$cue" "$ev" "$cart" \
-            > "$ev/$name.log" 2>&1 || status=$? ;;
-        mirror-*) mirror "$run" "$cart" > "$ev/$name.log" 2>&1 || status=$? ;;
-        cammy-cont-* | classic-cont-*) cont "$run" "$cart" "${name%%-*}" \
-            > "$ev/$name.log" 2>&1 || status=$? ;;
-        rival-*) rival "$run" "$cart" > "$ev/$name.log" 2>&1 || status=$? ;;
+        select-*) leg=(bash research/experiments/EXP-0029/select_gate.sh "$cue" "$ev" "$cart"
+            0.2.0 --expect cammy) ;;
+        p2-*) leg=(bash research/experiments/EXP-0035/versus_p2.sh "$cue" "$run" "$cart") ;;
+        routes-*) leg=(bash research/experiments/EXP-0028/vs_routes.sh "$cue" "$ev" "$cart") ;;
+        mirror-*) leg=(mirror "$run" "$cart") ;;
+        cammy-cont-* | classic-cont-*) leg=(cont "$run" "$cart" "${name%%-*}") ;;
+        cammy-* | classic-* | bison-*) leg=(clear "$run" "$cart" "${name%%-*}") ;;
+        rival-*) leg=(rival "$run" "$cart") ;;
         *) echo "unknown leg $name" >&2; exit 2 ;;
     esac
+    # Not "|| status=$?": bash ignores set -e inside a leg called that way.
+    "${leg[@]}" > "$ev/$name.log" 2>&1
+    status=$?
     echo "$name exit $status"
     ((status == 0)) || fail=1
 done

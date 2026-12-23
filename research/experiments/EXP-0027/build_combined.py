@@ -32,7 +32,8 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--cammy-shin {on,off}] [--portrait-beret {on,off}]
                          [--figure-colours {on,off}] [--pose-berets {on,off}]
                          [--classic-ending {on,off}] [--ending-palettes {on,off}]
-                         [--four-panels {on,off}] [--gen-gain DB] [--[no-]gen-limiter]
+                         [--four-panels {on,off}] [--confirm-beret {on,off}]
+                         [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
@@ -139,6 +140,12 @@ the EXP-0070 image.
 ``--four-panels on`` (default with ``--ending-palettes on``) loads the approved
 indexed artwork for each look and splits the twelve messages across four
 pictures (CAM-036, EXP-0083). Use ``--four-panels off`` to reproduce EXP-0071.
+``--confirm-beret on`` (the default with ``--select-cue on``) gives classic Cammy
+her green suit and red beret after she is confirmed, until the first fight
+(CAM-037, EXP-0085): the confirm pose's records in ``SELECT.Z`` skip the
+``--map-beret`` dispatcher, and an unused cell in ``SELECT.PAK`` and
+``SELECT_S.PAK`` holds her beret. ``--confirm-beret off`` reproduces the
+EXP-0083 image; the reproductions named above need it too.
 """
 
 import argparse
@@ -172,6 +179,8 @@ WANTED = {
     "PL1F0.Z",
     "PL09_CHA.BIN",
     *CAMMY_FILES,
+    "SELECT.PAK",  # the confirm pose's beret cell (CAM-037, EXP-0085)
+    "SELECT_S.PAK",
     "PL1E_CHA.BIN",  # classic Cammy's beret (CAM-017, EXP-0051)
     "CDMWUS0A.PAK",
     "BDMUS09.PAK",  # cammy demo (CAM-008): Rose's and Bison's packs
@@ -674,6 +683,8 @@ def fill_defaults(args: argparse.Namespace) -> None:
         args.figure_colours = args.select_cue
     if args.pose_berets is None:
         args.pose_berets = args.select_cue
+    if args.confirm_beret is None:
+        args.confirm_beret = args.select_cue
     if args.classic_ending is None:
         both = args.select_cue == "on" and args.cammy_ending == "on"
         args.classic_ending = "on" if both else "off"
@@ -711,6 +722,7 @@ def main() -> None:
     parser.add_argument("--classic-ending", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--four-panels", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--ending-palettes", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--confirm-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
@@ -807,6 +819,14 @@ def main() -> None:
             parser.error("--start-cue on needs --select-cue on")
         start = import_module("research.experiments.EXP-0061.start_cue")
         grown["SELECT.Z"] = start.build(grown["SELECT.Z"])
+    if args.confirm_beret == "on":
+        if args.select_cue != "on":
+            parser.error("--confirm-beret on needs --select-cue on")
+        pose = import_module("research.experiments.EXP-0085.confirm_beret")
+        grown["SELECT.Z"], packs = pose.build(
+            grown["SELECT.Z"], {name: files[name] for name in pose.PACKS}
+        )
+        merged.update(packs)
     if args.map_beret == "on":
         if not classic:
             parser.error("--map-beret on needs classic Cammy")

@@ -44,7 +44,7 @@ def test_other_palettes_stay_in_place() -> None:
 @pytest.mark.parametrize("given", [None, "on", "off"])
 def test_the_option_follows_the_ending(own: str, given: str | None) -> None:
     names = "map_beret hud_beret start_cue winner_beret portrait_beret select_cue"
-    names += " figure_colours pose_berets cammy_shin classic_ending"
+    names += " figure_colours pose_berets cammy_shin classic_ending confirm_beret"
     args = argparse.Namespace(
         cammy_demo="final",
         classic_cammy=None,
