@@ -4087,3 +4087,11 @@ variant. The choice has its own byte instead. Two faults were found by looking
 at shots: a PC-relative load in a delay slot gave P1 the other beret, and a
 beaten human's slot reads as a CPU's, which dimmed the continue figure in blue.
 Stock's exchange pack also has no lime for Cammy, so she talked in blue.
+
+## 2026-12-23 · DRA-001 · Is Dramatic Battle feasible?
+
+Colin asked for a feasibility study first.
+[EXP-0088](research/experiments/EXP-0088/README.md): the mode is not hidden in
+Saturn Gold, whose engine has two fighter slots. It looks feasible with 4 MiB,
+in stages that can each stop the work. Rejected on the way: `0x0604FD84` is an
+effect pool, not a third slot, although it sits exactly one slot after P2.

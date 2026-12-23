@@ -164,6 +164,10 @@ instructions and verify hashes before reusing any checkpoint.
 
 ## Candidates for a later plan
 
+**Dramatic Battle (DRA-002 to DRA-006).** Five stages with stop points, in the
+[EXP-0088 plan](research/experiments/EXP-0088/README.md#plan). Not started; waits
+for Colin's go-ahead.
+
 | Candidate | First bounded question | Starting evidence |
 | --- | --- | --- |
 | Same-pair Versus rematch | Can one action at the post-match list repeat the pair and settings while preserving the tally, mirror and mixed loads, and ordinary reselection? | [Ranked QoL candidates](research/experiments/EXP-0022/README.md#prototype-order) |
@@ -213,6 +217,7 @@ is tracked separately above.
 | QA-005 | DONE | QA-001 | All six pinned inputs and the original ZIP verified on macOS. The full rebuild from them reproduced Track 1 `7671b4fd…c8136`, the patch `df25ab05…d35f` and the 0.1.0 ZIP `8ef518eb…2548` byte for byte. [EXP-0064](research/experiments/EXP-0064/README.md#macos-rebuild--2026-12-22) |
 | REL-001 | DONE | QA-001 | [EXP-0036](research/experiments/EXP-0036/README.md) rebuilds the release image through the normal entry point (Track 1 `7671b4fd…c8136`; `--layout prototype` still exits 1), makes the xdelta patch (`df25ab05…d35f`, plain VCDIFF, deterministic) and the reproducible 0.1.0 zip (`8ef518eb…2548`), and applies the zip to a fresh extraction of the original ZIP: Track 1, Track 2 and the CUE match every intended hash and the build byte for byte. xdelta3 3.2.2 exits 1 on four wrong inputs and can leave an incomplete output, so the instructions require the SHA-256 check. The patched copy passes the EXP-0029 selection gate in Mednafen with no cart and 4 MiB. The [release guide](release/README.md) records the patcher version, the components to keep (Track 2 and the CUE), the instructions and the coverage; no additional input is needed. Other patchers are untested. Publishing and the physical sign-off stay with Colin. |
 | REL-003 | DONE | REL-001, CAM-037 | [EXP-0085](research/experiments/EXP-0085/README.md) packages the default build with the CAM-037 fix as 0.2.0 (Track 1 `384e1511…1d1b9`, patch `56d47983…08a72`, ZIP `9ba2ed7f…05b46`). The round trip, decoder faults and listed Mednafen checks pass. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. It replaces the first candidate, [EXP-0084](research/experiments/EXP-0084/README.md) (Track 1 `9f838160…21684`). |
+| DRA-001 | DONE | — | [EXP-0088](research/experiments/EXP-0088/README.md) finds no hidden Dramatic Battle in Saturn Gold and judges it feasible with 4 MiB. It lists the evidence, risks and a five-stage plan. |
 | REL-004 | IN_PROGRESS | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set was stopped early and still has to run; see "To resume" there. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |
 

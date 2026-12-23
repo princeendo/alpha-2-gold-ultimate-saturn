@@ -53,7 +53,8 @@ Cammy is the priority roster addition for Saturn Gold Arcade. Her ending is a la
 | First | Same-pair Versus rematch | One rematch command from the stock post-match fighter list starts the same pairing and settings. Check the win/loss tally, ordinary reselection, and asset loading for a mirror and a mixed matchup. |
 | Second | Easier access to existing alternate forms | Inventory stock unlocks and codes. Test a visible selection route for one existing form, including its palette, moves, original shortcut, and behavior with an existing save. |
 | Third | Same-stage Training restart | Restart from pause using the same stage, fighters, action, speed, and gauge. Check controller ownership, restart during a move, and replay validity. |
-| Later | EX-specific fighters or Dramatic Battle | Verify which assets, rules, and actors Gold already supports. Scope each addition separately and measure memory with the enhancement paths active before scheduling a port. |
+| Later | EX-specific fighters | Verify which assets, rules, and actors Gold already supports. Scope each addition separately and measure memory with the enhancement paths active before scheduling a port. |
+| Under study | Dramatic Battle | Not hidden in Gold; feasible with 4 MiB as a staged build. [EXP-0088](../research/experiments/EXP-0088/README.md#plan) has the findings, stages and stop points. |
 
 ## Hardware test cadence
 
