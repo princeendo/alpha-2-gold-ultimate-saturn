@@ -2,9 +2,8 @@
 
 Task: CAM-021
 Status: IN_PROGRESS
-Confidence: fight colours (Versus, first Arcade fight) and the Arcade select screen
-and first map for P1 confirmed in Mednafen 1.32.1. Later screens still show her
-two stock colours or classic green.
+Confidence: confirmed in Mednafen 1.32.1 on every Arcade screen and in Versus
+fights, for the colours listed under Results. Not run on a physical Saturn.
 
 ## Question
 
@@ -118,10 +117,62 @@ the same rule gives EXP-0056's sweater greens and beret reds exactly.
 Image `select1` (`707ffbb2...`), P1, no cart: Regular Y and C, Classic A and B
 show the chosen colour on the portrait, the figure, the first map and in fight
 one. Before the confirm she keeps her usual colours.
-Not run: P2 on this screen, reselecting after a continue, the other buttons.
+P2 and reselecting after a continue are covered below.
+
+## Portraits, continue figure and endings
+
+`0x0600B00C..0x0600B807` in `0.BIN` is the stack of the game's task 4. Task
+stacks are set up at `0x0600F024`. Every call to the task starter
+`0x0600F0D6` in the stock files passes 0-3, the 2,044 bytes are zero on disc,
+and they were zero in 45 save states from EXP-0083 to EXP-0086. The new
+resident code uses 768 of them plus a 160-byte buffer at the end.
+
+[portrait_colours.py](portrait_colours.py):
+
+| Location | Old | New |
+|---|---|---|
+| `0.BIN` `0x0600B00C..0x0600B807` | zeros | `compose` (her portrait palettes for the chosen colour), `figure`, tables, buffer |
+| `0.BIN` `0x0602486A..0x060248B7` | EXP-0067 exchange copies | the same, her palettes from `compose` |
+| `0.BIN` `0x0602ABC8..0x0602AC19`, literal `0x0602AC74` | EXP-0067 VS source choice | the same |
+| `0.BIN` `0x0602AA78..0x0602AAC3` | EXP-0065 WINNER hook | the same, on both loader paths; eye bank from the stock blue |
+| `0.BIN` `0x0602267C..0x0602268B` | `88018B056053881E8B02EC604C007B01` | call to `figure`, which picks the dimmed palette and writes the beret bank |
+| `CONT.Z` table entries 194-203 | `FF` | dimmed palette per colour (45% of each channel; Classic green stays EXP-0068's) |
+
+The exchange pack repeats her blue as its second variant, so stock-lime Cammy
+talked in blue. With `--colours on` she is lime there as well.
+
+[ending_colours.py](ending_colours.py) keeps the approved pictures and changes
+only palette words. In the three pictures of her, her clothes own 201 palette
+entries in Regular's set and 142 in Classic's. `ENDING.Z` gets their positions,
+the words for each new colour and `stub`; the pack loader's literal
+`0x0602FA1C` points at `stub`, which runs the old loader and then writes the
+words into the colour shadow before the fade-in.
+
+**Fault found and fixed** (`face1`): the continue figure was dimmed blue for
+Regular Z. `resolve` returns the stock colour for a CPU fighter, and a beaten
+human's slot already reads as one there. After a fight `+0x11E` holds the colour
+`paint` showed, so `figure` and `stub` read it directly.
+
+### Results
+
+Image `face3`, Track 1 `2fdc8f135e07f05e...`, rebuilt identically as `face3b`.
+Shots were read by eye. Unit tests run the new SH-2 code for all 12 choices.
+
+| Run | Colours | Shown correctly |
+|---|---|---|
+| `clear.sh`, Arcade to the ending, P1 | Regular B (4 MiB), Regular Y (no cart), Classic A (no cart), Classic Z (4 MiB) | WINNER, second map, VS, fight, all three ending pictures of her (Bison's picture and the monitor unchanged), name entry |
+| `screens.sh demo`, `winner` (`face1`) | Regular Z, Classic C | exchange with Dhalsim, WINNER |
+| `screens.sh continue` | Classic C (`face1`), Regular Y | continue figure, dimmed and lit |
+| `screens.sh reselect` | Classic A, then C | the new colour at the confirm and in the fight |
+| `p2_arcade.sh` | P2 Classic B beats P1 Regular C | both select figures, P2's WINNER, map, VS and fight |
+
+Versus has no VS or WINNER screen; it goes from the fight to the player select.
+In every save state read from these runs, the code at `0x0600B00C` was unchanged.
+All four clears returned to the title with no SH-2 exception logged.
 
 ## Open
 
-- The places that index by variant and hold two for her: WINNER, VS and
-  exchange portraits, continue and name-entry figure, and ending.
-- Later maps, where the figure uses her fight bank, are not checked.
+- The red glove in the corner of the WINNER and VS portraits keeps the stock
+  red in every colour.
+- Training and Dramatic Battle are not run with the new colours.
+- Not run on a physical Saturn.

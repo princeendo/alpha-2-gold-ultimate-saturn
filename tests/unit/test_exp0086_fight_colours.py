@@ -1,17 +1,24 @@
 """Six fight colours for both Cammys (CAM-021)."""
 
 import itertools
+import struct
 from importlib import import_module
 from pathlib import Path
+from typing import Any
 
 import pytest
+
+from tests.unit.sh2_cpu import Cpu, poke
 
 NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm.py"
 if not NWD.exists():
     pytest.skip("needs the NWD assembler", allow_module_level=True)
 fc = import_module("research.experiments.EXP-0086.fight_colours")
 sc = import_module("research.experiments.EXP-0086.select_colours")
+pc = import_module("research.experiments.EXP-0086.portrait_colours")
+ec = import_module("research.experiments.EXP-0086.ending_colours")
 beret_hooks = import_module("research.experiments.EXP-0051.beret_hooks")
+P1, P2 = 0x0604F584, 0x0604F984
 
 
 def halfwords(code: bytes) -> list[int]:
@@ -29,6 +36,12 @@ def halfwords(code: bytes) -> list[int]:
         (fc.dispatcher(), 48),
         (fc.hud_block()[1], 38),
         (sc.repaint(0x0608B700, 0x0608B6E0), 0x90),
+        (pc.compose()[0], pc.compose()[1]["mark"] - pc.CAVE),
+        (pc.demo_block(), 62),
+        (pc.vs_block(), 82),
+        (pc.winner_block(), 46),
+        (pc.figure_call(0x0600B098), 12),
+        (ec.stub(0x06081044, 0x0600E430), 68),
     ],
 )
 def test_no_pc_relative_load_sits_in_a_delay_slot(code: bytes, size: int) -> None:
@@ -80,3 +93,87 @@ def test_portrait_rule_reproduces_exp0056s_shades() -> None:
 def test_a_row_fills_its_targets() -> None:
     assert sc.ROW == 32  # repaint indexes rows by 64 bytes
     assert len(sc.row(True, 1)) == len(sc.row(False, 2)) == sc.ROW
+
+
+class Ram(Cpu):
+    """Keeps the cave's stored bytes, so words over longs read back right."""
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        self.ram = bytearray(pc.CAVE_END - pc.CAVE)
+
+    def store(self, address: int, value: int, size: int) -> None:
+        super().store(address, value, size)
+        if 0 <= (at := address - pc.CAVE) < len(self.ram):
+            self.ram[at : at + size] = (value & (1 << 8 * size) - 1).to_bytes(
+                size, "big"
+            )
+
+
+def _slot(memory: dict[int, int], at: int, **fields: int) -> None:
+    poke(memory, at, bytes(0x130))
+    for name, value in fields.items():
+        memory[at + getattr(fc, name)] = value
+
+
+@pytest.mark.parametrize("mark", [0, 1])
+@pytest.mark.parametrize("choice", range(6))
+def test_compose_builds_the_chosen_portrait(mark: int, choice: int) -> None:
+    code, _labels = pc.compose()
+    table = struct.pack(">96H", *(0x8000 + i for i in range(96)))
+    memory: dict[int, int] = {}
+    poke(memory, pc.win.STOCK_TABLE, table)
+    _slot(memory, P1, CHOICE=choice, VARIANT=choice & 1, MARK=mark)
+    _slot(memory, P2, CHOICE=(choice + 1) % 6)
+    cpu = Ram(code, pc.CAVE, memory)
+    cpu.r[1], cpu.r[15], cpu.pr = P1, 0x06008000, 0x0600F000
+    kept = cpu.r[8:15] = [0x100 + i for i in range(7)]
+    assert cpu.run(pc.CAVE, limit=2000) == 0x0600F000
+    assert cpu.r[0] == pc.BUFFER and cpu.r[8:15] == kept
+    words = struct.unpack_from(">80H", cpu.ram, pc.BUFFER - pc.CAVE)
+    stock = 48 if not mark and choice == 1 else 0
+    want = list(struct.unpack_from(">48H", table, stock * 2))
+    want += want[16:32] * 2
+    if mark or choice > 1:
+        sweater, collar, beret = sc.portrait(bool(mark), choice)
+        want[10:16], want[25:32], want[57:64] = sweater, collar, beret
+    assert list(words) == want
+
+
+@pytest.mark.parametrize("mark", [0, 1])
+@pytest.mark.parametrize("choice", range(6))
+def test_figure_picks_the_dimmed_palette_and_beret(mark: int, choice: int) -> None:
+    code, labels = pc.compose()
+    memory: dict[int, int] = {}
+    _slot(memory, P1, CHOICE=choice, VARIANT=choice & 1, MARK=mark, CPU=1)
+    cpu = Cpu(code, pc.CAVE, memory)
+    cpu.r[5], cpu.r[12], cpu.r[13], cpu.r[15] = 0x1E, 35, P1, 0x06008000
+    cpu.pr = 0x0600F000
+    assert cpu.run(labels["figure"], limit=300) == 0x0600F000
+    row = choice + 6 * mark
+    assert cpu.r[12] == (35 if row < 2 else pc.fig.CLASSIC + row)
+    bank = [cpu.stores.get(fc.design.BANK510 + 2 * i) for i in range(5)]
+    assert bank == (list(fc.berets(choice)) if mark else [None] * 5)
+
+
+@pytest.mark.parametrize("mark", [0, 1])
+@pytest.mark.parametrize("choice", range(6))
+def test_ending_stub_writes_the_chosen_words(mark: int, choice: int) -> None:
+    origin, loader, state = 0x06081044, 0x0600E430, 0x0604F384
+    memory: dict[int, int] = {}
+    _slot(memory, P1, CHOICE=choice, MARK=mark)
+    poke(memory, state + 0x78, P1.to_bytes(4, "big"))
+    cpu = Cpu(ec.stub(origin, loader), origin, memory)
+    cpu.r[4], cpu.r[14], cpu.r[15], cpu.pr = 0x1E, state, 0x06008000, 0x0602F95E
+    cpu.stubs[loader] = lambda _cpu: None
+    assert cpu.run(origin, limit=3000) == 0x0602F95E
+    assert cpu.r[14] == state
+    stock = choice < (1 if mark else 2)
+    want = [] if stock else list(ec.recoloured(bool(mark), choice).values())
+    assert list(cpu.stores.values()) == want
+    assert all(ec.SHADOW < at < ec.SHADOW + 0x1000 for at in cpu.stores)
+
+
+def test_ending_entries_are_hers_only() -> None:
+    for classic in (False, True):
+        assert {panel for panel, *_ in ec.entries(classic)} == {0, 2, 3}

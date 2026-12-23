@@ -4075,3 +4075,14 @@ dispatcher would have left a green beret, so the pose got its own beret cell.
 The two-player check then found a second fault from EXP-0056: a wait on a
 flag that the background sets every frame. Both are fixed and 0.2.0 was
 rebuilt, repackaged and rechecked. Nothing was published.
+
+## 2026-12-23 · CAM-021 · Six colours for both Cammys
+
+Colin chose the SSF2 set for Classic and Alpha 3's for Regular.
+[EXP-0086](research/experiments/EXP-0086/README.md) added them behind
+`--colours on`; the default image is still 0.2.0's. The first plan, longer
+palette tables, was dropped because other screens index them by the stock
+variant. The choice has its own byte instead. Two faults were found by looking
+at shots: a PC-relative load in a delay slot gave P1 the other beret, and a
+beaten human's slot reads as a CPU's, which dimmed the continue figure in blue.
+Stock's exchange pack also has no lime for Cammy, so she talked in blue.

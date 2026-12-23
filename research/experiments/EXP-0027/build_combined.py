@@ -148,8 +148,8 @@ her green suit and red beret after she is confirmed, until the first fight
 ``SELECT_S.PAK`` holds her beret. ``--confirm-beret off`` reproduces the
 EXP-0083 image; the reproductions named above need it too.
 ``--colours on`` (default off, in progress) gives each Cammy six fight colours,
-one per button (CAM-021, EXP-0086), also shown from the Arcade confirm to the
-first map. Later portraits, WINNER, continue and endings keep the old pair.
+one per button (CAM-021, EXP-0086), also shown on the select screen after the
+confirm, maps, VS, exchanges, WINNER, continue, name entry and endings.
 """
 
 import argparse
@@ -862,6 +862,15 @@ def main() -> None:
         if args.confirm_beret == "on":
             roster = import_module("research.experiments.EXP-0086.select_colours")
             grown["SELECT.Z"] = roster.build(grown["SELECT.Z"])
+        if "on" == args.portrait_beret == args.winner_beret == args.figure_colours:
+            faces = import_module("research.experiments.EXP-0086.portrait_colours")
+            merged[PROGRAM] = faces.build_program(merged[PROGRAM])
+            merged["CONT.Z"] = faces.patch_cont(merged["CONT.Z"])
+            if "on" == args.cammy_ending == args.classic_ending == args.four_panels:
+                pictures = import_module("research.experiments.EXP-0086.ending_colours")
+                recoloured = pictures.build(merged | grown)
+                merged[PROGRAM] = recoloured[PROGRAM]
+                grown["ENDING.Z"] = recoloured["ENDING.Z"]
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

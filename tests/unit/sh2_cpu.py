@@ -108,6 +108,10 @@ class Cpu:
                 r[n] = (r[n] - r[m]) & 0xFFFFFFFF
             elif op & 0xF00F == 0x300C:
                 r[n] = (r[n] + r[m]) & 0xFFFFFFFF
+            elif op & 0xF00F == 0x2008:
+                self.t = r[n] & r[m] == 0
+            elif op & 0xF00F == 0x200A:
+                r[n] ^= r[m]
             elif op >> 8 == 0x88:
                 self.t = r[0] == s8(low) & 0xFFFFFFFF
             elif op >> 8 == 0xC7:  # mova @(disp,pc),r0
@@ -121,9 +125,12 @@ class Cpu:
                 cond_slot = True
                 if self.t == (op >> 8 == 0x8D):
                     jump = (pc + 4 + 2 * s8(low), False)
-            elif op >> 12 == 0xA:
+            elif op >> 12 in (0xA, 0xB):  # bra, bsr
                 disp = op & 0xFFF
-                jump = (pc + 4 + 2 * (disp - 0x1000 if disp & 0x800 else disp), False)
+                target_at = pc + 4 + 2 * (disp - 0x1000 if disp & 0x800 else disp)
+                if op >> 12 == 0xB:
+                    self.pr = pc + 4
+                jump = (target_at, op >> 12 == 0xB)
             elif op >> 12 == 0x9:
                 r[n] = self.word(pc + 4 + 2 * low, ">h") & 0xFFFFFFFF
             elif op >> 12 == 0xD:
@@ -171,17 +178,26 @@ class Cpu:
                 self.store(r[n], r[m], 2)
             elif op & 0xF00F == 0x2002:
                 self.store(r[n], r[m], 4)
+            elif op >> 12 == 0x5:  # mov.l @(disp,rm),rn
+                r[n] = self.read(r[m] + 4 * (op & 15), 4)
             elif op >> 12 == 0x1:
                 self.store(r[n] + 4 * (op & 15), r[m], 4)
             elif op & 0xF00F == 0x0004:
                 self.store(r[0] + r[n], r[m], 1)
+            elif op & 0xF00F == 0x0005:  # mov.w rm,@(r0,rn)
+                self.store(r[0] + r[n], r[m], 2)
             elif op & 0xF00F == 0x2006:  # mov.l rm,@-rn
                 r[n] -= 4
                 self.stack[r[n]] = r[m]
             elif op & 0xF00F == 0x6006:  # mov.l @rm+,rn
-                r[n] = self.stack.pop(r[m])
+                at = r[m]
+                r[n] = self.stack.pop(at) if at in self.stack else self.read(at, 4)
                 if n != m:
                     r[m] += 4
+            elif op & 0xF00F == 0x6005:  # mov.w @rm+,rn
+                at = r[m]
+                r[m] += 2
+                r[n] = s16(self.read(at, 2)) & 0xFFFFFFFF
             elif op & 0xF0FF == 0x4022:
                 r[n] -= 4
                 self.stack[r[n]] = self.pr
