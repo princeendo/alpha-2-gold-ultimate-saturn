@@ -25,7 +25,7 @@ three lines of 32 characters ([EXP-0041](../research/experiments/EXP-0041/README
   shortened wording on 2026-12-07.
 - The ending text may be edited as needed. Agreed fixes: "Psycho" for
   "Pyscho", and "exceeded expectations" for "succeeded expectations".
-- Ending panels: panel 1 (jolt) carries the scream and the first
+- Original three-panel layout: panel 1 (jolt) carries the scream and the first
   narration, panel 2 (programmed) Bison's limiter line and the second
   narration, and panel 3 (ready) the closing line.
 
@@ -97,6 +97,11 @@ Bison:   But, you are a worthless defect!  And now I will break you!
 ```
 
 ## Ending (CAM-006)
+
+[CAM-036](../research/experiments/EXP-0083/README.md) retains the twelve
+corrected messages. 01B shows the jolt (1–2), 02D starts as Bison stands
+up (3–5), 03C starts at the white light (6–9) and 04D shows Cammy awaiting
+orders (10–12). The slide labels below belong to the original script.
 
 As supplied:
 

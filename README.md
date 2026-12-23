@@ -21,7 +21,8 @@ images, BIOS files, and extracted assets stay in local storage.
   comparison, Zangief animation, arcade music, and EX-style improvements.
 - **Playable Cammy in Arcade.** Check whether the Saturn fighter can run
   through Arcade from selection to completion. The development build now
-  includes her ending. The 0.1.0 candidate uses the earlier credits route.
+  includes her [four-panel ending](assets/cammy_ending/README.md) in both
+  Alpha and Classic colours. The 0.1.0 candidate uses the earlier credits route.
 
 The patch base is *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`),
 which contains *Alpha 2 Gold*. The initial arcade BGM reference is *Street

@@ -2,7 +2,7 @@
 
 **Four pictures selected by Colin, 2026-12-22. Wording still under review.** Give Bison his own shot. Before the fight he calls Cammy a worthless defect. After she beats him he has to admit she was too powerful. Let the player see him enjoying that admission. Save the chair for the moment the light takes her memories.
 
-The [supplied script](cammy_arcade_scripts.md) has three slides. The [development build](../research/experiments/EXP-0054/ending.py) holds them for 3, 6 and 3 messages. The proposal below changes two cuts and keeps all twelve messages, including the existing corrections. Each numbered line is one message with its screen wrapping removed.
+The [supplied script](cammy_arcade_scripts.md) has three slides. The [three-panel build](../research/experiments/EXP-0054/ending.py) holds them for 3, 6 and 3 messages. The proposal below changes two cuts and keeps all twelve messages, including the existing corrections. Each numbered line is one message with its screen wrapping removed.
 
 ## Original and proposed wording
 
@@ -152,4 +152,4 @@ All six references use the same 4× nearest-neighbour pixel scale, zero pure bla
 
 Review at native size with dialogue hidden. The four reads should be pain, satisfaction, unconsciousness and obedience. Place each picture beside Bison 02 at 192 × 112. Look for muted colour (~50 colours total on the RGB444 grid), four or five shading steps, compact features with clean skin planes, and coloured outlines that break where tones meet. Check the Cammy faces side by side, especially chin, hairline and eye spacing. Keep the laboratory walls slate-lavender and the blue uniform distinct from them so both the Alpha blue uniform and the Classic green suit and red beret pass separate cleanly. Check its masks again on new drawings.
 
-All four prompts target native 192 × 112 (`12 × 7` tiles). When implementing the four-panel routine in `ENDING.Z`, resolve CAM-035 by shortening Cammy’s final window clip height from Bison’s 128 rows to 112 rows rather than padding or stretching Picture 04. A fourth image fits within VDP2 cell VRAM (`43,008` of `95,104` free bytes) and CRAM (`19` of `79` free 16-colour banks per panel), and needs new scene sequencing, NBG0 placement, palette allocation and both costume paths tested. No change to the builder or accepted art is implied.
+[EXP-0083](../research/experiments/EXP-0083/README.md) uses the approved 01B, 02D, 03C and 04D at native 192 × 112. The selected 01B adds the scar and 04D uses blank eyes after programming. The wording in the proposed column remains a draft. All four scenes use the 112-row window (CAM-035), 43,008 cell bytes per look and 19 banks per picture.

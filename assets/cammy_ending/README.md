@@ -1,8 +1,29 @@
 # Cammy Ending Source Art
 
+## Default four-panel ending
+
+Colin selected 01B, 02D, 03C and 04D for both looks (ART-018, CAM-036).
+The [indexed sources](four/) preserve the approved 192 × 112 previews.
+They come from the [four prompts](../../docs/cammy_ending_prompts.md),
+with the cheek scar on 01B, blank eyes on 04D and the reviewed Classic
+costume masks. 02D shows only Bison and is shared. The optional
+`-classic` files hold the green suit and red beret under each scene's
+lighting. The originals and review sheets remain in the ignored build tree.
+
+Each text source starts with 19 lines of up to 15 hexadecimal Saturn
+RGB555 words (opaque indices 1–15, low bit of each channel clear). Then
+come 84 tiles in row-major order. Each line gives the zero-based decimal
+bank and 256 hexadecimal indices for a 16 × 16 tile, left to right and
+top to bottom. [EXP-0083](../../research/experiments/EXP-0083/README.md)
+packs these directly without another rescale or quantization.
+
+## Earlier three-panel ending
+
+Use `--four-panels off` to reproduce the previous development build.
+
 Three source pictures for Cammy's ending (CAM-006), selected by Colin on
-2026-12-07 in the order jolt, programmed, ready. The development build
-uses them in [EXP-0054](../../research/experiments/EXP-0054/README.md).
+2026-12-07 in the order jolt, programmed, ready. The previous build
+used them in [EXP-0054](../../research/experiments/EXP-0054/README.md).
 The 0.1.0 release excludes this ending. For classic Cammy the builder
 recolours them (green suit, red beret) as it builds
 ([EXP-0070](../../research/experiments/EXP-0070/README.md)); those

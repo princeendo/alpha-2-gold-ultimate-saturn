@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import importlib.util
 import struct
+from importlib import import_module
 from pathlib import Path
 
 PROGRAM_BASE = 0x06008000
@@ -266,7 +267,7 @@ def entry_address(px: int, py: int) -> int:
 def panel_chunks(
     stock: list[tuple[int, bytes]], panels, whole_banks: bool
 ) -> list[tuple[int, bytes]]:
-    """The cell, plane and palette chunks that draw three panel_tiles() results
+    """The cell, plane and palette chunks that draw indexed panels
     over the stock chunks. Without ``whole_banks``, a palette of fewer than 15
     colours moves every later bank down, as EXP-0054 did (CAM-034, EXP-0071)."""
     (cell_dest, stock_cells), (page_dest, stock_pages) = stock[0], stock[1]
@@ -276,8 +277,13 @@ def panel_chunks(
     first_cell = (CELL_VRAM + len(stock_cells)) // 0x20
     if first_cell % 4:
         raise ValueError("chunk 1 does not end on a pattern boundary")
+    origins = PANEL_ORIGINS
+    count = PANEL_PALETTES
+    if len(panels) == 4:
+        origins = import_module("research.experiments.EXP-0083.four").ORIGINS
+        count = len(FREE_BANKS) // 4
     for scene, (palettes, choice, indices) in enumerate(panels):
-        banks = FREE_BANKS[scene * PANEL_PALETTES : (scene + 1) * PANEL_PALETTES]
+        banks = FREE_BANKS[scene * count : (scene + 1) * count]
         if len(palettes) > len(banks):
             raise ValueError("too many palettes for one panel")
         for bank, words in zip(banks, palettes, strict=False):  # banks >= palettes
@@ -286,7 +292,7 @@ def panel_chunks(
             )
             size = 32 if whole_banks else len(entry)
             colours[bank * 32 : bank * 32 + size] = entry.ljust(32, b"\0")[:32]
-        ox, oy = PANEL_ORIGINS[scene]
+        ox, oy = origins[scene]
         for tile, (index, pixels) in enumerate(zip(choice, indices, strict=True)):
             row, col = divmod(tile, PANEL_COLS)
             cell = first_cell + (scene * PANEL_COLS * PANEL_ROWS + tile) * 4
@@ -308,7 +314,7 @@ def build_pack(
     program: bytes, stock: bytes, panels, classic=None, whole_banks: bool = False
 ) -> tuple[bytes, bytes, bytes, bytes | None]:
     """The grown ENDING0A.PAK and Cammy's, Bison's and (given her panels)
-    classic Cammy's transfer lists, from the stock pack and three panel_tiles()
+    classic Cammy's transfer lists, from the stock pack and indexed panel
     results per look."""
     split = split_pack(program, stock, BISON)
     if join_pack(split)[0] != stock:
@@ -418,6 +424,7 @@ def patch_ending(
     transfers: bytes,
     bison: bytes,
     classic: bytes | None = None,
+    four: bool = False,
 ):
     """ENDING.Z with Cammy's data appended; returns (data, table addresses, the
     address the pack loader's literal gets)."""
@@ -432,7 +439,11 @@ def patch_ending(
         }
         classic_values[TRANSFERS] = out.add(classic)
     lines, records = {}, []
-    for scene in SCENES:
+    scenes = SCENES
+    if four:
+        a, b, c = SCENES
+        scenes = (a[:2], a[2:] + b[:2], b[2:], c)
+    for scene in scenes:
         for message in scene:
             pointers = []
             for text in message:
@@ -444,8 +455,8 @@ def patch_ending(
     record_addresses = [out.add(r) for r in records]
     messages = out.add(b"".join(a.to_bytes(4, "big") for a in record_addresses))
     timing_lists = []
-    for index, scene in enumerate(SCENES):
-        end = 0x8000 if index == len(SCENES) - 1 else 0xFFFF
+    for index, scene in enumerate(scenes):
+        end = 0x8000 if index == len(scenes) - 1 else 0xFFFF
         timing_lists.append(
             out.add(struct.pack(f">{len(scene) + 1}H", *[TIMING] * len(scene), end))
         )
@@ -466,10 +477,20 @@ def patch_ending(
             SCENE3_SCROLL: CAMMY_SCENE3_SCROLL,
         },
     )
+    substeps = step_table(ending, SUBSTEPS, SUBSTEP_COUNT, delta)
+    if four:
+        module = import_module("research.experiments.EXP-0083.four")
+        module.check_routine(ending[ROUTINE - ENDING_BASE : ROUTINE_END - ENDING_BASE])
+        code = module.transition(code)
+        # Initial setup/wait, two middle setup/wait pairs, final setup,
+        # final wait and hold. Only the final wait enters credits.
+        substeps = b"".join(
+            substeps[4 * i : 4 * i + 4] for i in (0, 1, 2, 3, 2, 3, 2, 5, 6)
+        )
     out.data += code
     if out.add(step_table(ending, STEPS, STEP_COUNT, delta)) != steps_address:
         raise AssertionError("step table moved")
-    out.add(step_table(ending, SUBSTEPS, SUBSTEP_COUNT, delta))
+    out.add(substeps)
     values = {
         NAMES: u32(program, NAMES + 4 * BISON, PROGRAM_BASE),
         TRANSFERS: transfer,
@@ -538,11 +559,21 @@ def build(
     the other palettes in place (EXP-0071)."""
     panels = [panel_tiles(p, PANEL_PALETTES) for p in panel_paths]
     own = [panel_tiles(p, PANEL_PALETTES) for p in classic] if classic else None
+    return build_indexed(files, program, panels, own, whole_banks)
+
+
+def build_indexed(files, program, panels, own, whole_banks):
+    """Build from native tiles. EXP-0083 bypasses the legacy PNG quantizer."""
+    four = len(panels) == 4
+    if len(panels) not in (3, 4) or (own is not None and len(own) != len(panels)):
+        raise ValueError("expected three or four matching panels per look")
+    if four and not whole_banks:
+        raise ValueError("four panels require whole palette banks")
     pack, transfers, bison, second = build_pack(
         files["0.BIN"], files[PACK], panels, own, whole_banks
     )
     ending, tables, loader = patch_ending(
-        files["ENDING.Z"], files["0.BIN"], transfers, bison, second
+        files["ENDING.Z"], files["0.BIN"], transfers, bison, second, four
     )
     program = patch_program(program, tables, loader)
     return {PACK: pack, "ENDING.Z": ending, "0.BIN": program}

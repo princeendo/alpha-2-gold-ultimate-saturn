@@ -15,6 +15,6 @@ build() {
         local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin "${@:2}"
 }
 rm -rf build/EXP-0071/image build/EXP-0071/control
-build build/EXP-0071/image > "$ev/build-image.log"
+build build/EXP-0071/image --four-panels off > "$ev/build-image.log"
 build build/EXP-0071/control --ending-palettes off > "$ev/build-control.log"
 shasum -a 256 build/EXP-0071/*/*"(Track 1).bin" | tee "$ev/tracks.sha256"

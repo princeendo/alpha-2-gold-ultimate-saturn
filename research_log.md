@@ -4026,3 +4026,19 @@ mask while excluding the metal resolved it. In `build/cammy-v5/classic/`,
 `node simulate.cjs && node test.cjs && node sheet.cjs` verified the four
 192 × 112 previews against their RGB555 banks on the RGB444 grid, 19 banks
 per panel and at most 15 visible colours per tile. No game changes.
+
+## 2026-12-22 · CAM-036 and CAM-035 · Four-panel Cammy ending
+
+[EXP-0083](research/experiments/EXP-0083/README.md) integrates 01B, 02D,
+03C and 04D for both looks. Reusing the second scene’s 112-row window
+eliminated the 16 black rows below the final picture. The twelve corrected
+messages retain their wording and duration, grouped 2/3/4/3. The default
+image matched all eight native previews after decoding from disc.
+
+Mednafen 1.32.1, P1, CPU life and timer assistance, no continues. Alpha
+and Classic each cleared Arcade without a cart and with 4 MiB. All four
+runs showed the pictures and messages in order (161 full picture matches)
+and returned through credits and ranking to title. The no-cart Bison
+control also returned to title and 64 replay frames matched EXP-0071.
+No SH-2 exceptions logged. Physical Saturn remains untested. The
+three-panel control rebuilt EXP-0071 Track 1 byte for byte.

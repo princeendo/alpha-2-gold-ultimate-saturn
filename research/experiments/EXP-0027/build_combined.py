@@ -32,7 +32,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--cammy-shin {on,off}] [--portrait-beret {on,off}]
                          [--figure-colours {on,off}] [--pose-berets {on,off}]
                          [--classic-ending {on,off}] [--ending-palettes {on,off}]
-                         [--gen-gain DB] [--[no-]gen-limiter]
+                         [--four-panels {on,off}] [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
 WAV is the EXP-0005 arcade recording used by EXP-0021. PORTRAIT holds the
@@ -68,7 +68,7 @@ demo guard and leaves 0x0600B9A4..0x0600B9C3 for the Versus cave. Classic
 with ``skip`` is refused. ``--classic-cammy off`` leaves her out (it gave
 the EXP-0045 image until the later defaults below).
 ``--cammy-ending on`` (the default with ``--cammy-demo final``) gives
-Cammy's Arcade clear her own ending (CAM-006, EXP-0054): the three panels
+Cammy's Arcade clear her own ending (CAM-006, EXP-0054): the panels
 and text in Bison's ending scenes, from a grown ``ENDING0A.PAK`` and
 ``ENDING.Z`` and six repointed table literals, and restores the stock pack
 loader and credits fade-in that the EXP-0026 stand-in replaced.
@@ -128,7 +128,7 @@ thrown and "lost" poses the red beret overlay too (CAM-033, EXP-0069).
 reproduces the EXP-0068 image.
 ``--classic-ending on`` (the default with ``--select-cue on`` and
 ``--cammy-ending on``) shows classic Cammy's green suit and red beret in her
-ending's three panels (CAM-031, EXP-0070): ``ENDING0A.PAK`` also holds the
+ending panels (CAM-031, EXP-0070): ``ENDING0A.PAK`` also holds the
 recoloured panels, and a stub before the pack loader picks them when the
 classic mark is set. ``--classic-ending off`` shows both looks the blue panels;
 with ``--ending-palettes off`` it reproduces the EXP-0069 image.
@@ -136,6 +136,9 @@ with ``--ending-palettes off`` it reproduces the EXP-0069 image.
 palettes that Cammy's ending panels do not use in place (CAM-034, EXP-0071):
 EXP-0054 moved them by up to nine colours. ``--ending-palettes off`` reproduces
 the EXP-0070 image.
+``--four-panels on`` (default with ``--ending-palettes on``) loads the approved
+indexed artwork for each look and splits the twelve messages across four
+pictures (CAM-036, EXP-0083). Use ``--four-panels off`` to reproduce EXP-0071.
 """
 
 import argparse
@@ -706,6 +709,7 @@ def main() -> None:
     parser.add_argument("--figure-colours", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--pose-berets", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--classic-ending", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--four-panels", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--ending-palettes", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-wav", type=Path, default=None)
@@ -732,6 +736,10 @@ def main() -> None:
         parser.error(f"{ending_flag} on needs classic Cammy and --cammy-ending on")
     if args.ending_palettes == "on" and args.cammy_ending != "on":
         parser.error("--ending-palettes on needs --cammy-ending on")
+    if args.four_panels is None:
+        args.four_panels = args.ending_palettes
+    if args.four_panels == "on" and args.ending_palettes != "on":
+        parser.error("--four-panels on needs --ending-palettes on")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
@@ -772,17 +780,20 @@ def main() -> None:
     if args.cammy_ending == "on":
         # After the merge: ENDING.Z grows; the 0.BIN literals are checked stock.
         ending = import_module("research.experiments.EXP-0054.ending")
-        own = None
-        if args.classic_ending == "on":
-            art = import_module("research.experiments.EXP-0070.classic_art")
-            own = art.panels(ENDING_PANELS)
-        built = ending.build(
-            files,
-            merged[PROGRAM],
-            ENDING_PANELS,
-            own,
-            args.ending_palettes == "on",
-        )
+        if args.four_panels == "on":
+            four = import_module("research.experiments.EXP-0083.four")
+            own = four.panels(classic=True) if args.classic_ending == "on" else None
+            built = ending.build_indexed(
+                files, merged[PROGRAM], four.panels(), own, True
+            )
+        else:
+            own = None
+            if args.classic_ending == "on":
+                art = import_module("research.experiments.EXP-0070.classic_art")
+                own = art.panels(ENDING_PANELS)
+            built = ending.build(
+                files, merged[PROGRAM], ENDING_PANELS, own, args.ending_palettes == "on"
+            )
         merged[PROGRAM] = built[PROGRAM]
         grown["ENDING.Z"] = built["ENDING.Z"]
         grown[ending.PACK] = built[ending.PACK]
