@@ -13,9 +13,8 @@ the patch record (hashes, sizes, xdelta3 version and flags), which is
 metadata only. [EXP-0087](../research/experiments/EXP-0087/README.md) holds
 the build, round trip, failure cases and checks behind this guide.
 
-**Status.** The package passed its round trip on 2026-12-23. Its emulator
-release checks are not finished, so the Mednafen results below that name
-this Track 1 are still pending. It has not
+**Status.** The package passed its round trip and the emulator release
+checks below on 2026-12-23. It has not
 been published, and this image has not run on a console.
 0.2.0 ([EXP-0085](../research/experiments/EXP-0085/README.md),
 [record](alpha_2_gold_ultimate_v0.2.0.json)) is the same without the six

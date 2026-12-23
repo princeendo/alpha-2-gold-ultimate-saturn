@@ -4104,3 +4104,10 @@ speed, so the stage passes in Mednafen. Mednafen's default free instruction
 fetches would have hidden the cost, so its full cache mode was used. The guess
 that new poses cause the heavy frames was only partly right. In the one profiled,
 the main CPU was waiting for the second CPU to unpack artwork.
+
+## 2026-12-23 · REL-004 · 0.3.0 release checks
+
+[EXP-0087](research/experiments/EXP-0087/README.md): the 0.3.0 candidate passes
+the same Mednafen set as 0.2.0, plus Training with chosen colours. The first
+Training script confirmed the default dummy by accident; the fixed one shows two
+Cammys in their own colours. No console run.

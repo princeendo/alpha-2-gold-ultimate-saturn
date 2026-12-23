@@ -1,8 +1,8 @@
 # EXP-0087 — 0.3.0 release candidate
 
 Tasks: REL-004
-Status: IN_PROGRESS
-Confidence: package CONFIRMED. The emulator release checks have not run yet.
+Status: DONE
+Confidence: CONFIRMED in Mednafen 1.32.1 for the checks below. Not run on a console.
 
 ## Question
 
@@ -35,16 +35,56 @@ fighter's file, so EXP-0035's jab pose counts and Rose timing still carry over
 
 ## Release checks
 
-Not finished. The first five clears were stopped about 7,000 frames in, with no
-result, so the host could restart (`interrupted/`).
+All runs used this Track 1, Mednafen 1.32.1 and `-sound.volume 0`. "Assisted"
+means the debugger lowered the opponent's life.
 
-### To resume
+| Check | No cart | 1 MiB | 4 MiB |
+|---|---|---|---|
+| Classic, cold boot, assisted Arcade clear to title, then 6,000 attract frames | pass | not run | pass |
+| Alpha: the same | pass | not run | pass |
+| Stock Bison control: the same | pass | not run | not run |
+| Classic: lose to Bison, continue, choose Classic again, assisted clear to title | pass | not run | pass |
+| Alpha: the same | not run | not run | pass |
+| Rival: counter poked to 5, assisted clear met Dhalsim, Shin Akuma and Bison | pass | not run | pass |
+| Cammy selection in every mode, cold boot | pass, 33 of 33 | pass, 33 of 33 | pass, 33 of 33 |
+| Cammy as P2, then a mirror, to Quit | pass | not run | pass |
+| Classic mirror: both marks `01` in rounds one and two, Quit | pass | not run | pass |
+| Gen Music, Zangief, Rose and Ryu routes against EXP-0085's logs | pass, see below | not run | pass, equal |
+| Training with chosen colours: Alpha pink against dark green; Classic silver against Alpha purple | pass | not run | not run |
 
-`build/EXP-0087/release` and `build/release/v0.3.0` are complete. Do not rerun
-the wrapper; it needs fresh paths.
+- Each of the four clears, three continue and two rival runs matched all four
+  approved ending pictures.
+- No Arcade run logged an SH-2 exception.
+- The routes logs equal EXP-0085's apart from frame numbers, except the start of
+  the no-cart run: it opened the menu from the attract demo, not the title. The
+  emulator starts before the script's first command, so host load moves that
+  point. Every later line is equal.
+- In Training, each side's choice byte and colours 8 to D equal
+  [EXP-0086](../EXP-0086/README.md)'s table, and the select screen, portraits
+  and fight show them.
+
+## Harness faults
+
+- The first five clears were stopped about 7,000 frames in, with no result, so
+  the host could restart (`interrupted/`).
+- The first `training_colours.sh` sent two extra button presses after P1's pick.
+  They confirmed the default dummy, Ken, so that run tested one Cammy only. The
+  dummy's cursor also opens on Ken, so its path starts left, not right.
+
+## Not covered
+
+A physical Saturn, Training with a cartridge, chosen colours with 1 MiB, and human
+P2 Arcade runs.
+
+## Reproduction
+
+`build/EXP-0087/release` and `build/release/v0.3.0` are complete; the wrapper
+needs fresh paths.
 
 ```sh
-export QA=EXP-0087 RELEASE=0.3.0
+RELEASE=0.3.0 GOLD_SOURCE_ZIP=/path/to/original.zip \
+  bash research/experiments/EXP-0036/release.sh
+export QA=EXP-0087
 q=research/experiments/EXP-0084/qa.sh
 printf '%s\n' {classic,cammy}-{none,extram4} bison-none \
   select-{none,extram1,extram4} {p2,routes,mirror}-{none,extram4} |
@@ -52,13 +92,11 @@ printf '%s\n' {classic,cammy}-{none,extram4} bison-none \
 # These start from the clears above.
 printf '%s\n' classic-cont-{none,extram4} cammy-cont-extram4 rival-{none,extram4} |
   xargs -P 5 -n 1 bash $q
-# New and never run yet: Training with chosen colours.
 bash research/experiments/EXP-0087/training_colours.sh regular z y
 bash research/experiments/EXP-0087/training_colours.sh classic b c
 ```
 
-Then run the EXP-0083 ending check on each Cammy run as in
+Then the EXP-0083 ending check on each Cammy run, as in
 [EXP-0085](../EXP-0085/README.md#reproduction), with
-`build/EXP-0087/release-files`. Compare the routes logs with EXP-0085's. Write
-the results table here and `evidence.tsv`, add the research log entry, remove
-the pending note from the release guide, and set REL-004 to DONE.
+`build/EXP-0087/release-files`. [evidence.tsv](evidence.tsv) lists the logs and
+main screenshots. They stay local.

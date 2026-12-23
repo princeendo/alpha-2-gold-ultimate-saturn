@@ -7,22 +7,20 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
 look=$1 key=$2 dummy=$3
 run=$PWD/local/evidence/EXP-0087/training-$look-$key$dummy
 tap() { steps+=("hold $1 6" "idle ${2:-15}"); }
-cammy() { for k in right right down down down; do tap "$k"; done; tap start 45; tap start 45; }
+# The dummy's cursor opens on Ken, at the other end of the top row.
+cammy() { for k in "$1" "$1" down down down; do tap "$k"; done; tap start 45; tap start 45; }
 steps=('idle 600' 'idle 600' 'idle 600' 'until 2.1.0.0 1200')
 tap start 120
 steps+=('hold start 6' 'until 0.1.0.0 600')
 tap down
 tap down
 steps+=('hold a 6' 'until 1.1.2.0 2400' 'idle 360')
-cammy
+cammy right
 [[ $look == regular ]] || tap start 45
 steps+=(snap)
 tap "$key" 70
 steps+=(snap)
-tap x 70
-tap x 70
-steps+=(snap)
-cammy
+cammy left
 steps+=(snap)
 tap "$dummy" 70
 tap x 70

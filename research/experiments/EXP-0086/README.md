@@ -175,5 +175,6 @@ All four clears returned to the title with no SH-2 exception logged.
 
 - The red glove in the corner of the WINNER and VS portraits keeps the stock
   red in every colour.
-- Training is not run with the new colours yet ([EXP-0087](../EXP-0087/README.md)).
+- Training with the new colours was run later, without a cartridge
+  ([EXP-0087](../EXP-0087/README.md#release-checks)).
 - Not run on a physical Saturn.
