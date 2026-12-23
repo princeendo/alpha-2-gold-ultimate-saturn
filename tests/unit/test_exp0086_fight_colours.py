@@ -10,6 +10,7 @@ NWD = Path(__file__).resolve().parents[3] / "night_warriors_deluxe/tools/sh2/asm
 if not NWD.exists():
     pytest.skip("needs the NWD assembler", allow_module_level=True)
 fc = import_module("research.experiments.EXP-0086.fight_colours")
+sc = import_module("research.experiments.EXP-0086.select_colours")
 beret_hooks = import_module("research.experiments.EXP-0051.beret_hooks")
 
 
@@ -27,6 +28,7 @@ def halfwords(code: bytes) -> list[int]:
         (fc.paint(0x060BD678), 0xA0),
         (fc.dispatcher(), 48),
         (fc.hud_block()[1], 38),
+        (sc.repaint(0x0608B700, 0x0608B6E0), 0x90),
     ],
 )
 def test_no_pc_relative_load_sits_in_a_delay_slot(code: bytes, size: int) -> None:
@@ -68,3 +70,13 @@ def test_other_bytes_are_refused() -> None:
 def test_dispatcher_keeps_exp0051s_first_cell() -> None:
     first = beret_hooks.FIRST_NEW.to_bytes(2, "big")
     assert first in fc.dispatcher()
+
+
+def test_portrait_rule_reproduces_exp0056s_shades() -> None:
+    assert sc.spread(sc.cue.SUIT, 6) == sc.cue.SWEATER
+    assert sc.spread(sc.cue.R2, 7) == sc.cue.BERET
+
+
+def test_a_row_fills_its_targets() -> None:
+    assert sc.ROW == 32  # repaint indexes rows by 64 bytes
+    assert len(sc.row(True, 1)) == len(sc.row(False, 2)) == sc.ROW

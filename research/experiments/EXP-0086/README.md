@@ -2,8 +2,9 @@
 
 Task: CAM-021
 Status: IN_PROGRESS
-Confidence: fight colours confirmed in Mednafen 1.32.1 (Versus, first Arcade
-fight). The other screens still show her two stock colours or classic green.
+Confidence: fight colours (Versus, first Arcade fight) and the Arcade select screen
+and first map for P1 confirmed in Mednafen 1.32.1. Later screens still show her
+two stock colours or classic green.
 
 ## Question
 
@@ -106,10 +107,21 @@ Results (`versus_colours.sh`, `arcade_colours.sh`):
 - `fight3` (`48f77d5f...`): both portraits right. Arcade fight one with Z,
   Regular without a cart and Classic with 4 MiB, shows the chosen colours.
 
+## Select screen and first map
+
+[select_colours.py](select_colours.py) appends `repaint` and its rows to
+`SELECT.Z` and points EXP-0085's `filled` call at it. After the confirm it
+writes the chosen colour over her sprite, portrait and beret banks. The portrait
+shades spread each colour's five shades evenly over the six or seven it has;
+the same rule gives EXP-0056's sweater greens and beret reds exactly.
+
+Image `select1` (`707ffbb2...`), P1, no cart: Regular Y and C, Classic A and B
+show the chosen colour on the portrait, the figure, the first map and in fight
+one. Before the confirm she keeps her usual colours.
+Not run: P2 on this screen, reselecting after a continue, the other buttons.
+
 ## Open
 
 - The places that index by variant and hold two for her: WINNER, VS and
-  exchange portraits, continue and name-entry figure, small figure, ending,
-  and the CPU mirror rule in `PL1E0.Z` `0x060A2C2E`.
-- Classic writes one green over indices 8–C whatever the variant, and one red
-  beret bank. Both need a table by variant.
+  exchange portraits, continue and name-entry figure, and ending.
+- Later maps, where the figure uses her fight bank, are not checked.

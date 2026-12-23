@@ -148,7 +148,8 @@ her green suit and red beret after she is confirmed, until the first fight
 ``SELECT_S.PAK`` holds her beret. ``--confirm-beret off`` reproduces the
 EXP-0083 image; the reproductions named above need it too.
 ``--colours on`` (default off, in progress) gives each Cammy six fight colours,
-one per button (CAM-021, EXP-0086). Other screens keep her stock pair.
+one per button (CAM-021, EXP-0086), also shown from the Arcade confirm to the
+first map. Later portraits, WINNER, continue and endings keep the old pair.
 """
 
 import argparse
@@ -858,6 +859,9 @@ def main() -> None:
         colours = import_module("research.experiments.EXP-0086.fight_colours")
         for name, data in colours.build(files | merged | grown).items():
             (grown if name in grown else merged)[name] = data
+        if args.confirm_beret == "on":
+            roster = import_module("research.experiments.EXP-0086.select_colours")
+            grown["SELECT.Z"] = roster.build(grown["SELECT.Z"])
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]
