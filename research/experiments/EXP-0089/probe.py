@@ -23,10 +23,12 @@ CASES = ("stock", "ram", "cart", "fast")
 P1, SLOT = 0x0604F584, 0x400
 P1_CODE, P2_CODE = 0x060A2C00, 0x060BFC00
 TABLE, TABLE_LONGS = 0x0600C000, 44  # P1's function table
-STUB, THIRD, OWN, OTHER = 0x0605A000, 0x0605A800, 0x0605AC00, 0x0605AD00
-LOG, LOG_ROWS = 0x0605B000, 0x200  # 8 halfwords a row
-COUNT, SCRATCH = 0x0605AE00, 0x0605AE10
-FREE = (0x06059C00, 0x0605E000)
+STUB, THIRD, OWN, OTHER = 0x060A0C50, 0x0609FB10, 0x0609FF10, 0x0609FFC0
+LOG, LOG_ROWS = 0x002F8000, 0x200  # 8 halfwords a row
+COUNT, SCRATCH = 0x060A0070, 0x060A0080
+# The stock drawing-command list, 0x06056038 up, takes 32 KiB in some screens, so
+# only this is free: leftovers of the logo movie (EXP-0092). Later stages use it too.
+FREE = (0x0609FB10, 0x060A1240)
 CART = 0x02480000  # cached; 512 KiB into the cartridge
 SETUP_4M = 0x23301FF0  # ASR0 for a RAM cartridge; the game leaves 1FF01FF0
 UPDATE, ONE = 0x06075D38, 0x0607609E
@@ -36,7 +38,7 @@ UPDATE_LITERAL = 0x0601F558
 AFTER_A, AFTER_B = (0x0600E720, 0x06010300), (0x0600E730, 0x06037118)
 BOTTOM, BOTTOM_LITERAL, BOTTOM_FLAG = 0x0600E790, 0x0600E864, 0x060536EC
 LOOP = 0x0600E646
-SPIN_A, SPIN_B = 0x0605AE20, 0x0605AE24  # when each spin began; B 0 when done
+SPIN_A, SPIN_B = 0x060A0090, 0x060A0094  # when each spin began; B 0 when done
 
 
 class State:
@@ -283,12 +285,12 @@ def stubs(third: bool) -> tuple[bytes, dict[str, int]]:
 
 def build(files: Path, source: Path, case: str) -> State:
     state = State(source)
-    assert not any(state.read(FREE[0], FREE[1] - FREE[0])), "scratch RAM in use"
+    state.write(FREE[0], bytes(FREE[1] - FREE[0]))
     slot = state.read(P1, SLOT)
     fighter = slot[0xA2]
     assert slot[0xA1] == 0 and slot[0xC5] == 0, "P1 must be a human on side 0"
     code, entry = stubs(case != "stock")
-    assert STUB + len(code) <= THIRD
+    assert len(code) <= 0x2E0
     state.write(STUB, code)
 
     first, second = (

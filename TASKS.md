@@ -164,9 +164,10 @@ instructions and verify hashes before reusing any checkpoint.
 
 ## Candidates for a later plan
 
-**Dramatic Battle (DRA-005 and DRA-006).** Stages 4 and 5 of the
-[EXP-0088 plan](research/experiments/EXP-0088/README.md#plan). Stages 1 to 3
-passed. Stage 4 waits for Colin's go-ahead.
+**Dramatic Battle (DRA-006).** Stage 5 of the
+[EXP-0088 plan](research/experiments/EXP-0088/README.md#plan): a menu row,
+selection and a refusal without 4 MiB. Stages 1 to 4 passed. Stage 5 waits for
+Colin's go-ahead.
 
 | Candidate | First bounded question | Starting evidence |
 | --- | --- | --- |
@@ -221,6 +222,7 @@ is tracked separately above.
 | DRA-002 | DONE | DRA-001 | [EXP-0089](research/experiments/EXP-0089/README.md): a third, undrawn fighter ran from the 4 MiB cartridge in four fights with no missed frame in Mednafen. No console run. Stage 2 must fit a third artwork job on the second CPU. |
 | DRA-003 | DONE | DRA-002 | [EXP-0090](research/experiments/EXP-0090/README.md): a third fighter was drawn in four fights with sprite memory and colours of its own and no missed frame in Mednafen. The second CPU unpacks its artwork and it shows one frame late. It is a copy of P1, with no shadow or contact. No console run. |
 | DRA-004 | DONE | DRA-003 | [EXP-0091](research/experiments/EXP-0091/README.md): the third fighter hits, is hit, pushes, throws and is thrown, and full rounds were won and lost by both sides in Mednafen. The third is still a copy of P1, added to a saved fight. No console run. |
+| DRA-005 | DONE | DRA-004 | [EXP-0092](research/experiments/EXP-0092/README.md): whole matches ran from start to result in Mednafen with two humans and with one human and a CPU partner, by the arcade's shared life, meter and camera rules. It also moved stages 1 to 3 out of memory the game uses. Cammy has no CPU scripts, so she cannot be the CPU partner yet. No console run. |
 | REL-004 | DONE | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set passes, including Training with chosen colours. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |
 

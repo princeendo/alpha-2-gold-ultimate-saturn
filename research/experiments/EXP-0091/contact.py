@@ -33,6 +33,7 @@ spec.loader.exec_module(drawing)
 # EXP-0090 borrowed sprite memory at 0x25000, which turned out to hold effects.
 # The third now gets the tiles where P1's cache ends and P2's begins.
 CACHE_P1, CACHE_P2, CACHE_TILES = 0x0605E2F4, 0x0605E47C, 80
+OBJECTS = range(0x0604FD84, 0x06052A44, 0x90)  # each: its owner's slot at + 0x3C
 LENT = 16  # tiles from each; P1's are at 0x58000 on, P2's at 0x6C000 on
 drawing.VRAM = 0x6C000 - LENT * 0x400
 drawing.TILES = 2 * LENT
@@ -43,23 +44,24 @@ drawing.BANK = 0x5F
 CASES = ("apart", "attack", "struck", "contact")
 P1, P2, THIRD = base.P1, base.P1 + base.SLOT, base.THIRD
 G = 0x0604F384
-FRAME, HITS, END = 0x06059C00, 0x0605D980, 0x0605E000
-INPUT = 0x0605AE40  # stands in for P1 as the source of the third's raw input
-SHADOW = 0x0605AE70  # what the opponent remembers of the third's attack
-TIMER = 0x0605AE74  # frames until the opponent looks for the nearer partner
-DUMMY = 0x0605AE78  # a byte of 1, read as "cannot be hit"
+HITS, HITS_END, FRAME, END = 0x060A08B0, 0x060A0A50, 0x060A0F30, 0x060A1240
+INPUT = 0x060A00B0  # stands in for P1 as the source of the third's raw input
+SHADOW = 0x060A00E0  # what the opponent remembers of the third's attack
+TIMER = 0x060A00E4  # frames until the opponent looks for the nearer partner
+DUMMY = 0x060A00E8  # a byte of 1, read as "cannot be hit"
 RETARGET = 30
 # A shock or burn repaints the fighter's row of the game's colour table. For the
 # third, a copy of P1, that is P1's row: put it back, and repaint hers instead.
 P1_ROW = drawing.PALETTE + (0x60 + drawing.P1_BANK) * 32
 ROW = drawing.PALETTE + drawing.BANK * 32
-KEPT, PLAIN = 0x0605AE80, 0x0605AEA0  # P1's row before; the third's usual one
+KEPT, PLAIN = 0x060A00F0, 0x060A0110  # P1's row before; the third's usual one
 PAD2 = 0x06053934
 PUSH_LITERAL, PUSH = 0x0601F568, 0x06084984
 HITS_LITERAL, ALL_HITS = 0x0601F580, 0x06084894
 CLEAR, PAIR = 0x0608506A, 0x06084B82
 SHOTS_BODY = 0x06086752  # in 0x0608671C, once its two targets are in r4 and r2
 PUSH_BODY = 0x060849B0  # in PUSH, once its two fighters are set
+SPECIAL, SPECIALS = 0x060785C4, (0x060972A8, 0x060972AC)  # and its table entries
 FACE, RANGE = 0x06075F40, 0x0607602E
 # The end of the loop that fills the tile caches: a call, then a constant.
 FILLED, FILLED_CODE = 0x0601BD74, bytes.fromhex("D310 430B 0009")
@@ -286,6 +288,28 @@ def frame(contact: bool, following: int, size: int) -> tuple[bytes, dict[str, in
     restart(a, size)
     a.rts()
     a.nop()
+    # A special move picks its code by player number, not side, so the third's
+    # number (1, for pad 2's buttons) would run the opponent's.
+    entry["special"] = a.pc
+    a.push_pr()
+    a.push(4)
+    a.mov_imm(0, 0)
+    a.const(THIRD, 1)
+    a.cmp_eq(1, 4)
+    a.branch("bf", "own")
+    a.op(0x8042)  # mov.b r0,@(2,r4)
+    a.label("own")
+    a.call(SPECIAL)
+    a.pull(4)
+    a.const(THIRD, 1)
+    a.cmp_eq(1, 4)
+    a.branch("bf", "done")
+    a.mov_imm(1, 0)
+    a.op(0x8042)
+    a.label("done")
+    a.pop_pr()
+    a.rts()
+    a.nop()
     entry["one"] = a.pc
     a.push_pr()
     if contact:
@@ -461,8 +485,11 @@ def lend(state: base.State) -> None:
         assert free <= CACHE_TILES and max(old[0x136 : 0x136 + free]) < CACHE_TILES
         new = bytes(0x134) + struct.pack(">H", len(tiles)) + bytes(tiles)
         state.write(cache, new.ljust(0x188, b"\0"))
-        flags = state.read(slot + drawing.NEW, 2)
-        state.write(slot + drawing.NEW, bytes([1, flags[1]]))
+        # Some fighters also draw objects of their own from their cache.
+        owned = (at for at in OBJECTS if base.longs(state.read(at + 0x3C, 4)) == [slot])
+        for at in (slot, *owned):
+            flags = state.read(at + drawing.NEW, 2)
+            state.write(at + drawing.NEW, bytes([1, flags[1]]))
     code = even(lending())
     assert len(code) <= END - LEND
     state.write(LEND, code)
@@ -484,10 +511,12 @@ def build(files: Path, source: Path, case: str) -> base.State:
     state.write(PLAIN, state.read(ROW, 32))
     (following,) = base.longs(state.read(base.UPDATE_LITERAL, 4))
     code, entry = frame(step >= 3, following, size)
-    assert FRAME + len(code) <= base.STUB, len(code)
+    assert FRAME + len(code) <= LEND, len(code)
     state.write(FRAME, even(code))
     patch(state, base.UPDATE_LITERAL, following, entry["update"])
     stub_long(state, base.ONE, entry["one"])
+    for at in SPECIALS:
+        patch(state, at, SPECIAL, entry["special"])
     if step >= 1:
         code = even(hits(step >= 2))
         state.write(HITS, code)
@@ -497,7 +526,9 @@ def build(files: Path, source: Path, case: str) -> base.State:
             code = even(pushing(after))
             state.write(after, code)
             patch(state, PUSH_LITERAL, PUSH, after)
-        assert after + len(code) <= LEND, hex(after + len(code))
+        # EXP-0092 builds on the last case only, and puts its code at HITS_END.
+        end = HITS_END if step >= 3 else base.STUB
+        assert after + len(code) <= end, hex(after + len(code))
     return state
 
 

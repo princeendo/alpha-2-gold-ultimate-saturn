@@ -39,7 +39,7 @@ Stock files of the untouched disc, base `0x06008000` for `0.BIN`
 | Fighter code mostly uses that link | 19 fighter files: 362 uses of `+0x40`, 7 of P1's fixed address, 0 of P2's | Moves should need little change |
 | Shared code often does not | `0.BIN` loads P1's address 102 times and P2's 23 times; `PLAYER.Z` 26 and 10, against 98 uses of the link. About 85 functions, many in menus and result screens | The main work |
 | Fighter code can be moved | Each fighter's P1 and P2 files differ only by `0x1D000` added to 895-1,606 addresses | The pair of files is a complete relocation table for a third copy |
-| Work RAM is full | Zero in every sampled fight: at most 17 KiB in a row in high RAM, 33 KiB in low RAM | A third fighter needs 57-113 KiB of code and 180-579 KiB of cells, so it must live in the cartridge |
+| Work RAM is full | Zero in every sampled fight: at most 17 KiB in a row in high RAM (the unused end of the drawing-command list, [EXP-0092](../EXP-0092/README.md)), 33 KiB in low RAM | A third fighter needs 57-113 KiB of code and 180-579 KiB of cells, so it must live in the cartridge |
 | Cells already load from the cartridge | [EXP-0017](../EXP-0017/README.md) | Known to work in Mednafen and, in a release, on a console |
 | Sprite memory | In 83 fight states a fighter draws at most 6.4 KB of cells in a frame, from its own area. The rest of VDP1 memory holds data, live or stale | Room for a third area is not proven |
 | CPU time | The main CPU waits out about 48-57% of a typical frame and 28-42% of the busiest one sampled ([idle.py](idle.py): four fights, 20 frames each, no cart) | Probably enough for one more fighter, but tight in busy frames |
@@ -63,7 +63,8 @@ help here.
 2. **Sprite memory** for a third animated fighter, plus its colours: P1 and P2
    have fixed colour banks and there is no third.
 3. **Shared code** that assumes two sides: hits, throws, pushing apart, camera,
-   facing, super freezes, KO, round end, life bars.
+   facing, super freezes, KO, round end, life bars (the arcade has one shared bar,
+   not two: [EXP-0092](../EXP-0092/README.md)).
 4. **Three pads or a CPU partner.** The game reads two pads, enough for two
    humans against the CPU. One human needs a CPU partner.
 5. **Sound memory** has about 4 KB spare with two fighter banks loaded
@@ -75,8 +76,8 @@ help here.
 Each stage is its own experiment and can end the project. Stage 1 passed in
 Mednafen: [EXP-0089](../EXP-0089/README.md). It also corrects the CPU estimate
 above and finds that artwork unpacking on the second CPU is the likely limit.
-Stage 2 passed too: [EXP-0090](../EXP-0090/README.md). So did stage 3:
-[EXP-0091](../EXP-0091/README.md).
+Stages 2, 3 and 4 passed too: [EXP-0090](../EXP-0090/README.md),
+[EXP-0091](../EXP-0091/README.md) and [EXP-0092](../EXP-0092/README.md).
 
 | Stage | Goal | Go on if |
 |---|---|---|

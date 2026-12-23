@@ -4,6 +4,11 @@ Task: DRA-003 (stage 2 of the [EXP-0088 plan](../EXP-0088/README.md#plan))
 Status: DONE
 Confidence: CONFIRMED in Mednafen for the four fights below. Not run on a console.
 
+**Corrected by [EXP-0092](../EXP-0092/README.md).** The addresses in `0x06059C00`–`0x0605DFFF` below
+belong to the game's list of drawing commands and were free only by luck. The
+code here now uses others. The numbers below come from the version in commit
+`ea65c7f`. It also crashed on moves that hide the fighter.
+
 ## Question
 
 [EXP-0089](../EXP-0089/README.md) ran a third fighter's code without drawing it.

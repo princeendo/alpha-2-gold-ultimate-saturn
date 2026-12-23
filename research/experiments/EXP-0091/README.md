@@ -4,6 +4,12 @@ Task: DRA-004 (stage 3 of the [EXP-0088 plan](../EXP-0088/README.md#plan))
 Status: DONE
 Confidence: CONFIRMED in Mednafen for the fights below. Not run on a console.
 
+**Corrected by [EXP-0092](../EXP-0092/README.md).** The addresses in `0x06059C00`–`0x0605DFFF` below
+belong to the game's list of drawing commands and were free only by luck. The
+code here now uses others. The numbers below come from the version in commit
+`3cdbd95`. The partner's special moves also ran the
+opponent's code, and Dhalsim's fights crashed; both are fixed.
+
 ## Question
 
 [EXP-0090](../EXP-0090/README.md) drew a third fighter who could not touch anyone.
@@ -14,7 +20,7 @@ round can be won and lost by both sides?
 
 **Yes, stage 3 passes.** From full life, the partners won one round and lost one,
 and each led to a clean round 2. The third fighter's own knockout also loses the
-round, as in the arcade.
+round. In the arcade the partners share one life bar, which EXP-0092 adds.
 
 | Test (4 MiB, `contact` case) | Result |
 |---|---|
@@ -50,7 +56,7 @@ only from `struck` on.
 | Who can hit whom | `00F030`: only fighters on opposite sides | The same pairs, tested with the game's own `0x06084B82` |
 | Pushing | `00EDF2`: the lone fighter and each partner | The same |
 | Opponent's target | `020DBC`: the nearer partner, every 30 or 60 frames; a thrown or throwing pair stays linked | The same, always every 30 frames |
-| Knockout | Either partner's loses the round | The same |
+| Knockout | The shared bar running out loses the round | Either partner's own life running out |
 
 ## Changes to memory
 
@@ -89,11 +95,11 @@ New code and data sit at `0x06059C00`, `0x0605D980`–`0x0605DFFF` and
 - Mednafen only, in saved Arcade fights with 4 MiB.
 - The third is a copy of P1 and uses pad 2. A different fighter needs its own
   artwork in memory. A classic third has no red beret.
-- The camera follows P1 and P2 only. The arcade's camera was not compared.
+- The camera follows P1 and P2 only. The arcade's follows all three (EXP-0092).
 - Not tested: time over, the end of a match, a super freeze by the third, and both
   partners flashing at once. No
   projectile of the third's own was tried.
-- She has no life bar or shadow, and her power and super credit go to P1.
+- She has no life bar (the arcade's partners share one) or shadow, and her power and super credit go to P1.
 - Pictures were sampled, not taken on every frame.
 
 ## Reproduction

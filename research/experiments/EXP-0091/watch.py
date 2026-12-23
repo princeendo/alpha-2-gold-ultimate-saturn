@@ -1,13 +1,14 @@
 """Play a state with input for P1 and the third, and log all three fighters.
 
 usage: watch.py RUN-DIR STATE.mc0 LABEL FRAMES P1-KEYS THIRD-KEYS
-                [SHOT-FRAME | FIGHTER.life=N | FIGHTER.x=N ...]
+                [SHOT-FRAME | FIGHTER.FIELD=N | G.time=N ...]
 
 KEYS is a comma list of pad presses, one every 10 frames, repeated ("-" is a
 rest, "+" joins buttons). ``toward`` and ``away`` follow the opponent. Each line
-of LABEL.tsv is one sample, every 5 frames: x, life, state, throw flag, target
-and facing of each fighter, then the KO flags. Prints the changes. ``P2.life=5`` and
-the like change the state first.
+of LABEL.tsv is one sample, every 5 frames: x, life, state, throw flag, target,
+facing, meter and wins of each fighter, then the KO flags, the seconds left and
+the match phase. Prints the changes. ``P2.life=5``, ``G.time=9`` and the like
+change the state first; FIELD is x, life, meter or wins.
 """
 
 import gzip
@@ -23,6 +24,7 @@ import pads  # noqa: E402
 
 SLOTS = {"P1": contact.P1, "P2": contact.P2, "P3": contact.THIRD}
 NAMES = {address: name for name, address in SLOTS.items()}
+METER, TIME = 0xBE, 0x48  # TIME is a halfword; the seconds are its low byte
 STEP, PRESS = 5, 10
 TICKS = 59_833  # timer counts in one NTSC frame (EXP-0089)
 
@@ -39,8 +41,12 @@ def sample(agent) -> dict:  # type: ignore[no-untyped-def,type-arg]
             "throw": raw[contact.THROW],
             "at": NAMES.get(link, hex(link)),
             "side": raw[0x150],
+            "meter": struct.unpack_from(">h", raw, METER)[0],
+            "wins": raw[0xC6],
         }
     row["ko"] = agent.bus_read(contact.G + 0x4C, 2)[0]
+    row["time"] = agent.bus_read(contact.G + TIME, 2)[1]
+    row["phase"] = agent.bus_read(contact.G - 0x20, 12).hex(" ", 2)
     (row["loops"],) = struct.unpack(">I", agent.bus_read(contact.base.COUNT, 4))
     return row
 
@@ -63,11 +69,19 @@ def main() -> None:
     label, frames = sys.argv[3], int(sys.argv[4])
     scripts = [keys.split(",") for keys in sys.argv[5:7]]
     shots = {int(v) for v in sys.argv[7:] if "=" not in v}
-    fields = {"x": 0x10, "life": contact.LIFE}
+    fields = {"x": 0x10, "life": contact.LIFE, "meter": METER}
     start = contact.base.State(state)
     for change in (v for v in sys.argv[7:] if "=" in v):
         name, _, value = change.partition("=")
         fighter, _, field = name.partition(".")
+        if fighter == "G":
+            old = start.read(contact.G + TIME, 2)
+            start.write(contact.G + TIME, bytes([old[0], int(value)]))
+            continue
+        if field == "wins":
+            old = start.read(SLOTS[fighter] + 0xC6, 2)
+            start.write(SLOTS[fighter] + 0xC6, bytes([int(value), old[1]]))
+            continue
         start.write(SLOTS[fighter] + fields[field], struct.pack(">h", int(value)))
     state = run / f"{label}.mc0"
     state.write_bytes(gzip.compress(bytes(start.data), 1, mtime=0))
@@ -81,13 +95,14 @@ def main() -> None:
             row = sample(agent)
             log.write(f"{frame}\t{row}\n")
             for name in SLOTS if last else ():
-                for key in ("life", "at", "throw"):
+                for key in ("life", "at", "throw", "wins"):
                     if row[name][key] != last[name][key]:
                         where = (f"{n}:{row[n]['x']}/{row[n]['state']}" for n in SLOTS)
                         old, new = last[name][key], row[name][key]
                         print(f"{frame:5} {name} {key} {old} -> {new}", *where)
-            if last and row["ko"] != last["ko"]:
-                print(f"{frame:5} KO flags {last['ko']} -> {row['ko']}")
+            for key in ("ko", "phase") if last else ():
+                if row[key] != last[key]:
+                    print(f"{frame:5} {key} {last[key]} -> {row[key]}")
             last = row
             if frame % PRESS == 0:
                 if held:

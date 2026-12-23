@@ -4,6 +4,11 @@ Task: DRA-002 (stage 1 of the [EXP-0088 plan](../EXP-0088/README.md#plan))
 Status: DONE
 Confidence: CONFIRMED in Mednafen for the four fights below. Not run on a console.
 
+**Corrected by [EXP-0092](../EXP-0092/README.md).** The addresses in `0x06059C00`–`0x0605DFFF` below
+belong to the game's list of drawing commands and were free only by luck. The
+code here now uses others. The numbers below come from the version in commit
+`30543d8`.
+
 ## Question
 
 Work RAM has no space for a third fighter's code. Is code in the 4 MiB

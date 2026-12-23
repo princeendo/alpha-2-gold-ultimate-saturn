@@ -4128,3 +4128,14 @@ both sides in Mednafen. Two of EXP-0090's choices were wrong: its sprite memory
 held effect graphics and its colour bank was a stage's. The first version also
 hung after some losses, because the winner poses only when the fighter it is aimed
 at lies still. The short tests passed by luck; a round from full life showed it.
+
+## 2026-12-23 · DRA-005 · Whole matches with three fighters
+
+Colin approved stage 4. [EXP-0092](research/experiments/EXP-0092/README.md) ran
+whole matches with two humans, and with one human and a CPU partner. The plan's
+second life bar was wrong: the arcade's partners share one. Longer runs also
+showed that stages 1 to 3 had put their code in the game's drawing-command list,
+which one lost round overwrote. "Zero in every sampled fight" had not meant free.
+Moving the code to the cartridge fixed the crash but cost frames, so it went to
+other work RAM. Some input tests were void because emulators that had crashed no
+longer took key presses; they were repeated on new ones.

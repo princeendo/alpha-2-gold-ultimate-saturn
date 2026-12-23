@@ -25,12 +25,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "EXP-0089"))
 import probe as base
 
 CASES = ("undrawn", "main", "second", "late")
-CACHE, JOBS, STUB, FINISH = 0x0605D000, 0x0605D200, 0x0605D300, 0x0605D580
+CACHE, JOBS, STUB, FINISH = 0x060A0130, 0x060A02C0, 0x060A03C0, 0x060A0640
 VRAM, TILES = 0x25000, 64  # sprite memory for the third; 1 KiB a tile
 HOOK, NEXT = 0x060107AC, 0x06011664  # called once a frame, after both fighters
 X, NEW = 0x10, 0x76  # slot: x as 16.16; "pose changed" flag
-PENDING = 0x0605D700
-SHOWN, SHOWN_LONGS = 0x0605D800, 0x60  # last frame's copy of the slot, for `late`
+PENDING = 0x060A0720
+SHOWN, SHOWN_LONGS = 0x060A0730, 0x60  # last frame's copy of the slot, for `late`
 COLOURS, P1_BANK = 0x0D, 0x10  # slot: colour bank less 0x60
 # EXP-0050 never saw this bank on screen. It is below 0x60, so the slot's sprite
 # word at +0x1C, which the game adds to the bank, takes 0x20 banks off again.
@@ -179,18 +179,18 @@ def unpack(a: base.Assembler, second: bool) -> None:  # type: ignore[valid-type]
         a.nop()
 
 
-def visible(a: base.Assembler) -> None:  # type: ignore[valid-type]
-    """Go to "skip" unless the slot passes 0x06010DD4's checks for drawing."""
+def visible(a: base.Assembler, skip: str = "skip") -> None:  # type: ignore[valid-type]
+    """Go to ``skip`` unless the slot passes 0x06010DD4's checks for drawing."""
     for op in (0x84E0, 0x84E1):  # mov.b @(0 or 1,r14),r0
         a.op(op)
         a.tst(0, 0)
-        a.branch("bt", "skip")
+        a.branch("bt", skip)
     a.op(0x53E6)  # mov.l @(24,r14),r3
     a.tst(3, 3)
-    a.branch("bt", "skip")
+    a.branch("bt", skip)
     a.op(0x8532)  # mov.w @(4,r3),r0
     a.op(0x4011)  # cmp/pz r0
-    a.branch("bf", "skip")
+    a.branch("bf", skip)
 
 
 def draw(second: bool) -> bytes:
@@ -260,6 +260,7 @@ def draw_late() -> bytes:
     a.op(0x01EC)  # mov.b @(r0,r14),r1
     a.tst(1, 1)
     a.branch("bt", "same")
+    visible(a, "same")  # some moves vanish for a pose, which has no artwork
     a.mov_l_label("commands", 1)
     a.op(0x6011)  # mov.w @r1,r0
     a.op(0x2F06)  # mov.l r0,@-r15
