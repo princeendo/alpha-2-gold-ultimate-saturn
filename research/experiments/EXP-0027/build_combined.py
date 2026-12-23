@@ -33,6 +33,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--figure-colours {on,off}] [--pose-berets {on,off}]
                          [--classic-ending {on,off}] [--ending-palettes {on,off}]
                          [--four-panels {on,off}] [--confirm-beret {on,off}]
+                         [--colours {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -146,6 +147,8 @@ her green suit and red beret after she is confirmed, until the first fight
 ``--map-beret`` dispatcher, and an unused cell in ``SELECT.PAK`` and
 ``SELECT_S.PAK`` holds her beret. ``--confirm-beret off`` reproduces the
 EXP-0083 image; the reproductions named above need it too.
+``--colours on`` (default off, in progress) gives each Cammy six fight colours,
+one per button (CAM-021, EXP-0086). Other screens keep her stock pair.
 """
 
 import argparse
@@ -724,6 +727,7 @@ def main() -> None:
     parser.add_argument("--ending-palettes", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--confirm-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--colours", choices=CAMMY_ENDING, default="off")
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
@@ -848,6 +852,12 @@ def main() -> None:
         figure = import_module("research.experiments.EXP-0068.figure_colours")
         merged[PROGRAM] = figure.build(merged[PROGRAM])
         merged[figure.PACK] = figure.patch_cont(files[figure.PACK])
+    if args.colours == "on":
+        if not classic:
+            parser.error("--colours on needs classic Cammy")
+        colours = import_module("research.experiments.EXP-0086.fight_colours")
+        for name, data in colours.build(files | merged | grown).items():
+            (grown if name in grown else merged)[name] = data
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]
