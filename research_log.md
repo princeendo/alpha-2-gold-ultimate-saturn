@@ -3912,3 +3912,32 @@ pain, AE4 the chair shading and AE8 the final face. The chair source stays
 unchanged. Checked all twelve attachments against the EXP-0081 and EXP-0082
 manifests, Gold still index and chair source digest. Verified numbered
 references and ZIP contents locally. No new artwork or game changes.
+
+## 2026-12-22 — Independent prompt review (ART-014)
+
+Reviewed the ART-013 prompts against their twelve attachments, the 86 stock
+stills and the three existing panels. Re-measuring the stills reproduced
+D-087: median 49.5 colours, 85 of 86 on the RGB444 grid, 84 of 86 without
+pure black, median 7 colours a tile. Stills per ending run from 3 to 8,
+median 4, which supports four pictures.
+
+Findings. Picture 3 had no stock still and told the generator to follow
+`cammy-2.png` closely. That panel has even dark outlines, two tones a
+material and large eyes. At 192 × 112 the three panels have mean HSV
+saturation 0.54, 0.49 and 0.57, against 0.33 and 0.35 for Bison 02 and 04
+(D-098; `Image.convert("HSV")`, mean of the S channel over 255). AE4 and
+AE8 are flatter and brighter than any stock Gold ending. The picture 3
+prompt asked for the “closed eyes from image 1”, where the eyes are open
+and blank. In XE2 a gauntlet covers half of Cammy’s face. G1, AE4 and AE8
+were whole screens with other characters and dialogue boxes. Rose 01 shows
+a soft pink plume. Bison 04 shows the bolts and the same laboratory.
+
+Changes, approved by Colin. All four prompts end with one identical style
+paragraph and name Bison 02 or 04 as the rendering authority. The chair
+panel supplies layout only. XE2, AE4, AE8 and Rose 01 are dropped. G1 is
+cropped to Cammy and Birdie 04 to its window. Stock references are
+enlarged by pixel repetition to a shorter side of at least 448. The
+[profile](docs/cammy_art_profile.md) takes its finish from Gold.
+`build/cammy-prompts-v3/package.py` checks each source digest, the crop
+round trip, the image numbering and the shared paragraph. The enlargement
+is untested against the generator. No picture was generated.

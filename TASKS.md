@@ -294,3 +294,9 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-013 · DONE** — [Four revised generator prompts](docs/cammy_ending_prompts.md#generator-prompts)
   apply the ART-012 profile. Local prompt and reference bundles are in
   build/cammy-prompts-v2. Generation, selection and implementation remain open.
+- **ART-014 · DONE** — Independent review of the ART-013 prompts. The
+  [prompts](docs/cammy_ending_prompts.md#generator-prompts) now share one
+  style paragraph and name a stock Bison still as the rendering authority.
+  Alpha 3, X-Men and Rose 01 attachments are dropped. References are cropped
+  and pixel-enlarged in build/cammy-prompts-v3 (v2 kept). No picture has
+  been generated from them. Generation, selection and implementation remain open.

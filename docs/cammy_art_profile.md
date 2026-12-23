@@ -1,19 +1,19 @@
 # Cammy · Alpha 2 Gold ending art
 
-Use **Gold for colour, X-Men vs. Street Fighter for character design and Alpha 3 for the finish of a story illustration**. The three games agree most closely on the small folded cap, one swept lock, twin plaits, high collar and segmented guards. The most useful new evidence is how little detail survives in the smaller ending windows.
+Use **Gold for colour and finish, and X-Men vs. Street Fighter for character design**. Alpha 3 shows how the costume simplifies at small scale. Its finish is flatter and brighter than a Gold ending, with thinner lines and larger eyes, so keep it out of the rendering references. The three games agree most closely on the small folded cap, one swept lock, twin plaits, high collar and segmented guards. The most useful new evidence is how little detail survives in the smaller ending windows.
 
 ## How to draw her consistently
 
 - **Face.** Keep the cheeks broad and let the jaw turn into a short, rounded chin. A strong upper lid and a small patch of iris colour carry the expression. At close range the cheek scar is a fine warm stroke. Where the face is small, give the eyes priority over the scar.
 - **Hair.** Group the fringe into one long hook. Build each braid from alternating blocks of gold and amber with dark joints. A few changes in contour do more than individual hair strands.
 - **Costume.** Keep the cap shallow, the collar high and the gold tie distinct from the blue uniform. Suggest ribbing with a few dark, tapered lines. The orange-red guards read as a padded glove, wrist rings and a flared cuff. Simplify them into one shape with two or three separating bands at small scale.
-- **Line and shadow.** Follow the [stock Gold endings](ending_art_profile.md). Use narrow tinted contours, larger connected shadow shapes and hard edges. Reserve the strongest contrast for the face. Keep skin and cloth flat. Save patterned shading for scenery and light effects.
+- **Line and shadow.** Follow the [stock Gold endings](ending_art_profile.md). Use narrow tinted contours, larger connected shadow shapes and hard edges. Reserve the strongest contrast for the face. Shade skin and cloth in four or five hard-edged steps. Save patterned shading for scenery and light effects.
 
 ## What the endings change
 
 **X-Men vs. Street Fighter** fits a story into a 160 × 96 window. Compare XE2 and XE3. The cheek, lid and mouth are only a few marks, yet Cammy’s expression changes clearly. Preserve clear areas of skin between features when reducing to Gold’s 192 × 112 window. XE5 is the best reference here for separating Classic Cammy’s red beret from her green costume.
 
-**Alpha 3** gives Cammy a bright, limited palette even when the background changes dramatically. AE4 and AE5 use the same 25-colour figure over purple and then grey. All 7,910 sampled foreground pixels match after horizontal alignment. This gives us a practical rule for Gold. Establish one set of Cammy colours and change the room’s values to separate her from it. AE8 also repeats the central face region of A1, supporting the use of a consistent portrait model throughout the ending.
+**Alpha 3** gives Cammy a bright, limited palette even when the background changes dramatically. AE4 and AE5 use the same 25-colour figure over purple and then grey. All 7,910 sampled foreground pixels match after horizontal alignment. This gives us a practical rule for Gold. Establish one set of Cammy colours and change the room’s values to separate her from it. This is a project choice that helps the Classic recolour. Stock Gold endings tint a character by scene, as Bison’s three ramps in the [ending profile](ending_art_profile.md) show. AE8 also repeats the central face region of A1, supporting the use of a consistent portrait model throughout the ending.
 
 **What to leave flexible.** The reference drawings vary head angle, expression, foreshortening, arm position and braid movement with the story. Choose those separately in the [four picture prompts](cammy_ending_prompts.md). Neither ending establishes the design of the restraint chair.
 
@@ -30,11 +30,11 @@ These are proposed ramps in light-to-dark order. The first three use colours sam
 
 ## Reusable style prompt
 
-> Draw Cammy in the compact cel-shaded pixel art of a Street Fighter Alpha 2 Gold Saturn ending. Broad cheeks, short rounded chin, clean upper eyelids, small blue irises. One swept blonde forelock, twin plaits built from bold gold and amber shapes, a shallow folded blue cap, high blue collar, slim gold tie and segmented red-orange guards. Use fine coloured outlines and three to five flat tones per material. Keep the figure’s colours consistent across scenes. Simplify small details until the face and silhouette read at 192 × 112. Leave the composition and expression to the scene description.
+> Draw Cammy in the muted, sculpted pixel art of a Street Fighter Alpha 2 Gold Saturn ending. Broad cheeks, short rounded chin, heavy upper eyelids, small blue irises. One swept blonde forelock, twin plaits built from bold gold and amber shapes, a shallow folded blue cap, high blue collar, slim gold tie and segmented red-orange guards. Use one-pixel outlines in a dark shade of the local colour and four or five hard-edged shading steps per material. Keep the figure’s colours consistent across scenes. Simplify small details until the face and silhouette read at 192 × 112. Leave the composition and expression to the scene description.
 
 ## Reference index
 
-Start with G1 for Gold’s likeness, X3 for costume construction and AE4–AE5 for the story artwork. The local illustrated edition includes the following captures.
+Start with G1 for Gold’s likeness, X3 for costume construction and the stock Bison stills 02 and 04 for the finish. AE4–AE5 show the simplified costume. The local illustrated edition includes the following captures.
 
 | Files | What they show |
 | --- | --- |
