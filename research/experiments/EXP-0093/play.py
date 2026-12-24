@@ -4,8 +4,9 @@ usage: play.py RUN-DIR STEP...
 
 ``menu``         from power-on or the title to Mode Select, saved as menu.mc0
 ``row N``        move the cursor to row N (1 is ARCADE MODE) and confirm
-``pick ID [KEY]``  choose this fighter with KEY: its number in hexadecimal, or
-                 ``cammy`` or ``classic``
+``pick ID[,ID] [KEY]``  choose this fighter with KEY: its number in hexadecimal,
+                 ``+N`` for N presses of Start there, or ``cammy`` or ``classic``;
+                 the second is the partner
 ``wait MAX``     until a fight's first frame of play
 ``fight N P1 P2`` play N frames; P1 and P2 are lists of holds as in EXP-0091's
                  watch.py, ``-`` for none
@@ -99,22 +100,25 @@ class Play:
     def wait(self, limit: int) -> None:
         self.until((1, 2, 2, 1), limit, 10)
 
-    def pick(self, fighter: int, key: str, cammy: int = 0) -> None:
+    def pick(self, key: str, *names: str) -> None:
+        """P1's fighter, and the partner where the mode asks for one (EXP-0101)."""
         self.until((1, 1, 2, 0), 1500, 20)
         self.pad.advance(40)
-        if cammy:  # two presses of Start on M. Bison's square; three for classic
-            for step in ("right", "right", "down", "down", "down"):
-                self.press(step)
-            for _ in range(cammy + 1):
+        for i, name in enumerate(names):
+            code = {"cammy": "0A+2", "classic": "0A+3"}.get(name, name)
+            square, _, starts = code.partition("+")
+            fighter = int(square, 16)
+            for move in range(48):
+                if self.byte(P1 + 0xA2) == fighter:
+                    break
+                self.pad.hold("down" if move % 8 == 7 else "right", 6)
+                self.pad.advance(14)
+            else:
+                raise RuntimeError(f"{name} not reached")
+            for _ in range(int(starts or 0)):
                 self.press("start", 45)
-        for move in range(48):
-            if self.byte(P1 + 0xA2) == fighter:
-                break
-            self.pad.hold("down" if move % 8 == 7 else "right", 6)
-            self.pad.advance(14)
-        else:
-            raise RuntimeError(f"{fighter:02X} not reached")
-        self.press(key, 60)
+            self.agent.screenshot(self.run / f"pick{i}-{name}.png")
+            self.press(key, 60)
         for _ in range(12):  # style and speed
             if self.words(MAIN, 2) != (1, 1):
                 break
@@ -206,10 +210,7 @@ def main() -> None:
         elif name == "row":
             play.row(int(rest[0]))
         elif name == "pick":
-            names = {"cammy": 1, "classic": 2}
-            cammy = names.get(rest[0], 0)
-            fighter = 0x1E if cammy else int(rest[0], 16)
-            play.pick(fighter, rest[1] if len(rest) > 1 else "a", cammy)
+            play.pick(rest[1] if len(rest) > 1 else "a", *rest[0].split(","))
         elif name == "wait":
             play.wait(int(rest[0]))
         elif name == "until":

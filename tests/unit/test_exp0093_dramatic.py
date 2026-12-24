@@ -42,7 +42,7 @@ def test_unexpected_files_are_refused() -> None:
     with pytest.raises(ValueError, match="unexpected bytes"):
         mode.patch_program(bytes(0x50000), code, at)
     with pytest.raises(ValueError, match="unexpected bytes"):
-        mode.patch_select(bytes(0x10000), at["select_name"])
+        mode.patch_select(bytes(0x10000), at)
 
 
 @pytest.mark.parametrize("flag", [0, 1])
@@ -64,8 +64,9 @@ def test_other_modes_load_as_before(flag: int, hook: str, stock: int) -> None:
 KEN, OBJECT = 1, 0x0604FE00
 
 
-def partner_memory(owner: int) -> dict[int, int]:
+def partner_memory(owner: int, maker: int = 0) -> dict[int, int]:
     memory: dict[int, int] = {}
+    poke(memory, OBJECT + mode.MAKER, struct.pack(">I", maker))
     poke(memory, OBJECT + mode.OWNER, struct.pack(">I", owner))
     for _, kinds in mode.KINDS.values():
         poke(memory, kinds + 8, struct.pack(">I", 0x06070000))
@@ -79,13 +80,19 @@ def partner_memory(owner: int) -> dict[int, int]:
 
 @pytest.mark.parametrize("kinds", mode.KINDS)
 @pytest.mark.parametrize(
-    ("owner", "seen"), [(mode.THIRD, 0x3000), (mode.P1, None), (mode.P2, None)]
+    ("owner", "maker", "seen"),
+    [
+        (mode.THIRD, 0, 0x3000),
+        (mode.P1, mode.THIRD, None),  # not an owner there, but for the next test
+        (mode.P1, 0, None),
+        (mode.P2, mode.P2, None),
+    ],
 )
 def test_only_the_partners_objects_run_with_its_table(
-    kinds: str, owner: int, seen: int | None
+    kinds: str, owner: int, maker: int, seen: int | None
 ) -> None:
     code = mode.extra({}, bytes(64 * 31), KEN)
-    cpu = Cpu(code, mode.EXTRA, partner_memory(owner))
+    cpu = Cpu(code, mode.EXTRA, partner_memory(owner, maker))
     cpu.r[0], cpu.r[1] = 8, 0x06090000  # a list of two kinds
     cpu.pr = 0x06000000
     if kinds in mode.PARTNER_LISTS:
@@ -112,6 +119,26 @@ def test_only_the_partners_objects_run_with_its_table(
         assert end == 0x06000000
         for i in range(mode.base.TABLE_LONGS):  # P1's own table is back
             assert cpu.stores[mode.base.TABLE + 4 * i] == 0x1000 + i
+
+
+@pytest.mark.parametrize(("maker", "theirs"), [(mode.THIRD, True), (mode.P1, False)])
+def test_an_afterimage_of_guys_is_the_partners_from_the_start(
+    maker: int, theirs: bool
+) -> None:
+    code = mode.extra({}, bytes(64 * 31), KEN)
+    kind = 4 * mode.AFTERIMAGE
+    memory = partner_memory(0, maker)
+    poke(memory, mode.KINDS["objects"][1] + kind, struct.pack(">I", 0x06070000))
+    cpu = Cpu(code, mode.EXTRA, memory)
+    cpu.r[0], cpu.r[1], cpu.pr = 8, 0x06090000, 0x06000000
+    cpu.run(mode.PARTNER_SLOTS["objects"], limit=100)
+    one = cpu.stores[0x06090000]
+    cpu.stores = {}
+    cpu.r[0], cpu.r[4], cpu.pr = kind, OBJECT, 0x06000000
+    if theirs:
+        cpu.stubs[0x06070000] = lambda c: None
+    cpu.run(one, limit=2000)
+    assert bool(cpu.stores) == theirs  # the table changed hands
 
 
 def test_the_partners_objects_are_drawn_from_its_artwork() -> None:
@@ -268,3 +295,68 @@ def test_pad_2_is_no_challenger_in_the_mode(flag: int, slot: int, stock: bool) -
     cpu.r[4], cpu.r[5], cpu.pr = mode.G, slot, 0x06000000
     assert cpu.run(at["join"]) == (mode.JOIN if stock else 0x06000000)
     assert cpu.r[4:6] == [mode.G, slot] and not cpu.stores
+
+
+def test_p1_picks_a_fighter_and_then_a_partner() -> None:
+    code, at = mode.resident(course=True, choose=True)
+    cursor, pick = 0x06051134, at["pick"]
+    fields = (mode.VARIANT, mode.CLASSIC, mode.FIGHTER, mode.COLOUR)
+    memory = {mode.G + mode.FLAG: mode.DRAMATIC, mode.G + 6: 0}
+    memory |= {mode.PAD_NEW: 0x84, mode.PAD_NEW + 1: 0x10}  # a direction and a button
+
+    def press(*values: int) -> dict[int, int]:
+        nonlocal code
+        for field, value in zip(fields, values, strict=True):
+            memory[mode.P1 + field] = value
+        cpu = Cpu(code, mode.CAVE, memory)
+        cpu.r[4], cpu.r[15], cpu.pr = cursor, 0x06001000, 0x06000000
+
+        def colour_of(cpu: Cpu) -> None:
+            cpu.r[0] = 1
+
+        cpu.stubs = {to: lambda cpu: None for to in (mode.WRITE, mode.SOUND)}
+        cpu.stubs |= {mode.COLOUR_OF: colour_of, mode.ROSTER: lambda cpu: None}
+        assert cpu.run(at["roster"], limit=300) == 0x06000000
+        assert cpu.stores[mode.PAD_NEW] == 0x0410  # the cursor stays
+        after = bytearray(code)
+        for address, value in cpu.stores.items():
+            if pick <= address < pick + 8:
+                size = 1 + (address in (pick, pick + 4))
+                start = address - mode.CAVE
+                after[start : start + size] = value.to_bytes(size)
+        code = bytes(after)
+        return cpu.stores
+
+    first = press(3, 1, 0x1E, 0)  # classic Cammy, to play
+    assert not any(mode.P1 + field in first for field in fields)
+    second = press(0, 0, 0x09, 0)  # and Rose
+    assert second[mode.P1 + mode.VARIANT] == 0x0301
+    assert second[mode.P1 + mode.FIGHTER] == 0x1E
+    assert second[mode.P1 + mode.COLOUR] == 1
+    assert code[pick - mode.CAVE :][:8] == bytes((3, 1, 0x1E, 1, 0, 0, 9, 0))
+
+
+@pytest.mark.parametrize(
+    ("flag", "over", "button"), [(1, 0, 4), (0, 0, 4), (2, 255, 4), (2, 0, 0x80)]
+)
+def test_other_modes_and_moves_go_to_the_stock_roster(
+    flag: int, over: int, button: int
+) -> None:
+    code, at = mode.resident(course=True, choose=True)
+    memory = {mode.G + mode.FLAG: flag, mode.G + 6: over}
+    memory |= {mode.PAD_NEW: button, mode.PAD_NEW + 1: 0}
+    cpu = Cpu(code, mode.CAVE, memory)
+    cpu.r[4], cpu.pr = 0x06051134, 0x06000000
+    assert cpu.run(at["roster"]) == mode.ROSTER and not cpu.stores
+    assert cpu.r[4] == 0x06051134 and cpu.pr == 0x06000000
+
+
+@pytest.mark.parametrize(("slot", "resets"), [(mode.P1, True), (mode.P2, False)])
+def test_only_p1s_cursor_starts_the_picks_again(slot: int, resets: bool) -> None:
+    code, at = mode.resident(course=True, choose=True)
+    cursor = 0x06051134
+    memory = {cursor + 64 + i: b for i, b in enumerate(slot.to_bytes(4))}
+    cpu = Cpu(code, mode.CAVE, memory)
+    cpu.r[4], cpu.pr = cursor, 0x06000000
+    assert cpu.run(at["cursor"]) == mode.CURSOR and cpu.r[4] == cursor
+    assert cpu.stores == ({at["pick"] + 7: 0} if resets else {})

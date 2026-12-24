@@ -56,8 +56,8 @@ CELLS, ART = 0x024A0000, 0x060A00D8
 NAMES_P1, NAMES_CELLS = 0x06044770, 0x06044648
 P1_ART, P1_ART_COPY = 0x06053710, 0x06053714
 POSES, INDEX = 0x70, 0x6C  # in a fighter's function table
-SHARED_FILES = {0x13: 0x11}  # as at 0x0600DE22
 OWNER = 0x3C  # an object's: the slot it belongs to
+AFTERIMAGE, MAKER = 0x15, 0x40  # Guy's; it copies its owner from here when first run
 SETUP, SETUP_CODE = 0x0607616E, 0x06076338  # round setup; its literal, P1's code
 SETUP_X = 96  # how far to the left it moves side 0
 COPY = 0x0603339C  # r2 from, r1 to, r0 bytes
@@ -99,6 +99,17 @@ HUD_SHOWN = 0x06063250  # set when the bars were updated, cleared once drawn
 NAME_VRAM = 0x42D40  # blank in 107 saved fights (EXP-0099)
 NO_SCRIPTS = 0x15  # fighters from here on, and 13, have no CPU scripts
 CAMMY = 0x1E
+SUIT = (0xC735, 0xB2B1, 0xA22C, 0x9188, 0x8108)  # classic Cammy's (EXP-0047)
+# Choosing the partner on the select screen (EXP-0101). There r4 is P1's cursor.
+ROSTER, ROSTER_AT = 0x0606808E, 0x06082790  # each frame, while P1 may pick
+CURSOR, CURSOR_AT = 0x06067F18, 0x06082770  # until the cursor appears
+PAD_NEW, BUTTONS = 0x0605392C, 0x0770  # pad 1's new presses; those that pick
+COLOUR_OF, SOUND = 0x06016910, 0x06019160  # r5 the pad; r5 the side, r6 the sound
+WRITE = 0x0601DBE4  # r4 column, r5 row, r6 colour, r7 text
+COLOUR, VARIANT, CLASSIC = 0xCC, 0x11E, 0x11F  # a slot's
+SUPERS = 0xD2  # a slot's: 2 for classic Cammy, who has none (EXP-0047)
+# "pick" holds P1's variant, classic, fighter and colour, then the partner's variant,
+# classic and fighter, then 1 once P1 has picked.
 
 TITLES, ACTIONS = 0x0604CD4C, 0x0604CC64  # Mode Select's rows and what they start
 TITLE_RECORDS = 0x0604CCEC
@@ -159,7 +170,91 @@ def text(value: str, size: int) -> bytes:
     return data.ljust(size, b"\0")
 
 
-def resident(course: bool = False) -> tuple[bytes, dict[str, int]]:
+def choosing(a: Code) -> None:
+    """P1 picks twice: the fighter to play, then the partner."""
+    a.label("cursor")  # nothing is picked yet; P2's cursor waits here throughout
+    a.get("l", 64, 4, 2)
+    a.const(P1, 1)
+    a.cmp_eq(1, 2)
+    a.branch("bf", "stock_cursor")
+    a.mov_imm(0, 0)
+    a.const("pick", 1)
+    a.op(0x8017)  # mov.b r0,@(7,r1)
+    a.label("stock_cursor")
+    jump(a, CURSOR)
+    a.label("roster")
+    dramatic(a, "stock_roster")
+    a.const(G + 6, 1)  # time is up
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "stock_roster")
+    a.const(PAD_NEW, 1)
+    a.op(0x6011)  # mov.w @r1,r0
+    a.const(BUTTONS, 2)
+    a.op(0x2029)  # and r2,r0
+    a.tst(0, 0)
+    a.branch("bt", "stock_roster")
+    a.push_pr()
+    a.push(4, 8, 9)
+    a.const("pick", 8)
+    a.const(P1, 9)
+    a.op(0x2101)  # mov.w r0,@r1: no direction, so the cursor stays
+    a.op(0x8487)  # mov.b @(7,r8),r0
+    a.tst(0, 0)
+    a.branch("bf", "second")
+    a.mov(9, 4)
+    a.const(PAD_NEW - 8, 5)
+    a.call(COLOUR_OF)
+    a.op(0x8083)  # mov.b r0,@(3,r8)
+    a.get("b", FIGHTER, 9, 0)
+    a.op(0x8082)
+    a.get("w", VARIANT, 9, 0)
+    a.op(0x8180)  # mov.w r0,@(0,r8)
+    a.mov_imm(1, 0)
+    a.op(0x8087)
+    a.mov_imm(0, 4)
+    a.mov_imm(0, 5)
+    a.const(SOUND, 3)
+    a.jsr(3)
+    a.mov_imm(0x41, 6)  # as for a pick
+    a.const("whom", 7)
+    a.branch("bra", "roster_done")
+    a.nop()
+    a.label("second")  # give P1 their fighter back, for the game to pick
+    a.get("b", FIGHTER, 9, 0)
+    a.op(0x8086)
+    a.get("w", VARIANT, 9, 0)
+    a.op(0x8182)  # mov.w r0,@(4,r8)
+    a.op(0x8482)
+    a.mov(0, 1)
+    a.put("b", 1, FIGHTER, 9)
+    a.mov_imm(0, 0)
+    a.op(0x8087)
+    a.mov(0, 1)
+    a.put("b", 1, 101, 4)  # no random fighter
+    a.call(ROSTER)
+    a.op(0x6181)  # mov.w @r8,r1
+    a.put("w", 1, VARIANT, 9)
+    a.op(0x8483)
+    a.mov(0, 1)
+    a.put("b", 1, COLOUR, 9)  # the first button's
+    a.const("select_name", 7)
+    a.label("roster_done")  # show r7 where the select screen has the mode's name
+    a.mov_imm(30, 4)
+    a.mov_imm(0, 5)
+    a.const(0x801F, 6)
+    a.call(WRITE)
+    a.pull(9, 8, 4)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("stock_roster")
+    jump(a, ROSTER)
+
+
+def resident(
+    course: bool = False, choose: bool = False
+) -> tuple[bytes, dict[str, int]]:
     """The code that stays in memory. Labels are the hooks and the tables."""
     a = Code(CAVE)
     # Mode Select.
@@ -282,6 +377,8 @@ def resident(course: bool = False) -> tuple[bytes, dict[str, int]]:
         a.nop()
         a.label("stock_join")
         jump(a, JOIN)
+    if choose:
+        choosing(a)
     a.label("fighters")
     dramatic(a, "stock_fighters")
     a.push_pr()
@@ -322,6 +419,11 @@ def resident(course: bool = False) -> tuple[bytes, dict[str, int]]:
     a.nop()
 
     a.align4()
+    if choose:
+        a.label("pick")
+        a.data(bytes(8))
+        a.label("whom")
+        a.data(text("PICK PARTNER ", 16))
     a.label("row")
     a.data(struct.pack(">4H", 4, 19, 11, 1))
     a.long("refusal")
@@ -398,9 +500,19 @@ def patch_program(program: bytes, code: bytes, at: dict[str, int]) -> bytes:
     return bytes(data)
 
 
-def patch_select(data: bytes, name: int) -> bytes:
+def patch_select(data: bytes, at: dict[str, int]) -> bytes:
     out = bytearray(data)
+    name = at["select_name"]
+    choose = [
+        (address, base.pack([stock]), base.pack([at[label]]))
+        for address, stock, label in (
+            (ROSTER_AT, ROSTER, "roster"),
+            (CURSOR_AT, CURSOR, "cursor"),
+        )
+        if label in at
+    ]
     for address, old, new in (
+        *choose,
         (0x060663BC, struct.pack(">I", 0x0606C2F4), struct.pack(">I", name)),
         # Akuma Mode's roster leaves out Cammy; only flag 1 may choose it now:
         # tst r7,r7 / bf becomes shlr r7 / bt.
@@ -574,14 +686,22 @@ def longs(a: Code, count: int) -> None:
     a.add_imm(4, 5)
 
 
+def who(a: Code, partner: int, n: int) -> None:
+    """rN = the partner's number. ``partner`` is that, or where to find it."""
+    if partner < 0x100:
+        a.mov_imm(partner, n)
+    else:
+        a.const(partner, n)
+        a.mov_b_load(n, n)
+
+
 def prepare_partner(a: Code, partner: int) -> None:
     """As ``prepare``, with another fighter's code and artwork for the third."""
-    files = SHARED_FILES.get(partner, partner)
     a.push_pr()
     a.push(8)
     for names, target in ((NAMES_P2, base.P2_CODE), (NAMES_P1, base.P1_CODE)):
-        a.const(names + 4 * files, 4)
-        a.mov_l_load(4, 4)
+        a.const(names, 4)
+        a.call("partner_file")
         a.const(target, 5)
         a.call(LOADER)
     purge(a)
@@ -589,8 +709,8 @@ def prepare_partner(a: Code, partner: int) -> None:
     a.const(base.CART, 5)
     longs(a, AREA // 4)
     relocate(a)
-    a.const(NAMES_CELLS + 4 * files, 4)
-    a.mov_l_load(4, 4)
+    a.const(NAMES_CELLS, 4)
+    a.call("partner_file")
     a.const(CELLS, 5)
     a.call(LOADER)
     for slot, first in ((P1, 0), (P2, P2_FILES)):
@@ -610,6 +730,15 @@ def prepare_partner(a: Code, partner: int) -> None:
     a.pop_pr()
     a.rts()
     a.nop()
+    a.label("partner_file")  # r4 = the partner's file name in the list r4
+    who(a, partner, 0)
+    a.op(0x8813)  # cmp/eq #0x13,r0, as in ``prepare``
+    a.branch("bf", "partner_own")
+    a.mov_imm(0x11, 0)
+    a.label("partner_own")
+    a.op(0x4008)  # shll2 r0
+    a.rts()
+    a.op(0x044E)  # mov.l @(r0,r4),r4
 
 
 def setup_partner(a: Code, partner: int) -> None:
@@ -620,8 +749,10 @@ def setup_partner(a: Code, partner: int) -> None:
     a.const(SETUP_X << 16, 2)
     a.add(2, 1)
     a.op(0x1914)  # mov.l r1,@(16,r9)
-    a.mov_imm(partner, 1)
+    who(a, partner, 1)
     a.put("b", 1, FIGHTER, 9)
+    a.mov_imm(0, 1)  # or P1 would get classic Cammy's colours too
+    a.put("b", 1, CLASSIC, 9)
     a.mov_imm(0, 0)
     a.op(0x1901)  # mov.l r0,@(4,r9): its state
     a.const(SETUP_CODE, 1)
@@ -630,6 +761,15 @@ def setup_partner(a: Code, partner: int) -> None:
     a.const(SETUP, 3)
     a.jsr(3)
     a.mov(9, 4)
+    if partner >= 0x100:
+        a.const(partner - 1, 1)
+        a.mov_b_load(1, 1)
+        a.put("b", 1, CLASSIC, 9)
+        a.tst(1, 1)
+        a.branch("bt", "has_supers")
+        a.mov_imm(2, 1)
+        a.put("b", 1, SUPERS, 9)
+        a.label("has_supers")
     a.const(SETUP_CODE, 1)
     a.const(base.P1_CODE, 2)
     a.mov_l_store(2, 1)
@@ -664,6 +804,15 @@ def objects(a: Code) -> None:
         a.const(THIRD, 2)
         a.cmp_eq(1, 2)
         a.branch("bt", name + "_third")
+        if name == "objects":
+            a.op(0x8800 | 4 * AFTERIMAGE)
+            a.branch("bf", name + "_others")
+            a.mov(4, 1)
+            a.add_imm(MAKER, 1)
+            a.mov_l_load(1, 1)
+            a.cmp_eq(1, 2)
+            a.branch("bt", name + "_third")
+            a.label(name + "_others")
         a.op(0x432B)  # jmp @r3
         a.nop()
         a.label(name + "_third")
@@ -933,8 +1082,10 @@ def own_life(a: Code, partner: int) -> None:
     a.tst(0, 0)
     a.branch("bf", "name_loaded")
     a.mov_l_store(1, 1)
-    a.const(NAME_ROWS + 4 * partner, 1)
-    a.mov_l_load(1, 1)
+    who(a, partner, 0)
+    a.op(0x4008)  # shll2 r0
+    a.const(NAME_ROWS, 1)
+    a.op(0x011E)  # mov.l @(r0,r1),r1
     a.op(0x4108)  # shll2 r1
     a.shll(1)
     a.const(NAME_IMAGES + 4, 0)
@@ -1095,7 +1246,7 @@ def extra(
         a.mov_b_load(1, 0)
         a.extu_b(0, 0)
     else:
-        a.mov_imm(partner, 0)
+        who(a, partner, 0)
     a.op(0x8800 | CAMMY)
     a.branch("bt", "cammy")
     a.op(0x4008)  # shll2 r0, three times: 64 bytes a fighter
@@ -1109,7 +1260,7 @@ def extra(
     if partner is not None:  # an opponent who is the same fighter matters more
         a.const(P2 + FIGHTER, 1)
         a.mov_b_load(1, 1)
-        a.mov_imm(partner, 0)
+        who(a, partner, 0)
         a.cmp_eq(0, 1)
         a.branch("bf", "whose")
         a.const(P2_ROW + 4, 5)
@@ -1132,9 +1283,21 @@ def extra(
     a.branch("bra", "painted")
     a.nop()
     a.label("cammy")
-    a.const(contact.P1_ROW, 4)
+    a.const(contact.P1_ROW if partner is None else "cammy_row", 4)
     a.const(contact.ROW, 5)
     longs(a, 8)
+    if partner is not None:
+        a.const(THIRD + CLASSIC, 1)
+        a.mov_b_load(1, 0)
+        a.tst(0, 0)
+        a.branch("bt", "modern")
+        a.const("suit", 4)
+        a.const(contact.P1_ROW + 16, 5)
+        a.mov_l_load(4, 0)
+        a.mov_l_load(5, 1)
+        a.cmp_eq(0, 1)
+        a.branch("bf", "pink_free")
+        a.label("modern")
     a.const("pink", 4)
     a.const(contact.P1_ROW + 16, 5)
     a.mov_l_load(4, 0)
@@ -1164,6 +1327,12 @@ def extra(
     a.data(drawing.PINK)
     a.label("green")
     a.data(colours[CAMMY * 64 + 16 : CAMMY * 64 + 28])
+    if partner is not None:
+        a.label("suit")
+        a.data(struct.pack(">5H", *SUIT))
+        a.data(colours[CAMMY * 64 + 26 : CAMMY * 64 + 28])
+        a.label("cammy_row")
+        a.data(colours[CAMMY * 64 : CAMMY * 64 + 32])
     a.label("colours")
     a.data(colours)
     return a.finish()
@@ -1232,14 +1401,20 @@ def payload(
 
 
 def build(
-    files: dict[str, bytes], partner: int | None = None, course: bool = False
+    files: dict[str, bytes],
+    partner: int | None = None,
+    course: bool = False,
+    choose: bool = False,
 ) -> dict[str, bytes]:
     """``partner`` is the fighter who joins P1; None makes a copy of P1. ``course``
-    plays P1's eight Arcade opponents in place of one match with M. Bison."""
-    code, labels = resident(course)
+    plays P1's eight Arcade opponents in place of one match with M. Bison. With
+    ``choose``, P1 picks the partner on the select screen."""
+    code, labels = resident(course, choose)
+    if choose:
+        partner = labels["pick"] + 6
     return {
         PROGRAM: patch_program(files[PROGRAM], code, labels),
-        SELECT: patch_select(files[SELECT], labels["select_name"]),
+        SELECT: patch_select(files[SELECT], labels),
         PAYLOAD: payload(
             files[PROGRAM],
             files["PLAYER.Z"],

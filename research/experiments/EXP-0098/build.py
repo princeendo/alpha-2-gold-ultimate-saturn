@@ -2,7 +2,8 @@
 
 usage: python -m research.experiments.EXP-0098.build PARTNER OUT-DIR [course]
 
-PARTNER is a fighter's number in hexadecimal (01 is Ken) or ``copy``. OUT-DIR must not
+PARTNER is a fighter's number in hexadecimal (01 is Ken), ``copy``, or ``choose`` to
+pick the partner on the select screen (DRA-010). OUT-DIR must not
 exist. With ``course`` the mode plays P1's Arcade opponents (DRA-009).
 """
 
@@ -15,9 +16,10 @@ combined = import_module("research.experiments.EXP-0027.build_combined")
 
 
 def main() -> None:
-    partner = None if sys.argv[1] == "copy" else int(sys.argv[1], 16)
+    choose = sys.argv[1] == "choose"
+    partner = None if sys.argv[1] in ("copy", "choose") else int(sys.argv[1], 16)
     out, course = sys.argv[2], sys.argv[3:] == ["course"]
-    mode.build = partial(mode.build, partner=partner, course=course)
+    mode.build = partial(mode.build, partner=partner, course=course, choose=choose)
     evidence = "local/evidence"
     sys.argv[1:] = [
         "local/disc_images/saturn_gold_us",

@@ -4206,3 +4206,14 @@ behind the mode; four bytes made it stop after one. [EXP-0100](research/experime
 sets them as Arcade does. Ryu with Ken and Bison with a copy each finished eight fights in
 Mednafen. Clearing the first byte alone would have let pad 2's Start call a challenger,
 and Ryu with Ken against Ken first showed two red Kens; both are fixed.
+
+## 2026-12-24 · DRA-010 · Choosing the partner
+
+The stock select screen now takes two picks from P1 in Dramatic Battle: a fighter, then a
+partner ([EXP-0101](research/experiments/EXP-0101/README.md)). The first try took over
+after a pick had blinked, but the portrait had stopped following the cursor by then;
+taking the press itself works. Trying every partner found that Guy crashed the game, a
+fault EXP-0098's fixed partner had too. The first fix looked for the partner in one more
+field of every object, which crashed Rose with Guy, because another kind keeps other data
+there; it is now for Guy's afterimages only. Classic Cammy as the partner also recoloured
+P1, which is fixed.

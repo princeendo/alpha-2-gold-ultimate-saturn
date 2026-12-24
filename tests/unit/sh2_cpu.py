@@ -182,6 +182,12 @@ class Cpu:
                 jump = ((pc + 4 + r[n]) & 0xFFFFFFFF, True)
             elif op & 0xF0FF == 0x002A:
                 r[n] = self.pr
+            elif op >> 8 == 0x84:  # mov.b @(disp,rm),r0
+                r[0] = s8(self.read(r[m] + (op & 15), 1)) & 0xFFFFFFFF
+            elif op >> 8 == 0x80:  # mov.b r0,@(disp,rm)
+                self.store(r[m] + (op & 15), r[0], 1)
+            elif op >> 8 == 0x81:  # mov.w r0,@(disp,rm)
+                self.store(r[m] + 2 * (op & 15), r[0], 2)
             elif op >> 12 == 0x7:
                 r[n] = (r[n] + s8(low)) & 0xFFFFFFFF
             elif op & 0xF00F == 0x6003:
