@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Release candidates: 0.1.0 (REL-001, the default), 0.2.0 (REL-003, EXP-0085),
-# 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097) and 0.5.0 (REL-006,
-# EXP-0102: a test disc, so only its build stage runs).
+# 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and 0.5.0 (REL-006,
+# EXP-0102) and 0.6.0 (REL-007, EXP-0104): test discs, so only their build stage runs.
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
@@ -38,6 +38,12 @@ case "$version" in
         exp=EXP-0102
         options=(--cammy-demo final --colours on --dramatic course)
         target=44795c0e07c508b7b27635a9adb1885dfe8d9b4584cc74254c5d4cd130cf85ff
+        zip_hash=PENDING # not packaged
+        ;;
+    0.6.0)
+        exp=EXP-0104
+        options=(--cammy-demo final --colours on --dramatic talk)
+        target=7ebac72ec2e340c65e3874ee2d5fb013e1786f14d09c3151c84a173384b2c1d6
         zip_hash=PENDING # not packaged
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;

@@ -4259,3 +4259,9 @@ One test run after a continue got Sodom as the partner where the script had aske
 Sakura. The script's keys come from the host and can be late, and down and right together
 from Sakura is Sodom. The game picked the fighter under the cursor in 50 of 50 tries, 1
 to 25 frames after a move, so this is put down to the script. It was not reproduced.
+
+## 2026-12-24 — A 0.6.0 test disc (REL-007)
+
+Colin asked for a disc with the opening lines. The builder's `--dramatic talk` makes it,
+byte for byte EXP-0103's last build, and the other modes pass their checks
+([EXP-0104](research/experiments/EXP-0104/README.md)). It has no patch or package yet.
