@@ -130,8 +130,8 @@ fighter's life without the trailing end of its bar. The original disc does the s
   move them.
 - With EXP-0092's rules, time over was not run again here.
 - P1's name stays on the left; the arcade alternates the two.
-- The mode is not in a release. `--dramatic` defaults to `off`, and that build's
-  Track 1 is still 0.3.0's, `2fdc8f13…f8c7`.
+- `--dramatic` defaults to `off`, and that build's Track 1 is still 0.3.0's,
+  `2fdc8f13…f8c7`. The 0.4.0 candidate turns it on ([EXP-0095](../EXP-0095/README.md)).
 
 ## Reproduction
 

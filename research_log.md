@@ -4158,3 +4158,10 @@ The test driver had refilled Ryu's life but not the trailing end of his bar, and
 stock code then reads past a table. The original disc resets under the same edit, and
 no value crossed in some 13,000 bar draws in play. The first probe had
 said "no exception" because it started after the reset. No release change.
+
+## 2026-12-24 · REL-005 · 0.4.0 with Dramatic Battle
+
+[EXP-0095](research/experiments/EXP-0095/README.md): Colin asked for 0.4.0 with
+Dramatic Battle on. The candidate passes 0.3.0's Mednafen set and plays the new mode
+from a cold boot. One no-cart run failed at first because the test script counted the
+dimmed row as a stop for the cursor. No console run.

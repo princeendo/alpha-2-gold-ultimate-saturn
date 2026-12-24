@@ -40,7 +40,7 @@ quit() {  # Pause (Start), menu (B), QUIT, title, Mode Select (cursor on ARCADE)
 gen_option() {  # From ARCADE on Mode Select: open Options, go to Gen Music
     tap up; tap up; tap a 200; tap up; tap up
 }
-to_versus() {  # From OPTION; GOLD_UP=5 with Dramatic Battle's row (EXP-0093)
+to_versus() {  # From OPTION; GOLD_UP=5 for Dramatic Battle's row, which needs 4 MiB (EXP-0093)
     for ((i = 0; i < ${GOLD_UP:-4}; i++)); do tap up; done
 }
 steps=()
