@@ -19,6 +19,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "EXP-0092"))
 import rules  # noqa: E402
 
+sys.path.insert(0, str(HERE))
+from lines import LINES  # noqa: E402
+
 contact = rules.contact
 drawing, base = contact.drawing, contact.base
 P1, P2, THIRD, G = contact.P1, contact.P2, contact.THIRD, contact.G
@@ -36,6 +39,12 @@ STAGES, LAST_STAGE = 0x0604B452, 0x060234E6  # by opponent; P1's own, if the las
 CARTRIDGE, FOUR_MIB = 0x24FFFFFF, 0x5C  # the cartridge's own number
 MAJOR, STEP = 0x0604F364, 0x0604F366  # 1 and 2 in a fight
 CLEAR_STEP, CLEAR_KIND = 0x0604F368, 0x0604F412
+# The talk before a fight (EXP-0041): G + this, its scene; G + this, who is human, 1 for
+# P1 and 2 for P2; its loading, set-up and wait for a button, and where they are listed.
+SCENE, HUMAN = 0x8B, 27
+TALK_LOAD, TALK_SETUP, TALK_WAIT = 0x0600E2B4, 0x06024528, 0x06024974
+TALK_STEPS = {TALK_LOAD: 0x0601EADC, TALK_SETUP: 0x0604B698, TALK_WAIT: 0x0604B6A4}
+SPEAKERS, RECORDS = 0x06063C80, 0x06063C7C  # a byte a message; pointers to them
 
 # After EXP-0086's 768 bytes and before its buffer; zero in every build.
 CAVE, CAVE_END = 0x0600B310, 0x0600B768
@@ -71,6 +80,7 @@ KINDS = {"objects": (176, 0x060425B4), "others": (36, 0x06042874)}
 KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
 SHOTS = EXTRA + 56
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
+TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x0601C430: (COPY, "objects"),
     0x0601C4D4: (COPY, "others"),
@@ -253,7 +263,7 @@ def choosing(a: Code) -> None:
 
 
 def resident(
-    course: bool = False, choose: bool = False
+    course: bool = False, choose: bool = False, talk: bool = False
 ) -> tuple[bytes, dict[str, int]]:
     """The code that stays in memory. Labels are the hooks and the tables."""
     a = Code(CAVE)
@@ -343,7 +353,12 @@ def resident(
         a.const(G + CONTINUES, 1)
         a.mov_b_load(1, 0)
         set_byte(a, G + MAY_CONTINUE, 0)
+        if talk:
+            a.mov_imm(1, 2)
         set_byte(a, G + DEMO, 2)
+        if talk:
+            a.add_imm(SCENE - DEMO, 1)
+            a.mov_b_store(2, 1)  # any last fight's; "talk" replaces its text
         a.const(P2 + FIGHTER, 1)
         a.mov_b_load(1, 0)
         a.extu_b(0, 0)
@@ -1161,8 +1176,71 @@ def prepare_copy(a: Code) -> None:
     a.nop()
 
 
+def opening_line(a: Code) -> None:
+    """The opponent's message.
+
+    A fighter's talk file has the portraits of that fighter, as the human, and of three
+    opponents only. So the opponent is the human while the game loads and sets up the
+    talk, and P1 is again when it waits for a button.
+    """
+    for stock in TALK_STEPS:
+        a.branch("bra", f"talk-{stock}")
+        a.nop()
+    a.label(f"talk-{TALK_LOAD}")
+    a.push_pr()
+    a.mov_imm(2, 0)
+    set_byte(a, G + HUMAN, 0)
+    a.call(TALK_LOAD)
+    a.mov_imm(1, 0)
+    set_byte(a, G + HUMAN, 0)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label(f"talk-{TALK_SETUP}")
+    a.push_pr()
+    a.mov_imm(2, 0)
+    set_byte(a, G + HUMAN, 0)
+    a.call(TALK_SETUP)
+    a.const("speakers", 0)
+    a.const(SPEAKERS, 1)
+    a.mov_l_store(0, 1)
+    a.const(P2 + FIGHTER, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x4008)  # shll2 r0
+    a.const("records", 1)
+    a.add(1, 0)
+    a.const(RECORDS, 1)
+    a.mov_l_store(0, 1)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label(f"talk-{TALK_WAIT}")
+    a.mov_imm(1, 0)
+    set_byte(a, G + HUMAN, 0)
+    jump(a, TALK_WAIT)
+    a.flush()
+    a.label("speakers")
+    a.data(b"\0\xff\0\0")  # the human, then the end
+    a.label("records")
+    for fighter in range(len(LINES)):
+        a.long(f"record{fighter}")
+    for fighter in range(len(LINES)):
+        lines = LINES[fighter]
+        assert len(lines) == 3 and all(len(line) <= 30 for line in lines)
+        a.label(f"record{fighter}")
+        a.data(bytes([3, 0, 0, 0, 0, 0, 0, 0]))  # the game fills in the rest
+        for i in range(3):
+            a.long(f"line{fighter}-{i}")
+        for i, line in enumerate(lines):
+            a.label(f"line{fighter}-{i}")
+            a.data(text(line, len(line) + 4 & ~3))
+
+
 def extra(
-    hooks: dict[int, tuple[int, int]], colours: bytes, partner: int | None = None
+    hooks: dict[int, tuple[int, int]],
+    colours: bytes,
+    partner: int | None = None,
+    talk: bool = False,
 ) -> bytes:
     """The cartridge code. ``hooks`` maps an address to its stock and new long."""
     a = Code(EXTRA)
@@ -1174,6 +1252,9 @@ def extra(
             assert a.pc == address
             for _ in range(KINDS[name][0]):
                 a.long(name + "_one")
+    if talk:
+        assert a.pc == TALK
+        opening_line(a)
 
     # In place of the fighters' loading: also put the partner's code here.
     a.label("prepare")
@@ -1353,6 +1434,7 @@ def payload(
     table: bytes,
     partner: int | None = None,
     label: int | None = None,
+    talk: bool = False,
 ) -> bytes:
     """``label`` is the text that a fight shows in place of PRESS START."""
     ram, new = area(partner)
@@ -1373,6 +1455,9 @@ def payload(
         hooks |= P1_OUT
     if label is not None:
         hooks[0x0602EEE0] = (0x060430F4, label)
+    if talk:
+        for i, (stock, at) in enumerate(TALK_STEPS.items()):
+            hooks[at] = (stock, TALK + 4 * i)
     for at, (stock, _) in hooks.items():
         source, origin = (
             (program, PROGRAM_BASE) if at < 0x06060000 else (player, 0x06075C00)
@@ -1380,7 +1465,7 @@ def payload(
         if source[at - origin : at - origin + 4] != base.pack([stock]):
             raise ValueError(f"unexpected bytes at {at:#010x}")
 
-    cart = extra(hooks, both_colours(program, table), partner)
+    cart = extra(hooks, both_colours(program, table), partner, talk)
     a = Code(base.P2_CODE)
     for label, target, blob in (("ram", base.FREE[0], ram), ("cart", EXTRA, cart)):
         a.const(label, 4)
@@ -1405,11 +1490,13 @@ def build(
     partner: int | None = None,
     course: bool = False,
     choose: bool = False,
+    talk: bool = False,
 ) -> dict[str, bytes]:
     """``partner`` is the fighter who joins P1; None makes a copy of P1. ``course``
     plays P1's eight Arcade opponents in place of one match with M. Bison. With
-    ``choose``, P1 picks the partner on the select screen."""
-    code, labels = resident(course, choose)
+    ``choose``, P1 picks the partner on the select screen. With ``course`` and
+    ``talk``, each opponent says a line before the fight."""
+    code, labels = resident(course, choose, talk)
     if choose:
         partner = labels["pick"] + 6
     return {
@@ -1421,5 +1508,6 @@ def build(
             files["PLAYER.COL"],
             partner,
             labels["fight_name"] if course else None,
+            talk,
         ),
     }

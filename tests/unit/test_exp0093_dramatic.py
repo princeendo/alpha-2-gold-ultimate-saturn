@@ -360,3 +360,52 @@ def test_only_p1s_cursor_starts_the_picks_again(slot: int, resets: bool) -> None
     cpu.r[4], cpu.pr = cursor, 0x06000000
     assert cpu.run(at["cursor"]) == mode.CURSOR and cpu.r[4] == cursor
     assert cpu.stores == ({at["pick"] + 7: 0} if resets else {})
+
+
+def test_the_talk_is_turned_on_before_every_fight_of_the_course() -> None:
+    code, at = mode.resident(course=True, choose=True, talk=True)
+    assert mode.CAVE + len(code) <= mode.CAVE_END
+    memory = {mode.G + mode.FLAG: mode.DRAMATIC, mode.P2 + mode.FIGHTER: 9}
+    memory |= {mode.G + mode.CONTINUES: 1, mode.STAGES + 9: 9}
+    cpu = Cpu(code, mode.CAVE, memory)
+    cpu.r[4], cpu.pr = mode.G, 0x06000000
+    assert cpu.run(at["opponent"]) == mode.LAST_STAGE
+    assert cpu.stores[mode.G + mode.DEMO] == 1
+    assert cpu.stores[mode.G + mode.SCENE] == 1  # one of the last fights' scenes
+    assert cpu.stores[mode.G + mode.ONE_FIGHT] == 0
+
+
+def talk_cpu(memory: dict[int, int]) -> Cpu:
+    return Cpu(mode.extra({}, bytes(64 * 31), KEN, talk=True), mode.EXTRA, memory)
+
+
+def test_the_opponent_is_the_human_only_while_the_talk_is_made() -> None:
+    who = mode.G + mode.HUMAN
+    seen: list[tuple[int, int]] = []
+    for i, stock in enumerate(mode.TALK_STEPS):
+        cpu = talk_cpu({mode.P2 + mode.FIGHTER: 0x11})
+        cpu.r[4], cpu.pr = mode.G, 0x06000000
+        if stock == mode.TALK_WAIT:  # P1's buttons skip the talk
+            assert cpu.run(mode.TALK + 4 * i) == stock
+            assert cpu.stores == {who: 1} and cpu.r[4] == mode.G
+            continue
+        cpu.stubs[stock] = lambda c: seen.append((c.stores[who], c.r[4]))
+        cpu.run(mode.TALK + 4 * i, limit=200)
+        assert seen.pop() == (2, mode.G)
+        # What loads after the talk goes by the human too.
+        assert cpu.stores[who] == (1 if stock == mode.TALK_LOAD else 2)
+
+
+@pytest.mark.parametrize("fighter", range(18))
+def test_each_opponent_has_a_line_that_fits(fighter: int) -> None:
+    cpu = talk_cpu({mode.P2 + mode.FIGHTER: fighter})
+    cpu.r[4], cpu.pr = mode.G, 0x06000000
+    cpu.stubs[mode.TALK_SETUP] = lambda c: None
+    cpu.run(mode.TALK + 4, limit=200)
+    assert cpu.read(cpu.stores[mode.SPEAKERS], 2) == 0x00FF  # one message, theirs
+    record = cpu.read(cpu.stores[mode.RECORDS], 4)
+    assert record % 4 == 0 and cpu.read(record, 1) == 3
+    for i, line in enumerate(mode.LINES[fighter]):
+        at = cpu.read(record + 8 + 4 * i, 4)
+        got = bytes(cpu.read(at + n, 1) for n in range(len(line) + 1))
+        assert got == line.encode() + b"\0" and "#" not in line and len(line) <= 30

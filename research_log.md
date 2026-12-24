@@ -4245,3 +4245,17 @@ before the removal. Removed: `build/` for EXP-0061, 0065 to 0071, 0083 to 0087, 
 0095, 0096, 0098, 0100, 0101 and EXP-0097's scratch folders. The checkout keeps
 `build/release`, EXP-0097's `release` and `release-files`, EXP-0102, the smaller build
 folders and all of `local/`. Scripts that name a removed image need it restored first.
+
+## 2026-12-24 — Opening lines in Dramatic Battle (DRA-011)
+
+Each opponent now says a line before the fight, on the game's own talk screen
+([EXP-0103](research/experiments/EXP-0103/README.md)). Two ways of showing the opponent's
+portrait were rejected: the first had the wrong colours, and the second had the right
+colours on another fighter's picture, because a talk file holds only three opponents.
+What works is making the opponent the talk's human while it loads and is set up.
+All 18 lines were seen. It is a build option and is not on the 0.5.0 disc.
+
+One test run after a continue got Sodom as the partner where the script had asked for
+Sakura. The script's keys come from the host and can be late, and down and right together
+from Sakura is Sodom. The game picked the fighter under the cursor in 50 of 50 tries, 1
+to 25 frames after a move, so this is put down to the script. It was not reproduced.
