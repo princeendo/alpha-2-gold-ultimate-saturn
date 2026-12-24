@@ -131,7 +131,9 @@ emulator, other emulator or other cartridge type has been tested.
 
 1. The emulator Arcade clears were won by lowering the opponent's life with
    the debugger. The run that met Dhalsim also set the rival counter that way.
-2. Cammy's Arcade story and ending were checked for player 1 only.
+2. When player 2 plays Arcade as Classic Cammy, her beret is green instead of
+   red on the map between fights. Her story and ending are right there
+   ([EXP-0096](../research/experiments/EXP-0096/README.md)).
 3. Cammy as P2 and in a mirror was checked without contact between the
    fighters.
 4. A 1 MiB cartridge was run for the selection gate on this image and the

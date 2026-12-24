@@ -15,6 +15,7 @@ order before the loop:
                 words (``0x0604F5E0``) to 1 and the timer (``0x0604F3CD``)
                 to 1, so the CPU wins the round on time
 ``win``         the same for the CPU's life words (``0x0604F9E0``)
+``side 2``       the human is P2: ``lose``, ``win`` and ``vsXX`` swap sides
 ``at S=KEYS``   once the main state words equal S (dot-separated), press
                 KEYS (``+``-joined) for 6 frames, at most once per state
 ``until S``     stop once the main state words equal S
@@ -76,6 +77,7 @@ def main() -> None:
     pad = fight.Pad(run)
     agent = pad.agent
     mode = None
+    human = 1
     actions: dict[tuple[int, ...], str] = {}
     stop = None
     ranges: dict[str, list[str]] = {"watch": [], "read": []}
@@ -87,6 +89,8 @@ def main() -> None:
             agent.command(f"loadstate {run / (rest + '.mc0')}", "pause")
         elif word in ("lose", "win"):
             mode = word
+        elif word == "side":
+            human = int(rest)
         elif word == "at":
             state, keys = rest.split("=")
             actions[parse_state(state)] = keys
@@ -152,7 +156,7 @@ def main() -> None:
             name = None
             if main_state == ACTIVE and state["ids"] != fighters:
                 fighters = state["ids"]
-                name = f"{label}-vs{fighters[1]:02x}"
+                name = f"{label}-vs{fighters[2 - human]:02x}"
                 if watch is not WATCH:
                     stage = agent.read("workramh", 0x4F3C4, 2).hex()
                     names = [name_at(agent, a) for a in (0x06062AD8, 0x06062AEC)]
@@ -176,7 +180,7 @@ def main() -> None:
             round_index = (state["ids"], agent.read("workramh", 0x4F3C7, 1))
             if round_index not in done_rounds:
                 done_rounds.add(round_index)
-                target = 0x4F5E0 if mode == "lose" else 0x4F9E0
+                target = 0x4F5E0 if (mode == "lose") == (human == 1) else 0x4F9E0
                 print("round", round_index[1].hex(), mode, state, flush=True)
                 agent.write("workramh", target, bytes.fromhex("00010001"))
                 agent.write("workramh", 0x4F3CD, b"\x01")

@@ -155,7 +155,7 @@ def main():
                 assert np.array_equal(panel, rgb555(base / f"{name}.png")), name
                 print(base / name, "21504 pixels match")
     for run in args.runs:
-        check(run, looks[run.name.startswith("classic")], args.control, args.smoke)
+        check(run, looks["classic" in run.name], args.control, args.smoke)
 
 
 if __name__ == "__main__":

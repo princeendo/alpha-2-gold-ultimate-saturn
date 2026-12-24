@@ -8,6 +8,8 @@
 #   mirror-CART        Versus, both sides Classic by one Start press each: the
 #                      marks, a live round with attacks, round two and Quit
 #   LOOK-cont-CART     lose to Bison, continue, reselect LOOK, win to the title
+#   p2-LOOK-CART       human P2: cold boot, select LOOK with pad 2 only, +0xE4
+#                      poked to 5, win to the title past Dhalsim and Shin Akuma
 #   rival-CART         human +0xE4 poked to 5, then win: Dhalsim must appear
 # CART is none, extram1 or extram4; LOOK is cammy, classic or bison. QA names the
 # record (default EXP-0084): its image is build/QA/release and output goes to
@@ -87,6 +89,30 @@ rival() ( # RUN CART
     [[ -f $1/clear-vs0f.mc0 && -f $1/clear-vs0a.mc0 ]]
 )
 
+clear2() ( # RUN CART LOOK: clear, with P2 as the human
+    set -e
+    mkdir -p "$1/agent"
+    printf 'pause\n' > "$1/agent/cmd"
+    trap 'kill "$(cat "$1/mednafen.pid")" "$(cat "$1/fifo-holder.pid")" 2>/dev/null' EXIT
+    GOLD_CART=$2 bash research/experiments/EXP-0028/launch.sh "$1" "$cue"
+    sleep 2
+    steps=('idle 600' 'idle 600' 'idle 600' 'until 2.1.0.0 1200' 'hold 2start 6' 'idle 120'
+        'hold 2start 6' 'until 0.1.0.0 600' 'idle 30' 'hold 2a 6' 'until 1.1.2.0 2400' 'idle 360')
+    for key in left left down down down; do steps+=("hold 2$key 6" 'idle 14'); done
+    case $3 in cammy) n=2 want='1e 00' ;; classic) n=3 want='1e 01' ;; esac
+    for ((i = 0; i < n; i++)); do steps+=('hold 2start 6' 'idle 40'); done
+    steps+=(snap 'hold 2x 6' 'idle 70' snap 'hold 2x 6' 'idle 70' 'hold 2x 6' 'idle 60' snap
+        'until 1.2.2.1 6000' 'save fight1-active' 'read 0604FA26 1' 'read 0604FAA3 1' snap)
+    ./invenv.sh python -B research/experiments/EXP-0028/pads.py "$1" to-fight "${steps[@]}" \
+        > "$1/select.log" 2>&1
+    grep -q "^'save fight1-active' .*'main': (1, 2, 2, 1)" "$1/select.log"
+    [[ $(awk '$1 == "read" {printf "%s%s", s, $3; s = " "}' "$1/select.log") == "$want" ]]
+    "${observe[@]}" "$1" clear 70000 'side 2' 'poke 4FA68 05' win 'until 2.1.0.0' \
+        > "$1/observe.log" 2>&1
+    titled "$1/observe.log"
+    [[ -f $1/clear-vs0f.mc0 && -f $1/clear-vs0a.mc0 ]]
+)
+
 mirror() ( # RUN CART
     set -e
     mkdir "$1"
@@ -128,6 +154,7 @@ for name in "$@"; do
     case $name in
         select-*) leg=(bash research/experiments/EXP-0029/select_gate.sh "$cue" "$ev" "$cart"
             "${RELEASE:-0.2.0}" --expect cammy) ;;
+        p2-cammy-* | p2-classic-*) look=${name#p2-} leg=(clear2 "$run" "$cart" "${look%-*}") ;;
         p2-*) leg=(bash research/experiments/EXP-0035/versus_p2.sh "$cue" "$run" "$cart") ;;
         routes-*) leg=(bash research/experiments/EXP-0028/vs_routes.sh "$cue" "$ev" "$cart") ;;
         mirror-*) leg=(mirror "$run" "$cart") ;;

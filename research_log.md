@@ -4165,3 +4165,11 @@ said "no exception" because it started after the reset. No release change.
 Dramatic Battle on. The candidate passes 0.3.0's Mednafen set and plays the new mode
 from a cold boot. One no-cart run failed at first because the test script counted the
 dimmed row as a stop for the cursor. No console run.
+
+## 2026-12-24 · CAM-026, CAM-038 · Player 2 Arcade and the air guard
+
+[EXP-0096](research/experiments/EXP-0096/README.md) played both Cammys through Arcade
+with pad 2 only on the 0.4.0 image. The rival, Shin Akuma, Bison and endings are right.
+One fault showed: Classic's beret is green on the map between fights, because the code
+there tests P1's mark. It is open as CAM-038. Classic cannot guard in the air and Alpha
+can, as designed.
