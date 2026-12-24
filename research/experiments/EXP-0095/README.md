@@ -1,7 +1,7 @@
 # EXP-0095 — 0.4.0 release candidate
 
 Tasks: REL-005
-Status: DONE
+Status: DONE; replaced by [EXP-0097](../EXP-0097/README.md), which fixes P2's map beret
 Confidence: CONFIRMED in Mednafen 1.32.1 for the checks below. Not run on a console.
 
 ## Question
@@ -80,6 +80,8 @@ P2 Arcade runs. EXP-0093's [limits](../EXP-0093/README.md#limits) apply to the m
 
 `build/EXP-0095/release` and `build/release/v0.4.0` are complete; the wrapper
 needs fresh paths.
+
+`RELEASE=0.4.0` now builds EXP-0097's image; this one needs `--map-side off` too.
 
 ```sh
 RELEASE=0.4.0 GOLD_SOURCE_ZIP=/path/to/original.zip \

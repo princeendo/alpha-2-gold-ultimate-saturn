@@ -4173,3 +4173,10 @@ with pad 2 only on the 0.4.0 image. The rival, Shin Akuma, Bison and endings are
 One fault showed: Classic's beret is green on the map between fights, because the code
 there tests P1's mark. It is open as CAM-038. Classic cannot guard in the air and Alpha
 can, as designed.
+
+## 2026-12-24 · CAM-038 · Player 2's map beret, and 0.4.0 again
+
+Colin asked for the fix and a rebuild. [EXP-0097](research/experiments/EXP-0097/README.md):
+the map uses one sprite base for both sides, but the draw code still holds a pointer into
+the figure's own fighter file, which gives the side in four instructions. The rebuilt
+0.4.0 passes the release set, now with Arcade as player 2. No console run.

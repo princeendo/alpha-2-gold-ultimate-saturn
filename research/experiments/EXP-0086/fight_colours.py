@@ -190,8 +190,13 @@ def hud_block() -> tuple[bytes, bytes]:
     return old, new + bytes(skip - len(new)) + old[skip:]
 
 
-def dispatcher() -> bytes:
-    """EXP-0059's dispatcher, keeping the side bit in r1 and ending in the tail."""
+def dispatcher(map_side: bool = True) -> bytes:
+    """EXP-0059's dispatcher, keeping the side bit in r1 and ending in the tail.
+
+    The map draws either side from one base. ``map_side`` (CAM-038) takes the side
+    there from r9, which points into the figure's own fighter file: bit 18 is 0 in
+    all of P1's file and 1 in P2's past its first 0x400 bytes.
+    """
     bh = map_beret.bh
     a = Assembler(bh.DISPATCH)
     a.mov_w_label("first", 0)
@@ -200,11 +205,19 @@ def dispatcher() -> bytes:
     a.op(0x50F4)  # mov.l @(16,r15),r0   SRCA base
     a.op(0x4019)  # shlr8 r0
     a.op(0x4009)  # shlr2 r0
-    for base in (map_beret.P1_BASE, map_beret.MAP_BASE):
+    bases = [map_beret.P1_BASE, map_beret.MAP_BASE, map_beret.P2_BASE]
+    if map_side:
+        bases[1:] = bases[:0:-1]
+    for base in bases[:2]:
         a.op(0x8800 | base >> 10)  # cmp/eq #imm,r0
         a.branch("bt", "side")
-    a.op(0x8800 | map_beret.P2_BASE >> 10)
+    a.op(0x8800 | bases[2] >> 10)
     a.branch("bf", "ret")
+    if map_side:
+        a.mov(9, 0)
+        a.op(0x4029)  # shlr16 r0
+        a.op(0xC904)  # and #4,r0
+        a.op(0x4008)  # shll2 r0
     a.label("side")
     a.op(0xC910)  # and #0x10,r0
     a.mov(0, 1)
@@ -423,7 +436,7 @@ def swap(data: bytearray, at: int, old: bytes, new: bytes) -> None:
     data[at : at + len(new)] = new
 
 
-def build(files: dict[str, bytes]) -> dict[str, bytes]:
+def build(files: dict[str, bytes], map_side: bool = True) -> dict[str, bytes]:
     """Patched 0.BIN, PLAYER.Z, PL1E0.Z and PL1E1.Z of a classic-Cammy build."""
     out = {}
     offsets = {(len(files[name]) + 3) & ~3 for name, _base in Z_FILES}
@@ -442,7 +455,7 @@ def build(files: dict[str, bytes]) -> dict[str, bytes]:
     cave = design.SUIT_CAVE - PROGRAM_BASE
     swap(program, cave, design.suit_cave(), switch(offset))
     at = map_beret.bh.DISPATCH - PROGRAM_BASE
-    swap(program, at, map_beret.dispatcher(), dispatcher())
+    swap(program, at, map_beret.dispatcher(), dispatcher(map_side))
     swap(program, hud.C[0] - PROGRAM_BASE, *hud_block())
     out["0.BIN"] = bytes(program)
     player = bytearray(files["PLAYER.Z"])

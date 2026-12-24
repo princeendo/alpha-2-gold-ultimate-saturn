@@ -33,7 +33,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--figure-colours {on,off}] [--pose-berets {on,off}]
                          [--classic-ending {on,off}] [--ending-palettes {on,off}]
                          [--four-panels {on,off}] [--confirm-beret {on,off}]
-                         [--colours {on,off}]
+                         [--colours {on,off}] [--map-side {on,off}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -151,7 +151,8 @@ EXP-0083 image; the reproductions named above need it too.
 older recipe that turns one off is unchanged) gives each Cammy six fight colours,
 one per button (CAM-021, EXP-0086), also shown on the select screen after the
 confirm, maps, VS, exchanges, WINNER, continue, name entry and endings.
-``--colours off`` reproduces the EXP-0085 image, release 0.2.0.
+``--colours off`` reproduces the EXP-0085 image, release 0.2.0. ``--map-side off``
+keeps the map's beret on P1's mark for either side, as in release 0.3.0 (CAM-038).
 """
 
 import argparse
@@ -752,6 +753,7 @@ def main() -> None:
     parser.add_argument("--confirm-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--colours", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--map-side", choices=CAMMY_ENDING, default="on")
     parser.add_argument("--dramatic", choices=CAMMY_ENDING, default="off")
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
@@ -883,7 +885,8 @@ def main() -> None:
         if not classic:
             parser.error("--colours on needs classic Cammy")
         colours = import_module("research.experiments.EXP-0086.fight_colours")
-        for name, data in colours.build(files | merged | grown).items():
+        side = args.map_side == "on"
+        for name, data in colours.build(files | merged | grown, side).items():
             (grown if name in grown else merged)[name] = data
         if args.confirm_beret == "on":
             roster = import_module("research.experiments.EXP-0086.select_colours")

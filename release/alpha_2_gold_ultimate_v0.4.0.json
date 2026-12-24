@@ -7,12 +7,12 @@
   {
    "component": "Street Fighter Collection (USA) (Disc 2) (Track 1).bin",
    "patch": "alpha_2_gold_ultimate.Track1.xdelta",
-   "patch_size": 9237308,
-   "patch_sha256": "c46cd20072776ca292cfe818dd8e5c54d592715f81badf4b777d3c06c006b2a6",
+   "patch_size": 9237313,
+   "patch_sha256": "24db5823766335fa0d0f46f049068089bac380672dae4fc885c1ab80b4fc8ca8",
    "source_size": 472573248,
    "source_sha256": "75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9",
    "target_size": 482811504,
-   "target_sha256": "b6cd54c6622f6803846c2a1195d5bcf0e9d35509bba82a992486a7f4fe6feb57",
+   "target_sha256": "d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078",
    "deterministic": true,
    "round_trip": true
   }

@@ -34,7 +34,8 @@ def halfwords(code: bytes) -> list[int]:
         (fc.switch(0x1AA78), 16),
         (fc.beret_tail(), 30),
         (fc.paint(0x060BD678), 0xA0),
-        (fc.dispatcher(), 48),
+        (fc.dispatcher(), 56),
+        (fc.dispatcher(map_side=False), 48),
         (fc.hud_block()[1], 38),
         (sc.repaint(0x0608B700, 0x0608B6E0), 0x90),
         (pc.compose()[0], pc.compose()[1]["mark"] - pc.CAVE),
@@ -84,6 +85,38 @@ def test_other_bytes_are_refused() -> None:
 def test_dispatcher_keeps_exp0051s_first_cell() -> None:
     first = beret_hooks.FIRST_NEW.to_bytes(2, "big")
     assert first in fc.dispatcher()
+
+
+@pytest.mark.parametrize("marks", [(0, 0), (0, 1), (1, 0), (1, 1)])
+@pytest.mark.parametrize(
+    ("base", "r9", "side"),
+    [
+        (0xB000, 0x060B3CB0, 0),
+        (0xD800, 0x060D0CB0, 1),
+        (0x8800, 0x060A3000, 0),  # the map, from P1's file and P2's
+        (0x8800, 0x060BFBFE, 0),
+        (0x8800, 0x060C0000, 1),
+        (0x8800, 0x060D0CB0, 1),
+        (0x9000, 0x060D0CB0, None),
+    ],
+)
+def test_dispatcher_reads_the_mark_of_the_side_drawn(
+    base: int, r9: int, side: int | None, marks: tuple[int, int]
+) -> None:
+    code = fc.dispatcher()
+    assert len(code) == 64
+    memory: dict[int, int] = {}
+    _slot(memory, P1, MARK=marks[0])
+    _slot(memory, P2, MARK=marks[1])
+    stack = 0x06008000
+    poke(memory, stack + 16, base.to_bytes(4, "big"))
+    cpu = Cpu(code, beret_hooks.DISPATCH, memory)
+    cpu.r[8], cpu.r[9], cpu.r[15], cpu.pr = 0x17B2, r9, stack, 0x06011E7C
+    red = side is not None and marks[side] == 1
+    want = fc.BERET_TAIL if red else cpu.pr
+    assert cpu.run(beret_hooks.DISPATCH, limit=60) == want
+    if red:
+        assert cpu.r[1] == 0x10 * (side or 0)
 
 
 def test_portrait_rule_reproduces_exp0056s_shades() -> None:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Release candidates: 0.1.0 (REL-001, the default), 0.2.0 (REL-003, EXP-0085),
-# 0.3.0 (REL-004, EXP-0087) and 0.4.0 (REL-005, EXP-0095).
+# 0.3.0 (REL-004, EXP-0087) and 0.4.0 (REL-005, EXP-0097).
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
@@ -23,15 +23,15 @@ case "$version" in
         ;;
     0.3.0)
         exp=EXP-0087
-        options=(--cammy-demo final --colours on)
+        options=(--cammy-demo final --colours on --map-side off) # CAM-038 came later
         target=2fdc8f135e07f05e98904204e07073581a5b99524051fea419d69a015a4bf8c7
         zip_hash=d009681fb49d6b3ff7e26df4c7aa503f94fb8b6548bf12bfeb83cd94dd4e4917
         ;;
     0.4.0)
-        exp=EXP-0095
+        exp=EXP-0097
         options=(--cammy-demo final --colours on --dramatic on)
-        target=b6cd54c6622f6803846c2a1195d5bcf0e9d35509bba82a992486a7f4fe6feb57
-        zip_hash=3779ab1a15ca5e65edde35f1872bfd0bb067dd13dc22bf9e35655bfba071bf1f
+        target=d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078
+        zip_hash=a538523f6274be5c422a93f16c216ef99f1234677ef3637a0272c38332e4032a
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;
 esac

@@ -1,7 +1,7 @@
 # EXP-0096 — Cammy's Arcade run as player 2, and her air guard
 
 Tasks: CAM-026, CAM-038
-Status: DONE (the fault found is CAM-038, not fixed here)
+Status: DONE (the fault found, CAM-038, is fixed in [EXP-0097](../EXP-0097/README.md))
 Confidence: CONFIRMED in Mednafen 1.32.1. Not run on a console.
 
 ## Questions

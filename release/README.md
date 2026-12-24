@@ -10,7 +10,7 @@ game-derived data. The package is built under ignored `build/` and is
 published only as a release asset.
 [`alpha_2_gold_ultimate_v0.4.0.json`](alpha_2_gold_ultimate_v0.4.0.json) is
 the patch record (hashes, sizes, xdelta3 version and flags), which is
-metadata only. [EXP-0095](../research/experiments/EXP-0095/README.md) holds
+metadata only. [EXP-0097](../research/experiments/EXP-0097/README.md) holds
 the build, round trip, failure cases and checks behind this guide.
 
 **Status.** The package passed its round trip and the emulator release
@@ -18,7 +18,9 @@ checks below on 2026-12-24. It has not
 been published, and this image has not run on a console.
 0.3.0 ([EXP-0087](../research/experiments/EXP-0087/README.md),
 [record](alpha_2_gold_ultimate_v0.3.0.json)) is the same without Dramatic
-Battle, and was not published.
+Battle, and was not published. A first 0.4.0 image
+([EXP-0095](../research/experiments/EXP-0095/README.md)) showed Classic Cammy's
+beret in green on player 2's map and was replaced before release.
 0.2.0 ([EXP-0085](../research/experiments/EXP-0085/README.md),
 [record](alpha_2_gold_ultimate_v0.2.0.json)) also lacks the six
 colours for each Cammy. It was not published either.
@@ -85,12 +87,12 @@ can still be rebuilt.
    windows with Adler-32 checksums), so other VCDIFF patchers should read
    it, but none has been tried.
 
-3. **The package** `alpha_2_gold_ultimate_0.4.0_xdelta.zip` (8,866,535
+3. **The package** `alpha_2_gold_ultimate_0.4.0_xdelta.zip` (8,866,544
    bytes, SHA-256
-   `3779ab1a15ca5e65edde35f1872bfd0bb067dd13dc22bf9e35655bfba071bf1f`).
+   `a538523f6274be5c422a93f16c216ef99f1234677ef3637a0272c38332e4032a`).
    It holds `README.txt` and `alpha_2_gold_ultimate.Track1.xdelta`
-   (9,237,308 bytes, SHA-256
-   `c46cd20072776ca292cfe818dd8e5c54d592715f81badf4b777d3c06c006b2a6`).
+   (9,237,313 bytes, SHA-256
+   `24db5823766335fa0d0f46f049068089bac380672dae4fc885c1ab80b4fc8ca8`).
 
 ### Steps
 
@@ -102,7 +104,7 @@ xdelta3 -d -s "Street Fighter Collection (USA) (Disc 2) (Track 1).bin" alpha_2_g
 
 1. xdelta3 must finish without an error.
 2. Check the result. It must be 482,811,504 bytes with SHA-256
-   `b6cd54c6622f6803846c2a1195d5bcf0e9d35509bba82a992486a7f4fe6feb57`.
+   `d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078`.
 3. Put it in place of Track 1 under the original file name, so the CUE
    still finds it. Keep Track 2 and the CUE unchanged.
 
@@ -120,7 +122,7 @@ file and stays valid.
 | Where | What | Result |
 | --- | --- | --- |
 | Patch round trip (xdelta3 3.2.2, macOS) | The package applied to a fresh extraction of the original ZIP | Track 1, Track 2 and the CUE equal the hashes above and the verified build byte for byte |
-| Mednafen 1.32.1, this Track 1 hash | Cammy selection, Versus, Gen Music, Zangief and Rose routes, continues, her rival, Shin Akuma, the endings, the colours and Dramatic Battle | See the [coverage table](../research/experiments/EXP-0095/README.md#release-checks) for the cartridge used in each check |
+| Mednafen 1.32.1, this Track 1 hash | Cammy selection, Versus, Gen Music, Zangief and Rose routes, continues, her rival, Shin Akuma, the endings, the colours and Dramatic Battle | See the [coverage table](../research/experiments/EXP-0097/README.md#release-checks) for the cartridge used in each check |
 | Mednafen 1.32.1, the 0.1.0 image | Jab pose counts and Rose's sample timing | Pass ([EXP-0035](../research/experiments/EXP-0035/README.md#coverage-table)). Not remeasured: the code and files behind them are [byte-identical in 0.4.0](../research/experiments/EXP-0095/README.md#what-changed-since-030) |
 | NTSC-J Saturn with a Satiator | The 0.1.0 image (HW-002, 2026-12-06) | Reported as a pass by eye and ear, with no recording ([EXP-0034](../research/experiments/EXP-0034/README.md#physical-results-2026-12-06)) |
 
@@ -131,9 +133,7 @@ emulator, other emulator or other cartridge type has been tested.
 
 1. The emulator Arcade clears were won by lowering the opponent's life with
    the debugger. The run that met Dhalsim also set the rival counter that way.
-2. When player 2 plays Arcade as Classic Cammy, her beret is green instead of
-   red on the map between fights. Her story and ending are right there
-   ([EXP-0096](../research/experiments/EXP-0096/README.md)).
+2. Player 2's Arcade runs used each Cammy's first colour and no continue.
 3. Cammy as P2 and in a mirror was checked without contact between the
    fighters.
 4. A 1 MiB cartridge was run for the selection gate on this image and the
@@ -190,27 +190,27 @@ a successful control. It stops before publishing. The following commands
 illustrate the main steps for diagnosis. Use the wrapper for all checks.
 
 ```bash
-# 1. Build the release image (Track 1 must be b6cd54c6…feb57).
+# 1. Build the release image (Track 1 must be d1b778ab…15078).
 ./invenv.sh python -B \
   -m research.experiments.EXP-0027.build_combined local/disc_images/saturn_gold_us \
-  build/EXP-0095/release local/evidence/EXP-0003/track1-files.json \
+  build/EXP-0097/release local/evidence/EXP-0003/track1-files.json \
   local/evidence/EXP-0005/final-isolated/run.wav \
   local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
   --cammy-demo final --colours on --dramatic on
 # 2. Make the patch. It is encoded twice, decoded, and compared.
-./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0095/release \
-  --expect b6cd54c6622f6803846c2a1195d5bcf0e9d35509bba82a992486a7f4fe6feb57 \
+./invenv.sh python -B -m tools.disc.make_patch --built-dir build/EXP-0097/release \
+  --expect d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078 \
   --stem alpha_2_gold_ultimate --out-dir build/release/v0.4.0-patch \
   --record build/release/v0.4.0-patch/generated.json
 # 3. Package the reproducible zip.
 ./invenv.sh python -B -m tools.release.make_zips 0.4.0 build/release/v0.4.0 \
   --record release/alpha_2_gold_ultimate_v0.4.0.json --patches build/release/v0.4.0-patch
 # 4. Extract the original ZIP to a new folder, then check every component.
-mkdir build/EXP-0095/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0095/fresh || exit 1
+mkdir build/EXP-0097/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0097/fresh || exit 1
 # Use new dedicated scratch space. check_zips refuses existing or overlapping folders.
 ./invenv.sh python -B -m tools.release.check_zips 0.4.0 build/release/v0.4.0 \
-  build/EXP-0095/roundtrip --record release/alpha_2_gold_ultimate_v0.4.0.json \
-  --source-dir build/EXP-0095/fresh
+  build/EXP-0097/roundtrip --record release/alpha_2_gold_ultimate_v0.4.0.json \
+  --source-dir build/EXP-0097/fresh
 ```
 
 ## Before Publishing
