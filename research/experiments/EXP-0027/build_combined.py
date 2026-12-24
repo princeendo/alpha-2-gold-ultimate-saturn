@@ -754,7 +754,8 @@ def main() -> None:
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--colours", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--map-side", choices=CAMMY_ENDING, default="on")
-    parser.add_argument("--dramatic", choices=CAMMY_ENDING, default="off")
+    # course: eight Arcade fights and a partner picked in the game (EXP-0102)
+    parser.add_argument("--dramatic", choices=(*CAMMY_ENDING, "course"), default="off")
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
@@ -900,10 +901,12 @@ def main() -> None:
                 recoloured = pictures.build(merged | grown)
                 merged[PROGRAM] = recoloured[PROGRAM]
                 grown["ENDING.Z"] = recoloured["ENDING.Z"]
-    if args.dramatic == "on":
+    if args.dramatic != "off":
         # Last: DRAMA.Z holds bytes of the finished 0.BIN and colour table.
         mode = import_module("research.experiments.EXP-0093.dramatic")
-        for name, data in mode.build(files | merged | grown).items():
+        course = args.dramatic == "course"
+        extras = {"course": True, "choose": True} if course else {}
+        for name, data in mode.build(files | merged | grown, **extras).items():
             if name == mode.PAYLOAD:
                 additions.append((name, data, "PL000.Z;1"))
             else:

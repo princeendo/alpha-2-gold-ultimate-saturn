@@ -13,7 +13,11 @@ four P1 runs returned to title in Mednafen (no cart and 4 MiB).
 
 **CAM023-TEST hardware, 2026-12-11.** [Hardware plan](docs/superpowers/plans/2026-12-11-cam023-hardware.md) covers the selection issues, both beret screens and gameplay checks. CAM-019 (map beret) is done in Mednafen ([EXP-0059](research/experiments/EXP-0059/README.md)); CAM-020 (timer portrait) is done ([EXP-0060](research/experiments/EXP-0060/README.md)); CAM-024 (silent Start) is done ([EXP-0061](research/experiments/EXP-0061/README.md)); CAM-025 (Bison colours) does not reproduce in Mednafen ([EXP-0062](research/experiments/EXP-0062/README.md)) and waits on hardware details.
 
-**Next step · physical check and publishing of 0.4.0.** Colin asked on
+**Next step · console check of the 0.5.0 test disc**, `build/EXP-0102/release`
+([EXP-0102](research/experiments/EXP-0102/README.md)): 0.4.0 with eight Dramatic
+Battle fights and a partner picked in the game. In progress: DRA-011, opening lines.
+
+**Physical check and publishing of 0.4.0.** Colin asked on
 2026-12-24 for 0.4.0 with Dramatic Battle (DRA-006) turned on. The candidate is
 [EXP-0097](research/experiments/EXP-0097/README.md), Track 1
 `d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078`, package
@@ -228,6 +232,8 @@ is tracked separately above.
 | DRA-008 | DONE | DRA-007 | [EXP-0099](research/experiments/EXP-0099/README.md): each partner has their own life, one bar shows whoever was hit last, both names are shown, and a round is lost only when both are out. Checked in Mednafen with Ryu and Ken; in partner builds only. |
 | DRA-009 | DONE | DRA-008 | [EXP-0100](research/experiments/EXP-0100/README.md): Dramatic Battle can play P1's eight Arcade opponents, with continues, in place of one match with M. Bison. Two whole courses ran in Mednafen. It is a build option (`course`) and no release has it. A fixed set of opponents with lines before each fight, Colin's other idea, was not started. |
 | DRA-010 | DONE | DRA-007, DRA-009 | [EXP-0101](research/experiments/EXP-0101/README.md): P1 picks a fighter and then a partner on the select screen, and again after a continue. Every fighter and alternate form on the roster started a fight as the partner in Mednafen. It is a build option (`choose`) and no release has it. |
+| REL-006 | DONE | REL-005, DRA-009, DRA-010 | [EXP-0102](research/experiments/EXP-0102/README.md): a 0.5.0 test disc, 0.4.0 with the eight-fight Dramatic Battle and the partner pick (Track 1 `44795c0e…f85ff`, `RELEASE=0.5.0 release.sh build`). Its Mednafen checks pass. No patch or package yet; waits for Colin's console check. |
+| DRA-011 | READY | DRA-009 | Opening lines before Dramatic Battle's fights, in the way of the Arcade boss and rival talks. |
 | REL-004 | DONE | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set passes, including Training with chosen colours. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | REL-005 | DONE | REL-004, DRA-006, CAM-038 | [EXP-0097](research/experiments/EXP-0097/README.md) packages 0.3.0 plus Dramatic Battle and P2's map beret as 0.4.0 (Track 1 `d1b778ab…15078`, patch `24db5823…c8ca8`, ZIP `a538523f…4032a`). It replaces [EXP-0095](research/experiments/EXP-0095/README.md)'s candidate. The round trip, decoder faults and Mednafen release set pass, including Arcade as P2. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |

@@ -4217,3 +4217,31 @@ fault EXP-0098's fixed partner had too. The first fix looked for the partner in 
 field of every object, which crashed Rose with Guy, because another kind keeps other data
 there; it is now for Guy's afterimages only. Classic Cammy as the partner also recoloured
 P1, which is fixed.
+
+## 2026-12-24 · REL-006 · A 0.5.0 test disc
+
+Colin asked for a test disc with the eight fights and the partner pick. The builder's
+`--dramatic course` makes it, byte for byte EXP-0101's last build, and `on` still gives
+0.4.0. The other modes pass their checks
+([EXP-0102](research/experiments/EXP-0102/README.md)). It has no patch or package yet.
+
+## 2026-12-24 — Archive and cleanup
+
+At Colin's request, everything under `build/` and `local/evidence/` was copied to
+`Alpha2GoldUltimate-Saturn-2026-12-24-archive` on the homelab, and the old build images
+were then removed here. The Mac went from 35 to 84 GiB free.
+
+| Bundle | Entries | File bytes | Tar SHA-256 |
+| --- | ---: | ---: | --- |
+| `builds-0027-0087.tar.zst` | 17,769 | 31,947,575,677 | `6b0e69fa…d375` |
+| `builds-0093-0101.tar.zst` | 1,105 | 22,006,224,130 | `b7eba666…200c` |
+| `research-evidence.tar.zst` | 298,627 | 15,817,188,288 | `e00b24b9…7dab` |
+| `project-notes.tar.zst` | 237 | 16,312,873 | `8d04b929…aa2b` |
+
+The method is 2026-12-18's, with `zstd --long=31`, which suits near-identical images:
+the 54 GB of builds take 3.4 GB. Every path, size and hash matched on the server, a
+restored 0.4.0 Track 1 matched `d1b778ab…15078`, and the sources were unchanged just
+before the removal. Removed: `build/` for EXP-0061, 0065 to 0071, 0083 to 0087, 0093,
+0095, 0096, 0098, 0100, 0101 and EXP-0097's scratch folders. The checkout keeps
+`build/release`, EXP-0097's `release` and `release-files`, EXP-0102, the smaller build
+folders and all of `local/`. Scripts that name a removed image need it restored first.

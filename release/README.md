@@ -16,6 +16,8 @@ the build, round trip, failure cases and checks behind this guide.
 **Status.** The package passed its round trip and the emulator release
 checks below on 2026-12-24. It has not
 been published, and this image has not run on a console.
+A 0.5.0 test disc ([EXP-0102](../research/experiments/EXP-0102/README.md)) adds eight
+Dramatic Battle fights and a choice of partner. It has no package.
 0.3.0 ([EXP-0087](../research/experiments/EXP-0087/README.md),
 [record](alpha_2_gold_ultimate_v0.3.0.json)) is the same without Dramatic
 Battle, and was not published. A first 0.4.0 image
@@ -180,7 +182,7 @@ RELEASE=0.4.0 bash research/experiments/EXP-0036/release.sh
 ```
 
 `RELEASE` defaults to 0.1.0. That, 0.2.0 and 0.3.0 rebuild the earlier
-candidates. The builder's own default leaves Dramatic Battle out; the wrapper
+candidates. `RELEASE=0.5.0` has only the `build` stage. The builder's own default leaves Dramatic Battle out; the wrapper
 turns it on for 0.4.0.
 The five stages are `build`, `patch`, `fresh`, `check` and `faults`.
 The wrapper also requires the exact prototype conflict, compares two
