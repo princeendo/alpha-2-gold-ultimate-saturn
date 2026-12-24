@@ -143,7 +143,9 @@ class Play:
             if now == (1, 2, 2, 1):
                 for slot, life in ((P1, 0x90), (P2, 1), (THIRD, 0x90)):
                     if slot != THIRD or self.byte(G + FLAG) == 2:
-                        self.agent.bus_write(slot + 0x5C, bytes([0, life]))
+                        # The bar's red end, +0x5E, must not be below life, or the
+                        # stock bar code reads past its table and resets.
+                        self.agent.bus_write(slot + 0x5C, bytes([0, life, 0, 0x90]))
             self.fight(48, plan, "-")
 
     def speed(self, frames: int, first: str, second: str) -> None:

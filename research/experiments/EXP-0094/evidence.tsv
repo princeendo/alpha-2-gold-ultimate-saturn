@@ -1,0 +1,10 @@
+path	bytes	sha256
+local/evidence/EXP-0094/bar-original.log	281	9a114153f2c8f4451dcebc45192af401bac9e91de4878127cdfb4a46f2f0093e
+local/evidence/EXP-0094/original-disc.mc0	2370801	c54d4605ece3c90a2765d91c5729e0c9f62bf1a1edd716c3b0854b5e563a4178
+local/evidence/EXP-0094/reset-frame-writes.log	29314529	f74112c44acbfff72f12522d1a074d13d4a7c53dfca0217a29d11f7880542406
+local/evidence/EXP-0094/run-o1.log	414	e53d5e8291f27f60ff0eae1b79117e2b65379a834c8da6065f45c6ef460d2ee5
+local/evidence/EXP-0094/run-o2.log	159	ec962ba5a8487195fa07aa57d0eb55f8357502a5f8a93ff57ca9a3fa8276ee25
+local/evidence/EXP-0094/run-o3.log	162	711bd82c3dd942c6bfaf4f370abbcd1849fb5fb87a613bce7ef736c2772da408
+local/evidence/EXP-0094/run-o5.log	231	c6e0fe9273041b9833e4eebb731f2bd3369f7a6137063952d41c431b86013533
+local/evidence/EXP-0094/run-o6.log	227	2056039ab5e906ec76f77e3dcf94d64c8006ab0641c469cbd2826019fa40d5ca
+local/evidence/EXP-0094/run-o7.log	68	2d6d9dc4aa89684435117b16ceb94ddbd47d207f9879fb9991f017aa21daa16f

@@ -4149,4 +4149,12 @@ well and hung Arcade while its first fight loaded: a hook had used a register
 that an older patch at the same place relied on. Testing only the new mode would
 have missed it. A later "repeat" of that hang was a saved state carrying the old
 program. A separate reset in Akuma Mode, seen only with an edited life value, also
-happens on 0.3.0 and is left open.
+happens on 0.3.0; EXP-0094 explains it.
+
+## 2026-12-23 · DRA-006 follow-up · The Akuma Mode reset was our own edit
+
+[EXP-0094](research/experiments/EXP-0094/README.md) traced the reset to the life bar.
+The test driver had refilled Ryu's life but not the trailing end of his bar, and the
+stock code then reads past a table. The original disc resets under the same edit, and
+no value crossed in some 13,000 bar draws in play. The first probe had
+said "no exception" because it started after the reset. No release change.

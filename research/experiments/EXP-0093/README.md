@@ -115,13 +115,11 @@ EXP-0092's, listed in `STOCK` with their original values.
   that leave the mode must start from a cold boot. `vs_routes.sh` counts rows up from
   OPTION and needs `GOLD_UP=5` here.
 
-## A crash found on the way, not from this mode
+## A crash found on the way
 
-In Akuma Mode, with Akuma's life set to 1 by the debugger, one exact run reset the
-console in the frame where he hit Ryu. It repeats on 0.3.0 and on this build, with
-either cache setting. Without the edit it did not happen, and two other edited runs
-passed. Whether normal play can reach it is unknown
-([open question](../../../docs/known_unknowns.md)).
+In Akuma Mode one run with edited life reset the console, on 0.3.0 too.
+[EXP-0094](../EXP-0094/README.md) traced it to the edit: the driver raised a
+fighter's life without the trailing end of its bar. The original disc does the same.
 
 ## Limits
 
