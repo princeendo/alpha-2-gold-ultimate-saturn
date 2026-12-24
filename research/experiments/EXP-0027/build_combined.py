@@ -195,6 +195,7 @@ WANTED = {
     "BDMUS0F.PAK",  # Dhalsim's pack (checked against Birdie's chunk 3)
     "CLDEMOW.Z",
     "PLAYER.Z",  # classic Cammy (CAM-015, EXP-0048)
+    "PLAYER.COL",  # Dramatic Battle (DRA-006, EXP-0093)
     "ENDING.Z",  # Cammy's ending (CAM-006, EXP-0054)
     "ENDING0A.PAK",
     "STDEMO.PAK",  # classic Cammy on the VS screen (CAM-032, EXP-0067)
@@ -751,6 +752,7 @@ def main() -> None:
     parser.add_argument("--confirm-beret", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--colours", choices=CAMMY_ENDING, default=None)
+    parser.add_argument("--dramatic", choices=CAMMY_ENDING, default="off")
     parser.add_argument("--cammy-wav", type=Path, default=None)
     args = parser.parse_args()
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
@@ -895,6 +897,14 @@ def main() -> None:
                 recoloured = pictures.build(merged | grown)
                 merged[PROGRAM] = recoloured[PROGRAM]
                 grown["ENDING.Z"] = recoloured["ENDING.Z"]
+    if args.dramatic == "on":
+        # Last: DRAMA.Z holds bytes of the finished 0.BIN and colour table.
+        mode = import_module("research.experiments.EXP-0093.dramatic")
+        for name, data in mode.build(files | merged | grown).items():
+            if name == mode.PAYLOAD:
+                additions.append((name, data, "PL000.Z;1"))
+            else:
+                (grown if name in grown else merged)[name] = data
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

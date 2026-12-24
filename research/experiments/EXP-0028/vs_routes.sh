@@ -40,6 +40,9 @@ quit() {  # Pause (Start), menu (B), QUIT, title, Mode Select (cursor on ARCADE)
 gen_option() {  # From ARCADE on Mode Select: open Options, go to Gen Music
     tap up; tap up; tap a 200; tap up; tap up
 }
+to_versus() {  # From OPTION; GOLD_UP=5 with Dramatic Battle's row (EXP-0093)
+    for ((i = 0; i < ${GOLD_UP:-4}; i++)); do tap up; done
+}
 steps=()
 while IFS= read -r line; do steps+=("$line"); done < <(
     printf '%s\n' 'idle 600' 'idle 600' 'idle 600' 'until 2.1.0.0 1200' snap \
@@ -47,11 +50,11 @@ while IFS= read -r line; do steps+=("$line"); done < <(
     tap start 120
     printf '%s\n' 'hold start 6' 'until 0.1.0.0 600' snap
     gen_option; printf '%s\n' snap 'read 0600BE30 1' 'hold start 6' 'until 0.1.0.0 600'
-    tap up; tap up; tap up; tap up; tap a 240
+    to_versus; tap a 240
     versus 00 11 12; quit
     gen_option; tap right 20; printf '%s\n' snap 'read 0600BE30 1' 'hold start 6' \
         'until 0.1.0.0 600'
-    tap up; tap up; tap up; tap up; tap a 240
+    to_versus; tap a 240
     versus 00 11 12; quit
     tap down; tap a 240; versus 10 09 06; quit
     tap down; tap a 240; versus 09 10 09; quit

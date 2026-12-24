@@ -4139,3 +4139,14 @@ which one lost round overwrote. "Zero in every sampled fight" had not meant free
 Moving the code to the cartridge fixed the crash but cost frames, so it went to
 other work RAM. Some input tests were void because emulators that had crashed no
 longer took key presses; they were repeated on new ones.
+
+## 2026-12-23 · DRA-006 · Dramatic Battle on the disc
+
+Colin approved stage 5. [EXP-0093](research/experiments/EXP-0093/README.md) made
+the mode a Mode Select row that needs 4 MiB. It borrows Akuma Mode's flow by
+giving its flag a second value. The first complete build played Dramatic Battle
+well and hung Arcade while its first fight loaded: a hook had used a register
+that an older patch at the same place relied on. Testing only the new mode would
+have missed it. A later "repeat" of that hang was a saved state carrying the old
+program. A separate reset in Akuma Mode, seen only with an edited life value, also
+happens on 0.3.0 and is left open.

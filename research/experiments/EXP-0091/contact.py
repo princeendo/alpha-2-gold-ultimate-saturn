@@ -191,8 +191,12 @@ def lending() -> bytes:
     return a.finish()
 
 
-def frame(contact: bool, following: int, size: int) -> tuple[bytes, dict[str, int]]:
-    """The update hook ("update") and the third's own update ("one")."""
+def frame(
+    contact: bool, following: int, size: int, restarter: int | None = None
+) -> tuple[bytes, dict[str, int]]:
+    """The update hook ("update") and the third's own update ("one").
+
+    ``restarter`` replaces restart() with a routine elsewhere (EXP-0093)."""
     a = Code(FRAME)
     entry = {"update": a.pc}
     a.push_pr()
@@ -213,7 +217,7 @@ def frame(contact: bool, following: int, size: int) -> tuple[bytes, dict[str, in
     a.pull(0)
     a.tst(0, 0)
     a.branch("bf", "going")
-    a.call("restart")
+    a.call(restarter or "restart")
     a.label("going")
     # A hit counts again once the attack's box has gone.
     a.mov_imm(0, 2)
@@ -284,10 +288,11 @@ def frame(contact: bool, following: int, size: int) -> tuple[bytes, dict[str, in
     a.pop_pr()
     a.rts()
     a.nop()
-    a.label("restart")
-    restart(a, size)
-    a.rts()
-    a.nop()
+    if not restarter:
+        a.label("restart")
+        restart(a, size)
+        a.rts()
+        a.nop()
     # A special move picks its code by player number, not side, so the third's
     # number (1, for pad 2's buttons) would run the opponent's.
     entry["special"] = a.pc
