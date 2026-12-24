@@ -18,6 +18,10 @@ only. Track 1 is
 `7ebac72ec2e340c65e3874ee2d5fb013e1786f14d09c3151c84a173384b2c1d6`, byte for byte
 EXP-0103's build `d`, so that record's runs count here.
 
+The disc was moved on 2026-12-24 to the homelab, in File Browser under
+`Inbox/Archives/Alpha2GoldUltimate-Saturn-2026-12-24-v060-test`, with a README and
+`SHA256SUMS`. All three files matched there before the local copy was removed.
+
 ## Checks
 
 Mednafen 1.32.1 with `-sound.volume 0`. "Assisted" means the debugger lowered the

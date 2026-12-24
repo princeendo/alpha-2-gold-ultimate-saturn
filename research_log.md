@@ -4265,3 +4265,5 @@ to 25 frames after a move, so this is put down to the script. It was not reprodu
 Colin asked for a disc with the opening lines. The builder's `--dramatic talk` makes it,
 byte for byte EXP-0103's last build, and the other modes pass their checks
 ([EXP-0104](research/experiments/EXP-0104/README.md)). It has no patch or package yet.
+It was then moved to the homelab, `Inbox/Archives/Alpha2GoldUltimate-Saturn-2026-12-24-v060-test`
+in File Browser, to be fetched from another machine.

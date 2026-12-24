@@ -13,7 +13,8 @@ four P1 runs returned to title in Mednafen (no cart and 4 MiB).
 
 **CAM023-TEST hardware, 2026-12-11.** [Hardware plan](docs/superpowers/plans/2026-12-11-cam023-hardware.md) covers the selection issues, both beret screens and gameplay checks. CAM-019 (map beret) is done in Mednafen ([EXP-0059](research/experiments/EXP-0059/README.md)); CAM-020 (timer portrait) is done ([EXP-0060](research/experiments/EXP-0060/README.md)); CAM-024 (silent Start) is done ([EXP-0061](research/experiments/EXP-0061/README.md)); CAM-025 (Bison colours) does not reproduce in Mednafen ([EXP-0062](research/experiments/EXP-0062/README.md)) and waits on hardware details.
 
-**Next step · console check of the 0.6.0 test disc**, `build/EXP-0104/release`
+**Next step · console check of the 0.6.0 test disc.** Fetch it from the homelab, in File
+Browser under `Inbox/Archives/Alpha2GoldUltimate-Saturn-2026-12-24-v060-test`; it is no longer in `build/`
 ([EXP-0104](research/experiments/EXP-0104/README.md)): 0.4.0 with eight Dramatic
 Battle fights, a partner picked in the game and a line from each opponent. It takes the
 place of the 0.5.0 test disc, which has no lines.
