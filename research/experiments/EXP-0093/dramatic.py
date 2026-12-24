@@ -46,6 +46,51 @@ SLOTS |= {"uninstall": EXTRA + 8, "restart": EXTRA + 12}
 # Variables, in the gap after EXP-0091's INPUT.
 RAW, JOINED = 0x060A00D4, 0x060A00D6  # the partner's pad; pad 2 has been used
 PAD1 = 0x0605392C
+# With another fighter as the partner (EXP-0098): its artwork, and a pointer to it.
+CELLS, ART = 0x024A0000, 0x060A00D8
+NAMES_P1, NAMES_CELLS = 0x06044770, 0x06044648
+P1_ART, P1_ART_COPY = 0x06053710, 0x06053714
+POSES, INDEX = 0x70, 0x6C  # in a fighter's function table
+SHARED_FILES = {0x13: 0x11}  # as at 0x0600DE22
+OWNER = 0x3C  # an object's: the slot it belongs to
+SETUP, SETUP_CODE = 0x0607616E, 0x06076338  # round setup; its literal, P1's code
+SETUP_X = 96  # how far to the left it moves side 0
+COPY = 0x0603339C  # r2 from, r1 to, r0 bytes
+PARTNER_SLOTS = {"objects": EXTRA + 16, "others": EXTRA + 20}
+PARTNER_SLOTS |= {"open": EXTRA + 24, "close": EXTRA + 28, "object": EXTRA + 32}
+PARTNER_SLOTS |= {"life": EXTRA + 36, "judge": EXTRA + 40, "bar": EXTRA + 44}
+PARTNER_SLOTS |= {"name": EXTRA + 48, "bonus": EXTRA + 52}
+# Lists of routines for objects, one a kind: how many, and where the stock list is.
+# The first two are copied to the stack before use, the others read in place.
+KINDS = {"objects": (176, 0x060425B4), "others": (36, 0x06042874)}
+KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
+SHOTS = EXTRA + 56
+PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
+PARTNER_HOOKS = {  # literal: stock value and the routine in its place
+    0x0601C430: (COPY, "objects"),
+    0x0601C4D4: (COPY, "others"),
+    0x0608488C: (0x0600C200, "shots"),
+    0x0601C55C: (0x06042904, "rest"),
+    0x06011888: (0x0600F650, "open"),
+    0x0601187C: (0x0600F696, "close"),
+    0x06046574: (0x060115A8, "object"),
+    0x0601FA24: (0x06020FC8, "judge"),
+    0x0604C3C0: (0x060257A6, "bar"),
+    0x0604E870: (0x0602F064, "bonus"),
+}
+# Each partner's own life (EXP-0099).
+LIFE, RESULT, TIME_OVER = 0x5C, G + 0x4C, G + 0x4D  # result: 1 won, 2 lost
+SCREEN = 0x060FD200  # the text layer, 64 cells of a long a row
+BAR_END, FULL_CELL, EMPTY_CELL = SCREEN + 0x34C, 0x007D39B2, 0x007D399F
+REDRAW = 0x0605600E
+BONUS = 0x0602F064  # turns the winner's life and the time left into points
+# The hit test no longer marks the round lost when P1 is out, since no hit does any
+# damage after that: mov #2,r2 becomes mov #0,r2.
+P1_OUT = {0x06084930: (0x013CE202, 0x013CE200)}
+NAME_ROWS, NAME_IMAGES = 0x0604C844, 0x0604C7A4  # by fighter; two longs a row
+UNPACK_NAME, NAME_BUFFER, SPRITE = 0x06010B24, 0x06002000, 0x06010AB0
+HUD_SHOWN = 0x06063250  # set when the bars were updated, cleared once drawn
+NAME_VRAM = 0x42D40  # blank in 107 saved fights (EXP-0099)
 NO_SCRIPTS = 0x15  # fighters from here on, and 13, have no CPU scripts
 CAMMY = 0x1E
 
@@ -403,7 +448,7 @@ def small(update: int) -> tuple[bytes, dict[str, int]]:
     return code, a.labels
 
 
-def area() -> tuple[bytes, dict[int, int]]:
+def area(partner: int | None = None) -> tuple[bytes, dict[int, int]]:
     """Work RAM from base.FREE[0] on, and the hooks into it by address."""
     ram = bytearray(base.FREE[1] - base.FREE[0])
 
@@ -414,7 +459,17 @@ def area() -> tuple[bytes, dict[int, int]]:
 
     put(contact.DUMMY, b"\1", contact.DUMMY + 1)
     put(drawing.CACHE, drawing.cache(), drawing.JOBS)
-    put(drawing.STUB, drawing.draw_late(), drawing.FINISH)
+    late = drawing.draw_late()
+    if partner is not None:
+        for old, new in (
+            (base.TABLE + POSES, base.OTHER + POSES),
+            (base.TABLE + INDEX, base.OTHER + INDEX),
+            (P1_ART, ART),
+        ):
+            assert late.count(base.pack([old])) == 1
+            late = late.replace(base.pack([old]), base.pack([new]))
+        put(ART, base.pack([CELLS]), ART + 4)
+    put(drawing.STUB, late, drawing.FINISH)
     put(drawing.FINISH, drawing.finish(base.AFTER_A[1], late=True), drawing.PENDING)
     hits = contact.even(contact.hits(struck=True))
     put(contact.HITS, hits, contact.HITS_END)
@@ -424,12 +479,15 @@ def area() -> tuple[bytes, dict[int, int]]:
     raw, contact.PAD2 = contact.PAD2, RAW
     try:
         labels: dict[str, int] = small(0)[1]
-        code, entry = contact.frame(True, labels["active"], AREA, SLOTS["restart"])
+        code, entry = contact.frame(
+            True, labels["active"], AREA, SLOTS["restart"], partner is not None
+        )
     finally:
         contact.PAD2 = raw
     put(contact.FRAME, code, contact.LEND)
     put(contact.LEND, contact.lending(), contact.END)
-    code, rule = rules.rules(1, entry["update"], contact.HITS)
+    life = None if partner is None else PARTNER_SLOTS["life"]
+    code, rule = rules.rules(1, entry["update"], contact.HITS, life)
     put(rules.RULES, code, base.STUB)
     code, labels = small(rule["update"])
     put(base.STUB, code, base.STUB + 0x200)
@@ -446,7 +504,7 @@ def area() -> tuple[bytes, dict[int, int]]:
         contact.PUSH_LITERAL: push,
         rules.METER_LITERAL: rule["meter"],
         contact.LEND_LITERAL: contact.LEND,
-        drawing.HOOK: drawing.STUB,
+        drawing.HOOK: drawing.STUB if partner is None else PARTNER_SLOTS["name"],
     }
     hooks |= {at: entry["special"] for at in contact.SPECIALS}
     hooks |= {at: rule[f"camera{i}"] for i, (at, _, _) in enumerate(rules.CAMERA)}
@@ -478,17 +536,406 @@ def longs(a: Code, count: int) -> None:
     a.add_imm(4, 5)
 
 
-def extra(hooks: dict[int, tuple[int, int]], colours: bytes) -> bytes:
-    """The cartridge code. ``hooks`` maps an address to its stock and new long."""
-    a = Code(EXTRA)
-    for name in SLOTS:
-        a.branch("bra", name)
-        a.nop()
+def prepare_partner(a: Code, partner: int) -> None:
+    """As ``prepare``, with another fighter's code and artwork for the third."""
+    files = SHARED_FILES.get(partner, partner)
+    a.push_pr()
+    a.push(8)
+    for names, target in ((NAMES_P2, base.P2_CODE), (NAMES_P1, base.P1_CODE)):
+        a.const(names + 4 * files, 4)
+        a.mov_l_load(4, 4)
+        a.const(target, 5)
+        a.call(LOADER)
+    purge(a)
+    a.const(base.P2_CODE, 4)
+    a.const(base.CART, 5)
+    longs(a, AREA // 4)
+    relocate(a)
+    a.const(NAMES_CELLS + 4 * files, 4)
+    a.mov_l_load(4, 4)
+    a.const(CELLS, 5)
+    a.call(LOADER)
+    for slot, first in ((P1, 0), (P2, P2_FILES)):
+        a.const(slot + FIGHTER, 1)
+        a.mov_b_load(1, 0)
+        a.extu_b(0, 4)
+        if slot == P1:
+            a.op(0x8813)  # cmp/eq #0x13,r0, as in ``prepare``
+            a.branch("bf", "own_files")
+            a.mov_imm(0x11, 4)
+            a.label("own_files")
+        a.const(FORGET, 3)
+        a.jsr(3)
+        a.add_imm(first, 4)
+    a.call(LOAD_FIGHTERS)
+    a.pull(8)
+    a.pop_pr()
+    a.rts()
+    a.nop()
 
-    # In place of the fighters' loading: also put a copy of P1's code here. A
-    # fighter's file for side 2 differs from the one for side 1 in its own
-    # addresses only, by AREA, which shows what to move.
-    a.label("prepare")
+
+def setup_partner(a: Code, partner: int) -> None:
+    """The game's own round setup for the third, whose fighter is not P1's.
+
+    It moves the slot, calls the fighter's code and fills the function table."""
+    a.op(0x5194)  # mov.l @(16,r9),r1
+    a.const(SETUP_X << 16, 2)
+    a.add(2, 1)
+    a.op(0x1914)  # mov.l r1,@(16,r9)
+    a.mov_imm(partner, 1)
+    a.put("b", 1, FIGHTER, 9)
+    a.mov_imm(0, 0)
+    a.op(0x1901)  # mov.l r0,@(4,r9): its state
+    a.const(SETUP_CODE, 1)
+    a.const(base.CART, 2)
+    a.mov_l_store(2, 1)
+    a.const(SETUP, 3)
+    a.jsr(3)
+    a.mov(9, 4)
+    a.const(SETUP_CODE, 1)
+    a.const(base.P1_CODE, 2)
+    a.mov_l_store(2, 1)
+    a.mov_imm(1, 0)
+    a.op(0x8092)  # mov.b r0,@(2,r9): still on pad 2
+    for source, target in ((base.TABLE, base.OTHER), (base.OWN, base.TABLE)):
+        a.const(source, 4)
+        a.const(target, 5)
+        longs(a, base.TABLE_LONGS)
+
+
+def objects(a: Code) -> None:
+    """Give the third's objects its table and artwork, not P1's."""
+    # The game runs its objects through lists of routines, with the kind * 4 in r0.
+    # These lists hold one routine in every place, which looks up the stock one.
+    for name, (_, table) in KINDS.items():
+        if name not in PARTNER_LISTS:  # in place of a copy: r1 to, r0 bytes
+            a.label(name)
+            a.const(name + "_one", 2)
+            a.op(0x4009)  # shlr2 r0
+            a.label(name + "_more")
+            a.mov_l_store(2, 1)
+            a.dt(0)
+            a.branch("bf/s", name + "_more")
+            a.add_imm(4, 1)
+            a.rts()
+            a.nop()
+        a.label(name + "_one")
+        a.const(table, 3)
+        a.op(0x033E)  # mov.l @(r0,r3),r3
+        a.op(0x514F)  # mov.l @(OWNER,r4),r1
+        a.const(THIRD, 2)
+        a.cmp_eq(1, 2)
+        a.branch("bt", name + "_third")
+        a.op(0x432B)  # jmp @r3
+        a.nop()
+        a.label(name + "_third")
+        a.push_pr()
+        a.push(3, 4)
+        a.const(base.OTHER, 4)
+        a.const(base.TABLE, 5)
+        longs(a, base.TABLE_LONGS)
+        a.pull(4, 3)
+        a.jsr(3)
+        a.nop()
+        a.const(base.OWN, 4)
+        a.const(base.TABLE, 5)
+        longs(a, base.TABLE_LONGS)
+        a.pop_pr()
+        a.rts()
+        a.nop()
+    a.label("theirs")  # the artwork of the third, then of P1; uses r0, r1, r2
+    for name, table, art in (("theirs", base.OTHER, ART), ("p1s", None, P1_ART_COPY)):
+        if table is None:
+            a.label(name)
+            table = base.OWN
+        for field in (POSES, INDEX):
+            a.const(table + field, 1)
+            a.mov_l_load(1, 0)
+            a.const(base.TABLE + field, 2)
+            a.mov_l_store(0, 2)
+        a.const(art, 1)
+        a.mov_l_load(1, 0)
+        a.const(P1_ART, 2)
+        a.rts()
+        a.mov_l_store(0, 2)
+    a.label("open")  # before an object in r14 is drawn; r4 is an argument
+    a.push_pr()
+    a.op(0x51EF)  # mov.l @(OWNER,r14),r1
+    a.const(THIRD, 2)
+    a.cmp_eq(1, 2)
+    a.branch("bf", "not_theirs")
+    a.call("theirs")
+    a.label("not_theirs")
+    a.pop_pr()
+    jump(a, 0x0600F650)
+    a.label("close")
+    a.push_pr()
+    a.op(0x51EF)
+    a.const(THIRD, 2)
+    a.cmp_eq(1, 2)
+    a.branch("bf", "not_changed")
+    a.call("p1s")
+    a.label("not_changed")
+    a.pop_pr()
+    jump(a, 0x0600F696)
+    a.label("object")  # the same for the kind drawn through a table; r4 is it
+    a.op(0x514F)
+    a.const(THIRD, 2)
+    a.cmp_eq(1, 2)
+    a.branch("bt", "object_third")
+    jump(a, 0x060115A8)
+    a.label("object_third")
+    a.push_pr()
+    a.call("theirs")
+    a.call(0x060115A8)
+    a.call("p1s")
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.flush()
+
+
+def own_life(a: Code, partner: int) -> None:
+    """Each partner has their own life. One bar shows whoever was hit last, and a
+    round is lost when both are out."""
+    a.label("life")  # after each update and hit test; r8 is P1, r9 the third
+    a.push_pr()
+    a.const(TIME_OVER, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "life_done")
+    a.const(RESULT, 2)
+    a.mov_b_load(2, 3)
+    a.mov_imm(2, 0)
+    a.or_(0, 3)
+    for slot in (8, 9):
+        a.get("w", LIFE, slot, 1)
+        a.op(0x4111)  # cmp/pz r1
+        a.branch("bt", "life_stands")
+    a.branch("bra", "life_set")
+    a.nop()
+    a.label("life_stands")
+    a.mov_imm(1, 0)
+    a.op(0x2309)  # and r0,r3: not lost
+    a.label("life_set")
+    a.mov_b_store(3, 2)
+    a.label("life_done")
+    a.pop_pr()
+    a.rts()
+    a.nop()
+
+    a.label("judge")  # time over: the partners' life together
+    a.push_pr()
+    a.push(8, 9)
+    a.const(P1 + LIFE, 8)
+    a.op(0x6981)  # mov.w @r8,r9
+    a.mov_imm(0, 1)
+    for i, address in enumerate((P1 + LIFE, THIRD + LIFE)):
+        a.const(address, 2)
+        a.op(0x6221)  # mov.w @r2,r2
+        a.op(0x4211)  # cmp/pz r2
+        a.branch("bf", f"judge{i}")
+        a.add(2, 1)
+        a.label(f"judge{i}")
+    a.op(0x2811)  # mov.w r1,@r8
+    a.call(0x06020FC8)
+    a.op(0x2891)  # mov.w r9,@r8
+    a.pull(9, 8)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+
+    a.label("bar")  # in place of the routine that draws both sides' life
+    a.push_pr()
+    a.push(8, 9, 10, 11)
+    a.const(P1, 8)
+    a.const(THIRD, 9)
+    a.const("shown", 10)
+    a.mov_l_load(10, 11)
+    a.op(0x52A1)  # mov.l @(4,r10),r2: P1's life last time
+    a.op(0x53A2)  # and the third's
+    a.get("w", LIFE, 8, 4)
+    a.get("w", LIFE, 9, 5)
+    a.op(0x1A41)  # mov.l r4,@(4,r10)
+    a.op(0x1A52)
+    a.op(0x3353)  # cmp/ge r5,r3
+    a.branch("bf", "bar_new")  # more life than before: a round begins
+    a.op(0x3357)  # cmp/gt r5,r3
+    a.branch("bt/s", "bar_chosen")
+    a.mov(9, 6)
+    a.op(0x3243)  # cmp/ge r4,r2
+    a.branch("bf", "bar_new")
+    a.op(0x3247)  # cmp/gt r4,r2
+    a.branch("bt/s", "bar_chosen")
+    a.mov(8, 6)
+    a.mov(11, 6)
+    a.get("l", LIFE, 11, 1)  # life and the end that follows it
+    a.mov_imm(-1, 0)
+    a.cmp_eq(0, 1)
+    a.branch("bf", "bar_chosen")
+    a.mov(8, 6)  # empty: the other's, if there is any left
+    a.cmp_eq(8, 11)
+    a.branch("bf", "bar_other")
+    a.mov(9, 6)
+    a.label("bar_other")
+    a.get("w", LIFE, 6, 1)
+    a.op(0x4111)  # cmp/pz r1
+    a.branch("bt", "bar_chosen")
+    a.branch("bra", "bar_chosen")
+    a.mov(11, 6)
+    a.label("bar_new")
+    a.mov(8, 6)
+    a.label("bar_chosen")
+    a.cmp_eq(6, 11)
+    a.branch("bt", "bar_same")
+    a.mov(6, 11)
+    a.op(0x2AB2)  # mov.l r11,@r10
+    # The game only draws the cells that change, so fill in the others.
+    a.get("w", LIFE + 2, 11, 1)
+    a.const(BAR_END - 4 * 18, 2)
+    a.const(FULL_CELL, 3)
+    a.const(EMPTY_CELL, 4)
+    a.mov_imm(17 * 8, 0)
+    a.extu_b(0, 0)
+    a.label("bar_more")
+    a.op(0x3013)  # cmp/ge r1,r0
+    a.branch("bt/s", "bar_cell")
+    a.mov(4, 5)
+    a.mov(3, 5)
+    a.label("bar_cell")
+    a.op(0x2252)  # mov.l r5,@r2
+    a.add_imm(4, 2)
+    a.add_imm(-8, 0)
+    a.op(0x4011)  # cmp/pz r0
+    a.branch("bt", "bar_more")
+    a.const(REDRAW, 1)
+    a.mov_imm(1, 0)
+    a.mov_b_store(0, 1)
+    a.label("bar_same")
+    a.cmp_eq(8, 11)
+    a.branch("bt", "bar_p1s")
+    a.call("bar_swap")
+    a.call(0x060257A6)
+    a.call("bar_swap")
+    a.branch("bra", "bar_done")
+    a.nop()
+    a.label("bar_p1s")
+    a.call(0x060257A6)
+    a.label("bar_done")
+    a.pull(11, 10, 9, 8)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("bonus")  # the winner's life as points: the partner's if P1 is out
+    a.push_pr()
+    a.push(8, 9)
+    a.const(P1, 8)
+    a.const(THIRD, 9)
+    a.get("w", LIFE, 8, 1)
+    a.op(0x4111)  # cmp/pz r1
+    a.branch("bt", "bonus_p1s")
+    a.call("bar_swap")
+    a.call(BONUS)
+    a.call("bar_swap")
+    a.branch("bra", "bonus_done")
+    a.nop()
+    a.label("bonus_p1s")
+    a.call(BONUS)
+    a.label("bonus_done")
+    a.pull(9, 8)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("bar_swap")
+    a.get("l", LIFE, 8, 1)
+    a.get("l", LIFE, 9, 2)
+    a.put("l", 2, LIFE, 8)
+    a.put("l", 1, LIFE, 9)
+    a.rts()
+    a.nop()
+    a.flush()
+    a.label("shown")  # whose life the bar shows, and both partners' life then
+    a.data(base.pack([P1, 0, 0]))
+    a.label("named")
+    a.data(base.pack([0]))
+
+    a.label("name")  # the partner's, left of P1's, before the third is drawn
+    a.push_pr()
+    a.push(4, 5, 6, 7)
+    a.const(HUD_SHOWN, 1)
+    a.op(0x6011)  # mov.w @r1,r0
+    a.tst(0, 0)
+    a.branch("bt", "name_done")
+    a.const(G + 4, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "name_done")
+    a.const(0x0600F650, 3)  # as the stock names: in drawing group 6
+    a.jsr(3)
+    a.mov_imm(6, 4)
+    a.mov_imm(36, 0)
+    a.push(0)
+    a.mov_imm(48, 0)
+    a.push(0)
+    a.mov_imm(0, 4)
+    a.const(0x17B0, 5)
+    a.const(0x8000 | NAME_VRAM >> 3, 6)
+    a.const(0x0608, 7)
+    a.call(SPRITE)
+    a.add_imm(8, 15)
+    a.call(0x0600F696)
+    a.label("name_done")
+    a.pull(7, 6, 5, 4)
+    a.pop_pr()
+    jump(a, drawing.STUB)
+    a.label("load_name")  # once a fight: the letters are only there as it loads
+    a.push_pr()
+    a.const("named", 1)
+    a.mov_l_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "name_loaded")
+    a.mov_l_store(1, 1)
+    a.const(NAME_ROWS + 4 * partner, 1)
+    a.mov_l_load(1, 1)
+    a.op(0x4108)  # shll2 r1
+    a.shll(1)
+    a.const(NAME_IMAGES + 4, 0)
+    a.op(0x041E)  # mov.l @(r0,r1),r4
+    a.const(NAME_BUFFER, 5)
+    a.const(0x05C00000 + NAME_VRAM, 6)
+    a.call(UNPACK_NAME)
+    a.label("name_loaded")
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.flush()
+
+
+def relocate(a: Code) -> None:
+    """Point the third's code at itself. A fighter's file for side 2 (a copy at
+    base.CART) differs from side 1's, at base.P1_CODE, by AREA in each address."""
+    a.const(base.P1_CODE, 4)
+    a.const(base.CART, 5)
+    a.const(AREA // 4, 6)
+    a.const(AREA, 7)
+    a.const(base.CART - base.P1_CODE, 8)
+    a.label("move")
+    a.mov_l_load(4, 0, post=True)
+    a.mov_l_load(5, 1)
+    a.mov(1, 2)
+    a.op(0x3208)  # sub r0,r2
+    a.cmp_eq(7, 2)
+    a.branch("bf", "same")
+    a.add(8, 0)
+    a.mov_l_store(0, 5)
+    a.label("same")
+    a.dt(6)
+    a.branch("bf/s", "move")
+    a.add_imm(4, 5)
+
+
+def prepare_copy(a: Code) -> None:
+    """Load the fighters, and put a copy of P1's code in the cartridge."""
     a.push_pr()
     a.push(8)
     a.const(P1 + FIGHTER, 1)
@@ -518,28 +965,36 @@ def extra(hooks: dict[int, tuple[int, int]], colours: bytes) -> bytes:
     a.jsr(3)
     a.add_imm(P2_FILES, 4)
     a.call(LOAD_FIGHTERS)
-    a.const(base.P1_CODE, 4)
-    a.const(base.CART, 5)
-    a.const(AREA // 4, 6)
-    a.const(AREA, 7)
-    a.const(base.CART - base.P1_CODE, 8)
-    a.label("move")
-    a.mov_l_load(4, 0, post=True)
-    a.mov_l_load(5, 1)
-    a.mov(1, 2)
-    a.op(0x3208)  # sub r0,r2
-    a.cmp_eq(7, 2)
-    a.branch("bf", "same")
-    a.add(8, 0)
-    a.mov_l_store(0, 5)
-    a.label("same")
-    a.dt(6)
-    a.branch("bf/s", "move")
-    a.add_imm(4, 5)
+    relocate(a)
     a.pull(8)
     a.pop_pr()
     a.rts()
     a.nop()
+
+
+def extra(
+    hooks: dict[int, tuple[int, int]], colours: bytes, partner: int | None = None
+) -> bytes:
+    """The cartridge code. ``hooks`` maps an address to its stock and new long."""
+    a = Code(EXTRA)
+    for name in SLOTS if partner is None else SLOTS | PARTNER_SLOTS:
+        a.branch("bra", name)
+        a.nop()
+    if partner is not None:
+        for name, address in PARTNER_LISTS.items():
+            assert a.pc == address
+            for _ in range(KINDS[name][0]):
+                a.long(name + "_one")
+
+    # In place of the fighters' loading: also put the partner's code here.
+    a.label("prepare")
+    if partner is None:
+        prepare_copy(a)
+    else:
+        prepare_partner(a, partner)
+        a.flush()
+        objects(a)
+        own_life(a, partner)
 
     for name, field in (("install", 8), ("uninstall", 4)):
         a.label(name)
@@ -568,6 +1023,9 @@ def extra(hooks: dict[int, tuple[int, int]], colours: bytes) -> bytes:
     a.const(base.TABLE_LONGS, 6)
     a.call("mine")
     contact.restart(a, AREA)
+    if partner is not None:
+        setup_partner(a, partner)
+        a.call("load_name")
     a.call("paint")
     a.pop_pr()
     a.rts()
@@ -594,9 +1052,12 @@ def extra(hooks: dict[int, tuple[int, int]], colours: bytes) -> bytes:
     # The partner's colours: the fighter's other set, or for Cammy pink.
     a.label("paint")
     a.push_pr()
-    a.const(P1 + FIGHTER, 1)
-    a.mov_b_load(1, 0)
-    a.extu_b(0, 0)
+    if partner is None:
+        a.const(P1 + FIGHTER, 1)
+        a.mov_b_load(1, 0)
+        a.extu_b(0, 0)
+    else:
+        a.mov_imm(partner, 0)
     a.op(0x8800 | CAMMY)
     a.branch("bt", "cammy")
     a.op(0x4008)  # shll2 r0, three times: 64 bytes a fighter
@@ -671,8 +1132,10 @@ def both_colours(program: bytes, table: bytes) -> bytes:
     )
 
 
-def payload(program: bytes, player: bytes, table: bytes) -> bytes:
-    ram, new = area()
+def payload(
+    program: bytes, player: bytes, table: bytes, partner: int | None = None
+) -> bytes:
+    ram, new = area(partner)
     assert set(new) == set(STOCK)
     hooks = {at: (STOCK[at], new[at]) for at in new}
     # EXP-0091's call after the tile caches fill is code, two longs here.
@@ -684,6 +1147,10 @@ def payload(program: bytes, player: bytes, table: bytes) -> bytes:
     for i in (0, 4):
         pair = (old[i : i + 4], changed[i : i + 4])
         hooks[contact.FILLED + i] = tuple(int.from_bytes(v) for v in pair)
+    if partner is not None:
+        for at, (stock, name) in PARTNER_HOOKS.items():
+            hooks[at] = (stock, (PARTNER_SLOTS | PARTNER_LISTS)[name])
+        hooks |= P1_OUT
     for at, (stock, _) in hooks.items():
         source, origin = (
             (program, PROGRAM_BASE) if at < 0x06060000 else (player, 0x06075C00)
@@ -691,7 +1158,7 @@ def payload(program: bytes, player: bytes, table: bytes) -> bytes:
         if source[at - origin : at - origin + 4] != base.pack([stock]):
             raise ValueError(f"unexpected bytes at {at:#010x}")
 
-    cart = extra(hooks, both_colours(program, table))
+    cart = extra(hooks, both_colours(program, table), partner)
     a = Code(base.P2_CODE)
     for label, target, blob in (("ram", base.FREE[0], ram), ("cart", EXTRA, cart)):
         a.const(label, 4)
@@ -711,10 +1178,13 @@ def payload(program: bytes, player: bytes, table: bytes) -> bytes:
     return code
 
 
-def build(files: dict[str, bytes]) -> dict[str, bytes]:
+def build(files: dict[str, bytes], partner: int | None = None) -> dict[str, bytes]:
+    """``partner`` is the fighter who joins P1; None makes a copy of P1."""
     code, labels = resident()
     return {
         PROGRAM: patch_program(files[PROGRAM], code, labels),
         SELECT: patch_select(files[SELECT], labels["select_name"]),
-        PAYLOAD: payload(files[PROGRAM], files["PLAYER.Z"], files["PLAYER.COL"]),
+        PAYLOAD: payload(
+            files[PROGRAM], files["PLAYER.Z"], files["PLAYER.COL"], partner
+        ),
     }

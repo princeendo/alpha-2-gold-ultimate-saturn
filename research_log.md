@@ -4180,3 +4180,21 @@ Colin asked for the fix and a rebuild. [EXP-0097](research/experiments/EXP-0097/
 the map uses one sprite base for both sides, but the draw code still holds a pointer into
 the figure's own fighter file, which gives the side in four instructions. The rebuilt
 0.4.0 passes the release set, now with Arcade as player 2. No console run.
+
+## 2026-12-24 · DRA-007 · A different fighter as the partner
+
+Colin asked for three separate characters. [EXP-0098](research/experiments/EXP-0098/README.md)
+loads the partner's artwork and code beside P1's and runs the game's own round setup for
+the third slot. Ryu and Ken won a whole match, and four pairs ran in Mednafen. The first
+version swapped tables for two of the four kinds of object, and Chun-Li's first special
+move reset the console. Zangief with Rose runs slower than with a copy, cause open. No
+release has it yet.
+
+## 2026-12-24 · DRA-008 · Separate life for each partner
+
+Colin chose the *Alpha 3* bar: two lives, one bar showing whoever was hit last, and both
+names. [EXP-0099](research/experiments/EXP-0099/README.md) adds them. Three faults showed
+up only when a partner fought on alone: no hit did damage once P1 was out, the bonus
+after the win was 6,553,500 points, and the partner's name broke in round 2. The last was
+first blamed on the win marks and "fixed" by moving the name, which did not help. The
+letters it was unpacked from are only in memory while the fight loads.

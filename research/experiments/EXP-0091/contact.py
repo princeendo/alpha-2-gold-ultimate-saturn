@@ -192,7 +192,11 @@ def lending() -> bytes:
 
 
 def frame(
-    contact: bool, following: int, size: int, restarter: int | None = None
+    contact: bool,
+    following: int,
+    size: int,
+    restarter: int | None = None,
+    separate: bool = False,
 ) -> tuple[bytes, dict[str, int]]:
     """The update hook ("update") and the third's own update ("one").
 
@@ -244,10 +248,19 @@ def frame(
         a.const(P1, 6)
         a.get("w", LIFE, 6, 1)
         a.op(0x4111)  # cmp/pz r1
-        a.branch("bf", "chosen")
+        if separate:  # at a partner still standing, then at the last to fall
+            a.branch("bt", "p1_stands")
+            a.get("w", LIFE, 9, 1)
+            a.op(0x4111)
+            a.branch("bt", "third")
+            a.branch("bra", "aimed")
+            a.nop()
+            a.label("p1_stands")
+        else:
+            a.branch("bf", "chosen")
         a.get("w", LIFE, 9, 1)
         a.op(0x4111)
-        a.branch("bf", "third")
+        a.branch("bf", "chosen" if separate else "third")
         a.get("b", THROW, 8, 1)
         a.tst(1, 1)
         a.branch("bf", "aimed")  # a throw has set the link

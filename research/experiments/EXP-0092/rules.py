@@ -41,14 +41,7 @@ METER_LITERAL, METER_NEXT = 0x0600BBBC, 0x060807B8
 CAMERA = ((0x0604B588, 0x06024176, 0x06024190), (0x0604B59C, 0x06024256, 0x06024270))
 
 
-def share(a: contact.Code, cpu: bool) -> None:
-    """A routine: add up what the partners lost or gained, and give both the sum."""
-    a.label("share")
-    a.push_pr()
-    a.push(8, 9, 10, 11)
-    a.const(P1, 8)
-    a.const(THIRD, 9)
-    a.const(POOL, 10)
+def share_life(a: contact.Code) -> None:
     a.get("w", LIFE, 8, 2)
     a.get("w", LIFE, 9, 3)
     a.op(0x64A1)  # mov.w @r10,r4
@@ -89,6 +82,22 @@ def share(a: contact.Code, cpu: bool) -> None:
     a.put("w", 11, LIFE, 8)
     a.put("w", 11, LIFE, 9)
     a.op(0x2AB1)  # mov.w r11,@r10
+
+
+def share(a: contact.Code, cpu: bool, separate: int | None = None) -> None:
+    """A routine: add up what the partners lost or gained, and give both the sum.
+
+    ``separate`` is a routine that keeps the partners' own life instead."""
+    a.label("share")
+    a.push_pr()
+    a.push(8, 9, 10, 11)
+    a.const(P1, 8)
+    a.const(THIRD, 9)
+    a.const(POOL, 10)
+    if separate is None:
+        share_life(a)
+    else:
+        a.call(separate)
     a.get("w", METER, 8, 2)
     a.get("w", METER, 9, 3)
     a.op(0x85A1)  # mov.w @(2,r10),r0
@@ -123,12 +132,18 @@ def share(a: contact.Code, cpu: bool) -> None:
     a.nop()
 
 
-def camera(a: contact.Code, label: str, pair: int) -> None:
+def camera(a: contact.Code, label: str, pair: int, separate: bool = False) -> None:
     """A routine: the range of P1 and the opponent, widened by the third's."""
     a.label(label)
     a.push_pr()
     for first in (P1, THIRD):
         a.const(first, 4)
+        if separate:  # not one who is out
+            a.get("w", LIFE, 4, 1)
+            a.op(0x4111)  # cmp/pz r1
+            a.branch("bt", f"{label}{first:x}")
+            a.const(P1 + THIRD - first, 4)
+            a.label(f"{label}{first:x}")
         a.const(P2, 5)
         a.call(pair)
         if first == P1:
@@ -157,7 +172,9 @@ def camera(a: contact.Code, label: str, pair: int) -> None:
     a.nop()
 
 
-def rules(step: int, update: int, hits: int) -> tuple[bytes, dict[str, int]]:
+def rules(
+    step: int, update: int, hits: int, separate: int | None = None
+) -> tuple[bytes, dict[str, int]]:
     a = contact.Code(RULES)
     entry = {}
     for name, following in (("update", update), ("hits", hits)):
@@ -180,8 +197,8 @@ def rules(step: int, update: int, hits: int) -> tuple[bytes, dict[str, int]]:
     if step >= 1:
         for i, (_, _, pair) in enumerate(CAMERA):
             entry[f"camera{i}"] = a.pc
-            camera(a, f"camera{i}", pair)
-    share(a, cpu=step >= 2)
+            camera(a, f"camera{i}", pair, separate is not None)
+    share(a, step >= 2, separate)
     return a.finish(), entry
 
 

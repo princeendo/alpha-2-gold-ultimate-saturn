@@ -102,6 +102,10 @@ class Cpu:
                 self.t = r[n] >= r[m]
             elif op & 0xF00F == 0x3003:  # cmp/ge (signed)
                 self.t = s32(r[n]) >= s32(r[m])
+            elif op & 0xF00F == 0x3007:  # cmp/gt (signed)
+                self.t = s32(r[n]) > s32(r[m])
+            elif op & 0xF0FF == 0x4011:  # cmp/pz
+                self.t = s32(r[n]) >= 0
             elif op & 0xF00F == 0x3006:
                 self.t = r[n] > r[m]
             elif op & 0xF00F == 0x3008:
@@ -182,6 +186,12 @@ class Cpu:
                 r[n] = (r[n] + s8(low)) & 0xFFFFFFFF
             elif op & 0xF00F == 0x6003:
                 r[n] = r[m]
+            elif op & 0xF00F == 0x2009:  # and
+                r[n] &= r[m]
+            elif op & 0xF00F == 0x200B:  # or
+                r[n] |= r[m]
+            elif op & 0xF00F == 0x2000:  # mov.b rm,@rn
+                self.store(r[n], r[m], 1)
             elif op & 0xF00F == 0x2001:
                 self.store(r[n], r[m], 2)
             elif op & 0xF00F == 0x2002:
@@ -192,6 +202,8 @@ class Cpu:
                 self.store(r[n] + 4 * (op & 15), r[m], 4)
             elif op & 0xF00F == 0x0004:
                 self.store(r[0] + r[n], r[m], 1)
+            elif op & 0xF00F == 0x0006:  # mov.l rm,@(r0,rn)
+                self.store(r[0] + r[n], r[m], 4)
             elif op & 0xF00F == 0x0005:  # mov.w rm,@(r0,rn)
                 self.store(r[0] + r[n], r[m], 2)
             elif op & 0xF00F == 0x2006:  # mov.l rm,@-rn
