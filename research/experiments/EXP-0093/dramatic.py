@@ -28,6 +28,11 @@ PROGRAM_BASE, SELECT_BASE = 0x06008000, 0x06066000
 FLAG, DRAMATIC = 52, 2  # G + FLAG: 1 in Akuma Mode
 HUMANS, STAGE, DEMO, FIGHTER = 23, 0x40, 0x84, 0xA2  # G's first three; a slot's
 BISON, BISON_STAGE = 0x0A, 0x0A
+ONE_FIGHT = 0x8C  # G + this: set with the flag, it ends the game after one match
+LAST = 0xA2  # G + this: the last opponent's place in the course, from 0
+CONTINUES, MAY_CONTINUE = 0x0E, 0x5F  # G + these: the setting; this game's
+JOIN = 0x0601D1FE  # what Start does for the side that is not playing; r5 is its slot
+STAGES, LAST_STAGE = 0x0604B452, 0x060234E6  # by opponent; P1's own, if the last
 CARTRIDGE, FOUR_MIB = 0x24FFFFFF, 0x5C  # the cartridge's own number
 MAJOR, STEP = 0x0604F364, 0x0604F366  # 1 and 2 in a fight
 CLEAR_STEP, CLEAR_KIND = 0x0604F368, 0x0604F412
@@ -83,6 +88,7 @@ LIFE, RESULT, TIME_OVER = 0x5C, G + 0x4C, G + 0x4D  # result: 1 won, 2 lost
 SCREEN = 0x060FD200  # the text layer, 64 cells of a long a row
 BAR_END, FULL_CELL, EMPTY_CELL = SCREEN + 0x34C, 0x007D39B2, 0x007D399F
 REDRAW = 0x0605600E
+P2_ROW = 0x0605496C  # the opponent's colours
 BONUS = 0x0602F064  # turns the winner's life and the time left into points
 # The hit test no longer marks the round lost when P1 is out, since no hit does any
 # damage after that: mov #2,r2 becomes mov #0,r2.
@@ -153,7 +159,7 @@ def text(value: str, size: int) -> bytes:
     return data.ljust(size, b"\0")
 
 
-def resident() -> tuple[bytes, dict[str, int]]:
+def resident(course: bool = False) -> tuple[bytes, dict[str, int]]:
     """The code that stays in memory. Labels are the hooks and the tables."""
     a = Code(CAVE)
     # Mode Select.
@@ -233,19 +239,49 @@ def resident() -> tuple[bytes, dict[str, int]]:
     # Loading a fight.
     a.label("opponent")  # instead of the talk before an Akuma Mode or last fight
     dramatic(a, "stock_opponent")
-    a.mov_imm(BISON, 2)
-    set_byte(a, P2 + FIGHTER, 2)
-    a.mov_imm(BISON_STAGE, 2)
-    a.const(G + STAGE, 1)
-    a.op(0x2121)  # mov.w r2,@r1
-    a.mov_imm(0, 2)
-    set_byte(a, G + DEMO, 2)
-    a.rts()
-    a.nop()
+    if course:  # the opponent the Arcade course has set, on their own stage
+        a.mov_imm(0, 2)
+        set_byte(a, G + ONE_FIGHT, 2)
+        a.mov_imm(7, 0)
+        a.const(G + LAST, 1)
+        a.op(0x2101)  # mov.w r0,@r1
+        a.const(G + CONTINUES, 1)
+        a.mov_b_load(1, 0)
+        set_byte(a, G + MAY_CONTINUE, 0)
+        set_byte(a, G + DEMO, 2)
+        a.const(P2 + FIGHTER, 1)
+        a.mov_b_load(1, 0)
+        a.extu_b(0, 0)
+        a.const(STAGES, 1)
+        a.op(0x021C)  # mov.b @(r0,r1),r2
+        a.const(G + STAGE, 1)
+        a.op(0x2121)  # mov.w r2,@r1
+        a.const(P1, 5)
+        jump(a, LAST_STAGE)
+    else:
+        a.mov_imm(BISON, 2)
+        set_byte(a, P2 + FIGHTER, 2)
+        a.mov_imm(BISON_STAGE, 2)
+        a.const(G + STAGE, 1)
+        a.op(0x2121)  # mov.w r2,@r1
+        a.mov_imm(0, 2)
+        set_byte(a, G + DEMO, 2)
+        a.rts()
+        a.nop()
     a.label("stock_opponent")  # EXP-0066's guard needs the caller's r3
     a.const(0x0600BCBC, 0)
     a.op(0x402B)  # jmp @r0
     a.nop()
+    if course:
+        a.label("join")  # pad 2 plays the partner, so it is no challenger
+        dramatic(a, "stock_join")
+        a.const(P1, 1)
+        a.cmp_eq(1, 5)
+        a.branch("bt", "stock_join")
+        a.rts()
+        a.nop()
+        a.label("stock_join")
+        jump(a, JOIN)
     a.label("fighters")
     dramatic(a, "stock_fighters")
     a.push_pr()
@@ -350,6 +386,8 @@ def patch_program(program: bytes, code: bytes, at: dict[str, int]) -> bytes:
         (0x0604EBDC, FADE, "clear"),
     ):
         put(address, struct.pack(">I", old), struct.pack(">I", at[new]))
+    if "join" in at:
+        put(0x06049920, struct.pack(">I", JOIN), struct.pack(">I", at["join"]))
     put(0x06027E0A, b"\x7c\x1c", b"\x7c\x20")  # add #28,r12: two more rows drawn
     put(0x06027F2E, b"\xe5\x07", b"\xe5\x08")  # mov #7,r5: the last row
     # Eight rows need the screen from line 1 to 26: stock lines, then new ones.
@@ -1068,6 +1106,14 @@ def extra(
     a.push(4)
     a.add_imm(4, 4)  # not the first colour, which is never seen
     a.const(contact.P1_ROW + 4, 5)
+    if partner is not None:  # an opponent who is the same fighter matters more
+        a.const(P2 + FIGHTER, 1)
+        a.mov_b_load(1, 1)
+        a.mov_imm(partner, 0)
+        a.cmp_eq(0, 1)
+        a.branch("bf", "whose")
+        a.const(P2_ROW + 4, 5)
+        a.label("whose")
     a.mov_imm(7, 6)
     a.label("compare")
     a.mov_l_load(4, 0, post=True)
@@ -1133,8 +1179,13 @@ def both_colours(program: bytes, table: bytes) -> bytes:
 
 
 def payload(
-    program: bytes, player: bytes, table: bytes, partner: int | None = None
+    program: bytes,
+    player: bytes,
+    table: bytes,
+    partner: int | None = None,
+    label: int | None = None,
 ) -> bytes:
+    """``label`` is the text that a fight shows in place of PRESS START."""
     ram, new = area(partner)
     assert set(new) == set(STOCK)
     hooks = {at: (STOCK[at], new[at]) for at in new}
@@ -1151,6 +1202,8 @@ def payload(
         for at, (stock, name) in PARTNER_HOOKS.items():
             hooks[at] = (stock, (PARTNER_SLOTS | PARTNER_LISTS)[name])
         hooks |= P1_OUT
+    if label is not None:
+        hooks[0x0602EEE0] = (0x060430F4, label)
     for at, (stock, _) in hooks.items():
         source, origin = (
             (program, PROGRAM_BASE) if at < 0x06060000 else (player, 0x06075C00)
@@ -1178,13 +1231,20 @@ def payload(
     return code
 
 
-def build(files: dict[str, bytes], partner: int | None = None) -> dict[str, bytes]:
-    """``partner`` is the fighter who joins P1; None makes a copy of P1."""
-    code, labels = resident()
+def build(
+    files: dict[str, bytes], partner: int | None = None, course: bool = False
+) -> dict[str, bytes]:
+    """``partner`` is the fighter who joins P1; None makes a copy of P1. ``course``
+    plays P1's eight Arcade opponents in place of one match with M. Bison."""
+    code, labels = resident(course)
     return {
         PROGRAM: patch_program(files[PROGRAM], code, labels),
         SELECT: patch_select(files[SELECT], labels["select_name"]),
         PAYLOAD: payload(
-            files[PROGRAM], files["PLAYER.Z"], files["PLAYER.COL"], partner
+            files[PROGRAM],
+            files["PLAYER.Z"],
+            files["PLAYER.COL"],
+            partner,
+            labels["fight_name"] if course else None,
         ),
     }

@@ -234,3 +234,37 @@ def test_the_bonus_counts_whoever_still_stands(
     assert seen == [counted]
     assert life_of(cpu, mode.P1) == p1 & 0xFFFF
     assert life_of(cpu, mode.THIRD) == third & 0xFFFF
+
+
+def test_the_course_keeps_its_opponent_and_goes_on() -> None:
+    code, at = mode.resident(course=True)
+    rose, stage = 0x09, 0x07
+    memory = {
+        mode.G + mode.FLAG: mode.DRAMATIC,
+        mode.P2 + mode.FIGHTER: rose,
+        mode.STAGES + rose: stage,
+        mode.G + mode.CONTINUES: 1,
+    }
+    cpu = Cpu(code, mode.CAVE, memory)
+    cpu.r[4], cpu.pr = mode.G, 0x06000000
+    assert cpu.run(at["opponent"]) == mode.LAST_STAGE  # changes the stage if last
+    assert cpu.r[4:6] == [mode.G, mode.P1] and cpu.pr == 0x06000000
+    assert cpu.stores == {
+        mode.G + mode.ONE_FIGHT: 0,
+        mode.G + mode.LAST: 7,
+        mode.G + mode.MAY_CONTINUE: 1,
+        mode.G + mode.DEMO: 0,
+        mode.G + mode.STAGE: stage,
+    }
+
+
+@pytest.mark.parametrize(
+    ("flag", "slot", "stock"),
+    [(2, mode.P2, False), (2, mode.P1, True), (0, mode.P2, True), (1, mode.P2, True)],
+)
+def test_pad_2_is_no_challenger_in_the_mode(flag: int, slot: int, stock: bool) -> None:
+    code, at = mode.resident(course=True)
+    cpu = Cpu(code, mode.CAVE, {mode.G + mode.FLAG: flag})
+    cpu.r[4], cpu.r[5], cpu.pr = mode.G, slot, 0x06000000
+    assert cpu.run(at["join"]) == (mode.JOIN if stock else 0x06000000)
+    assert cpu.r[4:6] == [mode.G, slot] and not cpu.stores

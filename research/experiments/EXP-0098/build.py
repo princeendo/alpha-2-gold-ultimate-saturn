@@ -1,8 +1,9 @@
 """Build 0.4.0 with a chosen fighter as Dramatic Battle's partner (DRA-007).
 
-usage: python -m research.experiments.EXP-0098.build PARTNER OUT-DIR
+usage: python -m research.experiments.EXP-0098.build PARTNER OUT-DIR [course]
 
-PARTNER is a fighter's number in hexadecimal (01 is Ken). OUT-DIR must not exist.
+PARTNER is a fighter's number in hexadecimal (01 is Ken) or ``copy``. OUT-DIR must not
+exist. With ``course`` the mode plays P1's Arcade opponents (DRA-009).
 """
 
 import sys
@@ -14,8 +15,9 @@ combined = import_module("research.experiments.EXP-0027.build_combined")
 
 
 def main() -> None:
-    partner, out = int(sys.argv[1], 16), sys.argv[2]
-    mode.build = partial(mode.build, partner=partner)
+    partner = None if sys.argv[1] == "copy" else int(sys.argv[1], 16)
+    out, course = sys.argv[2], sys.argv[3:] == ["course"]
+    mode.build = partial(mode.build, partner=partner, course=course)
     evidence = "local/evidence"
     sys.argv[1:] = [
         "local/disc_images/saturn_gold_us",

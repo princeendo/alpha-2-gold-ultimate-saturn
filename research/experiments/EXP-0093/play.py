@@ -13,6 +13,8 @@ usage: play.py RUN-DIR STEP...
 ``until MAJOR.STEP MAX``  until that main state
 ``weak SIDE``    leave Bison (2) or the partners (1) one point of life
 ``win MAX P1``   play until the match is over, P1's side full, P2 at one point
+``course P1``    win every match until the title, with a state, a picture and the
+                 speed of each; what comes between is logged as ``watch`` does
 ``watch N``      N frames without input: each new main state, and a picture of it
 ``as ID``        make P1 this fighter, before a fight loads
 ``hooks``        print five of the addresses the mode changes in a fight
@@ -161,6 +163,27 @@ class Play:
         self.agent.command("bp pc")
         print(f"loops {loops} in {total} frames", flush=True)
 
+    def course(self, plan: str) -> None:
+        for number in range(1, 12):
+            last: tuple[int, ...] = ()
+            for _ in range(900):
+                now = self.words(MAIN, 4)
+                if now == (1, 2, 2, 1) or now[0] == 4:
+                    break
+                if now[:3] != last:
+                    last = now[:3]
+                    print(f"  {self.state()}", flush=True)
+                    self.pad.advance(40)
+                    self.snap(f"before{number}-" + "".join(f"{v:X}" for v in last))
+                self.pad.advance(10)
+            print(f"fight {number}: {self.state()}", flush=True)
+            if now != (1, 2, 2, 1):
+                break
+            self.save(f"fight{number}")
+            self.speed(300, plan, "-")
+            self.snap(f"fight{number}")
+            self.win(12000, plan)
+
     def watch(self, frames: int) -> None:
         last, t = (), 0
         while t < frames:
@@ -193,6 +216,8 @@ def main() -> None:
             play.until(tuple(int(v) for v in rest[0].split(".")), int(rest[1]))
         elif name == "fight":
             play.fight(int(rest[0]), rest[1], rest[2])
+        elif name == "course":
+            play.course(rest[0])
         elif name == "speed":
             play.speed(int(rest[0]), rest[1], rest[2])
         elif name == "idle":

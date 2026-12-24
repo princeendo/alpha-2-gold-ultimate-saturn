@@ -4198,3 +4198,11 @@ up only when a partner fought on alone: no hit did damage once P1 was out, the b
 after the win was 6,553,500 points, and the partner's name broke in round 2. The last was
 first blamed on the win marks and "fixed" by moving the name, which did not help. The
 letters it was unpacked from are only in memory while the fight loads.
+
+## 2026-12-24 · DRA-009 · Eight fights in Dramatic Battle
+
+Colin chose P1's Arcade opponents over a fixed set. The stock game already picked them
+behind the mode; four bytes made it stop after one. [EXP-0100](research/experiments/EXP-0100/README.md)
+sets them as Arcade does. Ryu with Ken and Bison with a copy each finished eight fights in
+Mednafen. Clearing the first byte alone would have let pad 2's Start call a challenger,
+and Ryu with Ken against Ken first showed two red Kens; both are fixed.
