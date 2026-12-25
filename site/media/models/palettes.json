@@ -1,0 +1,168 @@
+{
+  "regular": [
+    {
+      "button": "X",
+      "choice": 0,
+      "label": "Light Blue",
+      "source": "Stock Saturn Punch / Alpha 3 #3 / XvSF Punch",
+      "image": "media/models/regular-x.png",
+      "swatches": [
+        "#60c0f0",
+        "#60a0c0",
+        "#408090",
+        "#004040",
+        "#f05000"
+      ]
+    },
+    {
+      "button": "A",
+      "choice": 1,
+      "label": "Lime Green",
+      "source": "Stock Saturn Kick / Alpha 3 #2 / XvSF Kick",
+      "image": "media/models/regular-a.png",
+      "swatches": [
+        "#90f070",
+        "#70c030",
+        "#50a030",
+        "#105010",
+        "#f03000"
+      ]
+    },
+    {
+      "button": "Y",
+      "choice": 2,
+      "label": "Dark Green",
+      "source": "Street Fighter Alpha 3 (CPS-2 sz3.09c)",
+      "image": "media/models/regular-y.png",
+      "swatches": [
+        "#50b870",
+        "#308840",
+        "#205030",
+        "#002000",
+        "#f83000"
+      ]
+    },
+    {
+      "button": "B",
+      "choice": 3,
+      "label": "Deep Blue",
+      "source": "Street Fighter Alpha 3 (CPS-2 sz3.09c)",
+      "image": "media/models/regular-b.png",
+      "swatches": [
+        "#0098f8",
+        "#0060d8",
+        "#0040a8",
+        "#002050",
+        "#f85000"
+      ]
+    },
+    {
+      "button": "Z",
+      "choice": 4,
+      "label": "Pink-Red",
+      "source": "Street Fighter Alpha 3 (CPS-2 sz3.09c)",
+      "image": "media/models/regular-z.png",
+      "swatches": [
+        "#f870a8",
+        "#d84070",
+        "#c82050",
+        "#700020",
+        "#f840d8"
+      ]
+    },
+    {
+      "button": "C",
+      "choice": 5,
+      "label": "Purple",
+      "source": "Street Fighter Alpha 3 (CPS-2 sz3.09c)",
+      "image": "media/models/regular-c.png",
+      "swatches": [
+        "#b870f8",
+        "#9850d8",
+        "#7040b8",
+        "#302060",
+        "#f800b8"
+      ]
+    }
+  ],
+  "classic": [
+    {
+      "button": "X",
+      "choice": 0,
+      "label": "Green \u00b7 Red Beret",
+      "source": "Super Street Fighter II (CPS-2 ssfe.04 #1)",
+      "image": "media/models/classic-x.png",
+      "swatches": [
+        "#a8c888",
+        "#608840",
+        "#f80000",
+        "#a80000"
+      ]
+    },
+    {
+      "button": "A",
+      "choice": 1,
+      "label": "White \u00b7 Pink Beret",
+      "source": "Super Street Fighter II (CPS-2 ssfe.04 #2)",
+      "image": "media/models/classic-a.png",
+      "swatches": [
+        "#f8f8f8",
+        "#70a8b8",
+        "#e870a8",
+        "#a04870"
+      ]
+    },
+    {
+      "button": "Y",
+      "choice": 2,
+      "label": "Pink \u00b7 Rose Beret",
+      "source": "Super Street Fighter II (CPS-2 ssfe.04 #3)",
+      "image": "media/models/classic-y.png",
+      "swatches": [
+        "#f8a8c8",
+        "#d86098",
+        "#f85060",
+        "#a83840"
+      ]
+    },
+    {
+      "button": "B",
+      "choice": 3,
+      "label": "Silver \u00b7 Orange Beret",
+      "source": "Super Street Fighter II (CPS-2 ssfe.04 #4)",
+      "image": "media/models/classic-b.png",
+      "swatches": [
+        "#a8d8d8",
+        "#888888",
+        "#e88800",
+        "#a06000"
+      ]
+    },
+    {
+      "button": "Z",
+      "choice": 4,
+      "label": "Blue \u00b7 Red Beret",
+      "source": "Super Street Fighter II (CPS-2 ssfe.04 #5)",
+      "image": "media/models/classic-z.png",
+      "swatches": [
+        "#70c8e8",
+        "#3088b8",
+        "#f80000",
+        "#a80000"
+      ]
+    },
+    {
+      "button": "C",
+      "choice": 5,
+      "label": "Grey \u00b7 Red Beret",
+      "source": "Super Street Fighter II (CPS-2 ssfe.04 #6)",
+      "image": "media/models/classic-c.png",
+      "swatches": [
+        "#b8b8b8",
+        "#707070",
+        "#f80000",
+        "#a80000"
+      ]
+    }
+  ]
+}

@@ -72,6 +72,10 @@
 *.mp4
 *.mkv
 
+# Curated web showcase media for GitHub Pages
+!/site/media/
+!/site/media/**
+
 # Python environments and build output
 .venv/
 __pycache__/

@@ -41,9 +41,12 @@ the [research protocol](docs/research_protocol.md).
 7. Use `./invenv.sh` for Python tooling. Keep ordinary tests independent of
    proprietary inputs and emulator installations.
 8. Keep game images, firmware, extracted assets, captures, saves, RAM dumps,
-   emulator binaries, and generated patches out of Git. Track scripts, factual
-   metadata, and synthetic fixtures. Follow the [release guide](release/README.md)
-   when preparing distributable patch assets.
+   emulator binaries, and generated patches out of Git. Curated,
+   web-optimized showcase media (screenshots, sprite renders, and compressed
+   gameplay clips) under `site/media/` for the GitHub Pages site are tracked
+   intentionally. Track scripts, factual metadata, and synthetic fixtures.
+   Follow the [release guide](release/README.md) when preparing distributable
+   patch assets.
 9. Render HTML visualizations as local files only. Do not publish them as
    Claude artifacts or upload them to any other service. Follow the
    [visualization guide](docs/visualizations.md).

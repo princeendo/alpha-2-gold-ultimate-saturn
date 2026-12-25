@@ -6,6 +6,10 @@ and release workflow used by **Night Warriors Deluxe**. The repository holds
 source-identification tooling, the task ledger, and experiment records. Game
 images, BIOS files, and extracted assets stay in local storage.
 
+**Release showcase page:**
+<https://princeendo.github.io/alpha-2-gold-ultimate-saturn/> (built from
+[`site/`](site/) via GitHub Pages).
+
 ## Planned Features
 
 - **Arcade BGM option.** Offer the arcade music alongside the original Saturn
