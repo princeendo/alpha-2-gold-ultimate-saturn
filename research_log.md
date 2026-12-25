@@ -4343,3 +4343,10 @@ and the rows kept their spacing. All nine rows open, and the cursor still passes
 Dramatic Battle without 4 MiB ([EXP-0112](research/experiments/EXP-0112/README.md)).
 Sending EXIT straight to Mode Select was tried and rejected: the game stopped on NOW
 LOADING. It leads to the title screen, as in Capcom's viewer.
+
+## 2026-12-25 — The 0.7.2 test disc (REL-011)
+
+0.7.1 with the gallery, on the homelab in
+`Inbox/Archives/Alpha2GoldUltimate-Saturn-2026-12-25-v072-test`
+([EXP-0113](research/experiments/EXP-0113/README.md)). It replaces 0.7.1 for the next
+console check. It has no patch: one would carry the pictures of another disc.
