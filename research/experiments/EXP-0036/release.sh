@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Release candidates: 0.1.0 (REL-001, the default), 0.2.0 (REL-003, EXP-0085),
-# 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and 0.5.0 (REL-006,
-# EXP-0102) and 0.6.0 (REL-007, EXP-0104): test discs, so only their build stage runs.
-# EXP-0105 changed the partner code those two share, so they rebuild only from their own
-# commits (f5795c7, 79e0ecf). 0.3.0 and 0.4.0 still rebuild from here.
+# 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and the test discs 0.5.0
+# (REL-006, EXP-0102), 0.6.0 (REL-007, EXP-0104) and 0.7.0 (REL-008, EXP-0108).
+# EXP-0105 changed the partner code of 0.5.0 and 0.6.0, so their build stage works only
+# from their own commits (f5795c7, 79e0ecf). The other stages work from here (EXP-0109).
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
@@ -40,13 +40,19 @@ case "$version" in
         exp=EXP-0102
         options=(--cammy-demo final --colours on --dramatic course --start-cycle off --ending-pace stock)
         target=44795c0e07c508b7b27635a9adb1885dfe8d9b4584cc74254c5d4cd130cf85ff
-        zip_hash=PENDING # not packaged
+        zip_hash=134c4914c410d5f105524f4ea57a5a064f9c5db00797706c5c98ae58c84dc193
         ;;
     0.6.0)
         exp=EXP-0104
         options=(--cammy-demo final --colours on --dramatic talk --start-cycle off --ending-pace stock)
         target=7ebac72ec2e340c65e3874ee2d5fb013e1786f14d09c3151c84a173384b2c1d6
-        zip_hash=PENDING # not packaged
+        zip_hash=07f4b8e49a1b7d57cda7bf4670db648eab3cc81b90f9b0a73e91445bafb64b53
+        ;;
+    0.7.0)
+        exp=EXP-0108
+        options=(--cammy-demo final --colours on --dramatic talk)
+        target=a8cbb596ccf8a337849aa8ad7b8258b1a306fb9c2d76f7c35667bf21c74e38a5
+        zip_hash=1028843a3f7ec6a392d8ace575004de29178b8f67625a3d1bfd6f1575d06526e
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;
 esac

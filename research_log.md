@@ -4296,3 +4296,21 @@ whole bank to three quarters of its sample rate, was not needed.
 The assisted course stopped once at a knockout. The driver had given the beaten opponent
 a point of life back in the frame before the game saw the knockout; 0.6.0 stops the same
 way when that is forced. [play.py](research/experiments/EXP-0093/play.py) no longer does it.
+
+## 2026-12-24 — A 0.7.0 test disc and the showcase page (REL-008)
+
+The normal builder makes EXP-0107's last test build byte for byte, so that build's runs
+count for the disc ([EXP-0108](research/experiments/EXP-0108/README.md)). It is on the
+homelab in `Inbox/Archives/Alpha2GoldUltimate-Saturn-2026-12-24-v070-test`.
+
+The showcase page now marks Dramatic Battle as in testing, says that no patch is
+published, and reports the 0.6.0 console run. Its logo had white left in the gaps
+between letters: only white joined to the edge was cleared. The game shows the logo over
+two backdrops, and the pixels that differ between them are the backdrop.
+
+## 2026-12-24 — Patches for every version (REL-009)
+
+0.5.0 and 0.6.0 were rebuilt from their own commits, byte for byte, and packaged with
+0.7.0. All seven patches gave their recorded disc from a fresh copy
+([EXP-0109](research/experiments/EXP-0109/README.md)). Colin asked to publish them as
+history. They are pre-releases, since the project is still being tested on hardware.

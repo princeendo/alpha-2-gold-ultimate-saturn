@@ -20,23 +20,14 @@ are in [EXP-0105](research/experiments/EXP-0105/README.md) (Dramatic Battle) and
 [EXP-0106](research/experiments/EXP-0106/README.md) (Start on Bison's square, the
 ending's pace). Colin wants Dramatic Battle held back from the release until it is right.
 
-**Next step.** A new test disc with these fixes and the partner's own voice (DRA-013,
-[EXP-0107](research/experiments/EXP-0107/README.md)) for the console, and a picture or
-clip of the lines seen with Rose and Zangief (DRA-014). The 0.4.0 package below has Dramatic Battle and the old
-Start count, so what to release needs Colin's decision.
+**Next step.** Colin's console check of the 0.7.0 test disc
+([EXP-0108](research/experiments/EXP-0108/README.md)), and a picture or clip of the lines
+seen with Rose and Zangief (DRA-014).
 
-**Physical check and publishing of 0.4.0.** Colin asked on
-2026-12-24 for 0.4.0 with Dramatic Battle (DRA-006) turned on. The candidate is
-[EXP-0097](research/experiments/EXP-0097/README.md), Track 1
-`d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078`, package
-`build/release/v0.4.0/alpha_2_gold_ultimate_0.4.0_xdelta.zip`
-(`a538523f…4032a`), with instructions and limits in the
-[release guide](release/README.md). It replaces 0.3.0
-([EXP-0087](research/experiments/EXP-0087/README.md)). Nothing is published
-or tagged. The Mednafen release set passed (REL-005). Open: the physical check of a
-disc made from the package, and publishing. The 0.1.0 package (REL-001,
-[EXP-0036](research/experiments/EXP-0036/README.md)) is superseded and was
-never published. REL-002, an optional `.ssp`
+**Publishing.** Colin asked on 2026-12-24 to publish every version, 0.1.0 to 0.7.0, as
+history (REL-009). They are GitHub pre-releases, with notes in `release/notes/` and a
+version table in the [release guide](release/README.md). The project is not announced
+until testing on hardware is done, and Dramatic Battle is right there. REL-002, an optional `.ssp`
 patch, is `BLOCKED` on runtime checks: the Windows patcher rebuilt it and
 the disc passed static inspection, but its moved-file layout has not passed
 the selection and music checks in Mednafen. The rebuilt image reached
@@ -245,6 +236,8 @@ is tracked separately above.
 | REL-006 | DONE | REL-005, DRA-009, DRA-010 | [EXP-0102](research/experiments/EXP-0102/README.md): a 0.5.0 test disc, 0.4.0 with the eight-fight Dramatic Battle and the partner pick (Track 1 `44795c0e…f85ff`, `RELEASE=0.5.0 release.sh build`). Its Mednafen checks pass. No patch or package yet; waits for Colin's console check. |
 | DRA-011 | DONE | DRA-009 | [EXP-0103](research/experiments/EXP-0103/README.md): each opponent says a line, with their own portrait, before a Dramatic Battle fight. All 18 lines shown in Mednafen. It is a build option (`talk`), on the 0.6.0 test disc. The text is in [lines.py](research/experiments/EXP-0093/lines.py). |
 | REL-007 | DONE | REL-006, DRA-011 | [EXP-0104](research/experiments/EXP-0104/README.md): a 0.6.0 test disc, 0.5.0 with the opening lines (Track 1 `7ebac72e…2c1d6`, `RELEASE=0.6.0 release.sh build`). Its Mednafen checks pass. No patch or package yet; waits for Colin's console check. |
+| REL-008 | IN_PROGRESS | REL-007, DRA-012, DRA-013, CAM-039, CAM-040 | [EXP-0108](research/experiments/EXP-0108/README.md): a 0.7.0 test disc, 0.6.0 with the first console run's faults fixed and the partner's own voice (Track 1 `a8cbb596…e38a5`, `RELEASE=0.7.0 release.sh build`). Its Mednafen checks are running. Waits for Colin's console check. |
+| REL-009 | IN_PROGRESS | REL-008 | [EXP-0109](research/experiments/EXP-0109/README.md): a verified patch of every version, 0.1.0 to 0.7.0, and a GitHub pre-release of each. 0.7.0 waits for REL-008. |
 | DRA-012 | DONE | DRA-011 | [EXP-0105](research/experiments/EXP-0105/README.md): the faults of the first console run, fixed in Mednafen: the orange screen and partner, the wall at P1's body, the drawing order, the empty box, the partner's super combo (dimming and shades) and the win mark. |
 | DRA-013 | DONE | DRA-012 | [EXP-0107](research/experiments/EXP-0107/README.md): the partner speaks with their own voice, and P1, the opponent and the announcer keep theirs. Mednafen only; Ken was the partner heard. |
 | DRA-014 | BLOCKED | DRA-012 | Horizontal lines on a console with Rose and Zangief against Sakura. Not seen in 420 pictured frames in Mednafen. Needs a picture or clip, and whether Arcade shows them too. |

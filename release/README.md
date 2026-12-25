@@ -1,9 +1,28 @@
 # Release Patch: Street Fighter Alpha 2 Gold Ultimate (Saturn)
 
-This folder describes the 0.4.0 patch for *Street Fighter Alpha 2 Gold* on
-the Sega Saturn, as shipped on *Street Fighter Collection* (USA), Disc 2
-(`T-1222H V1.000`): what it changes, how to apply it, what was tested, and
-how to rebuild it.
+Patches for *Street Fighter Alpha 2 Gold* on the Sega Saturn, as shipped on
+*Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`). Every version is a
+[pre-release on GitHub](https://github.com/princeendo/alpha-2-gold-ultimate-saturn/releases):
+the project is still being tested on real hardware.
+
+## Versions
+
+| Version | New | Real Saturn | Patched Track 1, SHA-256 |
+|---|---|---|---|
+| [0.1.0](notes/v0.1.0.md) ([EXP-0036](../research/experiments/EXP-0036/README.md)) | Gen Music, Zangief's jab, Rose's Soul Spark, Cammy from a cold boot | Passed, 2026-12-06 | `7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136` |
+| [0.2.0](notes/v0.2.0.md) ([EXP-0085](../research/experiments/EXP-0085/README.md)) | Classic Cammy, Cammy's Arcade story and ending | Not run | `384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9` |
+| [0.3.0](notes/v0.3.0.md) ([EXP-0087](../research/experiments/EXP-0087/README.md)) | Six colours for each Cammy | Not run | `2fdc8f135e07f05e98904204e07073581a5b99524051fea419d69a015a4bf8c7` |
+| [0.4.0](notes/v0.4.0.md) ([EXP-0097](../research/experiments/EXP-0097/README.md)) | Dramatic Battle with a copy of P1; P2's map beret | Not run | `d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078` |
+| [0.5.0](notes/v0.5.0.md) ([EXP-0102](../research/experiments/EXP-0102/README.md)) | Partner pick and eight fights | Not run | `44795c0e07c508b7b27635a9adb1885dfe8d9b4584cc74254c5d4cd130cf85ff` |
+| [0.6.0](notes/v0.6.0.md) ([EXP-0104](../research/experiments/EXP-0104/README.md)) | Opening lines | Ran with faults, 2026-12-24 | `7ebac72ec2e340c65e3874ee2d5fb013e1786f14d09c3151c84a173384b2c1d6` |
+| [0.7.0](notes/v0.7.0.md) ([EXP-0108](../research/experiments/EXP-0108/README.md)) | Fixes from the first console run; the partner's own voice | Not run | `a8cbb596ccf8a337849aa8ad7b8258b1a306fb9c2d76f7c35667bf21c74e38a5` |
+
+Each one patches the untouched disc, not an earlier version. They are applied the same
+way; use the hashes in that version's notes. Each version's patch record is
+`alpha_2_gold_ultimate_vX.Y.Z.json` in this folder.
+[EXP-0109](../research/experiments/EXP-0109/README.md) holds the checks of all seven.
+
+**The rest of this guide describes 0.4.0**, with its hashes, checks and limits.
 
 **The patch files are not in the repository.** Their bytes include
 game-derived data. The package is built under ignored `build/` and is
@@ -14,26 +33,10 @@ metadata only. [EXP-0097](../research/experiments/EXP-0097/README.md) holds
 the build, round trip, failure cases and checks behind this guide.
 
 **Status.** The package passed its round trip and the emulator release
-checks below on 2026-12-24. It has not
-been published, and this image has not run on a console.
-A 0.5.0 test disc ([EXP-0102](../research/experiments/EXP-0102/README.md)) adds eight
-Dramatic Battle fights and a choice of partner, and a 0.6.0 one
-([EXP-0104](../research/experiments/EXP-0104/README.md)) adds a line from each opponent.
-Neither has a package.
-0.3.0 ([EXP-0087](../research/experiments/EXP-0087/README.md),
-[record](alpha_2_gold_ultimate_v0.3.0.json)) is the same without Dramatic
-Battle, and was not published. A first 0.4.0 image
-([EXP-0095](../research/experiments/EXP-0095/README.md)) showed Classic Cammy's
-beret in green on player 2's map and was replaced before release.
-0.2.0 ([EXP-0085](../research/experiments/EXP-0085/README.md),
-[record](alpha_2_gold_ultimate_v0.2.0.json)) also lacks the six
-colours for each Cammy. It was not published either.
-A first 0.2.0 image ([EXP-0084](../research/experiments/EXP-0084/README.md))
-miscoloured Classic Cammy's small figure and was replaced before release.
-0.1.0, an earlier candidate without the later Cammy work, was never
-published. Its [record](alpha_2_gold_ultimate_v0.1.0.json) and
-[experiment](../research/experiments/EXP-0036/README.md) are kept, and it
-can still be rebuilt.
+checks below on 2026-12-24. This image has not run on a console. Two images were
+replaced before release and never published: a first 0.4.0
+([EXP-0095](../research/experiments/EXP-0095/README.md)) and a first 0.2.0
+([EXP-0084](../research/experiments/EXP-0084/README.md)).
 
 ## What the Patch Changes
 
@@ -183,8 +186,8 @@ See the [setup audit](../docs/setup_audit.md) for remaining validation.
 RELEASE=0.4.0 bash research/experiments/EXP-0036/release.sh
 ```
 
-`RELEASE` defaults to 0.1.0. That, 0.2.0 and 0.3.0 rebuild the earlier
-candidates. `RELEASE=0.5.0` and `0.6.0` have only the `build` stage. The builder's own default leaves Dramatic Battle out; the wrapper
+`RELEASE` defaults to 0.1.0 and takes any version up to 0.7.0. The `build` stage of
+0.5.0 and 0.6.0 works only from commits f5795c7 and 79e0ecf. The builder's own default leaves Dramatic Battle out; the wrapper
 turns it on for 0.4.0.
 The five stages are `build`, `patch`, `fresh`, `check` and `faults`.
 The wrapper also requires the exact prototype conflict, compares two
@@ -222,9 +225,14 @@ mkdir build/EXP-0097/fresh && unzip -q "${GOLD_SOURCE_ZIP:?}" -d build/EXP-0097/
 Keep complete discs, tracks, BIOS files, and extracted assets out of the
 package. Publish the zip as a release asset and keep it out of Git
 history. The version label `0.4.0` is the project version. Changing it
-changes `README.txt` and the zip's hash, but not the patch file. Tagging,
-the release notes, and the hardware check of a disc made from this
-package are still to do.
+changes `README.txt` and the zip's hash, but not the patch file. The hardware
+check of a disc made from this package is still to do.
+
+Write the notes in `release/notes/`, then publish from the repository owner's account:
+
+```bash
+gh release create v0.4.0 --prerelease --target COMMIT --title "0.4.0" --notes-file release/notes/v0.4.0.md build/release/v0.4.0/alpha_2_gold_ultimate_0.4.0_xdelta.zip
+```
 
 On every new release, update the GitHub Pages showcase under [`site/`](../site/):
 version badges, feature descriptions, curated screenshots/models/gameplay clips
