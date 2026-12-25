@@ -1,7 +1,7 @@
 # EXP-0110 — The faults of the 0.7.0 console run
 
 Tasks: DRA-015, CAM-041, REL-010
-Status: IN_PROGRESS (the assisted course is running)
+Status: DONE
 Confidence: CONFIRMED in Mednafen for the checks below. Not run on a console.
 
 ## Question
@@ -73,8 +73,8 @@ the recording at the call, from 0 to 1.
 | Win quote and map | The partner stands there, then turns to blocks (`q1`) | No partner, and the next fight starts (`adan`, `abir`, `aguy`) |
 | Raging Demon takes one partner out | The screen stays (`dold`, Ryu out) | It ends, and the bars are there (`dn3`, Guy out); the round goes on to a K.O. and round 2 |
 | Two rounds lost, a continue, new picks, a fight | | Pass (`lose2`) |
-| Ryu's whole course with Dan, assisted | | Running (`course`) |
-| Cammy's ending, last fight assisted, on the final disc: how long each message stays | About 420 frames, the last about 600 (`en9`, EXP-0106) | Running (`e71`) |
+| Ryu's whole course with Dan, assisted, on build `b` | | Pass: eight fights, the ending, the ranking and the title (`course`) |
+| Cammy's ending, last fight assisted, on the final disc: how long each message stays | About 420 frames, the last about 600 (`en9`, EXP-0106) | The last about 375, from its text to black, then the credits (`e71c`) |
 
 The other calls ("Fight", "K.O.", "You win" and so on) use clips from `0x12C32` up, which
 the partner's voices never touch.
