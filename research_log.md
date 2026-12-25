@@ -4322,4 +4322,6 @@ but with an opening line the partner's entrance comes between that setup and "Ro
 Ken has no voice in his entrance, so testing with him alone hid it. The numbers now come
 back when a round call is asked for. The partner was also drawn over the win quote, and
 the wait for a super combo's finish missed the fighters' files that call it themselves
-([EXP-0110](research/experiments/EXP-0110/README.md)). A 0.7.1 test disc has the fixes.
+([EXP-0110](research/experiments/EXP-0110/README.md)). A 0.7.1 test disc has the fixes. It also takes 3 seconds
+off the last panel of Cammy's ending (CAM-041), which is held longer than the others by
+Bison's routine and not by the music.

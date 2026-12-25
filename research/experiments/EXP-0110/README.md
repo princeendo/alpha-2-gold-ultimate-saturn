@@ -1,6 +1,6 @@
 # EXP-0110 — The faults of the 0.7.0 console run
 
-Tasks: DRA-015, REL-010
+Tasks: DRA-015, CAM-041, REL-010
 Status: IN_PROGRESS (the assisted course is running)
 Confidence: CONFIRMED in Mednafen for the checks below. Not run on a console.
 
@@ -21,7 +21,7 @@ Akuma with Cammy, and saw her ending run more slowly, as CAM-040 meant. Its last
 seemed to stay extra long, perhaps for the music. It does not wait for the music: Bison's
 routine, which hers copies, adds a fixed hold of 180 frames (3 seconds) after the last
 message (`0x06069C54`). In the pictures of `en9` (EXP-0106, one a second) the last message
-stays about 600 frames and the one before it about 420. Not changed here.
+stays about 600 frames and the one before it about 420. Colin then asked for those 3 seconds to go (CAM-041).
 
 ## Causes
 
@@ -54,6 +54,11 @@ In [dramatic.py](../EXP-0093/dramatic.py):
 
 Like the mode's other hooks, the jump is there only during its fights.
 
+In [ending.py](../EXP-0054/ending.py), the wait of Cammy's last message is 172 frames, not
+352, so that with the 180-frame hold it stays as long as the others. In `ENDING.Z` that is
+one number at `0x06080A98`, `0160` to `00AC`. Bison's ending and `--ending-pace stock` keep
+their own waits.
+
 ## Result
 
 Mednafen, 4 MiB, `-sound.volume 0`. Build `a` has the first two changes, `b` all three.
@@ -69,6 +74,7 @@ the recording at the call, from 0 to 1.
 | Raging Demon takes one partner out | The screen stays (`dold`, Ryu out) | It ends, and the bars are there (`dn3`, Guy out); the round goes on to a K.O. and round 2 |
 | Two rounds lost, a continue, new picks, a fight | | Pass (`lose2`) |
 | Ryu's whole course with Dan, assisted | | Running (`course`) |
+| Cammy's ending, last fight assisted, on the final disc: how long each message stays | About 420 frames, the last about 600 (`en9`, EXP-0106) | Running (`e71`) |
 
 The other calls ("Fight", "K.O.", "You win" and so on) use clips from `0x12C32` up, which
 the partner's voices never touch.
@@ -79,10 +85,11 @@ play in place of a round call.
 
 ## The test disc
 
-`RELEASE=0.7.1` in [release.sh](../EXP-0036/release.sh) makes build `b` byte for byte:
-Track 1 `201f5872daa610f3951be56d0f2c053b3a033900806ff9f4989d3b8460d1ae08`. It has no
-patch, and is not published. The other modes' checks were not run again: only the mode's
-own file, `DRAMA.Z`, differs from 0.7.0's disc.
+`RELEASE=0.7.1` in [release.sh](../EXP-0036/release.sh) makes the disc:
+Track 1 `27a035c2afa7e52d40981a2fd03a6d73d89478099df30fa52a6ae6ea68be097c`. It is build `b`
+with the shorter last panel (without it, the same recipe gave `b` byte for byte). It has no
+patch, and is not published. The other modes' checks were not run again: only
+`DRAMA.Z`, the mode's own file, and that number differ from 0.7.0's disc.
 
 ## Not covered
 

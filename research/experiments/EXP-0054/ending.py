@@ -66,6 +66,7 @@ BLANK_LINE = 0x06071E5C
 LINE = 36
 TIMING = 0x0160  # frames per message, to give time to read (CAM-040)
 BISON_TIMING = 0x00C0  # his own pace, and hers in releases up to 0.4.0
+HOLD = 0x00B4  # the routine holds the last message this much longer (0x06069C54)
 
 # CAM-003 (EXP-0026) sent ID 1E through a stand-in ending and a credits
 # setup without the fade-in; a real ending restores both stock targets.
@@ -458,9 +459,10 @@ def patch_ending(
     timing_lists = []
     for index, scene in enumerate(scenes):
         end = 0x8000 if index == len(scenes) - 1 else 0xFFFF
-        timing_lists.append(
-            out.add(struct.pack(f">{len(scene) + 1}H", *[TIMING] * len(scene), end))
-        )
+        waits = [TIMING] * len(scene)
+        if end == 0x8000 and TIMING != BISON_TIMING:
+            waits[-1] -= HOLD  # so that it stays as long as the others (CAM-041)
+        timing_lists.append(out.add(struct.pack(f">{len(scene) + 1}H", *waits, end)))
     timings = out.add(b"".join(a.to_bytes(4, "big") for a in timing_lists))
     # The routine keeps its offset mod 4 (PC-relative literal loads).
     out.data += bytes((ROUTINE - (ENDING_BASE + len(out.data))) % 4)

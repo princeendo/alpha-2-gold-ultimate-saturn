@@ -58,7 +58,7 @@ case "$version" in
     0.7.1)
         exp=EXP-0110
         options=(--cammy-demo final --colours on --dramatic talk)
-        target=201f5872daa610f3951be56d0f2c053b3a033900806ff9f4989d3b8460d1ae08
+        target=27a035c2afa7e52d40981a2fd03a6d73d89478099df30fa52a6ae6ea68be097c
         zip_hash=PENDING # not packaged
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;
