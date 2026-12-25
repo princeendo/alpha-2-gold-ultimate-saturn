@@ -2,6 +2,8 @@
 # Release candidates: 0.1.0 (REL-001, the default), 0.2.0 (REL-003, EXP-0085),
 # 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and 0.5.0 (REL-006,
 # EXP-0102) and 0.6.0 (REL-007, EXP-0104): test discs, so only their build stage runs.
+# EXP-0105 changed the partner code those two share, so they rebuild only from their own
+# commits (f5795c7, 79e0ecf). 0.3.0 and 0.4.0 still rebuild from here.
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
@@ -12,37 +14,37 @@ stem=alpha_2_gold_ultimate
 case "$version" in
     0.1.0)
         exp=EXP-0036
-        options=(--cammy-demo skip)
+        options=(--cammy-demo skip --start-cycle off --ending-pace stock)
         target=7671b4fd31eaa1adafb1c1b6d1570b0786e308607ca698a8bdc28255ae2c8136
         zip_hash=8ef518ebf0df4f846d09133acfdda4fc17a7e5b54a6fc03c39d94bf991a52548
         ;;
     0.2.0)
         exp=EXP-0085
-        options=(--cammy-demo final --colours off) # colours came later (CAM-021)
+        options=(--cammy-demo final --colours off --start-cycle off --ending-pace stock) # colours came later (CAM-021)
         target=384e15116286a6822bd6b0a83a042266bc8141a1b841ba7e44ddeafc5a91d1b9
         zip_hash=9ba2ed7fe803183cb1539ff55b99e19cac24bd62952bcea7a9e22cda74705b46
         ;;
     0.3.0)
         exp=EXP-0087
-        options=(--cammy-demo final --colours on --map-side off) # CAM-038 came later
+        options=(--cammy-demo final --colours on --map-side off --start-cycle off --ending-pace stock) # CAM-038 came later
         target=2fdc8f135e07f05e98904204e07073581a5b99524051fea419d69a015a4bf8c7
         zip_hash=d009681fb49d6b3ff7e26df4c7aa503f94fb8b6548bf12bfeb83cd94dd4e4917
         ;;
     0.4.0)
         exp=EXP-0097
-        options=(--cammy-demo final --colours on --dramatic on)
+        options=(--cammy-demo final --colours on --dramatic on --start-cycle off --ending-pace stock)
         target=d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078
         zip_hash=a538523f6274be5c422a93f16c216ef99f1234677ef3637a0272c38332e4032a
         ;;
     0.5.0)
         exp=EXP-0102
-        options=(--cammy-demo final --colours on --dramatic course)
+        options=(--cammy-demo final --colours on --dramatic course --start-cycle off --ending-pace stock)
         target=44795c0e07c508b7b27635a9adb1885dfe8d9b4584cc74254c5d4cd130cf85ff
         zip_hash=PENDING # not packaged
         ;;
     0.6.0)
         exp=EXP-0104
-        options=(--cammy-demo final --colours on --dramatic talk)
+        options=(--cammy-demo final --colours on --dramatic talk --start-cycle off --ending-pace stock)
         target=7ebac72ec2e340c65e3874ee2d5fb013e1786f14d09c3151c84a173384b2c1d6
         zip_hash=PENDING # not packaged
         ;;

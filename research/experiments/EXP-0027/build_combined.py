@@ -34,6 +34,7 @@ usage: build_combined.py SOURCE OUTPUT CATALOG WAV PORTRAIT [--layout NAME]
                          [--classic-ending {on,off}] [--ending-palettes {on,off}]
                          [--four-panels {on,off}] [--confirm-beret {on,off}]
                          [--colours {on,off}] [--map-side {on,off}]
+                         [--start-cycle {on,off}] [--ending-pace {slow,stock}]
                          [--gen-gain DB] [--[no-]gen-limiter]
                          [--cammy-wav WAV]
 
@@ -153,6 +154,9 @@ one per button (CAM-021, EXP-0086), also shown on the select screen after the
 confirm, maps, VS, exchanges, WINNER, continue, name entry and endings.
 ``--colours off`` reproduces the EXP-0085 image, release 0.2.0. ``--map-side off``
 keeps the map's beret on P1's mark for either side, as in release 0.3.0 (CAM-038).
+``--start-cycle off`` keeps the stock count of six Start presses on Bison's square,
+as in releases up to 0.4.0 (CAM-039). ``--ending-pace stock`` gives each message of
+Cammy's ending Bison's 192 frames, as in those releases, not 352 (CAM-040).
 """
 
 import argparse
@@ -754,6 +758,8 @@ def main() -> None:
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--colours", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--map-side", choices=CAMMY_ENDING, default="on")
+    parser.add_argument("--ending-pace", choices=("slow", "stock"), default="slow")
+    parser.add_argument("--start-cycle", choices=CAMMY_ENDING, default="on")
     # course: eight Arcade fights and a partner picked in the game (EXP-0102);
     # talk: the same, with a line from each opponent first (EXP-0103)
     dramatic = (*CAMMY_ENDING, "course", "talk")
@@ -828,6 +834,8 @@ def main() -> None:
     if args.cammy_ending == "on":
         # After the merge: ENDING.Z grows; the 0.BIN literals are checked stock.
         ending = import_module("research.experiments.EXP-0054.ending")
+        if args.ending_pace == "stock":
+            ending.TIMING = ending.BISON_TIMING
         if args.four_panels == "on":
             four = import_module("research.experiments.EXP-0083.four")
             own = four.panels(classic=True) if args.classic_ending == "on" else None
@@ -903,6 +911,11 @@ def main() -> None:
                 recoloured = pictures.build(merged | grown)
                 merged[PROGRAM] = recoloured[PROGRAM]
                 grown["ENDING.Z"] = recoloured["ENDING.Z"]
+    if classic and args.start_cycle == "on":
+        cycle = import_module("research.experiments.EXP-0106.start_cycle")
+        for part in (grown, merged):
+            if "SELECT.Z" in part:
+                part["SELECT.Z"] = cycle.build(part["SELECT.Z"])
     if args.dramatic != "off":
         # Last: DRAMA.Z holds bytes of the finished 0.BIN and colour table.
         mode = import_module("research.experiments.EXP-0093.dramatic")

@@ -86,7 +86,7 @@ def test_four_timing_lists_and_dispatch(monkeypatch: pytest.MonkeyPatch) -> None
     for scene, count in enumerate((2, 3, 4, 3)):
         at = read(timings + 4 * scene) - ending.ENDING_BASE
         assert struct.unpack_from(f">{count + 1}H", data, at) == (
-            *([192] * count),
+            *([ending.TIMING] * count),
             0x8000 if scene == 3 else 0xFFFF,
         )
     for i, lines in enumerate(line for group in ending.SCENES for line in group):

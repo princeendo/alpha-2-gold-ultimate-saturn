@@ -64,7 +64,8 @@ STEP_COUNT, SUBSTEP_COUNT = 2, 7
 MESSAGE_LIST, TIMING_LIST = 0x06079F30, 0x06079F9C
 BLANK_LINE = 0x06071E5C
 LINE = 36
-TIMING = 0x00C0  # frames per message, as Bison's
+TIMING = 0x0160  # frames per message, to give time to read (CAM-040)
+BISON_TIMING = 0x00C0  # his own pace, and hers in releases up to 0.4.0
 
 # CAM-003 (EXP-0026) sent ID 1E through a stand-in ending and a credits
 # setup without the fade-in; a real ending restores both stock targets.

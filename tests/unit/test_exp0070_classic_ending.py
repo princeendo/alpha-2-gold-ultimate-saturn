@@ -139,6 +139,7 @@ def test_build_gives_each_fighter_her_or_his_own_pictures(
 ) -> None:
     """Follow the literals and tables in build()'s three files, load the pack
     and read every pixel of the panels back as VDP2 does."""
+    monkeypatch.setattr(ending, "TIMING", ending.BISON_TIMING)  # the digests' pace
     program, stock = stock_files()
 
     def tiles(colour: int, count: int) -> Any:
