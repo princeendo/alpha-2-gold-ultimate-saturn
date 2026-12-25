@@ -452,12 +452,28 @@ def hits(struck: bool) -> bytes:
     return a.finish()
 
 
-def pushing(origin: int) -> bytes:
-    """The pushing hook: the stock pair, then the third and the opponent."""
+def pushing(origin: int, separate: bool = False) -> bytes:
+    """The pushing hook: the stock pair, then the third and the opponent.
+
+    With ``separate`` life, a partner who is out does not block the way."""
     a = Code(origin)
+    if separate:
+        a.const(P1 + LIFE, 1)
+        a.op(0x6011)  # mov.w @r1,r0
+        a.op(0x4011)  # cmp/pz r0
+        a.branch("bf", "p1_out")
     a.push_pr()
     a.call(PUSH)
     a.pop_pr()
+    if separate:
+        a.label("p1_out")
+        a.const(THIRD + LIFE, 1)
+        a.op(0x6011)
+        a.op(0x4011)
+        a.branch("bt", "third_stands")
+        a.rts()
+        a.nop()
+        a.label("third_stands")
     a.push(14, 13, 12, 11, 10, 9, 8)
     a.push_pr()
     a.mov_imm(0, 11)

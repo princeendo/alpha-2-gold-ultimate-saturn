@@ -14,6 +14,7 @@ go in after the fight's files have loaded and come out when the fight ends.
 import struct
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "EXP-0092"))
@@ -44,6 +45,8 @@ CLEAR_STEP, CLEAR_KIND = 0x0604F368, 0x0604F412
 SCENE, HUMAN = 0x8B, 27
 TALK_LOAD, TALK_SETUP, TALK_WAIT = 0x0600E2B4, 0x06024528, 0x06024974
 TALK_STEPS = {TALK_LOAD: 0x0601EADC, TALK_SETUP: 0x0604B698, TALK_WAIT: 0x0604B6A4}
+PORTRAIT = 0x7F  # a speaker's object, which makes the box; the next byte is its side
+FREE_OBJECTS, OBJECT_POOL, FREE_OBJECT = 0x06052E55, 0x06052D54, 0x0601C18C
 SPEAKERS, RECORDS = 0x06063C80, 0x06063C7C  # a byte a message; pointers to them
 
 # After EXP-0086's 768 bytes and before its buffer; zero in every build.
@@ -73,12 +76,15 @@ COPY = 0x0603339C  # r2 from, r1 to, r0 bytes
 PARTNER_SLOTS = {"objects": EXTRA + 16, "others": EXTRA + 20}
 PARTNER_SLOTS |= {"open": EXTRA + 24, "close": EXTRA + 28, "object": EXTRA + 32}
 PARTNER_SLOTS |= {"life": EXTRA + 36, "judge": EXTRA + 40, "bar": EXTRA + 44}
-PARTNER_SLOTS |= {"name": EXTRA + 48, "bonus": EXTRA + 52}
+PARTNER_SLOTS |= {"name": EXTRA + 48, "bonus": EXTRA + 52, "finish": EXTRA + 56}
+PARTNER_SLOTS |= {"throw_finish": EXTRA + 60, "push": EXTRA + 64}
+PARTNER_SLOTS |= {"both": EXTRA + 68, "one": EXTRA + 72, "history": EXTRA + 76}
+PARTNER_SLOTS |= {"shade": EXTRA + 80}
 # Lists of routines for objects, one a kind: how many, and where the stock list is.
 # The first two are copied to the stack before use, the others read in place.
 KINDS = {"objects": (176, 0x060425B4), "others": (36, 0x06042874)}
 KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
-SHOTS = EXTRA + 56
+SHOTS = EXTRA + 84
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
@@ -89,10 +95,25 @@ PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x06011888: (0x0600F650, "open"),
     0x0601187C: (0x0600F696, "close"),
     0x06046574: (0x060115A8, "object"),
+    0x06046570: (0x060114AC, "shade"),
     0x0601FA24: (0x06020FC8, "judge"),
     0x0604C3C0: (0x060257A6, "bar"),
     0x0604E870: (0x0602F064, "bonus"),
+    0x06085D84: (0x06028AE8, "finish"),
+    0x060768CC: (0x06028B86, "throw_finish"),
+    0x0601F55C: (0x06022B3C, "history"),
 }
+# While a super combo starts, the game dims the stage and only that fighter moves. It
+# asks this byte of its two slots. Trails replay a side's last 32 places and poses.
+FLASH = 0x15D
+HISTORY, P1_HISTORY, NEWEST = 0x0604CED8, 0x06063964, G + 0xFE
+KEEP_PLACE = 0x06022C30  # r4 a slot, r5 where to
+# The partner's colours: a super combo's finish repaints row 5F, the copy's (EXP-0105).
+PARTNER_BANK = 0x1E
+# Its drawing group: behind the fighters' 7, in front of the shades' 4 (EXP-0105).
+FIGHTERS_GROUP, PARTNER_GROUP = b"\xe4\x07", b"\xe4\x05"  # mov #N,r4
+FINISH, FINISH_TYPE = 0x64, 0x15F  # G +: the finish is on; a slot's, how it was won
+WINS, BY_TIME = 0xC6, 4  # a slot's rounds won; from + 2 on, how each was won
 # Each partner's own life (EXP-0099).
 LIFE, RESULT, TIME_OVER = 0x5C, G + 0x4C, G + 0x4D  # result: 1 won, 2 lost
 SCREEN = 0x060FD200  # the text layer, 64 cells of a long a row
@@ -613,8 +634,9 @@ def small(update: int) -> tuple[bytes, dict[str, int]]:
     return code, a.labels
 
 
-def area(partner: int | None = None) -> tuple[bytes, dict[int, int]]:
-    """Work RAM from base.FREE[0] on, and the hooks into it by address."""
+def area(partner: int | None = None) -> tuple[bytes, dict[int, int], int]:
+    """Work RAM from base.FREE[0] on, the hooks into it by address, and the routine
+    that updates the third."""
     ram = bytearray(base.FREE[1] - base.FREE[0])
 
     def put(at: int, blob: bytes, end: int) -> None:
@@ -633,13 +655,18 @@ def area(partner: int | None = None) -> tuple[bytes, dict[int, int]]:
         ):
             assert late.count(base.pack([old])) == 1
             late = late.replace(base.pack([old]), base.pack([new]))
+        assert late.count(FIGHTERS_GROUP) == 1
+        late = late.replace(FIGHTERS_GROUP, PARTNER_GROUP)
         put(ART, base.pack([CELLS]), ART + 4)
     put(drawing.STUB, late, drawing.FINISH)
     put(drawing.FINISH, drawing.finish(base.AFTER_A[1], late=True), drawing.PENDING)
     hits = contact.even(contact.hits(struck=True))
     put(contact.HITS, hits, contact.HITS_END)
     push = contact.HITS + len(hits)
-    put(push, contact.pushing(push), contact.HITS_END)
+    if partner is None:
+        put(push, contact.pushing(push), contact.HITS_END)
+    else:
+        push = PARTNER_SLOTS["push"]
 
     raw, contact.PAD2 = contact.PAD2, RAW
     try:
@@ -657,7 +684,10 @@ def area(partner: int | None = None) -> tuple[bytes, dict[int, int]]:
     code, labels = small(rule["update"])
     put(base.STUB, code, base.STUB + 0x200)
     stub = base.stubs(True)[0][0x200:]
-    for old, new in ((P1, contact.INPUT - 0x126), (base.ONE, entry["one"])):
+    calls = {base.ONE: entry["one"]}
+    if partner is not None:
+        calls = {base.ONE: PARTNER_SLOTS["one"], base.UPDATE: PARTNER_SLOTS["both"]}
+    for old, new in ((P1, contact.INPUT - 0x126), *calls.items()):
         assert stub.count(base.pack([old])) == 1
         stub = stub.replace(base.pack([old]), base.pack([new]))
     put(base.STUB + 0x200, stub, contact.FRAME)
@@ -673,7 +703,7 @@ def area(partner: int | None = None) -> tuple[bytes, dict[int, int]]:
     }
     hooks |= {at: entry["special"] for at in contact.SPECIALS}
     hooks |= {at: rule[f"camera{i}"] for i, (at, _, _) in enumerate(rules.CAMERA)}
-    return bytes(ram), hooks
+    return bytes(ram), hooks, entry["one"]
 
 
 STOCK = {
@@ -796,6 +826,69 @@ def setup_partner(a: Code, partner: int) -> None:
         longs(a, base.TABLE_LONGS)
 
 
+def shade(a: Code) -> None:
+    """Draw the shade in r4. The game's own routine only draws a pose still in P1's
+    tile cache; the third's cache is too small to keep old poses, so its shades take
+    the pose it is drawn in."""
+    a.label("shade")
+    a.op(0x514F)  # mov.l @(OWNER,r4),r1
+    a.const(THIRD, 2)
+    a.cmp_eq(1, 2)
+    a.branch("bt", "shade_third")
+    jump(a, 0x060114AC)
+    a.label("shade_third")
+    a.push_pr()
+    a.push(14)
+    a.mov(4, 14)
+    a.const("drawn", 1)
+    a.mov_l_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "shade_done")
+    a.op(0x1E06)  # mov.l r0,@(24,r14)
+    a.push(8, 13)
+    a.op(0x8502)  # mov.w @(4,r0),r0
+    a.const(base.OTHER + POSES, 1)
+    a.mov_l_load(1, 13)
+    a.add(0, 13)
+    a.mov(13, 6)
+    a.const(drawing.CACHE, 4)
+    a.const(0x060137EA, 3)
+    a.jsr(3)
+    a.mov_imm(31, 5)
+    a.op(0x4011)  # cmp/pz r0: its place in the cache
+    a.branch("bf", "shade_gone")
+    a.mov(0, 8)
+    a.put("b", 8, 0x77, 14)
+    a.mov_imm(0, 1)
+    a.put("b", 1, 0x76, 14)
+    a.const(0x0606355C, 2)
+    a.op(0x2211)  # mov.w r1,@r2: no tiles yet
+    a.const(drawing.CACHE + 34, 1)  # the pose is not in use for longer than it was
+    a.add(1, 8)
+    a.mov_b_load(8, 0)
+    a.push(0)
+    a.const(drawing.CACHE, 4)
+    a.mov(14, 5)
+    a.op(0x66D5)  # mov.w @r13+,r6
+    a.op(0x666D)  # extu.w r6,r6
+    a.call(0x060135C0)
+    a.pull(0)
+    a.mov_b_store(0, 8)
+    a.mov(13, 4)
+    a.const(0x0605E074, 5)
+    a.const(drawing.VRAM >> 3, 6)
+    a.const(0x0601193C, 3)
+    a.jsr(3)
+    a.mov(14, 7)
+    a.label("shade_gone")
+    a.pull(13, 8)
+    a.label("shade_done")
+    a.pull(14)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+
+
 def objects(a: Code) -> None:
     """Give the third's objects its table and artwork, not P1's."""
     # The game runs its objects through lists of routines, with the kind * 4 in r0.
@@ -837,8 +930,13 @@ def objects(a: Code) -> None:
         a.const(base.TABLE, 5)
         longs(a, base.TABLE_LONGS)
         a.pull(4, 3)
+        a.const("places", 0)
+        a.const(HISTORY, 1)
         a.jsr(3)
-        a.nop()
+        a.mov_l_store(0, 1)
+        a.const(P1_HISTORY, 0)
+        a.const(HISTORY, 1)
+        a.mov_l_store(0, 1)
         a.const(base.OWN, 4)
         a.const(base.TABLE, 5)
         longs(a, base.TABLE_LONGS)
@@ -880,6 +978,7 @@ def objects(a: Code) -> None:
     a.label("not_changed")
     a.pop_pr()
     jump(a, 0x0600F696)
+    shade(a)
     a.label("object")  # the same for the kind drawn through a table; r4 is it
     a.op(0x514F)
     a.const(THIRD, 2)
@@ -897,11 +996,120 @@ def objects(a: Code) -> None:
     a.flush()
 
 
+def supers(a: Code, one: int) -> None:
+    """The start of a super combo, for three. ``one`` updates the third."""
+    a.label("both")  # in place of P1's and the opponent's update
+    a.const("lent", 7)
+    a.const(P1 + FLASH, 4)
+    a.mov_imm(0, 2)
+    a.mov_b_load(7, 0)
+    a.tst(0, 0)
+    a.branch("bt", "not_lent")
+    a.mov_b_store(2, 4)
+    a.mov_b_store(2, 7)
+    a.label("not_lent")
+    a.const(THIRD + FLASH, 5)
+    a.const(P1 + 4, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "under_way")
+    a.mov_b_store(2, 5)  # a round's setup must run
+    a.label("under_way")
+    a.mov_b_load(4, 1)
+    a.const(P2 + FLASH, 6)
+    a.mov_b_load(6, 0)
+    a.or_(0, 1)
+    a.mov_b_load(5, 2)
+    a.tst(2, 2)
+    a.branch("bt", "not_partners")
+    a.mov_imm(0, 0)
+    a.op(0x8071)  # mov.b r0,@(1,r7)
+    a.tst(1, 1)
+    a.branch("bf", "both_move")
+    a.rts()
+    a.nop()
+    a.label("not_partners")
+    a.mov(1, 0)
+    a.op(0x8071)  # the third waits for another's super
+    a.label("both_move")
+    jump(a, base.UPDATE)
+
+    a.label("one")  # in place of the third's; r4 is it
+    a.const("lent", 7)
+    a.op(0x8471)  # mov.b @(1,r7),r0
+    a.tst(0, 0)
+    a.branch("bf", "one_waits")
+    a.push_pr()
+    a.call(one)
+    a.pop_pr()
+    a.label("one_waits")  # P1's slot shows the third's flash to the rest of the game
+    a.const(THIRD + FLASH, 1)
+    a.mov_b_load(1, 2)
+    a.tst(2, 2)
+    a.branch("bt", "one_done")
+    a.const(P1 + FLASH, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "one_done")
+    a.mov_b_store(2, 1)
+    a.const("lent", 1)
+    a.mov_b_store(2, 1)
+    a.label("one_done")
+    a.rts()
+    a.nop()
+
+    a.label("history")  # keep the third's place beside the other two's
+    a.push_pr()
+    a.call(0x06022B3C)
+    a.const(NEWEST, 1)
+    a.op(0x6511)  # mov.w @r1,r5
+    a.op(0x4508)  # shll2 r5
+    a.add(5, 5)
+    a.const("places", 1)
+    a.add(1, 5)
+    a.const(THIRD, 4)
+    a.call(KEEP_PLACE)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.flush()
+    a.label("lent")  # P1's flash is the third's; the third waits
+    a.data(bytes(4))
+    a.label("drawn")  # the pose the third is drawn in this frame
+    a.long(0)
+    a.label("places")
+    a.data(bytes(32 * 8))
+
+
 def own_life(a: Code, partner: int) -> None:
     """Each partner has their own life. One bar shows whoever was hit last, and a
     round is lost when both are out."""
     a.label("life")  # after each update and hit test; r8 is P1, r9 the third
     a.push_pr()
+    a.get("w", LIFE, 8, 1)
+    a.op(0x4111)  # cmp/pz r1
+    a.branch("bt", "marked")
+    a.get("b", WINS, 8, 1)  # the winner's pose marks the win, but P1 is out
+    a.tst(1, 1)
+    a.branch("bt", "marked")
+    a.const(P1 + WINS + 1, 2)
+    a.add(1, 2)
+    a.mov_b_load(2, 0)
+    a.tst(0, 0)
+    a.branch("bf", "marked")
+    a.const(P2 + FINISH_TYPE, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "mark")
+    a.const(TIME_OVER, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "marked")
+    a.mov_imm(BY_TIME, 0)
+    a.label("mark")
+    a.op(0xC97F)  # and #0x7F,r0
+    a.mov_b_store(0, 2)
+    a.label("marked")
     a.const(TIME_OVER, 1)
     a.mov_b_load(1, 0)
     a.tst(0, 0)
@@ -919,12 +1127,39 @@ def own_life(a: Code, partner: int) -> None:
     a.label("life_stands")
     a.mov_imm(1, 0)
     a.op(0x2309)  # and r0,r3: not lost
+    a.const(P2 + LIFE, 1)
+    a.op(0x6111)  # mov.w @r1,r1
+    a.op(0x4111)
+    a.branch("bf", "life_set")
+    a.mov_imm(0, 1)  # the fight goes on, so forget how a partner went down
+    for slot in (P1, P2, THIRD):
+        a.const(slot + FINISH_TYPE, 4)
+        a.mov_b_store(1, 4)
     a.label("life_set")
     a.mov_b_store(3, 2)
     a.label("life_done")
     a.pop_pr()
     a.rts()
     a.nop()
+
+    # A super combo's finish hides the stage until the next round, so it must wait for
+    # the knockout that ends this one: P2's, or the second partner's.
+    for name, stock in (("finish", 0x06028AE8), ("throw_finish", 0x06028B86)):
+        a.label(name)
+        a.const(P2 + LIFE, 1)
+        a.op(0x6011)  # mov.w @r1,r0
+        a.op(0x4011)  # cmp/pz r0
+        a.branch("bf", f"{name}_shown")
+        for slot in (P1, THIRD):
+            a.const(slot + LIFE, 1)
+            a.op(0x6011)
+            a.op(0x4011)
+            a.branch("bt", f"{name}_skipped")
+        a.label(f"{name}_shown")
+        jump(a, stock)
+        a.label(f"{name}_skipped")
+        a.rts()
+        a.mov_imm(0, 0)
 
     a.label("judge")  # time over: the partners' life together
     a.push_pr()
@@ -1064,14 +1299,19 @@ def own_life(a: Code, partner: int) -> None:
     a.label("name")  # the partner's, left of P1's, before the third is drawn
     a.push_pr()
     a.push(4, 5, 6, 7)
+    a.const(drawing.SHOWN + 24, 1)
+    a.mov_l_load(1, 0)
+    a.const("drawn", 1)
+    a.mov_l_store(0, 1)
     a.const(HUD_SHOWN, 1)
     a.op(0x6011)  # mov.w @r1,r0
     a.tst(0, 0)
     a.branch("bt", "name_done")
-    a.const(G + 4, 1)
-    a.mov_b_load(1, 0)
-    a.tst(0, 0)
-    a.branch("bf", "name_done")
+    for hidden in (4, FINISH):
+        a.const(G + hidden, 1)
+        a.mov_b_load(1, 0)
+        a.tst(0, 0)
+        a.branch("bf", "name_done")
     a.const(0x0600F650, 3)  # as the stock names: in drawing group 6
     a.jsr(3)
     a.mov_imm(6, 4)
@@ -1211,6 +1451,19 @@ def opening_line(a: Code) -> None:
     a.add(1, 0)
     a.const(RECORDS, 1)
     a.mov_l_store(0, 1)
+    # The second speaker's portrait, the last object made, would draw an empty box.
+    a.const(FREE_OBJECTS, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x600C)  # extu.b r0,r0
+    a.op(0x4008)  # shll2 r0
+    a.const(OBJECT_POOL, 1)
+    a.op(0x041E)  # mov.l @(r0,r1),r4
+    a.op(0x8541)  # mov.w @(2,r4),r0
+    a.const(PORTRAIT << 8 | 1, 1)
+    a.op(0x3010)  # cmp/eq r1,r0
+    a.branch("bf", "talk_boxes")
+    a.call(FREE_OBJECT)
+    a.label("talk_boxes")
     a.pop_pr()
     a.rts()
     a.nop()
@@ -1241,11 +1494,15 @@ def extra(
     colours: bytes,
     partner: int | None = None,
     talk: bool = False,
+    one: int = base.ONE,
 ) -> bytes:
     """The cartridge code. ``hooks`` maps an address to its stock and new long."""
     a = Code(EXTRA)
+    far = []  # what a branch from the slots does not reach
+    if partner is not None:
+        far = ["install", "uninstall", "restart", "push", "both", "one", "history"]
     for name in SLOTS if partner is None else SLOTS | PARTNER_SLOTS:
-        a.branch("bra", name)
+        a.branch("bra", name + "_far" if name in far else name)
         a.nop()
     if partner is not None:
         for name, address in PARTNER_LISTS.items():
@@ -1255,6 +1512,10 @@ def extra(
     if talk:
         assert a.pc == TALK
         opening_line(a)
+    for name in far:
+        a.label(name + "_far")
+        jump(a, name)
+    a.flush()
 
     # In place of the fighters' loading: also put the partner's code here.
     a.label("prepare")
@@ -1265,6 +1526,10 @@ def extra(
         a.flush()
         objects(a)
         own_life(a, partner)
+        a.flush()
+        supers(a, one)
+        a.label("push")
+        a.data(contact.even(contact.pushing(a.pc, separate=True)))
 
     for name, field in (("install", 8), ("uninstall", 4)):
         a.label(name)
@@ -1437,7 +1702,21 @@ def payload(
     talk: bool = False,
 ) -> bytes:
     """``label`` is the text that a fight shows in place of PRESS START."""
-    ram, new = area(partner)
+    bank = drawing.BANK if partner is None else PARTNER_BANK
+    row = drawing.PALETTE + bank * 32
+    with patch.object(drawing, "BANK", bank), patch.object(contact, "ROW", row):
+        return payload_code(program, player, table, partner, label, talk)
+
+
+def payload_code(
+    program: bytes,
+    player: bytes,
+    table: bytes,
+    partner: int | None,
+    label: int | None,
+    talk: bool,
+) -> bytes:
+    ram, new, one = area(partner)
     assert set(new) == set(STOCK)
     hooks = {at: (STOCK[at], new[at]) for at in new}
     # EXP-0091's call after the tile caches fill is code, two longs here.
@@ -1465,7 +1744,7 @@ def payload(
         if source[at - origin : at - origin + 4] != base.pack([stock]):
             raise ValueError(f"unexpected bytes at {at:#010x}")
 
-    cart = extra(hooks, both_colours(program, table), partner, talk)
+    cart = extra(hooks, both_colours(program, table), partner, talk, one)
     a = Code(base.P2_CODE)
     for label, target, blob in (("ram", base.FREE[0], ram), ("cart", EXTRA, cart)):
         a.const(label, 4)

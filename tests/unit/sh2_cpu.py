@@ -118,6 +118,9 @@ class Cpu:
                 r[n] ^= r[m]
             elif op >> 8 == 0x88:
                 self.t = r[0] == s8(low) & 0xFFFFFFFF
+            elif op >> 8 == 0x85:  # mov.w @(disp,rm),r0
+                value = self.read(r[m] + 2 * (op & 15), 2)
+                r[0] = (value - (value << 1 & 0x10000)) & 0xFFFFFFFF
             elif op >> 8 == 0xC7:  # mova @(disp,pc),r0
                 r[0] = ((pc + 4) & ~3) + 4 * low
             elif op >> 8 == 0xC8:  # tst #imm,r0

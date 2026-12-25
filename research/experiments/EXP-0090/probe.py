@@ -33,7 +33,7 @@ PENDING = 0x060A0720
 SHOWN, SHOWN_LONGS = 0x060A0730, 0x60  # last frame's copy of the slot, for `late`
 COLOURS, P1_BANK = 0x0D, 0x10  # slot: colour bank less 0x60
 # EXP-0050 never saw this bank on screen. It is below 0x60, so the slot's sprite
-# word at +0x1C, which the game adds to the bank, takes 0x20 banks off again.
+# word at +0x1C, which the game adds to the bank, takes 0x20 or more off again.
 BANK = 0x4F
 PALETTE = 0x06053C0C  # the game's copy of colour memory
 PINK = bytes.fromhex("D5DF B91B A899 A053 900E ED1F")  # EXP-0086's, colours 8 to D
@@ -248,10 +248,10 @@ def draw_late() -> bytes:
     a.op(0x84E0 | COLOURS)  # mov.b @(COLOURS,r14),r0
     a.op(0x8800 | P1_BANK)  # cmp/eq; other values are flashes shared by all
     a.branch("bf", "flash")
-    a.mov_imm(BANK - 0x40, 0)
+    a.mov_imm(BANK % 32, 0)
     a.op(0x80E0 | COLOURS)  # mov.b r0,@(COLOURS,r14)
     a.op(0x85EE)  # mov.w @(28,r14),r0
-    a.mov_imm(-2, 1)
+    a.mov_imm(BANK // 32 * 2 - 6, 1)
     a.shll8(1)
     a.add(1, 0)
     a.op(0x81EE)  # mov.w r0,@(28,r14)

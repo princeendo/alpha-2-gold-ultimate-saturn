@@ -4267,3 +4267,20 @@ byte for byte EXP-0103's last build, and the other modes pass their checks
 ([EXP-0104](research/experiments/EXP-0104/README.md)). It has no patch or package yet.
 It was then moved to the homelab, `Inbox/Archives/Alpha2GoldUltimate-Saturn-2026-12-24-v060-test`
 in File Browser, to be fetched from another machine.
+
+## 2026-12-24 — The first console run of Dramatic Battle (DRA-012, CAM-039, CAM-040)
+
+Colin played the 0.6.0 test disc on a Saturn. The mode, continuing and the ending worked,
+and a list of faults came back. Eight are fixed in Mednafen
+([EXP-0105](research/experiments/EXP-0105/README.md)); most had one cause, that the game
+asks a question of its two slots and the third is not one of them. The partner's voice is
+still P1's.
+
+The horizontal lines with Rose and Zangief were not reproduced. The idea that Zangief's
+poses do not fit in the partner's 32 tiles was rejected for his normal moves: the cache
+refused none in 500 frames.
+
+The several Bisons on the select screen are the press count wrapping at six, noted in
+EXP-0047 and missed in EXP-0062, which looked for stale colours
+([EXP-0106](research/experiments/EXP-0106/README.md)). Cammy's ending now gives each
+message 5.9 seconds. Her mid-boss at the fourth fight follows the stock rule.

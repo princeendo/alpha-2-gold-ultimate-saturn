@@ -1,6 +1,7 @@
 """Dramatic Battle's patches, on synthetic data (EXP-0093)."""
 
 import struct
+from functools import partial
 from importlib import import_module
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def test_resident_code_fits_and_its_tables_are_whole() -> None:
 
 
 def test_every_hook_can_be_taken_out_again() -> None:
-    ram, hooks = mode.area()
+    ram, hooks, _ = mode.area()
     assert set(hooks) == set(mode.STOCK)
     assert all(hooks[address] != mode.STOCK[address] for address in hooks)
     first = mode.base.FREE[0]
@@ -165,6 +166,36 @@ def test_the_partners_objects_are_drawn_from_its_artwork() -> None:
         assert cpu.stores == (p1s if owner == mode.THIRD else {})
 
 
+@pytest.mark.parametrize("cached", [True, False])
+def test_the_partners_shade_is_drawn_in_its_present_pose(cached: bool) -> None:
+    memory = partner_memory(mode.THIRD)
+    pose, tiles = 0x06004000, 0x06005000
+    poke(memory, mode.drawing.SHOWN + 24, struct.pack(">I", pose))
+    poke(memory, mode.HUD_SHOWN, bytes(2))
+    poke(memory, pose + 4, struct.pack(">H", 0x20))
+    poke(memory, tiles + 0x20, struct.pack(">H", 9))
+    poke(memory, mode.base.OTHER + mode.POSES, struct.pack(">I", tiles))
+    memory[mode.drawing.CACHE + 34 + 3] = 0
+    cpu = Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, memory)
+    cpu.pr = 0x06000000
+    cpu.run(mode.PARTNER_SLOTS["name"], limit=200)
+
+    def find(c: Cpu) -> None:
+        assert (c.r[4], c.r[5], c.r[6]) == (mode.drawing.CACHE, 31, tiles + 0x20)
+        c.r[0] = 3 if cached else 0xFFFFFFFF
+
+    drawn = []
+    cpu.stubs = {0x060137EA: find}
+    cpu.stubs[0x060135C0] = lambda c: c.store(c.r[4] + 34 + 3, 1, 1)
+    cpu.stubs[0x0601193C] = lambda c: drawn.append((c.r[4], c.r[7]))
+    cpu.r[4], cpu.r[14], cpu.pr = OBJECT, 14, 0x06000000
+    assert cpu.run(mode.PARTNER_SLOTS["shade"], limit=300) == 0x06000000
+    assert cpu.r[14] == 14
+    assert drawn == ([(tiles + 0x22, OBJECT)] if cached else [])
+    assert cpu.read(OBJECT + 24, 4) == pose
+    assert cpu.read(mode.drawing.CACHE + 34 + 3, 1) == 0
+
+
 class Machine(Cpu):
     """A Cpu that reads back what it has stored."""
 
@@ -186,6 +217,8 @@ def lives(p1: int, third: int, **bytes_at: int) -> dict[int, int]:
     memory: dict[int, int] = {}
     for slot, life in ((mode.P1, p1), (mode.THIRD, third)):
         poke(memory, slot + mode.LIFE, struct.pack(">2h", life, life))
+    poke(memory, mode.P2 + mode.LIFE, bytes(4))
+    poke(memory, mode.P1 + mode.WINS, bytes(5))
     for name, value in bytes_at.items():
         poke(memory, getattr(mode, name), bytes([value]))
     return memory
@@ -213,6 +246,131 @@ def test_a_round_is_lost_when_both_partners_are_out(
     cpu.r[8], cpu.r[9], cpu.pr = mode.P1, mode.THIRD, 0x06000000
     assert cpu.run(mode.PARTNER_SLOTS["life"]) == 0x06000000
     assert cpu.stores.get(mode.RESULT, result) == then
+
+
+def supers_cpu(p1: int, p2: int, third: int, under_way: int = 1) -> Cpu:
+    memory: dict[int, int] = {mode.P1 + 4: under_way}
+    for slot, flash in ((mode.P1, p1), (mode.P2, p2), (mode.THIRD, third)):
+        memory[slot + mode.FLASH] = flash
+    return Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, memory)
+
+
+def frame(cpu: Cpu) -> tuple[bool, bool]:
+    """One frame's updates: whether P1 and the opponent moved, and the third."""
+    moved = []
+    for name, stock in (("both", mode.base.UPDATE), ("one", mode.base.ONE)):
+        cpu.pr = 0x06000000
+        end = cpu.run(mode.PARTNER_SLOTS[name], stops=(stock,))
+        moved.append(end == stock)
+        if end == stock and name == "one":
+            assert cpu.run(cpu.pr) == 0x06000000
+    return moved[0], moved[1]
+
+
+@pytest.mark.parametrize(
+    ("p1", "p2", "third", "moved"),
+    [
+        (0, 0, 0, (True, True)),
+        (0xFF, 0, 0, (True, False)),  # only the one whose super starts moves
+        (0, 0xFF, 0, (True, False)),
+        (0, 0, 0xFF, (False, True)),
+        (0xFF, 0, 0xFF, (True, True)),
+    ],
+)
+def test_only_whoever_starts_a_super_moves(
+    p1: int, p2: int, third: int, moved: tuple[bool, bool]
+) -> None:
+    assert frame(supers_cpu(p1, p2, third)) == moved
+
+
+def test_p1s_slot_shows_the_partners_flash_only_while_it_lasts() -> None:
+    cpu = supers_cpu(0, 0, 0xFF)
+    for _ in range(2):  # the lent flash does not count as P1's own
+        assert frame(cpu) == (False, True)
+        assert cpu.read(mode.P1 + mode.FLASH, 1) & 0xFF == 0xFF
+    cpu.store(mode.THIRD + mode.FLASH, 0, 1)
+    assert frame(cpu) == (True, True)
+    assert cpu.read(mode.P1 + mode.FLASH, 1) == 0
+
+
+def test_a_flash_does_not_hold_up_a_rounds_setup() -> None:
+    assert frame(supers_cpu(0, 0, 0xFF, under_way=0)) == (True, True)
+
+
+def test_the_partners_trail_has_places_of_its_own() -> None:
+    code = mode.extra({}, bytes(64 * 31), KEN)
+    memory = partner_memory(mode.THIRD)
+    poke(memory, mode.NEWEST, struct.pack(">H", 31))
+    cpu = Machine(code, mode.EXTRA, memory)
+    cpu.stubs[0x06022B3C] = lambda c: None
+    cpu.pr = 0x06000000
+    end = cpu.run(mode.PARTNER_SLOTS["history"], stops=(mode.KEEP_PLACE,))
+    assert (end, cpu.r[4]) == (mode.KEEP_PLACE, mode.THIRD)
+    first = cpu.r[5] - 31 * 8
+    seen = []
+    cpu = Machine(code, mode.EXTRA, memory)
+    cpu.stubs[0x06070000] = lambda c: seen.append(c.read(mode.HISTORY, 4))
+    cpu.r[0], cpu.r[4], cpu.pr = 8, OBJECT, 0x06000000
+    at = mode.PARTNER_LISTS["shots"] - mode.EXTRA
+    cpu.run(struct.unpack_from(">I", code, at)[0], limit=2000)
+    assert seen == [first]
+    assert cpu.read(mode.HISTORY, 4) == mode.P1_HISTORY
+
+
+@pytest.mark.parametrize(
+    ("p1", "wins", "marks", "finish", "time_over", "then"),
+    [
+        (-1, 1, (0, 0), 2, 0, (2, 0)),  # the partner won with P1 out
+        (-1, 2, (1, 0), 0x86, 0, (1, 6)),
+        (-1, 1, (0, 0), 0, 0xFF, (4, 0)),  # on time
+        (-1, 1, (1, 0), 2, 0, (1, 0)),  # this round is not won yet
+        (-1, 0, (0, 0), 2, 0, (0, 0)),
+        (5, 1, (0, 0), 2, 0, (0, 0)),  # P1's own pose does it
+    ],
+)
+def test_a_partners_win_is_marked_when_p1_is_out(
+    p1: int,
+    wins: int,
+    marks: tuple[int, int],
+    finish: int,
+    time_over: int,
+    then: tuple[int, int],
+) -> None:
+    memory = lives(p1, 5, RESULT=1, TIME_OVER=time_over)
+    poke(memory, mode.P1 + mode.WINS, bytes((wins, 0, *marks)))
+    memory[mode.P2 + mode.FINISH_TYPE] = finish
+    cpu = Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, memory)
+    cpu.r[8], cpu.r[9], cpu.pr = mode.P1, mode.THIRD, 0x06000000
+    cpu.run(mode.PARTNER_SLOTS["life"], limit=200)
+    assert tuple(cpu.read(mode.P1 + mode.WINS + 2 + i, 1) for i in (0, 1)) == then
+
+
+@pytest.mark.parametrize("routine", ["finish", "throw_finish"])
+@pytest.mark.parametrize(
+    ("p1", "third", "p2", "shown"),
+    [(-1, 5, 5, False), (5, -1, 5, False), (-1, -1, 5, True), (5, 5, -1, True)],
+)
+def test_the_finish_shows_only_when_the_round_ends(
+    routine: str, p1: int, third: int, p2: int, shown: bool
+) -> None:
+    memory = lives(p1, third)
+    poke(memory, mode.P2 + mode.LIFE, struct.pack(">h", p2))
+    cpu = Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, memory)
+    cpu.pr = 0x06000000
+    slot = mode.PARTNER_SLOTS[routine]
+    stock = next(old for old, name in mode.PARTNER_HOOKS.values() if name == routine)
+    assert cpu.run(slot) == (stock if shown else 0x06000000)
+
+
+@pytest.mark.parametrize(("p1", "third"), [(5, 5), (-1, 5), (5, -1)])
+def test_a_partner_who_is_out_does_not_block_the_way(p1: int, third: int) -> None:
+    cpu = Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, lives(p1, third))
+    stock_pair = []
+    cpu.stubs[mode.contact.PUSH] = lambda c: stock_pair.append(1)
+    cpu.r[15], cpu.pr = 0x06001000, 0x06000000
+    end = cpu.run(mode.PARTNER_SLOTS["push"])
+    assert bool(stock_pair) == (p1 >= 0)
+    assert end == (mode.contact.PUSH_BODY if third >= 0 else 0x06000000)
 
 
 @pytest.mark.parametrize(
@@ -375,15 +533,27 @@ def test_the_talk_is_turned_on_before_every_fight_of_the_course() -> None:
     assert cpu.stores[mode.G + mode.ONE_FIGHT] == 0
 
 
-def talk_cpu(memory: dict[int, int]) -> Cpu:
+PORTRAIT = 0x06050000  # the second speaker's
+
+
+def talk_cpu(fighter: int) -> Cpu:
+    memory = {mode.P2 + mode.FIGHTER: fighter, mode.FREE_OBJECTS: 5}
+    poke(memory, mode.OBJECT_POOL + 4 * 5, struct.pack(">I", PORTRAIT))
+    poke(memory, PORTRAIT + 2, bytes([mode.PORTRAIT, 1]))
     return Cpu(mode.extra({}, bytes(64 * 31), KEN, talk=True), mode.EXTRA, memory)
+
+
+def note_object(freed: list[int], cpu: Cpu) -> None:
+    freed.append(cpu.r[4])
 
 
 def test_the_opponent_is_the_human_only_while_the_talk_is_made() -> None:
     who = mode.G + mode.HUMAN
     seen: list[tuple[int, int]] = []
     for i, stock in enumerate(mode.TALK_STEPS):
-        cpu = talk_cpu({mode.P2 + mode.FIGHTER: 0x11})
+        cpu = talk_cpu(0x11)
+        freed: list[int] = []
+        cpu.stubs[mode.FREE_OBJECT] = partial(note_object, freed)
         cpu.r[4], cpu.pr = mode.G, 0x06000000
         if stock == mode.TALK_WAIT:  # P1's buttons skip the talk
             assert cpu.run(mode.TALK + 4 * i) == stock
@@ -392,13 +562,16 @@ def test_the_opponent_is_the_human_only_while_the_talk_is_made() -> None:
         cpu.stubs[stock] = lambda c: seen.append((c.stores[who], c.r[4]))
         cpu.run(mode.TALK + 4 * i, limit=200)
         assert seen.pop() == (2, mode.G)
+        # Only the box with a line in it is left.
+        assert freed == ([PORTRAIT] if stock == mode.TALK_SETUP else [])
         # What loads after the talk goes by the human too.
         assert cpu.stores[who] == (1 if stock == mode.TALK_LOAD else 2)
 
 
 @pytest.mark.parametrize("fighter", range(18))
 def test_each_opponent_has_a_line_that_fits(fighter: int) -> None:
-    cpu = talk_cpu({mode.P2 + mode.FIGHTER: fighter})
+    cpu = talk_cpu(fighter)
+    cpu.stubs[mode.FREE_OBJECT] = lambda c: None
     cpu.r[4], cpu.pr = mode.G, 0x06000000
     cpu.stubs[mode.TALK_SETUP] = lambda c: None
     cpu.run(mode.TALK + 4, limit=200)
