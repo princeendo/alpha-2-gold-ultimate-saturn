@@ -99,7 +99,6 @@ PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x0601FA24: (0x06020FC8, "judge"),
     0x0604C3C0: (0x060257A6, "bar"),
     0x0604E870: (0x0602F064, "bonus"),
-    0x06085D84: (0x06028AE8, "finish"),
     0x060768CC: (0x06028B86, "throw_finish"),
     0x0601F55C: (0x06022B3C, "history"),
 }
@@ -124,6 +123,14 @@ BONUS = 0x0602F064  # turns the winner's life and the time left into points
 # The hit test no longer marks the round lost when P1 is out, since no hit does any
 # damage after that: mov #2,r2 becomes mov #0,r2.
 P1_OUT = {0x06084930: (0x013CE202, 0x013CE200)}
+# A super combo's finish. Many fighters' own files call it, such as Akuma's for the
+# Raging Demon, so its first 12 bytes jump to ours, which goes on at FINISH_ON.
+FINISH_ON = 0x06028AF4
+FINISH_JUMP = {
+    0x06028AE8: (0x2FE62FD6, 0xD001402B),  # mov.l @(4,pc),r0; jmp @r0
+    0x06028AEC: (0x2FC64F22, 0x00090009),
+    0x06028AF0: (0xDE459085, PARTNER_SLOTS["finish"]),
+}
 # The partner's own voice (EXP-0107). Sound memory has no room for a third voice bank,
 # so a small one goes over the announcer's round numbers, heard only before a round:
 # the partner's sound file without its clips, and a buffer that takes a clip at a time.
@@ -132,6 +139,7 @@ SOUND_FILES, SOUND_SIZES = 0x06047F49, 0x060488A0  # by fighter + 1: name; tone,
 SOUND_ROWS, OWN_ROW = 0x060489E4, 0x14E  # 8 bytes a sound; four that no sound uses
 SOUND_RAM, SOUND_MAP = 0x25A00000, 0x25A00530  # where the third bank's entry goes
 ROUND_CALLS, ROUND_CALLS_END = 0xB656, 0x12C32
+ROUND_1, FIGHT = 0x140, 0x146  # the sounds "Round 1", and "Fight" after the last round
 TONES, SONGS = 0xB660, 0xBA60  # no fighter's have more than 0x3DE and 0xA06 bytes
 CLIPS = 0xC480
 VOICE_BANK, VOICE_CHANNEL, FIRST_VOICE = 3, 2, 0x60  # channel 2 is the announcer's
@@ -603,6 +611,10 @@ def small(update: int) -> tuple[bytes, dict[str, int]]:
     a.const(1 << 16 | 2, 2)
     a.cmp_eq(2, 0)
     a.branch("bf", "over")
+    a.op(0x8512)  # mov.w @(4,r1),r0: 2 is the fight, 3 the win quote, 4 the map
+    a.mov_imm(2, 2)
+    a.op(0x3027)  # cmp/gt r2,r0
+    a.branch("bt", "over")
     jump(a, drawing.FINISH)
     a.label("over")
     a.push_pr()
@@ -1127,7 +1139,32 @@ def voices(a: Code, partner: int) -> None:
     a.label("voice")  # r4 is the slot, r5 its side, r6 the sound
     a.const(THIRD, 0)
     a.cmp_eq(0, 4)
+    a.branch("bt", "partners")
+    a.tst(4, 4)
     a.branch("bf", "say")
+    a.mov(6, 0)
+    a.const(ROUND_1, 1)
+    a.op(0x3018)  # sub r1,r0
+    a.op(0x8800 | FIGHT - ROUND_1)
+    a.branch("bt", "fight_call")
+    a.mov_imm(FIGHT - ROUND_1, 1)
+    a.cmp_hs(1, 0)
+    a.branch("bt", "say")
+    a.push_pr()
+    a.push(4, 5, 6)
+    a.call("calls_back")
+    a.pull(6, 5, 4)
+    a.pop_pr()
+    a.mov_imm(1, 0)  # the partner is silent until "Fight"
+    a.branch("bra", "hush")
+    a.nop()
+    a.label("fight_call")
+    a.mov_imm(0, 0)
+    a.label("hush")
+    a.const("hushed", 1)
+    a.branch("bra", "say")
+    a.mov_l_store(0, 1)
+    a.label("partners")
     a.mov(6, 0)
     a.add_imm(-FIRST_VOICE, 0)
     a.mov_imm(64, 1)
@@ -1170,7 +1207,12 @@ def voices(a: Code, partner: int) -> None:
     a.add(8, 9)  # the songs
     a.op(0x84B1)  # mov.b @(1,r11),r0
     a.op(0x88FF)  # cmp/eq #-1,r0
-    a.branch("bf", "has_voice")
+    a.branch("bt", "no_voice")
+    a.const("hushed", 1)
+    a.mov_l_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "has_voice")
+    a.label("no_voice")
     a.const(OWN_ROW + 6, 6)  # a stock row that is silent
     a.pop_pr()
     a.rts()
@@ -1423,17 +1465,25 @@ def voices(a: Code, partner: int) -> None:
     a.rts()
     a.nop()
 
-    a.label("announcer")  # between rounds: keep the round calls, or put them back
-    a.push_pr()
-    a.const(SOUND_RAM + ROUND_CALLS, 4)
-    a.const(ANNOUNCER, 5)
+    # The partner may speak between a round's setup and its call, so the calls are kept
+    # at the setup, before the bank is first there, and put back only when one is asked.
+    a.label("keep_calls")
     a.const("clips", 1)
     a.mov_l_load(1, 0)
     a.tst(0, 0)
-    a.branch("bt", "announcer_copy")
-    a.mov(4, 0)
-    a.mov(5, 4)
-    a.mov(0, 5)
+    a.branch("bf", "announcer_done")
+    a.const(SOUND_RAM + ROUND_CALLS, 4)
+    a.const(ANNOUNCER, 5)
+    a.branch("bra", "announcer_copy")
+    a.push_pr()
+    a.label("calls_back")
+    a.const("clips", 1)
+    a.mov_l_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "announcer_done")
+    a.push_pr()
+    a.const(ANNOUNCER, 4)
+    a.const(SOUND_RAM + ROUND_CALLS, 5)
     a.mov_imm(0, 0)
     a.mov_l_store(0, 1)
     a.op(0x1106)
@@ -1442,9 +1492,12 @@ def voices(a: Code, partner: int) -> None:
     a.const((ROUND_CALLS_END - ROUND_CALLS) // 2, 6)
     a.call("words")
     a.pop_pr()
+    a.label("announcer_done")
     a.rts()
     a.nop()
     a.flush()
+    a.label("hushed")  # from a round's call until "Fight"
+    a.long(0)
     a.label("clips")  # bank is there; end of the last clip; last row; clips asked for
     a.data(bytes(16 + 2 * 16))  # two clips: from, to, bytes left, key
     a.label("sound_map")
@@ -1517,7 +1570,7 @@ def own_life(a: Code, partner: int) -> None:
 
     # A super combo's finish hides the stage until the next round, so it must wait for
     # the knockout that ends this one: P2's, or the second partner's.
-    for name, stock in (("finish", 0x06028AE8), ("throw_finish", 0x06028B86)):
+    for name in ("finish", "throw_finish"):
         a.label(name)
         a.const(P2 + LIFE, 1)
         a.op(0x6011)  # mov.w @r1,r0
@@ -1529,7 +1582,16 @@ def own_life(a: Code, partner: int) -> None:
             a.op(0x4011)
             a.branch("bt", f"{name}_skipped")
         a.label(f"{name}_shown")
-        jump(a, stock)
+        if name == "finish":  # what the jump replaced
+            a.push(14, 13, 12)
+            a.push_pr()
+            a.const(G, 14)
+            a.const(FINISH_ON, 3)
+            a.mov_imm(0x54, 0)
+            a.op(0x432B)  # jmp @r3
+            a.add(0, 0)  # 0xA8
+        else:
+            jump(a, 0x06028B86)
         a.label(f"{name}_skipped")
         a.rts()
         a.mov_imm(0, 0)
@@ -1918,7 +1980,7 @@ def extra(
         a.label(name)
         if partner is not None and name == "uninstall":
             a.push_pr()
-            a.call("announcer")
+            a.call("calls_back")
             a.pop_pr()
         a.const("hooks", 4)
         a.const(len(hooks), 6)
@@ -1938,7 +2000,7 @@ def extra(
     a.label("restart")
     a.push_pr()
     if partner is not None:
-        a.call("announcer")
+        a.call("keep_calls")
     a.const(base.TABLE, 4)
     a.const(base.OWN, 5)
     longs(a, base.TABLE_LONGS)
@@ -2120,7 +2182,7 @@ def payload_code(
     if partner is not None:
         for at, (stock, name) in PARTNER_HOOKS.items():
             hooks[at] = (stock, (PARTNER_SLOTS | PARTNER_LISTS)[name])
-        hooks |= P1_OUT | SPEECH
+        hooks |= P1_OUT | FINISH_JUMP | SPEECH
     if label is not None:
         hooks[0x0602EEE0] = (0x060430F4, label)
     if talk:

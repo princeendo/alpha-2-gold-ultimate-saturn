@@ -358,8 +358,18 @@ def test_the_finish_shows_only_when_the_round_ends(
     cpu = Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, memory)
     cpu.pr = 0x06000000
     slot = mode.PARTNER_SLOTS[routine]
-    stock = next(old for old, name in mode.PARTNER_HOOKS.values() if name == routine)
-    assert cpu.run(slot) == (stock if shown else 0x06000000)
+    cpu.r[14], cpu.r[15] = 0x0604F984, 0x06001000
+    if routine == "throw_finish":
+        assert cpu.run(slot) == (0x06028B86 if shown else 0x06000000)
+        return
+    # The routine itself jumps to ours, so that every fighter's own file is covered.
+    jump = struct.pack(">3I", *(new for _, new in mode.FINISH_JUMP.values()))
+    first = Cpu(jump, 0x06028AE8)
+    assert first.run(0x06028AE8) == slot
+    assert cpu.run(slot) == (mode.FINISH_ON if shown else 0x06000000)
+    if shown:  # with what the first 12 bytes did
+        assert (cpu.r[0], cpu.r[14], cpu.r[15]) == (0xA8, mode.G, 0x06001000 - 16)
+        assert cpu.stack[0x06001000 - 4] == 0x0604F984
 
 
 @pytest.mark.parametrize(("p1", "third"), [(5, 5), (-1, 5), (5, -1)])
@@ -637,11 +647,13 @@ def voice_cpu() -> Live:
     return Live(mode.extra(hooks, bytes(64 * 31), KEN), mode.EXTRA, memory)
 
 
-def say(cpu: Live, slot: int, sound: int, entry: str = "voice_a") -> int:
+def say(
+    cpu: Live, slot: int, sound: int, entry: str = "voice_a", limit: int = 60000
+) -> int:
     cpu.r = list(range(16))
     cpu.r[4], cpu.r[6], cpu.r[15] = slot, sound, 0x06010000
     at = mode.PARTNER_SLOTS[entry]
-    assert cpu.run(at, limit=60000) == mode.SAY[entry]
+    assert cpu.run(at, limit=limit) == mode.SAY[entry]
     assert cpu.r[4] == slot and cpu.r[8:15] == list(range(8, 15))
     assert cpu.r[15] == 0x06010000 - 16  # what the stock routine has pushed by then
     assert cpu.bytes(cpu.r[15] + 4, 4) == struct.pack(">I", cpu.r[6])
@@ -692,24 +704,59 @@ def test_a_sound_the_partner_does_not_have_is_silent() -> None:
     assert mode.SOUND_MAP not in cpu.stores
 
 
-def test_the_round_calls_come_back() -> None:
+def test_the_round_calls_are_there_whenever_one_is_asked_for() -> None:
     cpu = voice_cpu()
     at, size = mode.SOUND_RAM + mode.ROUND_CALLS, 0x75DC
     assert size == mode.ROUND_CALLS_END - mode.ROUND_CALLS
     stock = cpu.bytes(at, size)
-    for _ in range(2):  # a round's setup, and the partner's voice in that round
-        run_setup(cpu)
-        assert cpu.bytes(at, size) == stock
-        say(cpu, mode.THIRD, 0x60)
+    for sound in (mode.ROUND_1, mode.FIGHT - 1):
+        keep_calls(cpu)
+        say(cpu, mode.THIRD, 0x60)  # after the setup: behind the opponent's line
         assert cpu.bytes(at, size) != stock
-    run_setup(cpu)
+        keep_calls(cpu)  # a setup with the partner's bank there keeps the first copy
+        assert say(cpu, 0, sound, limit=200000) == sound
+        assert cpu.bytes(at, size) == stock
+        # Nor does the partner speak over it.
+        assert say(cpu, mode.THIRD, 0x60) == mode.OWN_ROW + 6
+        assert cpu.bytes(at, size) == stock
+        assert say(cpu, 0, mode.FIGHT) == mode.FIGHT
+        assert say(cpu, mode.THIRD, 0x60) != mode.OWN_ROW + 6
+    cpu.r[15], cpu.pr = 0x06010000, 0x06020000
+    cpu.run(mode.SLOTS["uninstall"], limit=200000)
     assert cpu.bytes(at, size) == stock
 
 
-def run_setup(cpu: Live) -> None:
-    """The start of ``uninstall``, which a round's setup also runs."""
+def keep_calls(cpu: Live) -> None:
+    """The start of ``restart``, a round's setup."""
+    cpu.r[9], cpu.r[15], cpu.pr = mode.THIRD, 0x06010000, 0x06020000
+    # It goes on to the function tables, which this memory does not have.
+    with pytest.raises(AssertionError, match=f"unmapped {mode.base.TABLE:08X}"):
+        cpu.run(mode.SLOTS["restart"], limit=200000)
+
+
+@pytest.mark.parametrize(
+    ("major", "step", "minor", "over"),
+    [
+        (1, 2, 0, 0),
+        (1, 2, 1, 0),
+        (1, 2, 2, 0),
+        (1, 2, 3, 1),
+        (1, 2, 4, 1),
+        (4, 0, 2, 1),
+    ],
+)
+def test_the_mode_ends_before_the_win_quote(
+    major: int, step: int, minor: int, over: int
+) -> None:
+    code, at = mode.small(0)
+    memory: dict[int, int] = {}
+    poke(memory, mode.MAJOR, struct.pack(">3H", major, step, minor))
+    cpu = Cpu(code, mode.base.STUB, memory)
     cpu.r[15], cpu.pr = 0x06010000, 0x06020000
-    cpu.run(mode.SLOTS["uninstall"], limit=200000)
+    ended: list[int] = []
+    cpu.stubs[mode.SLOTS["uninstall"]] = lambda cpu: ended.append(1)
+    cpu.run(at["leave"])
+    assert len(ended) == over
 
 
 def test_the_jumps_to_the_partners_voice() -> None:

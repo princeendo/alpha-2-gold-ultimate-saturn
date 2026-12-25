@@ -4314,3 +4314,12 @@ two backdrops, and the pixels that differ between them are the backdrop.
 0.7.0. All seven patches gave their recorded disc from a fresh copy
 ([EXP-0109](research/experiments/EXP-0109/README.md)). Colin asked to publish them as
 history. They are pre-releases, since the project is still being tested on hardware.
+
+## 2026-12-24 — The faults of the 0.7.0 console run (DRA-015, REL-010)
+
+The partner's voices replaced the announcer's round numbers until the next round's setup,
+but with an opening line the partner's entrance comes between that setup and "Round 1".
+Ken has no voice in his entrance, so testing with him alone hid it. The numbers now come
+back when a round call is asked for. The partner was also drawn over the win quote, and
+the wait for a super combo's finish missed the fighters' files that call it themselves
+([EXP-0110](research/experiments/EXP-0110/README.md)). A 0.7.1 test disc has the fixes.

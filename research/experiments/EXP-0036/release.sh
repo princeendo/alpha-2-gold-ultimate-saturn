@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Release candidates: 0.1.0 (REL-001, the default), 0.2.0 (REL-003, EXP-0085),
 # 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and the test discs 0.5.0
-# (REL-006, EXP-0102), 0.6.0 (REL-007, EXP-0104) and 0.7.0 (REL-008, EXP-0108).
-# EXP-0105 changed the partner code of 0.5.0 and 0.6.0, so their build stage works only
-# from their own commits (f5795c7, 79e0ecf). The other stages work from here (EXP-0109).
+# (REL-006, EXP-0102), 0.6.0 (REL-007, EXP-0104), 0.7.0 (REL-008, EXP-0108) and 0.7.1
+# (REL-010, EXP-0110). The partner code has changed since 0.5.0, 0.6.0 and 0.7.0, so
+# their build stage works only from their own commits (f5795c7, 79e0ecf, e5c5f4b). The
+# other stages work from here (EXP-0109).
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
@@ -53,6 +54,12 @@ case "$version" in
         options=(--cammy-demo final --colours on --dramatic talk)
         target=a8cbb596ccf8a337849aa8ad7b8258b1a306fb9c2d76f7c35667bf21c74e38a5
         zip_hash=1028843a3f7ec6a392d8ace575004de29178b8f67625a3d1bfd6f1575d06526e
+        ;;
+    0.7.1)
+        exp=EXP-0110
+        options=(--cammy-demo final --colours on --dramatic talk)
+        target=201f5872daa610f3951be56d0f2c053b3a033900806ff9f4989d3b8460d1ae08
+        zip_hash=PENDING # not packaged
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;
 esac
