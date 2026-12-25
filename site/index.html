@@ -29,7 +29,7 @@
         />
         <p class="title-ultimate">Ultimate</p>
         <p class="title-sub">
-          Sega Saturn Patch &middot; In Testing &middot; v0.7.0 Test Disc
+          Sega Saturn Patch &middot; In Testing &middot; v0.7.0 Pre-Release
         </p>
       </div>
     </header>
@@ -59,10 +59,10 @@
             <li><strong>Cammy unlocked on boot</strong> with her full Arcade story, Shin Akuma, Dhalsim rival, and a new 4-panel ending.</li>
             <li><strong>Classic SSFII Cammy</strong> (green suit, red beret, no super meter, no air guard) plus 12 costume colours.</li>
             <li><strong>Zangief’s 6-pose jab</strong> (4 MiB), <strong>Rose’s mirror SFX</strong> (no cart), and <strong>Gen’s arcade BGM</strong> option.</li>
-            <li><strong>Dramatic Battle</strong> for the 4 MiB RAM cart, a mode Saturn Gold never had. <strong>Still in testing</strong>: it’s being held back until it’s right on a real Saturn.</li>
+            <li><strong>Dramatic Battle</strong> for the 4 MiB RAM cart, a mode Saturn Gold never had. <strong>Still in testing</strong>: try it in the pre-releases, but expect faults until it’s right on a real Saturn.</li>
           </ul>
           <div class="btn-row">
-            <a class="arcade-btn arcade-btn-gold" href="#patch">Patch Status</a>
+            <a class="arcade-btn arcade-btn-gold" href="#patch">Get the Patch</a>
             <a
               class="arcade-btn arcade-btn-blue"
               href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn"
@@ -99,14 +99,14 @@
             </video>
           </div>
           <figcaption class="caption">
-            Ryu and Ken fighting together in the v0.7.0 test disc’s 8-fight Dramatic Battle course.
+            Ryu and Ken fighting together in v0.7.0’s 8-fight Dramatic Battle course.
           </figcaption>
         </figure>
       </section>
 
       <div class="legend" aria-label="Build tags">
-        <span><span class="tag tag-v04">v0.4.0</span> In the packaged patch, not published yet</span>
-        <span><span class="tag tag-v05">v0.7.0 Test</span> On the private test disc, no patch yet</span>
+        <span><span class="tag tag-v04">v0.4.0</span> In v0.4.0 and later</span>
+        <span><span class="tag tag-v05">v0.7.0 Test</span> New or fixed in v0.7.0</span>
         <span><span class="tag tag-opt">Optional ROM</span> Local build flag (copyrighted audio)</span>
       </div>
 
@@ -312,7 +312,7 @@
         <div class="saturn-box saturn-box-tight mt-md">
           <h3>What the First Console Run Changed</h3>
           <p>
-            The 0.6.0 test disc was played on a real Saturn on 24 December 2026. The mode ran, a loss
+            v0.6.0 was played on a real Saturn on 24 December 2026. The mode ran, a loss
             and a continue with new fighters worked, and its eight fights led to the right ending. It
             also turned up faults, now fixed in 0.7.0 and rechecked in Mednafen only:
           </p>
@@ -343,7 +343,7 @@
           Arcade/Training (or pick the new <code>CAMMY</code> row in Versus). Press Start a
           <strong>third time</strong> on M. Bison—or once on her Versus row—for
           <strong>Classic SSFII Cammy</strong>: red beret, no super meter, and no air guard.
-          On the v0.7.0 test disc, Start keeps cycling cleanly through both Bisons and both Cammys.
+          In v0.7.0, Start keeps cycling cleanly through both Bisons and both Cammys.
         </p>
 
         <!-- Player Select themed 12-costume viewer with real Saturn 6-button pad -->
@@ -501,8 +501,8 @@
           ending tables, which crashed the game if you forced her into Arcade. Now her fights play
           each stage’s own music (all 16 stages), Dhalsim is her mid-boss rival (removed from her
           normal course rows, matching stock fighters), Shin Akuma works under the stock rules, and
-          clearing Arcade shows a brand-new four-panel ending in whichever costume you picked. The v0.7.0
-          test disc holds each ending message for about 6 seconds instead of 3, so there’s time to read it.
+          clearing Arcade shows a brand-new four-panel ending in whichever costume you picked. v0.7.0
+          holds each ending message for about 6 seconds instead of 3, so there’s time to read it.
         </p>
 
         <div class="three-col">
@@ -763,13 +763,11 @@
 
         <div class="two-col">
           <div class="saturn-box">
-            <h3>Applying v0.4.0 (xdelta3)</h3>
+            <h3>Applying a Patch (xdelta3)</h3>
             <p style="font-size: 0.9rem; margin-top: 0;">
-              <strong>Not published yet.</strong> There’s no patch to download today. These are the steps
-              and hashes for the packaged v0.4.0 candidate.
-            </p>
-            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0;">
-              Requires an untouched <em>Street Fighter Collection (USA), Disc 2</em> (<code>T-1222H V1.000</code>):
+              Every version is a <a href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/releases" target="_blank" rel="noopener">pre-release on GitHub</a>,
+              for testing. Each one needs an untouched <em>Street Fighter Collection (USA), Disc 2</em>
+              (<code>T-1222H V1.000</code>), not an earlier patched version:
             </p>
             <ul class="clean-list">
               <li><strong>Track 1 (472,573,248 B):</strong><br /><span class="hash">75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9</span></li>
@@ -778,8 +776,9 @@
             <pre class="code-box">xdelta3 -d -s "Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
   alpha_2_gold_ultimate.Track1.xdelta "Track 1 patched.bin"</pre>
             <p style="font-size: 0.9rem;">
-              <strong>Expected Track 1 (482,811,504 B):</strong><br />
-              <span class="hash">d1b778ab7b093dcd99ee566be905e88523f9db1c5cd7c4c897759f2b3b915078</span>
+              <strong>Expected Track 1 for v0.7.0 (482,818,560 B):</strong><br />
+              <span class="hash">a8cbb596ccf8a337849aa8ad7b8258b1a306fb9c2d76f7c35667bf21c74e38a5</span><br />
+              The other versions’ hashes are in their release notes.
             </p>
             <p style="font-size: 0.82rem; color: var(--text-dim);">
               Always check the SHA-256 hash—xdelta3 can leave a partial file behind if the source doesn’t match.
@@ -791,11 +790,11 @@
             <h3>What’s Tested (and What Isn’t)</h3>
             <ul class="clean-list">
               <li><strong>Mednafen 1.32.1 (v0.4.0):</strong> Dramatic Battle (no cart, 1 MiB, 4 MiB), cold-boot Cammy, Classic Cammy (P1 &amp; P2), all 12 colours, all 4 ending panels, Gen Music, Zangief jab, and Rose SFX all pass with zero SH-2 exceptions.</li>
-              <li><strong>Mednafen 1.32.1 (v0.7.0 test disc):</strong> All eight Dramatic Battle fights were won. The other modes are being rechecked.</li>
-              <li><strong>Real Saturn (v0.6.0 test disc):</strong> Dramatic Battle ran start to finish, and Cammy’s ending and Classic colours worked. The faults found are listed under <a href="#dramatic">Dramatic Battle</a>. By eye and ear, no capture.</li>
+              <li><strong>Mednafen 1.32.1 (v0.7.0):</strong> All eight Dramatic Battle fights were won, and the other modes passed their checks again, from no cart to 4 MiB.</li>
+              <li><strong>Real Saturn (v0.6.0):</strong> Dramatic Battle ran start to finish, and Cammy’s ending and Classic colours worked. The faults found are listed under <a href="#dramatic">Dramatic Battle</a>. By eye and ear, no capture.</li>
               <li><strong>Real Saturn (v0.1.0):</strong> Passed on an NTSC-J Saturn with Satiator, by eye and ear (no capture).</li>
-              <li><strong>Still open:</strong> Neither v0.4.0 nor v0.7.0 has been run on physical hardware yet. Of the partners’ voices, only Ken’s has been matched to a recording.</li>
-              <li><strong>Known limits:</strong> Cammy and alternate forms lack CPU AI scripts (their Dramatic Battle partner mirrors pad 1 until pad 2 joins); the glove corner in Cammy’s VS/WINNER portrait stays red across colours; each opponent has one opening line.</li>
+              <li><strong>Still open:</strong> v0.7.0 hasn’t been run on physical hardware yet, and neither have v0.2.0 to v0.5.0. Of the partners’ voices, only Ken’s has been matched to a recording.</li>
+              <li><strong>Known limits:</strong> Cammy and alternate forms lack CPU AI scripts (their Dramatic Battle partner mirrors pad 1 until pad 2 joins); the glove corner in Cammy’s VS/WINNER portrait stays red across colours; the score ranking shows Classic Cammy in blue; each opponent has one opening line.</li>
             </ul>
             <div class="btn-row">
               <a

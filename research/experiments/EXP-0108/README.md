@@ -1,8 +1,8 @@
 # EXP-0108 — A 0.7.0 test disc
 
 Task: REL-008
-Status: IN_PROGRESS (the emulator checks are running)
-Confidence: pending. Not run on a console.
+Status: DONE
+Confidence: CONFIRMED in Mednafen for the checks below. Not run on a console.
 
 ## Question
 
@@ -29,7 +29,21 @@ A copy went to the homelab on 2026-12-24, in File Browser under
 Mednafen 1.32.1 with `-sound.volume 0`. "Assisted" means the debugger lowered the
 opponent's life.
 
-The results go here when the runs end.
+Every leg passed and none logged an SH-2 exception.
+
+| Check | No cart | 1 MiB | 4 MiB |
+|---|---|---|---|
+| Cammy selection in every mode, cold boot | pass | pass | pass |
+| Arcade as P1, cold boot, assisted clear to the title, then 6,000 attract frames | Classic Cammy; stock Bison | not run | Cammy |
+| Arcade as P2, past Dhalsim, Shin Akuma and Bison to the title | not run | not run | Classic Cammy |
+| Cammy as P2 in Versus, then a mirror, to Quit | pass | not run | pass |
+| Classic mirror, two rounds, Quit | pass | not run | pass |
+| Gen Music, Zangief, Rose and Ryu routes | pass | not run | pass |
+| Dramatic Battle's row (`skip-*`) | dimmed, and the cursor passes over it | the same | lit, and the cursor stops on it |
+| Dramatic Battle from a cold boot, first fight | not offered | not offered | Ryu with Ken, for the showcase clip; no log kept |
+
+The ranking screen after a clear shows Classic Cammy in the first Cammy's blue. 0.4.0 does
+the same (EXP-0097's `classic-extram4`), so it is not new.
 
 ## Not covered
 
