@@ -4273,8 +4273,7 @@ in File Browser, to be fetched from another machine.
 Colin played the 0.6.0 test disc on a Saturn. The mode, continuing and the ending worked,
 and a list of faults came back. Eight are fixed in Mednafen
 ([EXP-0105](research/experiments/EXP-0105/README.md)); most had one cause, that the game
-asks a question of its two slots and the third is not one of them. The partner's voice is
-still P1's.
+asks a question of its two slots and the third is not one of them.
 
 The horizontal lines with Rose and Zangief were not reproduced. The idea that Zangief's
 poses do not fit in the partner's 32 tiles was rejected for his normal moves: the cache
@@ -4284,3 +4283,16 @@ The several Bisons on the select screen are the press count wrapping at six, not
 EXP-0047 and missed in EXP-0062, which looked for stale colours
 ([EXP-0106](research/experiments/EXP-0106/README.md)). Cammy's ending now gives each
 message 5.9 seconds. Her mid-boss at the fourth fight follows the stock rule.
+
+## 2026-12-24 — The partner's own voice (DRA-013)
+
+There is no room in sound memory for a third fighter's voices, but a round's length of
+room is free in the announcer's bank: the round numbers are heard only before a round.
+The partner's clips now go there one at a time from the cartridge, and the numbers are
+put back at the next round's setup ([EXP-0107](research/experiments/EXP-0107/README.md)).
+In a recording, Ken's calls match his clips and not Ryu's. The first plan, to shrink the
+whole bank to three quarters of its sample rate, was not needed.
+
+The assisted course stopped once at a knockout. The driver had given the beaten opponent
+a point of life back in the frame before the game saw the knockout; 0.6.0 stops the same
+way when that is forced. [play.py](research/experiments/EXP-0093/play.py) no longer does it.

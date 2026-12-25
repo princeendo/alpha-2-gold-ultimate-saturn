@@ -79,12 +79,12 @@ PARTNER_SLOTS |= {"life": EXTRA + 36, "judge": EXTRA + 40, "bar": EXTRA + 44}
 PARTNER_SLOTS |= {"name": EXTRA + 48, "bonus": EXTRA + 52, "finish": EXTRA + 56}
 PARTNER_SLOTS |= {"throw_finish": EXTRA + 60, "push": EXTRA + 64}
 PARTNER_SLOTS |= {"both": EXTRA + 68, "one": EXTRA + 72, "history": EXTRA + 76}
-PARTNER_SLOTS |= {"shade": EXTRA + 80}
+PARTNER_SLOTS |= {"shade": EXTRA + 80, "voice_a": EXTRA + 84, "voice_b": EXTRA + 88}
 # Lists of routines for objects, one a kind: how many, and where the stock list is.
 # The first two are copied to the stack before use, the others read in place.
 KINDS = {"objects": (176, 0x060425B4), "others": (36, 0x06042874)}
 KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
-SHOTS = EXTRA + 84
+SHOTS = EXTRA + 92
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
@@ -124,6 +124,28 @@ BONUS = 0x0602F064  # turns the winner's life and the time left into points
 # The hit test no longer marks the round lost when P1 is out, since no hit does any
 # damage after that: mov #2,r2 becomes mov #0,r2.
 P1_OUT = {0x06084930: (0x013CE202, 0x013CE200)}
+# The partner's own voice (EXP-0107). Sound memory has no room for a third voice bank,
+# so a small one goes over the announcer's round numbers, heard only before a round:
+# the partner's sound file without its clips, and a buffer that takes a clip at a time.
+VOICES, ANNOUNCER = 0x02540000, 0x02560000  # that file, and what the bank covers
+SOUND_FILES, SOUND_SIZES = 0x06047F49, 0x060488A0  # by fighter + 1: name; tone, songs
+SOUND_ROWS, OWN_ROW = 0x060489E4, 0x14E  # 8 bytes a sound; four that no sound uses
+SOUND_RAM, SOUND_MAP = 0x25A00000, 0x25A00530  # where the third bank's entry goes
+ROUND_CALLS, ROUND_CALLS_END = 0xB656, 0x12C32
+TONES, SONGS = 0xB660, 0xBA60  # no fighter's have more than 0x3DE and 0xA06 bytes
+CLIPS = 0xC480
+VOICE_BANK, VOICE_CHANNEL, FIRST_VOICE = 3, 2, 0x60  # channel 2 is the announcer's
+CHUNK = 1024  # bytes of a clip a frame, some three times what is played in one
+# The two routines that play a sound for a slot jump to ours, which goes on at SAY.
+SAY = {"voice_a": 0x0601916C, "voice_b": 0x0601911E}
+SPEECH = {
+    0x06019160: (0x2FE62448, 0xD001402B),  # mov.l @(4,pc),r0; jmp @r0
+    0x06019164: (0x4F227FF8, 0x00090009),
+    0x06019168: (0x2F521F61, PARTNER_SLOTS["voice_a"]),
+    0x06019110: (0x6EF62448, 0x6EF6D001),
+    0x06019114: (0x2FE64F22, 0x402B0009),
+    0x06019118: (0x7FF82F52, PARTNER_SLOTS["voice_b"]),
+}
 NAME_ROWS, NAME_IMAGES = 0x0604C844, 0x0604C7A4  # by fighter; two longs a row
 UNPACK_NAME, NAME_BUFFER, SPRITE = 0x06010B24, 0x06002000, 0x06010AB0
 HUD_SHOWN = 0x06063250  # set when the bars were updated, cleared once drawn
@@ -758,6 +780,14 @@ def prepare_partner(a: Code, partner: int) -> None:
     a.call("partner_file")
     a.const(CELLS, 5)
     a.call(LOADER)
+    who(a, partner, 4)
+    a.add_imm(1, 4)
+    a.op(0x4408)  # shll2 r4
+    a.op(0x4408)
+    a.const(SOUND_FILES, 0)
+    a.add(0, 4)
+    a.const(VOICES, 5)
+    a.call(LOADER)
     for slot, first in ((P1, 0), (P2, P2_FILES)):
         a.const(slot + FIGHTER, 1)
         a.mov_b_load(1, 0)
@@ -1035,6 +1065,11 @@ def supers(a: Code, one: int) -> None:
     jump(a, base.UPDATE)
 
     a.label("one")  # in place of the third's; r4 is it
+    a.push_pr()
+    a.push(4)
+    a.call("stream")
+    a.pull(4)
+    a.pop_pr()
     a.const("lent", 7)
     a.op(0x8471)  # mov.b @(1,r7),r0
     a.tst(0, 0)
@@ -1079,6 +1114,344 @@ def supers(a: Code, one: int) -> None:
     a.long(0)
     a.label("places")
     a.data(bytes(32 * 8))
+
+
+def voices(a: Code, partner: int) -> None:
+    """The partner's voice, from their own sound file."""
+    a.label("voice_b")
+    a.const(SAY["voice_b"], 7)
+    a.branch("bra", "voice")
+    a.nop()
+    a.label("voice_a")
+    a.const(SAY["voice_a"], 7)
+    a.label("voice")  # r4 is the slot, r5 its side, r6 the sound
+    a.const(THIRD, 0)
+    a.cmp_eq(0, 4)
+    a.branch("bf", "say")
+    a.mov(6, 0)
+    a.add_imm(-FIRST_VOICE, 0)
+    a.mov_imm(64, 1)
+    a.cmp_hs(1, 0)
+    a.branch("bt", "say")
+    a.push_pr()
+    a.push(4, 5, 7, 8, 9, 10, 11, 12, 13, 14)
+    a.call("speak")
+    a.pull(14, 13, 12, 11, 10, 9, 8, 7, 5, 4)
+    a.pop_pr()
+    a.label("say")  # what the jump replaced
+    a.push(14)
+    a.push_pr()
+    a.add_imm(-8, 15)
+    a.op(0x2F52)  # mov.l r5,@r15
+    a.op(0x1F61)  # mov.l r6,@(4,r15)
+    a.op(0x472B)  # jmp @r7
+    a.tst(4, 4)
+
+    a.label("speak")  # r6 = a sound for the partner's voice r0
+    a.push_pr()
+    a.const(VOICES, 8)
+    who(a, partner, 1)
+    a.add_imm(1, 1)
+    a.op(0x4108)  # shll2 r1
+    a.const(SOUND_SIZES, 2)
+    a.add(2, 1)
+    a.mov_l_load(1, 1)
+    a.mov_l_load(1, 9, post=True)
+    a.mov_l_load(1, 10)
+    a.const(0x7FF, 11)  # the rows start the next sector of the file
+    a.add(9, 11)
+    a.add(10, 11)
+    a.const(0xFFFFF800, 1)
+    a.op(0x2B19)  # and r1,r11
+    a.add(8, 11)
+    a.op(0x4008)  # shll2 r0
+    a.add(0, 0)
+    a.add(0, 11)
+    a.add(8, 9)  # the songs
+    a.op(0x84B1)  # mov.b @(1,r11),r0
+    a.op(0x88FF)  # cmp/eq #-1,r0
+    a.branch("bf", "has_voice")
+    a.const(OWN_ROW + 6, 6)  # a stock row that is silent
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("has_voice")
+    a.const("clips", 12)
+    a.mov_l_load(12, 0)
+    a.tst(0, 0)
+    a.branch("bf", "bank_there")
+    a.mov(8, 4)
+    a.const(SOUND_RAM + TONES, 5)
+    a.const((SONGS - TONES) // 2, 6)
+    a.call("words")
+    a.mov(9, 4)
+    a.const(SOUND_RAM + SONGS, 5)
+    a.mov(10, 6)
+    a.op(0x4601)  # shlr r6
+    a.call("words")
+    a.const("sound_map", 4)
+    a.const(SOUND_MAP, 5)
+    a.mov_imm(10, 6)
+    a.call("words")
+    a.mov_imm(1, 0)
+    a.mov_l_store(0, 12)
+    a.const(CLIPS, 0)
+    a.op(0x1C01)  # mov.l r0,@(4,r12)
+    a.label("bank_there")
+    a.mov_imm(0, 0)
+    a.op(0x1C03)  # no clips yet: their number, what is left of each, their keys
+    a.op(0x1C06)
+    a.op(0x1C0A)
+    a.mov_imm(-1, 0)
+    a.op(0x1C07)
+    a.op(0x1C0B)
+    a.op(0x84B3)  # mov.b @(3,r11),r0: the song
+    a.extu_b(0, 0)
+    a.op(0x4008)
+    a.add(9, 0)
+    a.op(0x8502)  # mov.w @(4,r0),r0: the low half of where it is
+    a.op(0x600D)  # extu.w r0,r0
+    a.mov(0, 13)
+    a.add(9, 13)
+    a.op(0x85D2)  # mov.w @(4,r13),r0: to its events
+    a.op(0x600D)
+    a.add(0, 13)
+    a.const(SOUND_RAM + SONGS, 14)
+    a.add(13, 14)
+    a.op(0x3E98)  # sub r9,r14
+    a.mov_imm(0, 10)
+
+    a.label("event")
+    a.mov_b_load(13, 0)
+    a.op(0xC880)  # tst #0x80,r0
+    a.branch("bt", "note")
+    a.op(0x8883)  # cmp/eq #0x83,r0
+    a.branch("bt", "song_read")
+    a.op(0xC9F0)  # and #0xF0,r0
+    a.op(0x4001)  # shlr r0, for compares with a signed byte
+    a.mov(0, 2)
+    a.op(0x8840)
+    a.branch("bt/s", "event_done")
+    a.mov_imm(1, 1)
+    a.op(0x8850)
+    a.branch("bt/s", "event_done")
+    a.mov_imm(4, 1)
+    a.op(0x84D1)  # mov.b @(1,r13),r0
+    a.mov(0, 3)
+    a.mov(2, 0)
+    a.op(0x8858)
+    a.branch("bf", "not_control")
+    a.mov(3, 0)
+    a.op(0x8820)
+    a.branch("bf", "event_done")
+    a.mov_imm(VOICE_BANK, 0)
+    a.op(0x80E2)  # mov.b r0,@(2,r14)
+    a.branch("bra", "event_done")
+    a.nop()
+    a.label("not_control")
+    a.op(0x8860)
+    a.branch("bf/s", "event_done")
+    a.mov_imm(3, 1)
+    a.mov(3, 10)  # the tone
+    a.label("event_done")
+    a.add(1, 13)
+    a.branch("bra", "event")
+    a.add(1, 14)
+    a.label("note")
+    a.op(0x84D1)
+    a.mov(0, 2)
+    a.call("clip")
+    a.branch("bra", "event_done")
+    a.mov_imm(5, 1)
+    a.label("song_read")
+
+    a.call("stream")
+    a.op(0x50C2)  # mov.l @(8,r12),r0: the last row used
+    a.add_imm(1, 0)
+    a.op(0xC903)  # and #3,r0
+    a.op(0x1C02)
+    a.const(OWN_ROW, 6)
+    a.add(0, 6)
+    a.mov(6, 1)
+    a.op(0x4108)
+    a.add(1, 1)
+    a.const(SOUND_ROWS, 2)
+    a.add(2, 1)
+    a.mov_imm(VOICE_CHANNEL, 0)
+    a.op(0x8110)  # mov.w r0,@r1
+    a.mov_imm(VOICE_BANK, 0)
+    a.op(0x8012)  # mov.b r0,@(2,r1)
+    a.op(0x84B3)
+    a.op(0x8013)
+    a.op(0x85B2)  # mov.w @(4,r11),r0: priority and volume
+    a.op(0x8112)
+    a.mov_imm(0, 0)
+    a.op(0x8113)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+
+    a.label("clip")  # find room for the clip of tone r10's key r2
+    for key in (7, 11):
+        a.op(0x50C0 | key)  # mov.l @(4*key,r12),r0
+        a.cmp_eq(2, 0)
+        a.branch("bt", "clip_done")
+    a.op(0x50C3)  # mov.l @(12,r12),r0
+    a.op(0x8802)
+    a.branch("bt", "clip_done")
+    a.mov(0, 7)
+    a.add_imm(1, 0)
+    a.op(0x1C03)
+    a.op(0x4708)  # shll2 r7
+    a.op(0x4708)
+    a.add(12, 7)
+    a.add_imm(16, 7)
+    a.op(0x1723)  # mov.l r2,@(12,r7)
+    a.mov(10, 1)
+    a.add(1, 1)
+    a.add(8, 1)
+    a.op(0x8514)  # mov.w @(8,r1),r0
+    a.op(0x600D)
+    a.mov(8, 3)
+    a.add(0, 3)
+    a.op(0x8432)  # mov.b @(2,r3),r0: how many layers, less one
+    a.mov(0, 4)
+    a.add_imm(1, 4)
+    a.add_imm(4, 3)
+    a.label("layer")
+    a.mov_b_load(3, 0)
+    a.op(0x3207)  # cmp/gt r0,r2
+    a.branch("bt", "low_enough")
+    a.cmp_eq(0, 2)
+    a.branch("bf", "next_layer")
+    a.label("low_enough")
+    a.op(0x8431)
+    a.op(0x3023)  # cmp/ge r2,r0
+    a.branch("bt", "layer_found")
+    a.label("next_layer")
+    a.dt(4)
+    a.branch("bf/s", "layer")
+    a.add_imm(32, 3)
+    a.label("clip_done")
+    a.rts()
+    a.nop()
+    a.label("layer_found")
+    a.op(0x8534)  # mov.w @(8,r3),r0: its last sample
+    a.op(0x600D)
+    a.add_imm(3, 0)
+    a.op(0x4001)  # shlr r0, and back: whole words
+    a.add(0, 0)
+    a.mov(0, 5)
+    a.op(0x1702)  # mov.l r0,@(8,r7)
+    a.op(0x51C1)  # mov.l @(4,r12),r1: where the last clip ended
+    a.add(1, 0)
+    a.const(ROUND_CALLS_END, 4)
+    a.op(0x3047)  # cmp/gt r4,r0
+    a.branch("bf", "clip_fits")
+    a.const(CLIPS, 1)
+    a.label("clip_fits")
+    a.add(1, 5)
+    a.op(0x1C51)
+    a.const(SOUND_RAM, 0)
+    a.add(1, 0)
+    a.op(0x1701)
+    a.const(TONES, 0)
+    a.op(0x3108)  # sub r0,r1: the clip's place from the bank's start
+    a.const(SOUND_RAM + TONES, 6)
+    a.add(3, 6)
+    a.op(0x3688)  # sub r8,r6: the layer in sound memory
+    a.op(0x8531)  # mov.w @(2,r3),r0
+    a.mov(0, 4)
+    a.op(0xC90F)  # and #15,r0
+    a.op(0x4028)  # shll16 r0
+    a.mov(0, 5)
+    a.op(0x8532)
+    a.op(0x600D)
+    a.add(5, 0)
+    a.add(8, 0)
+    a.op(0x1700)
+    a.mov_imm(-16, 0)
+    a.op(0x2409)  # and r0,r4
+    a.mov(1, 0)
+    a.op(0x4029)  # shlr16 r0
+    a.or_(4, 0)
+    a.op(0x8161)
+    a.mov(1, 0)
+    a.op(0x8162)
+    a.rts()
+    a.nop()
+    a.flush()
+
+    a.label("stream")  # each frame, the next piece of the clips being loaded
+    a.push_pr()
+    a.push(8, 9)
+    a.const("clips", 8)
+    a.add_imm(16, 8)
+    a.mov_imm(2, 9)
+    a.label("stream_clip")
+    a.op(0x5082)  # mov.l @(8,r8),r0: bytes left
+    a.tst(0, 0)
+    a.branch("bt", "stream_next")
+    a.const(CHUNK, 6)
+    a.op(0x3067)  # cmp/gt r6,r0
+    a.branch("bt", "stream_piece")
+    a.mov(0, 6)
+    a.label("stream_piece")
+    a.op(0x3068)  # sub r6,r0
+    a.op(0x1802)
+    a.op(0x5480)
+    a.op(0x5581)
+    a.op(0x4601)
+    a.call("words")
+    a.op(0x1840)
+    a.op(0x1851)
+    a.label("stream_next")
+    a.dt(9)
+    a.branch("bf/s", "stream_clip")
+    a.add_imm(16, 8)
+    a.pull(9, 8)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+
+    a.label("words")  # copy r6 halfwords from r4 to r5, leaving both after the last
+    a.op(0x6045)  # mov.w @r4+,r0
+    a.op(0x2501)  # mov.w r0,@r5
+    a.dt(6)
+    a.branch("bf/s", "words")
+    a.add_imm(2, 5)
+    a.rts()
+    a.nop()
+
+    a.label("announcer")  # between rounds: keep the round calls, or put them back
+    a.push_pr()
+    a.const(SOUND_RAM + ROUND_CALLS, 4)
+    a.const(ANNOUNCER, 5)
+    a.const("clips", 1)
+    a.mov_l_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "announcer_copy")
+    a.mov(4, 0)
+    a.mov(5, 4)
+    a.mov(0, 5)
+    a.mov_imm(0, 0)
+    a.mov_l_store(0, 1)
+    a.op(0x1106)
+    a.op(0x110A)
+    a.label("announcer_copy")
+    a.const((ROUND_CALLS_END - ROUND_CALLS) // 2, 6)
+    a.call("words")
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.flush()
+    a.label("clips")  # bank is there; end of the last clip; last row; clips asked for
+    a.data(bytes(16 + 2 * 16))  # two clips: from, to, bytes left, key
+    a.label("sound_map")
+    for kind, at, size in ((0, TONES, SONGS - TONES), (1, SONGS, CLIPS - SONGS)):
+        a.long(kind << 28 | VOICE_BANK << 24 | at)
+        a.long(1 << 31 | size)
+    a.long(0xFF000000)
 
 
 def own_life(a: Code, partner: int) -> None:
@@ -1500,7 +1873,16 @@ def extra(
     a = Code(EXTRA)
     far = []  # what a branch from the slots does not reach
     if partner is not None:
-        far = ["install", "uninstall", "restart", "push", "both", "one", "history"]
+        far = [
+            "install",
+            "uninstall",
+            "restart",
+            "push",
+            "both",
+            "one",
+            "history",
+            *SAY,
+        ]
     for name in SLOTS if partner is None else SLOTS | PARTNER_SLOTS:
         a.branch("bra", name + "_far" if name in far else name)
         a.nop()
@@ -1528,11 +1910,16 @@ def extra(
         own_life(a, partner)
         a.flush()
         supers(a, one)
+        voices(a, partner)
         a.label("push")
         a.data(contact.even(contact.pushing(a.pc, separate=True)))
 
     for name, field in (("install", 8), ("uninstall", 4)):
         a.label(name)
+        if partner is not None and name == "uninstall":
+            a.push_pr()
+            a.call("announcer")
+            a.pop_pr()
         a.const("hooks", 4)
         a.const(len(hooks), 6)
         a.label(name + "_more")
@@ -1550,6 +1937,8 @@ def extra(
     # Each round, once P1 is set up. The caller has THIRD in r9.
     a.label("restart")
     a.push_pr()
+    if partner is not None:
+        a.call("announcer")
     a.const(base.TABLE, 4)
     a.const(base.OWN, 5)
     longs(a, base.TABLE_LONGS)
@@ -1731,7 +2120,7 @@ def payload_code(
     if partner is not None:
         for at, (stock, name) in PARTNER_HOOKS.items():
             hooks[at] = (stock, (PARTNER_SLOTS | PARTNER_LISTS)[name])
-        hooks |= P1_OUT
+        hooks |= P1_OUT | SPEECH
     if label is not None:
         hooks[0x0602EEE0] = (0x060430F4, label)
     if talk:

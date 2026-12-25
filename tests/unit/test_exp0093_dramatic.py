@@ -582,3 +582,140 @@ def test_each_opponent_has_a_line_that_fits(fighter: int) -> None:
         at = cpu.read(record + 8 + 4 * i, 4)
         got = bytes(cpu.read(at + n, 1) for n in range(len(line) + 1))
         assert got == line.encode() + b"\0" and "#" not in line and len(line) <= 30
+
+
+class Live(Cpu):
+    """A Cpu whose stores change memory."""
+
+    def store(self, address: int, value: int, size: int) -> None:
+        super().store(address, value, size)
+        data = (value & (1 << 8 * size) - 1).to_bytes(size, "big")
+        offset = address - self.base
+        if 0 <= offset < len(self.code):
+            self.code = self.code[:offset] + data + self.code[offset + size :]
+        else:
+            poke(self.bytes_at, address, data)
+
+    def bytes(self, address: int, size: int) -> bytes:
+        return bytes(self.bytes_at[address + i] for i in range(size))
+
+
+CLIPS = [bytes([n]) * size for n, size in ((1, 600), (2, 3000), (3, 700))]
+SONG_KEYS = [[60], [61, 62, 61]]
+
+
+def voice_cpu() -> Live:
+    """Ken's sound file has three clips; sound 60 plays song 1, sound 61 none."""
+    at, layers = 14 + 32 * len(CLIPS), b""
+    for i, clip in enumerate(CLIPS):
+        size = len(clip) - 2
+        layers += struct.pack(">2BI2H", 60 + i, 60 + i, 0x20100000 | at, size, size)
+        layers += bytes(22)
+        at += len(clip)
+    tones = struct.pack(">5H", 10, 10, 10, 10, 10) + bytes([2, 0, len(CLIPS) - 1, 0])
+    tones += layers + b"".join(CLIPS)
+    head, places, songs = 2 + 4 * len(SONG_KEYS), b"", b""
+    for keys in SONG_KEYS:
+        places += struct.pack(">I", head + len(songs))
+        song = struct.pack(">4H", 480, 0, 8, 0)
+        for key in keys:
+            song += bytes([0xB0, 32, 1, 0, 0xC0, 0, 0, 0xB0, 7, 127, 0])
+            song += bytes([0, key, 127, 9, 0])
+        song += b"\x83"
+        songs += song + bytes(len(song) % 2)
+    music = struct.pack(">H", len(SONG_KEYS)) + places + songs
+    rows = bytes([0, 1, 1, 1, 0x10, 0x72, 0, 0, 0, 0xFF]) + bytes(6)
+    size = len(tones) + len(music)
+    memory: dict[int, int] = {}
+    poke(memory, mode.VOICES, tones + music + bytes(-size % 2048) + rows)
+    poke(memory, mode.SOUND_SIZES + 4 * (KEN + 1), struct.pack(">I", 0x06048768))
+    poke(memory, 0x06048768, struct.pack(">2I", len(tones), len(music)))
+    poke(memory, 0xFFFFFE92, bytes(2))  # the cache control register
+    calls = range(mode.ROUND_CALLS, mode.ROUND_CALLS_END)
+    poke(memory, mode.SOUND_RAM + mode.ROUND_CALLS, bytes(n * 7 & 255 for n in calls))
+    hooks = {0x06019160: (1, 2)}
+    return Live(mode.extra(hooks, bytes(64 * 31), KEN), mode.EXTRA, memory)
+
+
+def say(cpu: Live, slot: int, sound: int, entry: str = "voice_a") -> int:
+    cpu.r = list(range(16))
+    cpu.r[4], cpu.r[6], cpu.r[15] = slot, sound, 0x06010000
+    at = mode.PARTNER_SLOTS[entry]
+    assert cpu.run(at, limit=60000) == mode.SAY[entry]
+    assert cpu.r[4] == slot and cpu.r[8:15] == list(range(8, 15))
+    assert cpu.r[15] == 0x06010000 - 16  # what the stock routine has pushed by then
+    assert cpu.bytes(cpu.r[15] + 4, 4) == struct.pack(">I", cpu.r[6])
+    return cpu.r[6]
+
+
+@pytest.mark.parametrize("entry", mode.SAY)
+def test_the_partners_voice_is_from_their_own_file(entry: str) -> None:
+    cpu = voice_cpu()
+    sound = say(cpu, mode.THIRD, 0x60, entry)
+    row = cpu.bytes(mode.SOUND_ROWS + 8 * sound, 8)
+    assert row == bytes([0, 2, 3, 1, 0x10, 0x72, 0, 0])
+    entries = struct.unpack(">5I", cpu.bytes(mode.SOUND_MAP, 20))
+    assert [n >> 24 for n in entries[::2]] == [3, 0x13, 0xFF]
+    tones, songs = (mode.SOUND_RAM + (n & 0xFFFFF) for n in entries[:3:2])
+    # Every one of the song's notes uses the third bank.
+    song = songs + struct.unpack(">I", cpu.bytes(songs + 6, 4))[0] + 8
+    assert [cpu.bytes(song + 16 * i, 3)[2] for i in range(3)] == [3, 3, 3]
+    # The rest of a long clip follows, a piece a frame, well ahead of its playing.
+    cpu.stubs[mode.base.ONE] = lambda cpu: None
+    for i in (1, 2):
+        at = tones + 14 + 32 * i
+        place = struct.unpack(">I", cpu.bytes(at + 2, 4))[0]
+        assert place >> 20 == 0x201
+        clip = tones + (place & 0xFFFFF)
+        assert cpu.bytes(clip, 512) == CLIPS[i][:512]
+    second = tones + (struct.unpack(">I", cpu.bytes(tones + 48, 4))[0] & 0xFFFFF)
+    for _ in range(2):
+        cpu.pr = 0x06020000
+        cpu.r[4] = mode.THIRD
+        poke(cpu.bytes_at, mode.THIRD + mode.FLASH, bytes(1))
+        cpu.run(mode.PARTNER_SLOTS["one"], limit=20000)
+    assert cpu.bytes(second, 3000) == CLIPS[1]
+
+
+def test_no_one_else_and_no_other_sound_is_changed() -> None:
+    cpu = voice_cpu()
+    before = cpu.bytes_at.copy()
+    for slot, sound in ((mode.P1, 0x60), (mode.P2, 0x60), (mode.THIRD, 0x2F)):
+        assert say(cpu, slot, sound) == sound
+    assert {a for a in cpu.stores if a >> 20 != 0x060} == set()
+    assert all(cpu.bytes_at[at] == byte for at, byte in before.items())
+
+
+def test_a_sound_the_partner_does_not_have_is_silent() -> None:
+    cpu = voice_cpu()
+    assert say(cpu, mode.THIRD, 0x61) == mode.OWN_ROW + 6
+    assert mode.SOUND_MAP not in cpu.stores
+
+
+def test_the_round_calls_come_back() -> None:
+    cpu = voice_cpu()
+    at, size = mode.SOUND_RAM + mode.ROUND_CALLS, 0x75DC
+    assert size == mode.ROUND_CALLS_END - mode.ROUND_CALLS
+    stock = cpu.bytes(at, size)
+    for _ in range(2):  # a round's setup, and the partner's voice in that round
+        run_setup(cpu)
+        assert cpu.bytes(at, size) == stock
+        say(cpu, mode.THIRD, 0x60)
+        assert cpu.bytes(at, size) != stock
+    run_setup(cpu)
+    assert cpu.bytes(at, size) == stock
+
+
+def run_setup(cpu: Live) -> None:
+    """The start of ``uninstall``, which a round's setup also runs."""
+    cpu.r[15], cpu.pr = 0x06010000, 0x06020000
+    cpu.run(mode.SLOTS["uninstall"], limit=200000)
+
+
+def test_the_jumps_to_the_partners_voice() -> None:
+    for name, start in (("voice_a", 0x06019160), ("voice_b", 0x06019112)):
+        first = start & ~3
+        longs = [mode.SPEECH[at][1] for at in range(first, first + 12, 4)]
+        code = struct.pack(">3I", *longs)[start & 3 :]
+        cpu = Cpu(code, start)
+        assert cpu.run(start) == mode.PARTNER_SLOTS[name]

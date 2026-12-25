@@ -177,10 +177,14 @@ class Cpu:
                 r[n] = (r[n] << 8) & 0xFFFFFFFF
             elif op & 0xF0FF == 0x4019:
                 r[n] >>= 8
+            elif op & 0xF0FF == 0x4028:
+                r[n] = (r[n] << 16) & 0xFFFFFFFF
             elif op & 0xF0FF == 0x4029:
                 r[n] >>= 16
             elif op >> 8 == 0xC9:  # and #imm,r0
                 r[0] &= low
+            elif op >> 8 == 0xCB:  # or #imm,r0
+                r[0] |= low
             elif op & 0xF0FF == 0x0023:
                 jump = ((pc + 4 + r[n]) & 0xFFFFFFFF, True)
             elif op & 0xF0FF == 0x002A:

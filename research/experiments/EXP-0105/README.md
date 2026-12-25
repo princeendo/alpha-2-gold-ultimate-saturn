@@ -1,7 +1,7 @@
 # EXP-0105 — Dramatic Battle after its first console run
 
 Task: DRA-012
-Status: DONE for the faults marked fixed (a build option; in no release). Two are open.
+Status: DONE for the faults marked fixed (a build option; in no release). One is open.
 Confidence: CONFIRMED in Mednafen for the fixes. None has run on a console.
 
 ## Reports
@@ -20,7 +20,7 @@ ending. The faults, with what was found in Mednafen:
 | No dimming for the partner's super combo | The game asks byte `+0x15D` of its two slots | Fixed: P1's slot shows the partner's byte for the frame, and all others wait |
 | P1 gets blue shades during the partner's super combo | The shades replay a side's last 32 places and poses, and the partner's side is P1's | Fixed: the partner has its own list, and its own shades |
 | No win mark when the partner wins | The winner's victory pose writes it, and P1 was out | Fixed |
-| The partner has P1's voice | Each side has one voice bank, and the partner's side is P1's | Open (DRA-013) |
+| The partner has P1's voice | Each side has one voice bank, and the partner's side is P1's | Fixed in [EXP-0107](../EXP-0107/README.md) |
 | Horizontal lines over the picture, Rose and Zangief against Sakura | Not reproduced | Open (DRA-014) |
 | A face like a negative at the end of the score ranking | Akuma's head, drawn in greys behind the scores; the original disc shows the same | Not a fault, unless Colin meant another face |
 | Cammy's mid-boss came at the fourth fight | The stock rule (D-060): five rounds won by super combo, which can be reached in the third match | Not a fault |
@@ -64,7 +64,9 @@ Every frame was pictured for 240 frames with Rose first and 180 with Zangief fir
 Sakura's own stage: none shows a line (`l1`, `l8`). One idea was that a large pose does
 not fit in the partner's 32 tiles and is drawn from tiles not yet filled. The cache
 refused no pose in 500 frames of Zangief's normal moves (`ti2`), so this is rejected for
-those moves. What is left is timing that only a console shows. A picture or clip is needed.
+those moves. What is left is timing that only a console shows. This pair on this stage
+is also where the game most often misses a frame (3% on 0.6.0, against 1% for Ryu and
+Guy: [EXP-0107](../EXP-0107/README.md)), which may be related. A picture or clip is needed.
 
 ## Reproduction
 

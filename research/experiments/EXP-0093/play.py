@@ -146,7 +146,9 @@ class Play:
             now = self.words(MAIN, 4)
             if now[:2] != (1, 2) or now[2] > 2:
                 break
-            if now == (1, 2, 2, 1):
+            # Life for a beaten opponent, before the game has seen it, hangs the round.
+            beaten = self.byte(P2 + 0x5C) & 0x80
+            if now == (1, 2, 2, 1) and not beaten:
                 for slot, life in ((P1, 0x90), (P2, 1), (THIRD, 0x90)):
                     if slot != THIRD or self.byte(G + FLAG) == 2:
                         # The bar's red end, +0x5E, must not be below life, or the

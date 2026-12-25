@@ -20,8 +20,9 @@ are in [EXP-0105](research/experiments/EXP-0105/README.md) (Dramatic Battle) and
 [EXP-0106](research/experiments/EXP-0106/README.md) (Start on Bison's square, the
 ending's pace). Colin wants Dramatic Battle held back from the release until it is right.
 
-**Next step.** The partner's own voice (DRA-013), and a picture or clip of the lines seen
-with Rose and Zangief (DRA-014). The 0.4.0 package below has Dramatic Battle and the old
+**Next step.** A new test disc with these fixes and the partner's own voice (DRA-013,
+[EXP-0107](research/experiments/EXP-0107/README.md)) for the console, and a picture or
+clip of the lines seen with Rose and Zangief (DRA-014). The 0.4.0 package below has Dramatic Battle and the old
 Start count, so what to release needs Colin's decision.
 
 **Physical check and publishing of 0.4.0.** Colin asked on
@@ -245,7 +246,7 @@ is tracked separately above.
 | DRA-011 | DONE | DRA-009 | [EXP-0103](research/experiments/EXP-0103/README.md): each opponent says a line, with their own portrait, before a Dramatic Battle fight. All 18 lines shown in Mednafen. It is a build option (`talk`), on the 0.6.0 test disc. The text is in [lines.py](research/experiments/EXP-0093/lines.py). |
 | REL-007 | DONE | REL-006, DRA-011 | [EXP-0104](research/experiments/EXP-0104/README.md): a 0.6.0 test disc, 0.5.0 with the opening lines (Track 1 `7ebac72e…2c1d6`, `RELEASE=0.6.0 release.sh build`). Its Mednafen checks pass. No patch or package yet; waits for Colin's console check. |
 | DRA-012 | DONE | DRA-011 | [EXP-0105](research/experiments/EXP-0105/README.md): the faults of the first console run, fixed in Mednafen: the orange screen and partner, the wall at P1's body, the drawing order, the empty box, the partner's super combo (dimming and shades) and the win mark. |
-| DRA-013 | READY | DRA-012 | The partner speaks with their own voice, and P1, the opponent and the announcer keep theirs. |
+| DRA-013 | DONE | DRA-012 | [EXP-0107](research/experiments/EXP-0107/README.md): the partner speaks with their own voice, and P1, the opponent and the announcer keep theirs. Mednafen only; Ken was the partner heard. |
 | DRA-014 | BLOCKED | DRA-012 | Horizontal lines on a console with Rose and Zangief against Sakura. Not seen in 420 pictured frames in Mednafen. Needs a picture or clip, and whether Arcade shows them too. |
 | REL-004 | DONE | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set passes, including Training with chosen colours. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | REL-005 | DONE | REL-004, DRA-006, CAM-038 | [EXP-0097](research/experiments/EXP-0097/README.md) packages 0.3.0 plus Dramatic Battle and P2's map beret as 0.4.0 (Track 1 `d1b778ab…15078`, patch `24db5823…c8ca8`, ZIP `a538523f…4032a`). It replaces [EXP-0095](research/experiments/EXP-0095/README.md)'s candidate. The round trip, decoder faults and Mednafen release set pass, including Arcade as P2. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
