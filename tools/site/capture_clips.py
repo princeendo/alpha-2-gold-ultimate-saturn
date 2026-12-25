@@ -27,7 +27,7 @@ CLIPS_WORK = ROOT / "build" / "site_clips"
 CLIPS_OUT = ROOT / "site" / "media" / "clips"
 
 IMG_040 = ROOT / "build" / "EXP-0097" / "release"
-IMG_050 = ROOT / "build" / "EXP-0102" / "release"
+IMG_070 = ROOT / "build" / "EXP-0108" / "release"
 CUE_NAME = "Street Fighter Collection (USA) (Disc 2).cue"
 
 
@@ -105,7 +105,7 @@ def _run_timeline(
 
 
 def _capture_dramatic() -> None:
-    """Ryu + Ken vs opponent in 0.5.0 Dramatic Battle (4 MiB)."""
+    """Ryu + Ken vs opponent in 0.7.0 Dramatic Battle (4 MiB)."""
     play_mod = _load_play()
     run_dir = CLIPS_WORK / "run-dramatic"
     out_dir = CLIPS_WORK / "frames-dramatic"
@@ -113,7 +113,7 @@ def _capture_dramatic() -> None:
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    _start_mednafen(run_dir, IMG_050, "extram4")
+    _start_mednafen(run_dir, IMG_070, "extram4")
     try:
         p = play_mod.Play(run_dir)
         p.menu()

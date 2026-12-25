@@ -6,7 +6,7 @@
     <title>Street Fighter Alpha 2 Gold Ultimate — Sega Saturn</title>
     <meta
       name="description"
-      content="Enhancement patch for Sega Saturn Street Fighter Alpha 2 Gold: 4 MiB Dramatic Battle, always-unlocked Cammy with her Arcade story and new 4-panel ending, Classic SSFII Cammy with 12 costumes, restored Zangief jab frames, Rose Sound RAM SFX, and selectable arcade BGM."
+      content="Enhancement patch for Sega Saturn Street Fighter Alpha 2 Gold: always-unlocked Cammy with her Arcade story and new 4-panel ending, Classic SSFII Cammy with 12 costumes, restored Zangief jab frames, Rose Sound RAM SFX, selectable arcade BGM, and a 4 MiB Dramatic Battle in testing."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +14,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Russo+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
   </head>
   <body>
     <!-- REAL ALPHA SKY-BLUE BANNER + REAL TITLE LOGO -->
@@ -22,14 +22,14 @@
       <div class="container title-banner-inner">
         <img
           class="title-logo pixelated"
-          src="media/art/logo-sfa2g.png"
+          src="media/art/logo-sfa2g.png?v=2"
           alt="Street Fighter Alpha 2 Gold"
           width="620"
           height="424"
         />
         <p class="title-ultimate">Ultimate</p>
         <p class="title-sub">
-          Sega Saturn Patch &middot; Street Fighter Collection (USA) Disc 2 &middot; v0.4.0 &amp; v0.5.0 Test
+          Sega Saturn Patch &middot; In Testing &middot; v0.7.0 Test Disc
         </p>
       </div>
     </header>
@@ -49,20 +49,20 @@
       <!-- INTRO -->
       <section class="intro-grid">
         <div class="saturn-box intro-copy">
-          <h1>What’s new in this release</h1>
+          <h1>What this patch adds</h1>
           <p>
             This is a patch for Sega Saturn’s <em>Street Fighter Alpha 2 Gold</em>
             (<em>Street Fighter Collection</em> USA, Disc 2). If you know Alpha 2 or Gold already,
             here’s what changes:
           </p>
           <ul class="clean-list">
-            <li><strong>Dramatic Battle</strong> built for the 4 MiB RAM cart—a mode Saturn Gold never had.</li>
             <li><strong>Cammy unlocked on boot</strong> with her full Arcade story, Shin Akuma, Dhalsim rival, and a new 4-panel ending.</li>
             <li><strong>Classic SSFII Cammy</strong> (green suit, red beret, no super meter, no air guard) plus 12 costume colours.</li>
             <li><strong>Zangief’s 6-pose jab</strong> (4 MiB), <strong>Rose’s mirror SFX</strong> (no cart), and <strong>Gen’s arcade BGM</strong> option.</li>
+            <li><strong>Dramatic Battle</strong> for the 4 MiB RAM cart, a mode Saturn Gold never had. <strong>Still in testing</strong>: it’s being held back until it’s right on a real Saturn.</li>
           </ul>
           <div class="btn-row">
-            <a class="arcade-btn arcade-btn-gold" href="#patch">Apply v0.4.0 Patch</a>
+            <a class="arcade-btn arcade-btn-gold" href="#patch">Patch Status</a>
             <a
               class="arcade-btn arcade-btn-blue"
               href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn"
@@ -86,7 +86,7 @@
               muted
               playsinline
               preload="metadata"
-              poster="media/shots/dramatic-ryu-ken-bison.png"
+              poster="media/shots/dramatic-ryu-ken-sakura.png"
               aria-label="Ryu and Ken teaming up in Dramatic Battle on Sega Saturn"
             >
               <source src="media/clips/dramatic-battle.webm" type="video/webm" />
@@ -99,14 +99,14 @@
             </video>
           </div>
           <figcaption class="caption">
-            Ryu and Ken taking on Rose together in the v0.5.0 test disc’s 8-fight Dramatic Battle course.
+            Ryu and Ken fighting together in the v0.7.0 test disc’s 8-fight Dramatic Battle course.
           </figcaption>
         </figure>
       </section>
 
       <div class="legend" aria-label="Build tags">
-        <span><span class="tag tag-v04">v0.4.0 Patch</span> In the current xdelta zip</span>
-        <span><span class="tag tag-v05">v0.5.0 Preview</span> On the test disc, no zip yet</span>
+        <span><span class="tag tag-v04">v0.4.0</span> In the packaged patch, not published yet</span>
+        <span><span class="tag tag-v05">v0.7.0 Test</span> On the private test disc, no patch yet</span>
         <span><span class="tag tag-opt">Optional ROM</span> Local build flag (copyrighted audio)</span>
       </div>
 
@@ -126,7 +126,7 @@
               <td><strong>Dramatic Battle</strong></td>
               <td class="dim">Not on disc</td>
               <td class="warn">Dimmed: “DRAMATIC NEEDS 4MB”</td>
-              <td class="yes">2v1 vs Bison (v0.4.0) · 8 fights &amp; partner pick (v0.5.0)</td>
+              <td class="yes">In testing: 8 fights, partner pick &amp; partner voices (v0.7.0)</td>
             </tr>
             <tr>
               <td><strong>Playable Cammy</strong></td>
@@ -178,36 +178,39 @@
       <section class="section" id="dramatic">
         <div class="section-title-row">
           <h2>Dramatic Battle (4 MiB RAM)</h2>
-          <span class="tag tag-new">New for Saturn</span>
+          <span class="tag tag-v05">In Testing</span>
         </div>
         <div class="life-divider" aria-hidden="true"></div>
         <p class="section-intro">
           Saturn Gold only has two fighter slots in memory and zero code for Dramatic Battle. Putting
           a third fighter’s relocated code and artwork inside the cached 4 MiB RAM cart—and letting
-          the Saturn’s second SH-2 CPU unpack her sprites—gave us a real 2-on-1 mode that runs at
-          full speed (3,040 main loops in 3,043 frames across five Mednafen instruction-cache runs).
+          the Saturn’s second SH-2 CPU unpack their sprites—gave us a real 2-on-1 mode. In Mednafen, Ryu
+          and Guy hold 295 to 299 game loops per 300 frames across all eight fights. Rose and Zangief
+          against Sakura, the slowest pairing measured, average 287.
         </p>
 
         <div class="two-col">
           <div class="saturn-box saturn-box-tight">
-            <span class="tag tag-v04">v0.4.0 Patch</span>
+            <span class="tag tag-v04">v0.4.0</span>
             <h3 class="mt-sm">2-on-1 vs M. Bison</h3>
             <ul class="clean-list">
               <li>Added to Mode Select right under Akuma Mode.</li>
               <li>Your chosen fighter plus an alt-colour copy vs M. Bison, sharing one life bar and super meter.</li>
               <li>CPU runs your partner until pad 2 presses a button. (Cammy and alternate forms copy pad 1 until then because they have no CPU AI scripts.)</li>
               <li>Checks the cartridge ID at <code>0x24FFFFFF</code>; without 4 MiB the row dims cleanly and the cursor skips over it.</li>
+              <li>An early version, without the fixes from the first console run.</li>
             </ul>
           </div>
 
           <div class="saturn-box saturn-box-tight">
-            <span class="tag tag-v05">v0.5.0 Preview</span>
+            <span class="tag tag-v05">v0.7.0 Test</span>
             <h3 class="mt-sm">Pick Any Partner · 8 Fights</h3>
             <ul class="clean-list">
               <li>Press once for P1, then pick any partner on the roster—including Classic Cammy and alternate forms.</li>
               <li>Runs through P1’s full 8-fight Arcade course (inspired by <em>Alpha 3</em>), with world maps and continues.</li>
-              <li>Each partner keeps their own life bar and HUD name; the round only ends when both partners go down.</li>
-              <li>Optional <code>talk</code> build flag adds 18 custom opening lines using each opponent’s own portrait.</li>
+              <li>Each partner has their own life and HUD name; the round only ends when both partners go down.</li>
+              <li>Each opponent opens with a line of their own, beside their own portrait.</li>
+              <li>Your partner shouts in their own voice, streamed from the cartridge.</li>
             </ul>
           </div>
         </div>
@@ -259,19 +262,19 @@
           </figure>
         </div>
 
-        <div class="two-col mt-md">
+        <div class="three-col mt-md">
           <figure class="shot">
             <button
               type="button"
               class="shot-btn"
               data-lightbox-src="media/shots/dramatic-pick-partner.png"
-              data-lightbox-caption="v0.5.0 test disc: PICK PARTNER on the stock character select screen."
+              data-lightbox-caption="PICK PARTNER on the character select screen (test disc)."
             >
               <img class="pixelated" src="media/shots/dramatic-pick-partner.png" alt="PICK PARTNER select screen" width="352" height="240" loading="lazy" />
             </button>
             <figcaption>
-              <strong>v0.5.0 · Pick Partner</strong>
-              Uses the stock roster screen twice—every fighter and form works.
+              <strong>Pick Partner</strong>
+              Uses the stock roster screen twice; every fighter and form works.
             </figcaption>
           </figure>
 
@@ -279,16 +282,50 @@
             <button
               type="button"
               class="shot-btn"
-              data-lightbox-src="media/shots/dramatic-ryu-ken-bison.png"
-              data-lightbox-caption="v0.5.0 test disc: Ryu and Ken vs M. Bison with dual HUD names and separate partner life."
+              data-lightbox-src="media/shots/dramatic-opening-line.png"
+              data-lightbox-caption="Sakura’s opening line before a Dramatic Battle fight (test disc)."
             >
-              <img class="pixelated" src="media/shots/dramatic-ryu-ken-bison.png" alt="Ryu and Ken fighting M. Bison" width="352" height="240" loading="lazy" />
+              <img class="pixelated" src="media/shots/dramatic-opening-line.png" alt="Sakura saying: Wow, a team-up fight?! That is so cool! Okay, here I come!" width="352" height="240" loading="lazy" />
             </button>
             <figcaption>
-              <strong>v0.5.0 · Ryu &amp; Ken vs Bison</strong>
-              Dual HUD names and independent partner life tracking.
+              <strong>Opening Lines</strong>
+              18 new lines, one for each opponent, in a single box.
             </figcaption>
           </figure>
+
+          <figure class="shot">
+            <button
+              type="button"
+              class="shot-btn"
+              data-lightbox-src="media/shots/dramatic-ryu-ken-sakura.png"
+              data-lightbox-caption="Ryu and Ken vs Sakura: both partners’ names on the HUD (test disc)."
+            >
+              <img class="pixelated" src="media/shots/dramatic-ryu-ken-sakura.png" alt="Ken’s rising punch super against Sakura, with Ryu behind him" width="352" height="240" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Ryu &amp; Ken vs Sakura</strong>
+              Both names on the HUD; the life bar follows whoever was hit last.
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="saturn-box saturn-box-tight mt-md">
+          <h3>What the First Console Run Changed</h3>
+          <p>
+            The 0.6.0 test disc was played on a real Saturn on 24 December 2026. The mode ran, a loss
+            and a continue with new fighters worked, and its eight fights led to the right ending. It
+            also turned up faults, now fixed in 0.7.0 and rechecked in Mednafen only:
+          </p>
+          <ul class="clean-list">
+            <li>The partner spoke with player 1’s voice.</li>
+            <li>The screen stayed orange after player 1 lost to a super combo, and the opponent couldn’t pass their body.</li>
+            <li>The partner’s super combo didn’t dim the stage, and left shades behind player 1.</li>
+            <li>The partner was drawn in front of player 1, kept odd colours after a super win, and got no win mark.</li>
+          </ul>
+          <p>
+            <strong>Still open:</strong> horizontal lines seen on the console with Rose and Zangief
+            against Sakura. They haven’t shown up in the emulator.
+          </p>
         </div>
       </section>
 
@@ -296,7 +333,7 @@
       <section class="section" id="cammy">
         <div class="section-title-row">
           <h2>Playable &amp; Classic Cammy</h2>
-          <span class="tag tag-v04">v0.4.0 Patch</span>
+          <span class="tag tag-v04">v0.4.0</span>
         </div>
         <div class="life-divider" aria-hidden="true"></div>
         <p class="section-intro">
@@ -306,6 +343,7 @@
           Arcade/Training (or pick the new <code>CAMMY</code> row in Versus). Press Start a
           <strong>third time</strong> on M. Bison—or once on her Versus row—for
           <strong>Classic SSFII Cammy</strong>: red beret, no super meter, and no air guard.
+          On the v0.7.0 test disc, Start keeps cycling cleanly through both Bisons and both Cammys.
         </p>
 
         <!-- Player Select themed 12-costume viewer with real Saturn 6-button pad -->
@@ -455,7 +493,7 @@
       <section class="section" id="ending">
         <div class="section-title-row">
           <h2>Cammy’s Arcade Story &amp; 4-Panel Ending</h2>
-          <span class="tag tag-v04">v0.4.0 Patch</span>
+          <span class="tag tag-v04">v0.4.0</span>
         </div>
         <div class="life-divider" aria-hidden="true"></div>
         <p class="section-intro">
@@ -463,7 +501,8 @@
           ending tables, which crashed the game if you forced her into Arcade. Now her fights play
           each stage’s own music (all 16 stages), Dhalsim is her mid-boss rival (removed from her
           normal course rows, matching stock fighters), Shin Akuma works under the stock rules, and
-          clearing Arcade shows a brand-new four-panel ending in whichever costume you picked.
+          clearing Arcade shows a brand-new four-panel ending in whichever costume you picked. The v0.7.0
+          test disc holds each ending message for about 6 seconds instead of 3, so there’s time to read it.
         </p>
 
         <div class="three-col">
@@ -535,7 +574,7 @@
       <section class="section" id="restoration">
         <div class="section-title-row">
           <h2>4 MiB Frames, Sound RAM &amp; Arcade BGM</h2>
-          <span class="tag tag-v04">v0.4.0 Patch</span>
+          <span class="tag tag-v04">v0.4.0</span>
         </div>
         <div class="life-divider" aria-hidden="true"></div>
         <p class="section-intro">
@@ -693,7 +732,7 @@
               <tr>
                 <td><strong>Dramatic Battle engine</strong></td>
                 <td><span class="tag tag-new">Novel</span></td>
-                <td>4 MiB fighter relocation, dual SH-2 sprite unpacking, 3-way hit/push/throw hooks, partner pick, separate life bars, and 18 experimental opening lines.</td>
+                <td>4 MiB fighter relocation, dual SH-2 sprite unpacking, 3-way hit/push/throw hooks, partner pick and voices, separate life bars, and 18 opening lines. In testing.</td>
               </tr>
               <tr>
                 <td><strong>Cammy 4-panel ending artwork</strong></td>
@@ -725,6 +764,10 @@
         <div class="two-col">
           <div class="saturn-box">
             <h3>Applying v0.4.0 (xdelta3)</h3>
+            <p style="font-size: 0.9rem; margin-top: 0;">
+              <strong>Not published yet.</strong> There’s no patch to download today. These are the steps
+              and hashes for the packaged v0.4.0 candidate.
+            </p>
             <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0;">
               Requires an untouched <em>Street Fighter Collection (USA), Disc 2</em> (<code>T-1222H V1.000</code>):
             </p>
@@ -747,10 +790,12 @@
           <div class="saturn-box">
             <h3>What’s Tested (and What Isn’t)</h3>
             <ul class="clean-list">
-              <li><strong>Mednafen 1.32.1 (v0.4.0 &amp; v0.5.0):</strong> Dramatic Battle (no cart, 1 MiB, 4 MiB), cold-boot Cammy, Classic Cammy (P1 &amp; P2), all 12 colours, all 4 ending panels, Gen Music, Zangief jab, and Rose SFX all pass with zero SH-2 exceptions.</li>
-              <li><strong>Real Saturn (v0.1.0 only):</strong> Earlier v0.1.0 build passed on an NTSC-J Saturn with Satiator by eye and ear (no capture).</li>
-              <li><strong>Still open:</strong> Neither v0.4.0 nor v0.5.0 has been run on physical hardware yet.</li>
-              <li><strong>Known limits:</strong> Cammy and alternate forms lack CPU AI scripts (their Dramatic Battle partner mirrors pad 1 until pad 2 joins); the glove corner in Cammy’s VS/WINNER portrait stays red across colours; v0.5.0 opening lines have one line per opponent.</li>
+              <li><strong>Mednafen 1.32.1 (v0.4.0):</strong> Dramatic Battle (no cart, 1 MiB, 4 MiB), cold-boot Cammy, Classic Cammy (P1 &amp; P2), all 12 colours, all 4 ending panels, Gen Music, Zangief jab, and Rose SFX all pass with zero SH-2 exceptions.</li>
+              <li><strong>Mednafen 1.32.1 (v0.7.0 test disc):</strong> All eight Dramatic Battle fights were won. The other modes are being rechecked.</li>
+              <li><strong>Real Saturn (v0.6.0 test disc):</strong> Dramatic Battle ran start to finish, and Cammy’s ending and Classic colours worked. The faults found are listed under <a href="#dramatic">Dramatic Battle</a>. By eye and ear, no capture.</li>
+              <li><strong>Real Saturn (v0.1.0):</strong> Passed on an NTSC-J Saturn with Satiator, by eye and ear (no capture).</li>
+              <li><strong>Still open:</strong> Neither v0.4.0 nor v0.7.0 has been run on physical hardware yet. Of the partners’ voices, only Ken’s has been matched to a recording.</li>
+              <li><strong>Known limits:</strong> Cammy and alternate forms lack CPU AI scripts (their Dramatic Battle partner mirrors pad 1 until pad 2 joins); the glove corner in Cammy’s VS/WINNER portrait stays red across colours; each opponent has one opening line.</li>
             </ul>
             <div class="btn-row">
               <a
@@ -797,6 +842,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=2" defer></script>
+    <script src="app.js?v=3" defer></script>
   </body>
 </html>

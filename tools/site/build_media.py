@@ -49,7 +49,8 @@ CURATED_SHOTS: dict[str, Path] = {
     "mode-select-4mb.png": ROOT / "local/evidence/EXP-0097/drama-extram4/menu.png",
     "mode-select-no4mb.png": ROOT / "local/evidence/EXP-0097/drama-none/before.png",
     "dramatic-ryu-bison.png": ROOT / "local/evidence/EXP-0097/drama-extram4/fight.png",
-    "dramatic-ryu-ken-bison.png": ROOT / "local/evidence/EXP-0098/both5/s0064.png",
+    "dramatic-ryu-ken-sakura.png": ROOT / "local/evidence/EXP-0105/u3/t08.png",
+    "dramatic-opening-line.png": ROOT / "local/evidence/EXP-0105/tk1/tk0.png",
     "dramatic-pick-partner.png": ROOT / "local/evidence/EXP-0101/cams/pick1-cammy.png",
     "select-classic-cammy.png": ROOT / "local/evidence/EXP-0101/cams/pick0-classic.png",
     "vs-cammy-bison.png": ROOT
@@ -268,7 +269,7 @@ def _build_models() -> None:
 
 def _build_art() -> None:
     """Extract real Saturn UI art: title logo, Stage Select tile, ALPHA tile."""
-    from collections import Counter, deque
+    from collections import Counter
 
     if ART_DIR.exists():
         shutil.rmtree(ART_DIR)
@@ -365,41 +366,15 @@ def _build_art() -> None:
     lp = logo_rgba.load()
     assert lp is not None
 
-    def is_bg_white(x: int, y: int) -> bool:
-        r, g, b, _ = lp[x, y]
-        return bool(r >= 248 and g >= 248 and b >= 248)
-
-    # Clear top & bottom black overscan lines cleanly (row 8 has a 1px black bar).
+    # The same logo over two backdrops: where the picture changes, it is backdrop.
+    # This also clears the gaps enclosed by letters, which a fill from the edge misses.
+    # Rows 0-9 and the last ten are overscan.
+    behind = title_bg.load()
+    assert behind is not None
     for y in range(th):
         for x in range(tw):
-            if y < 10 or y >= th - 10:
+            if y < 10 or y >= th - 10 or lp[x, y][:3] != behind[x, y]:
                 lp[x, y] = (0, 0, 0, 0)
-
-    seen: set[tuple[int, int]] = set()
-    q: deque[tuple[int, int]] = deque()
-    for x in range(tw):
-        for y in (10, th - 11):
-            if is_bg_white(x, y):
-                q.append((x, y))
-                seen.add((x, y))
-    for y in range(10, th - 10):
-        for x in (0, tw - 1):
-            if is_bg_white(x, y) and (x, y) not in seen:
-                q.append((x, y))
-                seen.add((x, y))
-
-    while q:
-        cx, cy = q.popleft()
-        lp[cx, cy] = (0, 0, 0, 0)
-        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-            if (
-                0 <= nx < tw
-                and 10 <= ny < th - 10
-                and (nx, ny) not in seen
-                and is_bg_white(nx, ny)
-            ):
-                seen.add((nx, ny))
-                q.append((nx, ny))
 
     bbox = logo_rgba.getbbox()
     assert bbox is not None
