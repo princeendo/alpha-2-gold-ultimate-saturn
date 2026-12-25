@@ -16,7 +16,12 @@ Colin played Dramatic Battle on the 0.7.0 test disc on a Saturn (2026-12-24) and
    the round, without life or super bars.
 
 Three of 0.7.0's fixes held there: P1 is in front of the partner, the partner no longer
-flashes, and Start on Bison's square "looks like" it is fixed.
+flashes, and Start on Bison's square "looks like" it is fixed. Colin also reached Shin
+Akuma with Cammy, and saw her ending run more slowly, as CAM-040 meant. Its last panel
+seemed to stay extra long, perhaps for the music. It does not wait for the music: Bison's
+routine, which hers copies, adds a fixed hold of 180 frames (3 seconds) after the last
+message (`0x06069C54`). In the pictures of `en9` (EXP-0106, one a second) the last message
+stays about 600 frames and the one before it about 420. Not changed here.
 
 ## Causes
 
