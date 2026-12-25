@@ -225,3 +225,10 @@ history. The version label `0.4.0` is the project version. Changing it
 changes `README.txt` and the zip's hash, but not the patch file. Tagging,
 the release notes, and the hardware check of a disc made from this
 package are still to do.
+
+On every new release, update the GitHub Pages showcase under [`site/`](../site/):
+version badges, feature descriptions, curated screenshots/models/gameplay clips
+(via `tools/site/build_media.py` and `tools/site/capture_clips.py`), patch
+hashes and instructions, emulator vs. physical Saturn testing status, and
+citations separating official sources from novel additions. Pushes touching
+`site/` deploy automatically through `.github/workflows/pages.yml`.

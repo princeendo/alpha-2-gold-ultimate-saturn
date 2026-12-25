@@ -62,6 +62,18 @@ the [research protocol](docs/research_protocol.md).
   and the fallback for other tested cartridge configurations. Record covered
   fighters, moves, stages, and modes.
 
+## Release Page
+
+On every new release (or release candidate promoted for distribution), update
+the GitHub Pages showcase in `site/` (`site/index.html`, `site/app.js`,
+`site/styles.css`, and curated media in `site/media/` via
+`tools/site/build_media.py` and `tools/site/capture_clips.py`). Update version
+badges, feature descriptions, screenshots/models/gameplay clips, patch hashes
+and instructions, emulator vs. physical Saturn testing status, and citations
+separating official sources from novel additions so the live page stays aligned
+with the release. Pushes touching `site/` deploy automatically via
+`.github/workflows/pages.yml`.
+
 ## Session Closeout
 
 Run the relevant checks, inspect the intended diff, and update the ledger and
