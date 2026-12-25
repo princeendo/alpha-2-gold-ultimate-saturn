@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SITE_MEDIA = ROOT / "site" / "media"
 SHOTS_DIR = SITE_MEDIA / "shots"
 MODELS_DIR = SITE_MEDIA / "models"
+ART_DIR = SITE_MEDIA / "art"
 STOCK_TRACK1 = (
     ROOT
     / "local/disc_images/saturn_gold_us"
@@ -51,6 +52,10 @@ CURATED_SHOTS: dict[str, Path] = {
     "dramatic-ryu-ken-bison.png": ROOT / "local/evidence/EXP-0098/both5/s0064.png",
     "dramatic-pick-partner.png": ROOT / "local/evidence/EXP-0101/cams/pick1-cammy.png",
     "select-classic-cammy.png": ROOT / "local/evidence/EXP-0101/cams/pick0-classic.png",
+    "vs-cammy-bison.png": ROOT
+    / "local/evidence/EXP-0097/classic-extram4/clear-f029248.png",
+    "world-map-classic.png": ROOT
+    / "local/evidence/EXP-0097/classic-extram4/clear-f028408.png",
     "options-gen-music.png": ROOT
     / "local/evidence/EXP-0097/routes-extram4/route-07.png",
     "demo-dhalsim.png": ROOT
@@ -261,9 +266,162 @@ def _build_models() -> None:
     print(f"meta  {manifest_path.relative_to(ROOT)}")
 
 
+def _build_art() -> None:
+    """Extract real Saturn UI art: title logo, Stage Select tile, ALPHA tile."""
+    from collections import Counter, deque
+
+    if ART_DIR.exists():
+        shutil.rmtree(ART_DIR)
+    ART_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 1. Stage Select marbled cobalt VDP2 tile (exact 32x32 seamless period).
+    stage_src = Image.open(
+        ROOT / "local/evidence/EXP-0097/routes-extram4/route-04.png"
+    ).convert("RGB")
+    tile_32 = stage_src.crop((8, 16, 40, 48))
+    tile_64 = tile_32.resize((64, 64), resample=Image.Resampling.NEAREST)
+    dst_tile = ART_DIR / "bg-stage-tile.png"
+    tile_64.save(dst_tile, format="PNG", optimize=True)
+    print(f"art   {dst_tile.relative_to(ROOT)} ({tile_64.width}x{tile_64.height})")
+
+    # 2. Sky-blue ALPHA watermark VDP2 tile (exact 128x64 seamless period, 9 colours).
+    title_white = Image.open(
+        ROOT / "local/evidence/EXP-0097/bison-none/attract-f047992.png"
+    ).convert("RGB")
+    title_bg = Image.open(
+        ROOT / "local/evidence/EXP-0097/bison-none/attract-f048052.png"
+    ).convert("RGB")
+    mode_bg = Image.open(
+        ROOT / "local/evidence/EXP-0097/routes-extram4/route-02.png"
+    ).convert("RGB")
+    tw, th = title_bg.size
+
+    sky_pal: set[tuple[int, int, int]] = {
+        (56, 176, 248),
+        (72, 184, 240),
+        (96, 192, 224),
+        (112, 200, 216),
+        (136, 208, 208),
+        (152, 216, 192),
+        (176, 224, 184),
+        (192, 232, 168),
+        (216, 240, 160),
+    }
+
+    # Align mode-select sky tile against title_bg using pixels inside sky_pal.
+    best_dx, best_dy, best_score = 0, 0, -1
+    for dy in range(64):
+        for dx in range(0, 128, 2):
+            score = 0
+            for y in range(16, 56, 4):
+                for x in range(0, 64, 4):
+                    c1 = title_bg.getpixel((x, y))
+                    c2 = mode_bg.getpixel(((x + dx) % 128, 16 + ((y - 16 + dy) % 64)))
+                    if c1 == c2 and c1 in sky_pal:
+                        score += 1
+            if score > best_score:
+                best_dx, best_dy, best_score = dx, dy, score
+
+    votes: list[list[Counter[tuple[int, int, int]]]] = [
+        [Counter() for _ in range(128)] for _ in range(64)
+    ]
+    wp = title_white.load()
+    bp = title_bg.load()
+    mp = mode_bg.load()
+    assert wp is not None and bp is not None and mp is not None
+
+    for y in range(16, th - 16):
+        for x in range(tw):
+            wr, wg, wb = wp[x, y]
+            bc = bp[x, y]
+            if wr >= 248 and wg >= 248 and wb >= 248 and bc in sky_pal:
+                votes[y % 64][x % 128][bc] += 1
+            mc = mp[x, y]
+            if mc in sky_pal:
+                # Re-project mode_bg coordinates onto title_bg tile phase.
+                ty = (y - best_dy) % 64
+                tx = (x - best_dx) % 128
+                votes[ty][tx][mc] += 1
+
+    # Also check exact horizontal + vertical neighbors for any rare missing pixel.
+    alpha_tile = Image.new("RGB", (128, 64), (56, 176, 248))
+    ap = alpha_tile.load()
+    assert ap is not None
+    missing = 0
+    for y in range(64):
+        for x in range(128):
+            c = votes[y][x]
+            if c:
+                ap[x, y] = c.most_common(1)[0][0]
+            else:
+                missing += 1
+    alpha_out = alpha_tile.resize((256, 128), resample=Image.Resampling.NEAREST)
+    dst_alpha = ART_DIR / "bg-alpha-tile.png"
+    alpha_out.save(dst_alpha, format="PNG", optimize=True)
+    print(f"art   {dst_alpha.relative_to(ROOT)} (256x128, missing={missing})")
+
+    # 3. Transparent STREET FIGHTER ALPHA 2 GOLD title logo (keeping copyright intact).
+    logo_rgba = title_white.convert("RGBA")
+    lp = logo_rgba.load()
+    assert lp is not None
+
+    def is_bg_white(x: int, y: int) -> bool:
+        r, g, b, _ = lp[x, y]
+        return bool(r >= 248 and g >= 248 and b >= 248)
+
+    # Clear top & bottom black overscan lines cleanly (row 8 has a 1px black bar).
+    for y in range(th):
+        for x in range(tw):
+            if y < 10 or y >= th - 10:
+                lp[x, y] = (0, 0, 0, 0)
+
+    seen: set[tuple[int, int]] = set()
+    q: deque[tuple[int, int]] = deque()
+    for x in range(tw):
+        for y in (10, th - 11):
+            if is_bg_white(x, y):
+                q.append((x, y))
+                seen.add((x, y))
+    for y in range(10, th - 10):
+        for x in (0, tw - 1):
+            if is_bg_white(x, y) and (x, y) not in seen:
+                q.append((x, y))
+                seen.add((x, y))
+
+    while q:
+        cx, cy = q.popleft()
+        lp[cx, cy] = (0, 0, 0, 0)
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if (
+                0 <= nx < tw
+                and 10 <= ny < th - 10
+                and (nx, ny) not in seen
+                and is_bg_white(nx, ny)
+            ):
+                seen.add((nx, ny))
+                q.append((nx, ny))
+
+    bbox = logo_rgba.getbbox()
+    assert bbox is not None
+    x0, y0, x1, y1 = bbox
+    pad = 4
+    cropped = logo_rgba.crop(
+        (max(0, x0 - pad), max(0, y0 - pad), min(tw, x1 + pad), min(th, y1 + pad))
+    )
+    logo_2x = cropped.resize(
+        (cropped.width * 2, cropped.height * 2), resample=Image.Resampling.NEAREST
+    )
+    dst_logo = ART_DIR / "logo-sfa2g.png"
+    logo_2x.save(dst_logo, format="PNG", optimize=True)
+    sz = dst_logo.stat().st_size
+    rel = dst_logo.relative_to(ROOT)
+    print(f"art   {rel} ({logo_2x.width}x{logo_2x.height}, {sz} B)")
+
+
 def main() -> None:
     _build_shots()
     _build_models()
+    _build_art()
 
 
 if __name__ == "__main__":

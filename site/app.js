@@ -4,49 +4,49 @@
       {
         src: "media/shots/ending-alpha-1.png",
         title: "Panel 1 — The Psycho Limiter",
-        caption: "Regular (Alpha) colours. Brand-new 192×112 Saturn-native illustration paired with the PS2 Alpha Anthology script.",
+        caption: "Regular colours. Original 192×112 illustration with the PS2 Alpha Anthology script.",
       },
       {
         src: "media/shots/ending-alpha-2.png",
-        title: "Panel 2 — M. Bison Emerges",
-        caption: "Shared Shadaloo lab panel: Bison rises with the gloating smile of matchless evil.",
+        title: "Panel 2 — M. Bison",
+        caption: "Shared across both looks and all 12 costume palettes.",
       },
       {
         src: "media/shots/ending-alpha-3.png",
         title: "Panel 3 — Memory Implant",
-        caption: "Regular (Alpha) colours. Wrapped in white light inside the Shadaloo chamber.",
+        caption: "Regular colours. Inside the Shadaloo chamber.",
       },
       {
         src: "media/shots/ending-alpha-4.png",
-        title: "Panel 4 — Project M Ready",
-        caption: "Regular (Alpha) colours. Reuses the 112-row window to eliminate the final 16 black rows.",
+        title: "Panel 4 — Project M",
+        caption: "Regular colours. Reuses the 112-row window to drop the trailing black strip.",
       },
     ],
     classic: [
       {
         src: "media/shots/ending-classic-1.png",
         title: "Panel 1 — The Psycho Limiter",
-        caption: "Classic (SSFII) green suit & red beret colours under scene lighting.",
+        caption: "Classic green suit and red beret under the scene lighting.",
       },
       {
         src: "media/shots/ending-classic-2.png",
-        title: "Panel 2 — M. Bison Emerges",
-        caption: "Shared Shadaloo lab panel: identical across both looks and all 12 costume colours.",
+        title: "Panel 2 — M. Bison",
+        caption: "Shared across both looks and all 12 costume palettes.",
       },
       {
         src: "media/shots/ending-classic-3.png",
         title: "Panel 3 — Memory Implant",
-        caption: "Classic (SSFII) colours dynamically applied straight through the ending colour shadow.",
+        caption: "Classic colours applied straight to the ending colour shadow.",
       },
       {
         src: "media/shots/ending-classic-4.png",
-        title: "Panel 4 — Project M Ready",
-        caption: "Classic (SSFII) green suit & red beret with Bison observing from the control booth.",
+        title: "Panel 4 — Project M",
+        caption: "Classic green suit and red beret with Bison in the booth.",
       },
     ],
   };
 
-  // Fallback mirrors site/media/models/palettes.json in case the page is opened via file://
+  // Fallback mirrors site/media/models/palettes.json for direct file:// viewing.
   const FALLBACK_PALETTES = {
     regular: [
       { button: "X", label: "Light Blue", source: "Stock Saturn Punch / Alpha 3 #3 / XvSF Punch", image: "media/models/regular-x.png", swatches: ["#60c0f0", "#60a0c0", "#408090", "#004040", "#f05000"] },
@@ -66,11 +66,14 @@
     ],
   };
 
+  // Real Sega Saturn 6-button layout: top row X Y Z, bottom row A B C.
+  const PAD_ORDER = ["X", "Y", "Z", "A", "B", "C"];
+  const BOTTOM_ROW = new Set(["A", "B", "C"]);
+
   let palettes = FALLBACK_PALETTES;
   let currentGroup = "classic";
-  let currentButtonIndex = 0;
+  let currentButton = "X";
 
-  // --- Wardrobe ---
   const spriteImg = document.getElementById("wardrobe-sprite");
   const titleEl = document.getElementById("palette-title");
   const srcEl = document.getElementById("palette-src");
@@ -78,20 +81,31 @@
   const btnGrid = document.getElementById("button-grid");
   const groupButtons = document.querySelectorAll("[data-wardrobe-group]");
 
+  function getItem(group, button) {
+    const list = palettes[group] || [];
+    return list.find((it) => it.button === button) || list[0];
+  }
+
   function renderButtons() {
-    const list = palettes[currentGroup] || [];
     btnGrid.innerHTML = "";
-    list.forEach((item, idx) => {
+    PAD_ORDER.forEach((btnName) => {
+      const item = getItem(currentGroup, btnName);
+      if (!item) return;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "pad-btn";
-      btn.setAttribute("aria-pressed", String(idx === currentButtonIndex));
-      btn.setAttribute("aria-label", `${currentGroup} Cammy button ${item.button}: ${item.label}`);
+      btn.className = BOTTOM_ROW.has(btnName)
+        ? "saturn-face-btn btn-row-bottom"
+        : "saturn-face-btn";
+      btn.setAttribute("aria-pressed", String(btnName === currentButton));
+      btn.setAttribute(
+        "aria-label",
+        `${currentGroup} Cammy button ${item.button}: ${item.label}`
+      );
       const primary = item.swatches[0] || "#888";
       const accent = item.swatches[2] || item.swatches[1] || primary;
-      btn.innerHTML = `<span>${item.button}</span><span class="pad-dot" style="background: linear-gradient(90deg, ${primary} 55%, ${accent} 55%);"></span>`;
+      btn.innerHTML = `<span>${item.button}</span><span class="btn-swatch" style="background: linear-gradient(90deg, ${primary} 55%, ${accent} 55%);"></span>`;
       btn.addEventListener("click", () => {
-        currentButtonIndex = idx;
+        currentButton = btnName;
         renderWardrobe();
       });
       btnGrid.appendChild(btn);
@@ -99,8 +113,7 @@
   }
 
   function renderWardrobe() {
-    const list = palettes[currentGroup] || [];
-    const item = list[currentButtonIndex] || list[0];
+    const item = getItem(currentGroup, currentButton);
     if (!item) return;
 
     groupButtons.forEach((b) => {
@@ -108,9 +121,9 @@
     });
 
     spriteImg.src = item.image;
-    spriteImg.alt = `${currentGroup === "classic" ? "Classic" : "Regular"} Cammy sprite — Button ${item.button} (${item.label})`;
+    spriteImg.alt = `${currentGroup === "classic" ? "Classic" : "Regular"} Cammy — Button ${item.button} (${item.label})`;
     titleEl.textContent = `${currentGroup === "classic" ? "Classic" : "Regular"} · ${item.button} — ${item.label}`;
-    srcEl.textContent = `Source: ${item.source}`;
+    srcEl.textContent = item.source;
 
     swatchesEl.innerHTML = "";
     item.swatches.forEach((hex) => {
@@ -139,7 +152,7 @@
       }
     })
     .catch(() => {
-      // Offline / file:// fallback already active
+      // file:// fallback already active
     });
 
   renderWardrobe();
@@ -147,10 +160,8 @@
   // --- Ending Gallery Toggle ---
   const endingGrid = document.getElementById("ending-grid");
   const endingButtons = document.querySelectorAll("[data-ending-group]");
-  let currentEnding = "alpha";
 
   function renderEnding(group) {
-    currentEnding = group;
     endingButtons.forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.endingGroup === group));
     });
@@ -158,13 +169,12 @@
     endingGrid.innerHTML = "";
     panels.forEach((p) => {
       const card = document.createElement("figure");
-      card.className = "shot-card";
-      card.style.margin = "0";
+      card.className = "shot";
       card.innerHTML = `
         <button type="button" class="shot-btn" data-lightbox-src="${p.src}" data-lightbox-caption="${p.title} — ${p.caption}">
           <img class="pixelated" src="${p.src}" alt="${p.title}" loading="lazy" width="352" height="240" />
         </button>
-        <figcaption class="shot-meta">
+        <figcaption>
           <strong>${p.title}</strong>
           <span>${p.caption}</span>
         </figcaption>
@@ -178,7 +188,7 @@
     btn.addEventListener("click", () => renderEnding(btn.dataset.endingGroup));
   });
 
-  // --- Lightbox Modal ---
+  // --- Lightbox ---
   const lightbox = document.getElementById("lightbox");
   const lbImg = document.getElementById("lightbox-img");
   const lbCap = document.getElementById("lightbox-caption");
