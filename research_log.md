@@ -4335,3 +4335,11 @@ one file, and the viewer finds each picture inside it. The gallery was never an 
 the older game: its menu row is always there. D-129 had the file names wrong, by reading
 two digits where the viewer writes three; it is corrected. No menu row opens the gallery
 yet, and nothing was run on a console.
+
+## 2026-12-25 — A GALLERY row on Mode Select (GAL-001)
+
+Colin chose a ninth row. Ten lines of text do not fit on the screen, so the heading went
+and the rows kept their spacing. All nine rows open, and the cursor still passes over
+Dramatic Battle without 4 MiB ([EXP-0112](research/experiments/EXP-0112/README.md)).
+Sending EXIT straight to Mode Select was tried and rejected: the game stopped on NOW
+LOADING. It leads to the title screen, as in Capcom's viewer.

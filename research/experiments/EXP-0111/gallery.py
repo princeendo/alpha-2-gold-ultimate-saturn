@@ -2,8 +2,8 @@
 
 Gold keeps the viewer, ``OMAKE.Z``, but not its 100 pictures, ``SS001.PAK`` to
 ``SS100.PAK``. Gold's CD library lists at most 460 files and a build has 453, so the
-pictures go on the disc as one file, ``SSALL.PAK``. The viewer opens ``SS001.PAK``, whose
-sector it first sets from the picture's number and the next file listed, ``SSALL.PAK``.
+pictures go on the disc as one file, ``SSALL.PAK``. The viewer opens ``SS001.PAK``. It
+first sets the sector of that file from the picture's number and the file after it.
 """
 
 import struct
@@ -48,6 +48,23 @@ ROUTINE = bytes.fromhex(
     "0009"
 ) + struct.pack(">2I", NAME_TO_ID, FILES)
 
+# Mode Select's table of what its rows start, which Dramatic Battle's replaces.
+ACTION = 0x0604CC64
+STOCK_ACTIONS = struct.pack(
+    ">7I", 0x0602756A, 0x06027630, 0x06027682, 0x060276D2, 0x0602779C, 0x06027724,
+    0x06027734,
+)  # fmt: skip
+OPEN = bytes.fromhex(
+    "4F22"  # sts.l pr,@-r15
+    "D303"  # mov.l LOAD_PROGRAM,r3
+    "430B"  # jsr @r3
+    "E408"  # mov #8,r4          the viewer; OPTION's code is the same, with 7
+    "D402"  # mov.l BASE,r4
+    "D203"  # mov.l START_TASK,r2
+    "422B"  # jmp @r2
+    "4F26"  # lds.l @r15+,pr
+) + struct.pack(">3I", 0x0600DDA8, BASE, 0x0600F20E)
+
 
 def patch_viewer(data: bytes) -> bytes:
     out = bytearray(data)
@@ -60,6 +77,17 @@ def patch_viewer(data: bytes) -> bytes:
     out[start:end] = ROUTINE.ljust(end - start, b"\0")
     out[name : name + 14] = FIRST.encode().ljust(14, b"\0")
     return bytes(out)
+
+
+def menu_edits() -> list[tuple[int, bytes, bytes]]:
+    """Mode Select's GALLERY row (EXP-0112): places in 0.BIN, old and new bytes."""
+    return [
+        (ACTION, STOCK_ACTIONS, OPEN),
+        # Ten lines do not fit on the screen, so the row takes the heading's place.
+        (0x0604CC84, b" MODE SELECT@\0", b"GALLERY@".ljust(14, b"\0")),
+        (0x0604CCEC, struct.pack(">4H", 9, 1, 8, 1), struct.pack(">4H", 15, 19, 10, 1)),
+        (0x06027F2E, b"\xe5\x08", b"\xe5\x09"),  # mov #8,r5: the last row
+    ]
 
 
 def pictures(disc: Path) -> bytes:

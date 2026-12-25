@@ -13,6 +13,7 @@ go in after the fight's files have loaded and come out when the fight ends.
 
 import struct
 import sys
+from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
@@ -314,7 +315,10 @@ def choosing(a: Code) -> None:
 
 
 def resident(
-    course: bool = False, choose: bool = False, talk: bool = False
+    course: bool = False,
+    choose: bool = False,
+    talk: bool = False,
+    gallery: bool = False,
 ) -> tuple[bytes, dict[str, int]]:
     """The code that stays in memory. Labels are the hooks and the tables."""
     a = Code(CAVE)
@@ -490,23 +494,29 @@ def resident(
         a.data(bytes(8))
         a.label("whom")
         a.data(text("PICK PARTNER ", 16))
+    line = 16 if gallery else 19
     a.label("row")
-    a.data(struct.pack(">4H", 4, 19, 11, 1))
+    a.data(struct.pack(">4H", 4, line, 11, 1))
     a.long("refusal")
     a.label("open")
-    a.data(struct.pack(">4H", 7, 19, 10, 1))
+    a.data(struct.pack(">4H", 7, line, 10, 1))
     a.long("title")
-    a.label("rows")
-    for i in (0, 1, 2, 3, 4, 5):
+    a.label("rows")  # the loop draws two at a time, so there are ten
+    for i in (1 if gallery else 0, 1, 2, 3, 4, 5):
         a.long(TITLE_RECORDS + 12 * i)
     a.long("row")
+    if gallery:  # its record replaces the heading's (EXP-0112)
+        a.long(TITLE_RECORDS)
     a.long(TITLE_RECORDS + 12 * 6)
     a.long(TITLE_RECORDS + 12 * 7)
-    a.long(TITLE_RECORDS)  # the loop draws two at a time
+    if not gallery:
+        a.long(TITLE_RECORDS)
     a.label("starts")
     a.data(struct.pack(">4I", 0x0602756A, 0x06027630, 0x06027682, 0x060276D2))
     a.long("akuma")
     a.long("drama")
+    if gallery:
+        a.long(ACTIONS)  # its code replaces the stock table
     a.data(struct.pack(">2I", 0x06027724, 0x06027734))
     a.label("refusal")
     a.data(text("DRAMATIC NEEDS 4MB@", 20))  # @ ends or pads, as in the stock rows
@@ -528,7 +538,9 @@ def resident(
     return code, a.labels
 
 
-def patch_program(program: bytes, code: bytes, at: dict[str, int]) -> bytes:
+def patch_program(
+    program: bytes, code: bytes, at: dict[str, int], gallery: bool = False
+) -> bytes:
     data = bytearray(program)
 
     def put(address: int, old: bytes, new: bytes) -> None:
@@ -560,9 +572,24 @@ def patch_program(program: bytes, code: bytes, at: dict[str, int]) -> bytes:
     put(0x06027F2E, b"\xe5\x07", b"\xe5\x08")  # mov #7,r5: the last row
     # Eight rows need the screen from line 1 to 26: stock lines, then new ones.
     lines = ((2, 1), (6, 4), (9, 7), (12, 10), (15, 13), (18, 16), (21, 22), (24, 25))
+    if gallery:  # nine rows, without the heading
+        lines = (
+            (2, 1),
+            (6, 1),
+            (9, 4),
+            (12, 7),
+            (15, 10),
+            (18, 13),
+            (21, 22),
+            (24, 25),
+        )
     for i, (old, new) in enumerate(lines):
         address = TITLE_RECORDS + 12 * i + 2
         put(address, struct.pack(">H", old), struct.pack(">H", new))
+    if gallery:
+        menu = import_module("research.experiments.EXP-0111.gallery")
+        for address, old, new in menu.menu_edits():
+            put(address, old, new)
     return bytes(data)
 
 
@@ -2221,16 +2248,18 @@ def build(
     course: bool = False,
     choose: bool = False,
     talk: bool = False,
+    gallery: bool = False,
 ) -> dict[str, bytes]:
     """``partner`` is the fighter who joins P1; None makes a copy of P1. ``course``
     plays P1's eight Arcade opponents in place of one match with M. Bison. With
     ``choose``, P1 picks the partner on the select screen. With ``course`` and
-    ``talk``, each opponent says a line before the fight."""
-    code, labels = resident(course, choose, talk)
+    ``talk``, each opponent says a line before the fight. ``gallery`` adds a ninth row
+    to Mode Select, for the picture viewer (EXP-0112)."""
+    code, labels = resident(course, choose, talk, gallery)
     if choose:
         partner = labels["pick"] + 6
     return {
-        PROGRAM: patch_program(files[PROGRAM], code, labels),
+        PROGRAM: patch_program(files[PROGRAM], code, labels, gallery),
         SELECT: patch_select(files[SELECT], labels),
         PAYLOAD: payload(
             files[PROGRAM],

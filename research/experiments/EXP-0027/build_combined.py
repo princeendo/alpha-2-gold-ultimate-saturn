@@ -158,7 +158,8 @@ keeps the map's beret on P1's mark for either side, as in release 0.3.0 (CAM-038
 as in releases up to 0.4.0 (CAM-039). ``--ending-pace stock`` gives each message of
 Cammy's ending Bison's 192 frames, as in those releases, not 352 (CAM-040).
 ``--gallery TRACK1`` adds the pictures of the 1996 Saturn Alpha 2 disc, whose Track 1 it
-names, for Gold's leftover viewer. Nothing in the game opens it yet (GAL-001, EXP-0111).
+names, for Gold's leftover viewer (GAL-001, EXP-0111), and with ``--dramatic`` a GALLERY
+row on Mode Select in place of its heading (EXP-0112).
 """
 
 import argparse
@@ -927,6 +928,8 @@ def main() -> None:
         extras = {"course": True, "choose": True} if course else {}
         if args.dramatic == "talk":
             extras["talk"] = True
+        if args.gallery:
+            extras["gallery"] = True
         for name, data in mode.build(files | merged | grown, **extras).items():
             if name == mode.PAYLOAD:
                 additions.append((name, data, "PL000.Z;1"))

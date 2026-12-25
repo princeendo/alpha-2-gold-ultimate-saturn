@@ -46,7 +46,7 @@ from a ZIP. A 7z of the same disc has the same two tracks. Originals stay local.
   sector to that of `SSALL.PAK`, the next file, plus 40 for each earlier picture. The name's
   place at `0x06067204`, 13 spaces in stock, holds `SS001.PAK`.
 
-Nothing in the game opens the viewer yet. For the checks, the debugger changed the program
+[EXP-0112](../EXP-0112/README.md) adds the way in from Mode Select. For these checks, the debugger changed the program
 that Mode Select's OPTION row loads from 7 to 8 (`0x0602772A`).
 
 ## Result
@@ -70,7 +70,6 @@ longer wait. `g3` stopped on a script error.
 - A physical Saturn, and other cartridges.
 - The other 96 pictures in the game. All 100 were decoded and looked at off the disc.
 - Music and sound in the viewer.
-- A way in from the menu, and whether it needs unlocking. Colin's choice.
 - Sharing. The pictures are from another disc, so a public patch would carry them. They
   stay out of Git, and out of a patch unless Colin decides otherwise.
 
@@ -84,5 +83,7 @@ longer wait. `g3` stopped on a script error.
     local/evidence/EXP-0025/portrait-stock/cammy-portrait.bin \
     --cammy-demo final --colours on --dramatic talk --gallery "$ALPHA2_TRACK1"
 ```
+
+The builder now also adds the menu row. For the Track 1 above, use commit `97bf2b4`.
 
 [evidence.tsv](evidence.tsv) lists the logs and pictures. They stay local.
