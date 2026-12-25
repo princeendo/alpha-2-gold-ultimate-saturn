@@ -4325,3 +4325,13 @@ the wait for a super combo's finish missed the fighters' files that call it them
 ([EXP-0110](research/experiments/EXP-0110/README.md)). A 0.7.1 test disc has the fixes. It also takes 3 seconds
 off the last panel of Cammy's ending (CAM-041), which is held longer than the others by
 Bison's routine and not by the music.
+
+## 2026-12-25 — The older Alpha 2's gallery runs in Gold (GAL-001)
+
+Colin supplied the 1996 Saturn Alpha 2 disc. It has all 100 gallery pictures, and Gold's
+leftover viewer shows them ([EXP-0111](research/experiments/EXP-0111/README.md)). Adding
+them as 100 files would pass the 460 files that Gold's CD library can list, so they are
+one file, and the viewer finds each picture inside it. The gallery was never an unlock in
+the older game: its menu row is always there. D-129 had the file names wrong, by reading
+two digits where the viewer writes three; it is corrected. No menu row opens the gallery
+yet, and nothing was run on a console.

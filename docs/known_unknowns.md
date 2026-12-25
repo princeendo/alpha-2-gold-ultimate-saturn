@@ -49,3 +49,4 @@
 | ART-011–012 (EXP-0081–0082) | Which anatomical cheek carries the scar across mirrored views? XE2 shows narrowed eyes, AE4 open eyes. Neither establishes the proposed closed-eye chair illustration. | Check an explicitly oriented character model before assigning a canonical side. |
 | EXP-0108 | Can the score ranking after an Arcade clear show Classic Cammy, and the chosen colour? It shows the first Cammy in blue, on 0.4.0 and 0.7.0. | Trace where the ranking takes its figure and colours, if Colin wants it changed. |
 | EXP-0110 | On a console, Dan's kick sounds were heard as round 2 started on 0.7.0. Is it gone on 0.7.1? It did not happen in Mednafen, even with the kick under way at the knockout. | Colin's console check of 0.7.1, with Dan as the partner. |
+| GAL-001 (EXP-0111) | Does the gallery load and exit on a physical Saturn, and what music does it play? Can EXIT return to Mode Select? | A test disc with a menu row for it. |

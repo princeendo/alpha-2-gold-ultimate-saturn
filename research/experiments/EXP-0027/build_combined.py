@@ -157,6 +157,8 @@ keeps the map's beret on P1's mark for either side, as in release 0.3.0 (CAM-038
 ``--start-cycle off`` keeps the stock count of six Start presses on Bison's square,
 as in releases up to 0.4.0 (CAM-039). ``--ending-pace stock`` gives each message of
 Cammy's ending Bison's 192 frames, as in those releases, not 352 (CAM-040).
+``--gallery TRACK1`` adds the pictures of the 1996 Saturn Alpha 2 disc, whose Track 1 it
+names, for Gold's leftover viewer. Nothing in the game opens it yet (GAL-001, EXP-0111).
 """
 
 import argparse
@@ -758,6 +760,7 @@ def main() -> None:
     parser.add_argument("--cammy-shin", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--colours", choices=CAMMY_ENDING, default=None)
     parser.add_argument("--map-side", choices=CAMMY_ENDING, default="on")
+    parser.add_argument("--gallery", type=Path, default=None)  # EXP-0111
     parser.add_argument("--ending-pace", choices=("slow", "stock"), default="slow")
     parser.add_argument("--start-cycle", choices=CAMMY_ENDING, default="on")
     # course: eight Arcade fights and a partner picked in the game (EXP-0102);
@@ -799,7 +802,8 @@ def main() -> None:
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
-    files = reader.disc_files(args.catalog, WANTED)
+    viewer = ("OMAKE.Z",) if args.gallery else ()
+    files = reader.disc_files(args.catalog, (*WANTED, *viewer))
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
     components = build_components(
@@ -928,6 +932,13 @@ def main() -> None:
                 additions.append((name, data, "PL000.Z;1"))
             else:
                 (grown if name in grown else merged)[name] = data
+
+    if args.gallery:
+        gallery = import_module("research.experiments.EXP-0111.gallery")
+        data = gallery.pictures(args.gallery)
+        merged[gallery.VIEWER] = gallery.patch_viewer(files[gallery.VIEWER])
+        additions.append((gallery.FIRST, data[: gallery.SIZE], gallery.TEMPLATE))
+        additions.append((gallery.ALL, data, gallery.TEMPLATE))
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]
