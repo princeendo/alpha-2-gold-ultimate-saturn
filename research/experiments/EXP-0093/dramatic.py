@@ -64,6 +64,7 @@ SLOTS |= {"uninstall": EXTRA + 8, "restart": EXTRA + 12}
 
 # Variables, in the gap after EXP-0091's INPUT.
 RAW, JOINED = 0x060A00D4, 0x060A00D6  # the partner's pad; pad 2 has been used
+PARTNERS_HIT = 0x060A00DC  # 1 while the partner's hits are checked, given or taken
 PAD1 = 0x06053928  # what is held, as PAD2 is; + 4 has only new presses
 # With another fighter as the partner (EXP-0098): its artwork, and a pointer to it.
 CELLS, ART = 0x024A0000, 0x060A00D8
@@ -89,9 +90,16 @@ KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
 PARTNER_SLOTS |= {"posed": EXTRA + 92, "threw_second": EXTRA + 96}
 PARTNER_SLOTS |= {"threw_first": EXTRA + 100}
 PARTNER_SLOTS |= {"think": EXTRA + 104, "lines": EXTRA + 108}
-SHOTS = EXTRA + 112
+PARTNER_SLOTS |= {"credit": EXTRA + 112, "beret": EXTRA + 116}
+PARTNER_SLOTS |= {"body_open": EXTRA + 120, "body_close": EXTRA + 124}
+SHOTS = EXTRA + 128
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
+# Classic Cammy's beret has parts of its own in the colours of bank 510 (EXP-0051),
+# whose routine knows a side by its sprite memory, and the partner has their own.
+BERET, BERET_LITERAL, BERET_CELLS = 0x060498DC, 0x06011E98, 5921
+BERET_BANK, BERET_ROW = 0x510, 0x06053C0C + 2 * 0x510 + 16
+BERET_RED = (0x801F, 0x801A, 0x8015, 0x8010, 0x800A)  # as EXP-0047's
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x0601C430: (COPY, "objects"),
     0x0601C4D4: (COPY, "others"),
@@ -107,6 +115,8 @@ PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x060768CC: (0x06028B86, "throw_finish"),
     0x0601F55C: (0x06022B3C, "history"),
     0x0600F43C: (0x06023D42, "lines"),
+    0x060807B4: (0x0600BBA0, "credit"),
+    BERET_LITERAL: (BERET, "beret"),
 }
 # While a super combo starts, the game dims the stage and only that fighter moves. It
 # asks this byte of its two slots. Trails replay a side's last 32 places and poses.
@@ -202,6 +212,7 @@ SOUND_FILES, SOUND_SIZES = 0x06047F49, 0x060488A0  # by fighter + 1: name; tone,
 SOUND_ROWS, OWN_ROW = 0x060489E4, 0x14E  # 8 bytes a sound; four that no sound uses
 SOUND_RAM, SOUND_MAP = 0x25A00000, 0x25A00530  # where the third bank's entry goes
 ROUND_CALLS, ROUND_CALLS_END = 0xB656, 0x12C32
+RETURN = 0x0600F3A2  # rts and nop
 # The game counts screen lines at every horizontal blank, and cuts sprite drawing off
 # once 239 pass before it ends. The vertical blank starts the count again. If it came
 # between the count's load and its store, the new start was lost, and the next frame's
@@ -223,7 +234,8 @@ LOSING_CRY = 0x63
 ROUND_1, FIGHT = 0x140, 0x146  # the sounds "Round 1", and "Fight" after the last round
 TONES, SONGS = 0xB660, 0xBA60  # no fighter's have more than 0x3DE and 0xA06 bytes
 CLIPS = 0xC480
-VOICE_BANK, VOICE_CHANNEL, FIRST_VOICE = 3, 2, 0x60  # channel 2 is the announcer's
+VOICE_BANK, FIRST_VOICE = 3, 0x60
+P1_CHANNEL = 1  # the partner has the next one, which knockouts use too (EXP-0119)
 CHUNK = 1024  # bytes of a clip a frame, some three times what is played in one
 # The two routines that play a sound for a slot jump to ours, which goes on at SAY.
 SAY = {"voice_a": 0x0601916C, "voice_b": 0x0601911E}
@@ -729,6 +741,9 @@ def small(update: int, think: bool = False) -> tuple[bytes, dict[str, int]]:
     a.mov_imm(2, 2)
     a.op(0x3027)  # cmp/gt r2,r0
     a.branch("bt", "over")
+    a.push_pr()  # colours first: a copy after the blank is seen as a line of dots
+    a.call(base.AFTER_A[1])
+    a.pop_pr()
     jump(a, drawing.FINISH)
     a.label("over")
     a.push_pr()
@@ -810,6 +825,8 @@ def area(partner: int | None = None) -> tuple[bytes, dict[int, int], int]:
             (base.TABLE + POSES, base.OTHER + POSES),
             (base.TABLE + INDEX, base.OTHER + INDEX),
             (P1_ART, ART),
+            (0x0600F650, PARTNER_SLOTS["body_open"]),
+            (0x0600F696, PARTNER_SLOTS["body_close"]),
         ):
             assert late.count(base.pack([old])) == 1
             late = late.replace(base.pack([old]), base.pack([new]))
@@ -817,8 +834,8 @@ def area(partner: int | None = None) -> tuple[bytes, dict[int, int], int]:
         late = late.replace(FIGHTERS_GROUP, PARTNER_GROUP)
         put(ART, base.pack([CELLS]), ART + 4)
     put(drawing.STUB, late, drawing.FINISH)
-    put(drawing.FINISH, drawing.finish(base.AFTER_A[1], late=True), drawing.PENDING)
-    hits = contact.even(contact.hits(struck=True))
+    put(drawing.FINISH, drawing.finish(RETURN, late=True), drawing.PENDING)
+    hits = contact.even(contact.hits(True, None if partner is None else PARTNERS_HIT))
     put(contact.HITS, hits, contact.HITS_END)
     push = contact.HITS + len(hits)
     if partner is None:
@@ -1135,6 +1152,16 @@ def objects(a: Code) -> None:
     a.label("not_theirs")
     a.pop_pr()
     jump(a, 0x0600F650)
+    a.label("body_open")  # around the partner's own pose: P1's rows until it is drawn
+    a.push_pr()
+    a.call("note_commands")
+    a.pop_pr()
+    jump(a, 0x0600F650)
+    a.label("body_close")
+    a.push_pr()
+    a.call("recolour")
+    a.pop_pr()
+    jump(a, 0x0600F696)
     a.label("close")
     a.push_pr()
     a.op(0x51EF)
@@ -1331,6 +1358,70 @@ def lines(a: Code) -> None:
     a.branch("bf", "lines_wait")
     jump(a, 0x06023D42)
     a.label("lines_wait")
+    a.rts()
+    a.nop()
+
+
+def credit(a: Code) -> None:
+    """Before the meter changes by r5 for the slot r14. The game gives a hit to a side,
+    so the partner's went to P1's slot. And who has no supers does not fill the meter
+    that both share (EXP-0119)."""
+    a.label("credit")
+    a.const(P1, 1)
+    a.cmp_eq(1, 14)
+    a.branch("bf", "credited")
+    a.const(PARTNERS_HIT, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "credited")
+    a.const(THIRD, 14)
+    a.label("credited")
+    a.const(P2, 1)
+    a.cmp_eq(1, 14)
+    a.branch("bt", "may_fill")
+    a.get("b", FIGHTER, 14, 1)
+    a.const(NO_SUPERS, 0)
+    a.op(0x011C)  # mov.b @(r0,r1),r1
+    a.get("b", CLASSIC, 14, 2)  # classic Cammy has Cammy's number
+    a.or_(2, 1)
+    a.tst(1, 1)
+    a.branch("bt", "may_fill")
+    a.mov_imm(0, 5)
+    a.label("may_fill")
+    jump(a, 0x0600BBA0)
+
+
+def beret(a: Code) -> None:
+    """Draw classic Cammy's beret red as the partner too. r8 is the part's cell, r12
+    the next drawing command; only r0 to r2 are free."""
+    a.label("beret")
+    a.const(BERET_CELLS, 0)
+    a.op(0x3802)  # cmp/hs r0,r8
+    a.branch("bt", "beret_part")
+    a.rts()
+    a.nop()
+    a.label("beret_part")
+    a.const(drawing.VRAM >> 3, 1)
+    a.op(0x50F4)  # mov.l @(16,r15),r0: the fighter's sprite memory
+    a.cmp_eq(1, 0)
+    a.branch("bt", "partners_beret")
+    a.const(BERET, 1)
+    a.op(0x412B)  # jmp @r1
+    a.nop()
+    a.label("partners_beret")
+    a.const(THIRD + CLASSIC, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "beret_done")
+    a.mov(12, 2)
+    a.add_imm(6 - 32, 2)  # the part's colour
+    a.op(0x6021)  # mov.w @r2,r0
+    a.const(0xF800, 1)
+    a.op(0x2019)  # and r1,r0
+    a.const(BERET_BANK, 1)
+    a.or_(1, 0)
+    a.op(0x2201)  # mov.w r0,@r2
+    a.label("beret_done")
     a.rts()
     a.nop()
 
@@ -1918,7 +2009,12 @@ def voices(a: Code, partner: int) -> None:
     a.add(1, 1)
     a.const(SOUND_ROWS, 2)
     a.add(2, 1)
-    a.mov_imm(VOICE_CHANNEL, 0)
+    # A knockout's sound holds this channel for seconds. P1's own is free then.
+    a.const(P1 + LIFE, 2)
+    a.op(0x6221)  # mov.w @r2,r2
+    a.op(0x4211)  # cmp/pz r2
+    a.op(0x0029)  # movt r0
+    a.add_imm(P1_CHANNEL, 0)
     a.op(0x8110)  # mov.w r0,@r1
     a.mov_imm(VOICE_BANK, 0)
     a.op(0x8012)  # mov.b r0,@(2,r1)
@@ -2557,6 +2653,10 @@ def extra(
             *THREW,
             "think",
             "lines",
+            "credit",
+            "beret",
+            "body_open",
+            "body_close",
             "name",
             *SAY,
         ]
@@ -2589,6 +2689,8 @@ def extra(
         supers(a, one)
         turns(a)
         lines(a)
+        credit(a)
+        beret(a)
         think(a)
         recolour(a)
         voices(a, partner)
@@ -2711,6 +2813,12 @@ def extra(
         a.mov_b_load(1, 0)
         a.tst(0, 0)
         a.branch("bt", "modern")
+        for row in (BERET_ROW, BERET_ROW + 0x1000):  # as the game keeps them, twice
+            a.const("beret_red", 4)
+            a.const(row, 5)
+            longs(a, 2)
+            a.op(0x6041)  # mov.w @r4,r0
+            a.op(0x2501)  # mov.w r0,@r5
         a.const("suit", 4)
         a.const(contact.P1_ROW + 16, 5)
         a.mov_l_load(4, 0)
@@ -2726,6 +2834,14 @@ def extra(
     a.branch("bf", "pink_free")
     a.const("green", 4)
     a.label("pink_free")
+    if partner is not None:  # her cloak is of the green set, but with the pink
+        a.const("pink", 1)
+        a.cmp_eq(1, 4)
+        a.branch("bt", "red_cloak")
+        a.const(COLOURS + HERS + COLOUR_SET, 0)
+        a.const("partner_set", 1)
+        a.mov_l_store(0, 1)
+        a.label("red_cloak")
     a.const(contact.ROW + 16, 5)
     longs(a, 3)
     a.label("painted")
@@ -2767,6 +2883,8 @@ def extra(
         a.label("suit")
         a.data(struct.pack(">5H", *SUIT))
         a.data(colours[HERS + 26 : HERS + 28])
+        a.label("beret_red")
+        a.data(struct.pack(">6H", *BERET_RED, 0))
         a.label("cammy_row")
         a.data(colours[HERS : HERS + 32])
     if partner is None:
@@ -2803,8 +2921,11 @@ def payload(
     talk: bool = False,
 ) -> bytes:
     """``label`` is the text that a fight shows in place of PRESS START."""
-    bank = drawing.BANK if partner is None else PARTNER_BANK
-    row = drawing.PALETTE + bank * 32
+    bank, row = drawing.BANK, contact.ROW
+    if partner is not None:
+        # Drawn as P1, then given their own rows: a pose has parts in the rows after
+        # the body's too, and those after 1E are the stage's (EXP-0119).
+        bank, row = P1_BANK, drawing.PALETTE + PARTNER_BANK * 32
     with patch.object(drawing, "BANK", bank), patch.object(contact, "ROW", row):
         return payload_code(program, player, table, partner, label, talk)
 

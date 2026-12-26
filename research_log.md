@@ -4400,3 +4400,19 @@ this was it.
 check. Arcade was checked too, because the fix of the line count is in all modes.
 The course seemed to show the game running too fast with the line scroll fix; that was
 rejected: the tool logged some loops twice, and is corrected.
+
+## 2026-12-26 — The faults of the 0.7.4 console run (DRA-014, DRA-020 to DRA-022)
+
+Colin's video settled what "tearing" means: single lines of broken dots, which is colour
+memory written while the picture is drawn. The faults of EXP-0117 were real but not this.
+Our own code delayed the stock colour copy; the order is changed
+([EXP-0119](research/experiments/EXP-0119/README.md)).
+
+Rejected on the way:
+
+- To stop P1's slot from filling the meter: M. Bison's hits are booked there too.
+- The voice bank lost after a continue: it is only loaded when the partner first speaks.
+- "The partner's voice is asked for, so it works": the driver dropped it. Only a recording
+  showed that. The first runs also pressed kicks for Shoryukens and logged cries of pain.
+- Cammy's cloak in colours from the wrong place in the table: true once it is thrown, but
+  the worn cloak took the stage's row.

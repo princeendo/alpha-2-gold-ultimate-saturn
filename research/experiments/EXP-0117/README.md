@@ -1,8 +1,9 @@
 # EXP-0117 — Tearing in Dramatic Battle
 
 Task: DRA-014
-Status: Two faults found and fixed in Mednafen. Whether they are what Colin sees is open.
-Confidence: CONFIRMED for the faults and the fixes; the link to the console is a HYPOTHESIS.
+Status: Two faults found and fixed in Mednafen. They are not what Colin sees: see
+[EXP-0119](../EXP-0119/README.md).
+Confidence: CONFIRMED for the faults and the fixes; the link to the console is REJECTED.
 
 Colin still sees tearing on a Saturn, much of it with Ken and M. Bison and most on
 Sakura's stage. It stops in a pause, so they doubt that their RAD2X cable causes it.

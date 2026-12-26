@@ -650,6 +650,7 @@ def voice_cpu() -> Live:
     poke(memory, mode.SOUND_SIZES + 4 * (KEN + 1), struct.pack(">I", 0x06048768))
     poke(memory, 0x06048768, struct.pack(">2I", len(tones), len(music)))
     poke(memory, 0xFFFFFE92, bytes(2))  # the cache control register
+    poke(memory, mode.P1 + mode.LIFE, bytes((0, 144)))
     calls = range(mode.ROUND_CALLS, mode.ROUND_CALLS_END)
     poke(memory, mode.SOUND_RAM + mode.ROUND_CALLS, bytes(n * 7 & 255 for n in calls))
     hooks = {0x06019160: (1, 2)}
@@ -698,6 +699,17 @@ def test_the_partners_voice_is_from_their_own_file(entry: str) -> None:
         poke(cpu.bytes_at, mode.THIRD + mode.FLASH, bytes(1))
         cpu.run(mode.PARTNER_SLOTS["one"], limit=20000)
     assert cpu.bytes(second, 3000) == CLIPS[1]
+
+
+@pytest.mark.parametrize(("life", "channel"), [(144, 2), (0, 2), (-1, 1)])
+def test_a_knockouts_sound_does_not_silence_the_partner(
+    life: int, channel: int
+) -> None:
+    # It rings out on channel 2 for seconds, and P1 needs channel 1 no longer.
+    cpu = voice_cpu()
+    poke(cpu.bytes_at, mode.P1 + mode.LIFE, struct.pack(">h", life))
+    sound = say(cpu, mode.THIRD, 0x60)
+    assert cpu.read(mode.SOUND_ROWS + 8 * sound, 2) == channel
 
 
 def test_no_one_else_and_no_other_sound_is_changed() -> None:
@@ -868,6 +880,83 @@ def test_who_plays_the_partner(
     assert cpu.read(mode.RAW, 2) & 0xFFFF == raw
     assert cpu.read(mode.THIRD + 2, 1) == 1  # the game reads that pad's buttons
     assert cpu.read(mode.THIRD + mode.rules.CPU, 1) == cpu_plays
+
+
+def test_the_colours_are_copied_before_the_partners_artwork() -> None:
+    """Only the vertical blank hides a copy to colour memory (EXP-0119)."""
+    code, at = mode.small(0, think=True)
+    memory: dict[int, int] = {}
+    poke(memory, mode.MAJOR, struct.pack(">3H", 1, 2, 2))
+    cpu = Machine(code, mode.base.STUB, memory)
+    cpu.r[15], cpu.pr = 0x06010000, 0x06020000
+    queued: list[int] = []
+    cpu.stubs[mode.base.AFTER_A[1]] = lambda c: queued.append(1)
+    assert cpu.run(at["leave"]) == mode.drawing.FINISH
+    assert queued == [1]
+    assert (cpu.r[15], cpu.pr) == (0x06010000, 0x06020000)
+    artwork = mode.drawing.finish(mode.RETURN, late=True)
+    assert mode.base.pack([mode.base.AFTER_A[1]]) not in artwork
+
+
+@pytest.mark.parametrize(
+    ("slot", "thirds", "p1", "partner", "to", "gain"),
+    [
+        (mode.P1, 0, 0x01, 0x10, mode.P1, 6),
+        (mode.P1, 0, 0x1A, 0x10, mode.P1, 0),  # classic Ken has no supers
+        (mode.P1, 1, 0x1A, 0x10, mode.THIRD, 6),  # M. Bison's hit, given to side 1
+        (mode.P1, 1, 0x01, 0x1A, mode.THIRD, 0),
+        (mode.THIRD, 0, 0x01, 0x1A, mode.THIRD, 0),
+        (mode.P2, 1, 0x1A, 0x1A, mode.P2, 6),
+    ],
+)
+def test_only_a_fighter_with_supers_fills_the_meter(
+    slot: int, thirds: int, p1: int, partner: int, to: int, gain: int
+) -> None:
+    memory = {mode.P1 + mode.FIGHTER: p1, mode.THIRD + mode.FIGHTER: partner}
+    memory |= {mode.NO_SUPERS + n: int(n == 0x1A) for n in (0x01, 0x10, 0x1A)}
+    memory[mode.PARTNERS_HIT] = thirds
+    memory |= {slot + mode.CLASSIC: 0 for slot in (mode.P1, mode.THIRD)}
+    code = mode.extra({}, bytes(480 * 31), KEN)
+    cpu = Machine(code, mode.EXTRA, memory)
+    cpu.r[14], cpu.r[5] = slot, 6
+    assert cpu.run(mode.PARTNER_SLOTS["credit"]) == 0x0600BBA0
+    assert (cpu.r[14], cpu.r[5]) == (to, gain)
+
+
+@pytest.mark.parametrize("slot", [mode.P1, mode.THIRD])
+@pytest.mark.parametrize(("classic", "gain"), [(0, 6), (1, 0)])
+def test_classic_cammy_does_not_fill_the_meter(
+    slot: int, classic: int, gain: int
+) -> None:
+    # She has Cammy's number, and a mark of her own.
+    memory = {slot + mode.FIGHTER: mode.CAMMY, slot + mode.CLASSIC: classic}
+    memory |= {mode.NO_SUPERS + mode.CAMMY: 0, mode.PARTNERS_HIT: 0}
+    cpu = Machine(mode.extra({}, bytes(480 * 31), KEN), mode.EXTRA, memory)
+    cpu.r[14], cpu.r[5] = slot, 6
+    assert cpu.run(mode.PARTNER_SLOTS["credit"]) == 0x0600BBA0
+    assert cpu.r[5] == gain
+
+
+@pytest.mark.parametrize(
+    ("cell", "base", "classic", "colour", "to"),
+    [
+        (5920, mode.drawing.VRAM >> 3, 1, 0x45F0, None),  # not a part of the beret
+        (5921, mode.drawing.VRAM >> 3, 1, 0x4510, None),
+        (5921, mode.drawing.VRAM >> 3, 0, 0x45F0, None),  # Cammy's own colours
+        (5921, 0xB000, 1, 0x45F0, mode.BERET),  # P1: the stock routine
+    ],
+)
+def test_the_partners_beret_is_red(
+    cell: int, base: int, classic: int, colour: int, to: int | None
+) -> None:
+    memory = {mode.THIRD + mode.CLASSIC: classic}
+    poke(memory, 0x06002006, b"\x45\xf0")
+    poke(memory, 0x06010010, struct.pack(">L", base))
+    cpu = Machine(mode.extra({}, bytes(480 * 31), KEN), mode.EXTRA, memory)
+    cpu.pr, cpu.r[15] = 0x06000000, 0x06010000
+    cpu.r[8], cpu.r[12] = cell, 0x06002020
+    assert cpu.run(mode.PARTNER_SLOTS["beret"]) == (to or 0x06000000)
+    assert cpu.read(0x06002006, 2) == colour
 
 
 FAR_LEFT, GROUND_Y = 0x200, 0xD0
@@ -1131,6 +1220,46 @@ def test_the_partners_effects_have_their_own_colours() -> None:
     assert cpu.bytes(palette + 32 * first, 32) == bytes([2]) * 32
 
 
+def test_the_parts_of_the_partners_pose_have_their_own_colours() -> None:
+    # Cammy's cloak is worn in the second row after her body's (EXP-0119).
+    cpu = effects_cpu([0x3700, 0x3720])
+    cpu.r[4], cpu.r[15], cpu.pr = 7, 0x06010000, 0x06000000
+    cpu.store(mode.NEXT_COMMAND, 3, 2)
+    assert cpu.run(mode.PARTNER_SLOTS["body_open"], limit=200) == 0x0600F650
+    assert cpu.r[4] == 7
+    cpu.store(mode.NEXT_COMMAND, 5, 2)
+    assert cpu.run(mode.PARTNER_SLOTS["body_close"], limit=2000) == 0x0600F696
+    assert [cpu.read(COMMAND + 32 * n + 6, 2) for n in (3, 4)] == [
+        0x3000 | mode.PARTNER_BANK << 4,
+        0x3000 | mode.EFFECT_BANKS[0] << 4,
+    ]
+
+
+@pytest.mark.parametrize(("classic", "number"), [(0, 0), (1, 1)])
+def test_classic_cammys_cloak_goes_with_her_green_suit(
+    classic: int, number: int
+) -> None:
+    sets = b"".join(struct.pack(">H", n) * 16 for n in range(15 * 31))
+    memory = {mode.P1 + mode.FIGHTER: KEN, mode.THIRD + mode.CLASSIC: classic}
+    memory[mode.P2 + mode.FIGHTER] = KEN
+    poke(memory, mode.contact.P1_ROW, bytes(160))
+    poke(memory, mode.COLOURS, sets)
+    row = mode.drawing.PALETTE + 32 * mode.PARTNER_BANK
+    with patch.object(mode.contact, "ROW", row):
+        code = mode.extra({}, sets, mode.CAMMY)
+        a = Live(code, mode.EXTRA, memory)
+        a.pr, a.r[15] = 0x06000000, 0x06010000
+        a.run(paint_at(code, mode.CAMMY), limit=2000)
+    a.store(mode.NEXT_COMMAND, 0, 2)
+    a.store(COMMAND + 6, 0x3720, 2)
+    a.run(mode.PARTNER_SLOTS["body_open"], limit=200)
+    a.store(mode.NEXT_COMMAND, 1, 2)
+    a.run(mode.PARTNER_SLOTS["body_close"], limit=2000)
+    cloak = 15 * mode.CAMMY + 5 * number + 2
+    at = mode.drawing.PALETTE + 32 * mode.EFFECT_BANKS[0]
+    assert a.bytes(at, 32) == struct.pack(">H", cloak) * 16
+
+
 OTHER_FIGHTER = 0x02
 
 
@@ -1169,10 +1298,10 @@ def test_the_partners_colours_are_fixed_and_the_opponents_give_way(
     assert a.read(mode.P2 + mode.COLOUR, 1) == new_p2_set
 
 
-def paint_at(code: bytes) -> int:
+def paint_at(code: bytes, fighter: int = KEN) -> int:
     """The routine that a round's restart calls to paint the partner: sts.l pr,@-r15;
-    mov #KEN,r0; mov r0,r2; shll8 r0."""
-    start = bytes((0x4F, 0x22, 0xE0, KEN, 0x62, 0x03, 0x40, 0x18))
+    mov #fighter,r0; mov r0,r2; shll8 r0."""
+    start = bytes((0x4F, 0x22, 0xE0, fighter, 0x62, 0x03, 0x40, 0x18))
     assert code.count(start) == 1
     return int(mode.EXTRA) + code.index(start)
 

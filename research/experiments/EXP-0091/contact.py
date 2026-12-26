@@ -379,8 +379,10 @@ def frame(
     return a.finish(), entry
 
 
-def hits(struck: bool) -> bytes:
-    """The hit checks' hook: the stock ones, then the pairs with the third."""
+def hits(struck: bool, thirds: int | None = None) -> bytes:
+    """The hit checks' hook: the stock ones, then the pairs with the third.
+
+    The byte at ``thirds``, if given, is 1 during the third's pairs."""
     a = Code(HITS)
     a.push_pr()
     a.push(14, 13, 12, 11, 10, 9, 8)
@@ -395,6 +397,10 @@ def hits(struck: bool) -> bytes:
         a.or_(2, 1)
     a.tst(1, 1)
     a.branch("bf", "far")
+    if thirds is not None:
+        a.const(thirds, 1)
+        a.mov_imm(1, 0)
+        a.mov_b_store(0, 1)
     a.call("swap")
     a.call(CLEAR)
     a.mov(9, 5)
@@ -409,6 +415,10 @@ def hits(struck: bool) -> bytes:
         a.jsr(3)
         a.mov(9, 4)
         a.call("shots")
+    if thirds is not None:
+        a.const(thirds, 1)
+        a.mov_imm(0, 0)
+        a.mov_b_store(0, 1)
     a.get("b", 0x4C, 11, 4)
     for n, flag in ((9, 1), *(((10, 2),) if struck else ())):
         a.get("w", LIFE, n, 1)

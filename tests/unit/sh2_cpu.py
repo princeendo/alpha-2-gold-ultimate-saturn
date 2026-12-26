@@ -108,6 +108,8 @@ class Cpu:
                 self.t = s32(r[n]) > 0
             elif op & 0xF0FF == 0x400E:  # ldc rn,sr
                 self.sr = r[n] & 0x3F3
+            elif op & 0xF0FF == 0x0029:  # movt
+                self.r[n] = int(self.t)
             elif op & 0xF0FF == 0x4011:  # cmp/pz
                 self.t = s32(r[n]) >= 0
             elif op & 0xF00F == 0x3006:
