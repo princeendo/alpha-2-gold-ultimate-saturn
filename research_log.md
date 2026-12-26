@@ -4362,3 +4362,19 @@ Colin suspected that the throw speeds up when P1 does something. It does so what
 does. The suspicion that the partner's own win voice cuts "You win" off was rejected with
 a recording. The first pause-menu fix missed the button page's small text, which took the
 partner's colours; the second covers it.
+
+## 2026-12-25 — An AI for partners without one, and three more faults (DRA-017 to DRA-019)
+
+The classic versions, Cammy and Evil Ryu have no CPU scripts, so they now have an AI that
+plays a pad ([EXP-0115](research/experiments/EXP-0115/README.md)). The super meter shows
+for a classic P1 with a modern partner. Colin also reported Bison's projectile in Ken's
+colours, a partner recoloured by an opponent of the same fighter, and Ken's losing cry
+after Bison fell last. All are fixed in Mednafen.
+
+The first build with five colour rows a fighter was wrong: the table had grown into the
+partner's artwork, which loads after it, and Bison came out in random colours. Unit tests
+did not see it, a picture did. The table has its own place now and the build checks the
+size of what is left.
+
+The second had a shot in flight turn dark in the pause menu: the free row was picked from
+saved fights, none of them paused. The row is another one now.

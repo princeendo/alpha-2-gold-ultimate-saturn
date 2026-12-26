@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE.parent / "EXP-0092"))
 import rules  # noqa: E402
 
 sys.path.insert(0, str(HERE))
+import partner_ai as ai  # noqa: E402
 from lines import LINES  # noqa: E402
 
 contact = rules.contact
@@ -87,7 +88,8 @@ KINDS = {"objects": (176, 0x060425B4), "others": (36, 0x06042874)}
 KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
 PARTNER_SLOTS |= {"posed": EXTRA + 92, "threw_second": EXTRA + 96}
 PARTNER_SLOTS |= {"threw_first": EXTRA + 100}
-SHOTS = EXTRA + 104
+PARTNER_SLOTS |= {"think": EXTRA + 104}
+SHOTS = EXTRA + 108
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
@@ -122,6 +124,16 @@ SCREEN = 0x060FD200  # the text layer, 64 cells of a long a row
 BAR_END, FULL_CELL, EMPTY_CELL = SCREEN + 0x34C, 0x007D39B2, 0x007D399F
 REDRAW = 0x0605600E
 P2_ROW = 0x0605496C  # the opponent's colours
+MENU_TEXT_ROW = 0x6A  # see MENU_ROW
+# A fighter has five colour rows: the body's, then four for effects such as fireballs.
+# The partner's effects take P1_BANK's five as they are drawn; these replace them. The
+# game draws with 7A in the opening lines only, and the pause menu leaves it alone, but
+# not 67, 68, 79 and 7B to 7F (EXP-0115).
+FIGHTER_ROWS, COLOUR_SETS = 5, 3
+COLOUR_SET = 32 * FIGHTER_ROWS
+COLOURS = 0x02570000  # every fighter's sets, after the announcer's voice
+P1_BANK, EFFECT_BANKS = 0x70, (0x7A, MENU_TEXT_ROW)
+NEXT_COMMAND, COMMANDS = 0x06056034, 0x06056038  # what VDP1 is to draw, 32 bytes each
 BONUS = 0x0602F064  # turns the winner's life and the time left into points
 # The hit test no longer marks the round lost when P1 is out, since no hit does any
 # damage after that: mov #2,r2 becomes mov #0,r2.
@@ -158,8 +170,8 @@ THROW_JUMPS = {
     0x06075EF8: (0x890A7F04, PARTNER_SLOTS["threw_first"]),
 }
 # The pause menu borrows colour row 1E, the partner's, for its white text. This row is
-# in no fight's sprites (EXP-0114). The game puts back what was there.
-MENU_TEXT_ROW = 0x6A
+# in no fight's sprites (EXP-0114). The game puts back what was there, which can be
+# the partner's effects.
 MENU_ROW = {
     at: (0x01C00000 | rest, (MENU_TEXT_ROW - 0x10) * 32 << 16 | rest)
     for at, rest in ((0x060269BC, 0xFFFF), (0x06026C14, 0xFFFF), (0x06026CFC, 0xFF))
@@ -174,6 +186,13 @@ MENU_ROW |= {  # Continue, Button Config., Quit; 1P and 2P; the rest of that pag
     for at in texts
 }
 MENU_ROW[0x06026F30] = (0xD841EA1E, 0xD841EA00 | MENU_TEXT_ROW)  # mov #ROW,r10
+# The super meter is drawn only if P1 has supers, by a table of fighters or as classic
+# Cammy. If only the partner has, these put it on the screen for the fight (EXP-0115).
+NO_SUPERS = 0x06097248
+SHOW_METER = {
+    0x060256D4: (0x8B02D41C, 0x0009D41C),  # its frame: bf becomes nop
+    0x06025BB8: (0x8D02ED08, 0xA002ED08),  # its bar: bt/s becomes bra
+}
 # The partner's own voice (EXP-0107). Sound memory has no room for a third voice bank,
 # so a small one goes over the announcer's round numbers, heard only before a round:
 # the partner's sound file without its clips, and a buffer that takes a clip at a time.
@@ -182,6 +201,7 @@ SOUND_FILES, SOUND_SIZES = 0x06047F49, 0x060488A0  # by fighter + 1: name; tone,
 SOUND_ROWS, OWN_ROW = 0x060489E4, 0x14E  # 8 bytes a sound; four that no sound uses
 SOUND_RAM, SOUND_MAP = 0x25A00000, 0x25A00530  # where the third bank's entry goes
 ROUND_CALLS, ROUND_CALLS_END = 0xB656, 0x12C32
+LOSING_CRY = 0x63
 ROUND_1, FIGHT = 0x140, 0x146  # the sounds "Round 1", and "Fight" after the last round
 TONES, SONGS = 0xB660, 0xBA60  # no fighter's have more than 0x3DE and 0xA06 bytes
 CLIPS = 0xC480
@@ -201,8 +221,12 @@ NAME_ROWS, NAME_IMAGES = 0x0604C844, 0x0604C7A4  # by fighter; two longs a row
 UNPACK_NAME, NAME_BUFFER, SPRITE = 0x06010B24, 0x06002000, 0x06010AB0
 HUD_SHOWN = 0x06063250  # set when the bars were updated, cleared once drawn
 NAME_VRAM = 0x42D40  # blank in 107 saved fights (EXP-0099)
+# For the partner's own AI (EXP-0115), of a slot: it strikes; the ground's height. Its
+# state (+ 6) in a special move; one level of the super meter.
+STRIKES, GROUND, SPECIAL_MOVE, LEVEL = 0x151, 0x70, 7, 48
 NO_SCRIPTS = 0x15  # fighters from here on, and 13, have no CPU scripts
 CAMMY = 0x1E
+HERS = CAMMY * COLOUR_SET * COLOUR_SETS
 SUIT = (0xC735, 0xB2B1, 0xA22C, 0x9188, 0x8108)  # classic Cammy's (EXP-0047)
 # Choosing the partner on the select screen (EXP-0101). There r4 is P1's cursor.
 ROSTER, ROSTER_AT = 0x0606808E, 0x06082790  # each frame, while P1 may pick
@@ -671,8 +695,10 @@ def patch_select(data: bytes, at: dict[str, int]) -> bytes:
     return bytes(out)
 
 
-def small(update: int) -> tuple[bytes, dict[str, int]]:
-    """Work RAM code in place of EXP-0089's timing hooks."""
+def small(update: int, think: bool = False) -> tuple[bytes, dict[str, int]]:
+    """Work RAM code in place of EXP-0089's timing hooks.
+
+    A partner without CPU scripts copies pad 1, or with ``think`` plays for themself."""
     a = Code(base.STUB)
     a.label("leave")  # each main loop: take the hooks out once the fight is over
     a.const(MAJOR, 1)
@@ -701,7 +727,7 @@ def small(update: int) -> tuple[bytes, dict[str, int]]:
     a.label("third")
     jump(a, base.STUB + 0x200)
     # Who plays the partner: pad 2 once used, before that the CPU, or for a
-    # fighter without CPU scripts pad 1.
+    # fighter without CPU scripts what partner_ai.py says.
     a.label("who")
     a.const(contact.PAD2, 1)
     a.op(0x6211)  # mov.w @r1,r2
@@ -726,9 +752,16 @@ def small(update: int) -> tuple[bytes, dict[str, int]]:
     a.branch("bra", "known")
     a.mov_imm(1, 5)
     a.label("copy")
-    a.const(PAD1, 1)
-    a.op(0x6211)
-    a.mov_imm(0, 6)
+    if think:
+        a.push_pr()
+        a.call(PARTNER_SLOTS["think"])
+        a.pop_pr()
+        a.mov_imm(1, 6)
+        a.mov_imm(0, 5)
+    else:
+        a.const(PAD1, 1)
+        a.op(0x6211)
+        a.mov_imm(0, 6)
     a.label("known")
     a.const(RAW, 1)
     a.op(0x2121)  # mov.w r2,@r1
@@ -776,7 +809,7 @@ def area(partner: int | None = None) -> tuple[bytes, dict[int, int], int]:
 
     raw, contact.PAD2 = contact.PAD2, RAW
     try:
-        labels: dict[str, int] = small(0)[1]
+        labels: dict[str, int] = small(0, partner is not None)[1]
         code, entry = contact.frame(
             True, labels["active"], AREA, SLOTS["restart"], partner is not None
         )
@@ -787,7 +820,7 @@ def area(partner: int | None = None) -> tuple[bytes, dict[int, int], int]:
     life = None if partner is None else PARTNER_SLOTS["life"]
     code, rule = rules.rules(1, entry["update"], contact.HITS, life)
     put(rules.RULES, code, base.STUB)
-    code, labels = small(rule["update"])
+    code, labels = small(rule["update"], partner is not None)
     put(base.STUB, code, base.STUB + 0x200)
     stub = base.stubs(True)[0][0x200:]
     calls = {base.ONE: entry["one"]}
@@ -1079,6 +1112,7 @@ def objects(a: Code) -> None:
     a.cmp_eq(1, 2)
     a.branch("bf", "not_theirs")
     a.call("theirs")
+    a.call("note_commands")
     a.label("not_theirs")
     a.pop_pr()
     jump(a, 0x0600F650)
@@ -1088,6 +1122,7 @@ def objects(a: Code) -> None:
     a.const(THIRD, 2)
     a.cmp_eq(1, 2)
     a.branch("bf", "not_changed")
+    a.call("recolour")
     a.call("p1s")
     a.label("not_changed")
     a.pop_pr()
@@ -1102,7 +1137,9 @@ def objects(a: Code) -> None:
     a.label("object_third")
     a.push_pr()
     a.call("theirs")
+    a.call("note_commands")
     a.call(0x060115A8)
+    a.call("recolour")
     a.call("p1s")
     a.pop_pr()
     a.rts()
@@ -1110,9 +1147,395 @@ def objects(a: Code) -> None:
     a.flush()
 
 
+def opponent_colours(a: Code, partner: int) -> None:
+    """An opponent who looks just like the partner gets colours of the same fighter's
+    that neither P1 nor the partner has. The partner is already painted."""
+    a.const(P2 + FIGHTER, 1)
+    a.mov_b_load(1, 1)
+    who(a, partner, 0)
+    a.cmp_eq(0, 1)
+    a.branch("bf", "painted")
+    a.const(contact.ROW, 4)
+    a.const(P2_ROW, 5)
+    a.call("same_row")
+    a.branch("bf", "painted")
+    a.push(8)
+    who(a, partner, 0)
+    a.mov(0, 2)
+    a.shll8(0)
+    a.shll(0)
+    for _ in range(2):
+        a.op(0x4208)  # shll2 r2
+    a.shll(2)
+    a.op(0x3028)  # sub r2,r0
+    a.const(COLOURS, 4)
+    a.add(0, 4)
+    a.mov_imm(0, 8)
+    a.label("next_set")
+    for row in (contact.P1_ROW, contact.ROW):
+        a.const(row, 5)
+        a.call("same_row")
+        a.branch("bt", "taken")
+    a.const(P2_ROW, 5)
+    longs(a, COLOUR_SET // 4)
+    a.const(P2 + COLOUR, 1)
+    a.mov_b_store(8, 1)  # for their portraits
+    a.branch("bra", "opponent_painted")
+    a.nop()
+    a.label("taken")
+    a.const(COLOUR_SET, 1)
+    a.add(1, 4)
+    a.add_imm(1, 8)
+    a.mov_imm(COLOUR_SETS, 1)
+    a.cmp_eq(1, 8)
+    a.branch("bf", "next_set")
+    a.label("opponent_painted")
+    a.pull(8)
+
+
+def recolour(a: Code) -> None:
+    """Give what an object of the partner's drew the partner's colours, not P1's."""
+    a.label("note_commands")
+    a.const(NEXT_COMMAND, 1)
+    a.op(0x6111)  # mov.w @r1,r1
+    a.const("first_command", 2)
+    a.rts()
+    a.mov_w_store(1, 2)
+
+    a.label("recolour")
+    a.push(4, 5, 6, 7, 8, 9)
+    a.const("first_command", 1)
+    a.op(0x6111)
+    a.op(0x611D)  # extu.w r1,r1
+    a.const(NEXT_COMMAND, 9)
+    a.op(0x6991)  # mov.w @r9,r9
+    a.op(0x699D)  # extu.w r9,r9
+    a.op(0x3918)  # sub r1,r9: how many
+    a.op(0x4108)  # shll2 r1
+    a.op(0x4108)
+    a.shll(1)
+    a.const(COMMANDS + 6, 8)  # their colours
+    a.add(1, 8)
+    a.label("next_command")
+    a.op(0x4915)  # cmp/pl r9
+    a.branch("bf", "all_recoloured")
+    a.op(0x6081)  # mov.w @r8,r0
+    a.op(0x4009)  # shlr2 r0
+    a.op(0x4009)
+    a.op(0xC97F)  # and #0x7f,r0
+    a.add_imm(-P1_BANK, 0)
+    a.mov_imm(FIGHTER_ROWS, 1)
+    a.cmp_hs(1, 0)
+    a.branch("bt", "recoloured")
+    a.mov_imm(PARTNER_BANK, 7)
+    a.tst(0, 0)
+    a.branch("bt", "new_row")
+    a.mov(0, 5)
+    # Two of the rows can be in use at once: one that is this already, else one that
+    # this frame has not used.
+    a.const("frame", 1)
+    a.mov_b_load(1, 6)
+    for i in range(len(EFFECT_BANKS)):
+        a.const(f"effect{i}", 4)
+        a.mov_b_load(4, 0)
+        a.cmp_eq(0, 5)
+        a.branch("bt", "has_row")
+    for i in range(len(EFFECT_BANKS)):
+        a.const(f"effect{i}", 4)
+        a.op(0x8441)  # mov.b @(1,r4),r0
+        a.cmp_eq(0, 6)
+        a.branch("bf", "take_row")
+    a.branch("bra", "recoloured")
+    a.nop()
+    a.label("take_row")
+    a.mov_b_store(5, 4)
+    a.push(4, 5, 6)
+    a.mov(5, 0)
+    a.op(0x5541)  # mov.l @(4,r4),r5: where the row is
+    a.const("partner_set", 4)
+    a.mov_l_load(4, 4)
+    a.op(0x4008)  # shll2 r0 twice and shll: 32 bytes a row
+    a.op(0x4008)
+    a.shll(0)
+    a.add(0, 4)
+    longs(a, 8)
+    a.const(0x06053C06, 1)
+    a.mov_imm(1, 0)
+    a.mov_b_store(0, 1)  # colours have changed
+    a.pull(6, 5, 4)
+    a.label("has_row")
+    a.mov(6, 0)
+    a.op(0x8041)  # mov.b r0,@(1,r4)
+    a.op(0x8442)  # mov.b @(2,r4),r0
+    a.mov(0, 7)
+    a.label("new_row")
+    a.op(0x6081)  # mov.w @r8,r0
+    a.const(0xF80F, 1)
+    a.op(0x2109)  # and r0,r1
+    a.op(0x4708)  # shll2 r7
+    a.op(0x4708)
+    a.or_(7, 1)
+    a.mov_w_store(1, 8)
+    a.label("recoloured")
+    a.add_imm(-1, 9)
+    a.branch("bra", "next_command")
+    a.add_imm(32, 8)
+    a.label("all_recoloured")
+    a.pull(9, 8, 7, 6, 5, 4)
+    a.rts()
+    a.nop()
+    a.flush()
+    a.label("first_command")
+    a.data(bytes(2))
+    a.label("frame")
+    a.data(bytes(2))
+    a.label("p1_fell_first")
+    a.data(bytes(2))
+    a.data(bytes(2))
+    a.label("partner_set")  # the five rows of the colours the partner has
+    a.long(COLOURS)
+    for i, bank in enumerate(EFFECT_BANKS):
+        # Which of the five it holds, when it was used last, its number and place.
+        a.label(f"effect{i}")
+        a.data(bytes((0, 0xFF, bank, 0)))
+        a.long(drawing.PALETTE + bank * 32)
+
+
+def think(a: Code) -> None:
+    """r2 = what the partner's own AI holds on its pad this frame (partner_ai.py)."""
+    a.flush()
+    a.label("think")
+    a.push_pr()
+    a.push(8, 9, 10, 11, 12)
+    a.const(THIRD, 8)
+    a.const(P2, 9)
+    a.const("mind", 10)
+    a.op(0x51A1)  # mov.l @(4,r10),r1: the last random number
+    a.mov(1, 2)
+    a.op(0x4208)  # shll2 r2
+    a.add(2, 1)
+    a.const(0x3C6EF35F, 2)
+    a.add(2, 1)
+    a.op(0x1A11)  # mov.l r1,@(4,r10)
+
+    a.op(0x8588)  # mov.w @(16,r8),r0: where the partner is
+    a.mov(0, 11)
+    a.op(0x8598)  # mov.w @(16,r9),r0
+    a.mov_imm(ai.BACK, 12)
+    a.mov(0, 1)
+    a.op(0x31B8)  # sub r11,r1
+    a.op(0x4111)  # cmp/pz r1
+    a.branch("bf", "to_the_left")
+    a.shll(12)
+    a.mov(1, 11)
+    a.branch("bra", "far_apart")
+    a.nop()
+    a.label("to_the_left")
+    a.op(0x3B08)  # sub r0,r11
+    a.label("far_apart")  # r11 pixels, r12 the pad's direction towards the opponent
+
+    for slot in (8, 9):  # nothing to do once either is out
+        a.get("w", LIFE, slot, 1)
+        a.op(0x4111)  # cmp/pz r1
+        a.branch("bt", f"alive{slot}")
+        a.branch("bra", "stop")
+        a.nop()
+        a.label(f"alive{slot}")
+
+    # The opponent strikes: guard, three times out of four.
+    a.get("b", STRIKES, 9, 1)
+    a.op(0x84AA)  # mov.b @(10,r10),r0
+    a.mov(0, 2)
+    a.mov(1, 0)
+    a.op(0x80AA)  # mov.b r0,@(10,r10)
+    a.tst(1, 1)
+    a.branch("bt", "go_on")
+    a.tst(2, 2)
+    a.branch("bf", "go_on")
+    a.get("b", STRIKES, 8, 1)
+    a.tst(1, 1)
+    a.branch("bf", "go_on")
+    a.call("random")
+    a.op(0xC803)  # tst #3,r0
+    a.branch("bt", "go_on")
+    a.mov_imm(ai.MIDDLE, 1)
+    a.op(0x3B17)  # cmp/gt r1,r11
+    a.branch("bf", "guard")
+    a.op(0x8496)  # mov.b @(6,r9),r0
+    a.op(0x8800 | SPECIAL_MOVE)  # cmp/eq #7,r0: from afar only a special matters
+    a.branch("bf", "go_on")
+    a.label("guard")
+    a.call("airborne")
+    a.mov_imm(ai.NAMES.index("guard high"), 1)
+    a.branch("bt", "start")
+    a.mov_imm(ai.NAMES.index("guard low"), 1)
+    a.branch("bra", "start")
+    a.nop()
+
+    a.label("go_on")
+    a.mov_l_load(10, 4)
+    a.tst(4, 4)
+    a.branch("bf", "step")
+    a.mov_imm(ai.CLOSE, 1)
+    a.mov_imm(0, 5)
+    a.op(0x3B17)  # cmp/gt r1,r11
+    a.branch("bf", "band")
+    a.add_imm(16, 5)
+    a.mov_imm(ai.MIDDLE, 1)
+    a.op(0x3B17)
+    a.branch("bf", "band")
+    a.add_imm(16, 5)
+    a.branch("bra", "choose")
+    a.nop()
+    a.label("band")
+    a.call("airborne")
+    a.mov_imm(ai.OWN + ai.JUMP, 0)
+    a.branch("bt", "ai_chosen")
+    a.label("choose")
+    a.call("random")
+    a.op(0xC90F)  # and #15,r0
+    a.add(5, 0)
+    a.const("choices", 1)
+    a.op(0x001C)  # mov.b @(r0,r1),r0
+    a.label("ai_chosen")
+    a.mov(0, 1)
+    a.op(0xC800 | ai.OWN)  # tst #OWN,r0
+    a.branch("bt", "start")
+    a.op(0x8800 | ai.OWN + ai.SUPER)  # cmp/eq #N,r0
+    a.branch("bf", "ai_special")
+    a.get("w", rules.METER, 8, 2)
+    a.mov_imm(LEVEL, 3)
+    a.op(0x3233)  # cmp/ge r3,r2
+    a.branch("bf", "no_super")
+    a.get("b", SUPERS, 8, 2)
+    a.tst(2, 2)
+    a.branch("bt", "ai_special")
+    a.label("no_super")
+    a.mov_imm(ai.OWN + ai.MID, 1)
+    a.label("ai_special")
+    a.get("b", FIGHTER, 8, 2)
+    a.add_imm(-ai.FIRST, 2)
+    a.shll(2)
+    a.op(0x4208)  # shll2 r2
+    a.mov(1, 0)
+    a.op(0xC907)  # and #7,r0
+    a.add(2, 0)
+    a.const("specials", 1)
+    a.op(0x011C)  # mov.b @(r0,r1),r1
+
+    a.label("start")  # script r1
+    a.shll(1)
+    a.mov(1, 0)
+    a.const("ai_starts", 1)
+    a.op(0x041D)  # mov.w @(r0,r1),r4
+    a.const("scripts", 1)
+    a.add(1, 4)
+    a.mov_imm(0, 0)
+    a.op(0x80A8)  # mov.b r0,@(8,r10)
+    a.label("step")  # r4 the next step
+    a.op(0x84A8)  # mov.b @(8,r10),r0: frames left of this one
+    a.tst(0, 0)
+    a.branch("bf", "held")
+    a.mov_b_load(4, 0, post=True)
+    a.op(0x80A9)  # mov.b r0,@(9,r10)
+    a.mov_b_load(4, 0, post=True)
+    a.tst(0, 0)
+    a.branch("bt", "stop")
+    a.label("held")
+    a.add_imm(-1, 0)
+    a.op(0x80A8)
+    a.mov_l_store(4, 10)
+
+    a.op(0x84A9)  # mov.b @(9,r10),r0: the command
+    a.mov(0, 1)
+    a.op(0xC900 | ai.DOWN | ai.UP)  # and #N,r0
+    a.mov(0, 2)
+    a.mov(1, 0)
+    a.op(0xC800 | ai.FORWARD)
+    a.branch("bt", "not_forward")
+    a.or_(12, 2)
+    a.label("not_forward")
+    a.op(0xC800 | ai.BACK)
+    a.branch("bt", "not_back")
+    a.mov_imm(3 << 5, 3)
+    a.shll(3)  # both directions
+    a.op(0x23CA)  # xor r12,r3
+    a.or_(3, 2)
+    a.label("not_back")
+    a.shll8(2)
+    for button, bit in ai.BUTTONS.items():
+        a.op(0xC800 | button)
+        a.branch("bt", f"not_{button}")
+        a.const(bit, 3)
+        a.or_(3, 2)
+        a.label(f"not_{button}")
+    a.label("thought")
+    a.pull(12, 11, 10, 9, 8)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("stop")
+    a.mov_imm(0, 2)
+    a.mov_l_store(2, 10)
+    a.branch("bra", "thought")
+    a.nop()
+
+    a.label("random")  # r0
+    a.op(0x50A1)  # mov.l @(4,r10),r0
+    a.rts()
+    a.op(0x4029)  # shlr16 r0
+    a.label("airborne")  # T = the opponent is. The ground is at + 0x70, up is less
+    a.get("w", GROUND, 9, 1)
+    a.add_imm(-16, 1)
+    a.op(0x859A)  # mov.w @(20,r9),r0
+    a.rts()
+    a.op(0x3107)  # cmp/gt r0,r1
+    a.flush()
+    a.label("mind")  # the script's next step, the random number, then a byte each:
+    a.long(0)  # frames left, the command, whether the opponent was striking
+    a.long(1)
+    a.long(0)
+    steps, starts = ai.scripts()
+    a.label("ai_starts")
+    a.data(struct.pack(f">{len(starts)}H", *starts))
+    for name, table in (
+        ("scripts", steps),
+        ("choices", ai.choices()),
+        ("specials", ai.specials()),
+    ):
+        a.label(name)
+        a.data(table)
+
+
+def show_meter(a: Code, partner: int) -> None:
+    """Show the shared super meter if P1 has no supers and the partner has."""
+    for fighter, classic, mixed in (
+        (P1 + FIGHTER, P1 + CLASSIC, "bt"),
+        (partner, partner - 1, "bf"),
+    ):
+        a.const(fighter, 1)
+        a.mov_b_load(1, 0)
+        a.const(NO_SUPERS, 1)
+        a.op(0x001C)  # mov.b @(r0,r1),r0
+        a.const(classic, 1)
+        a.mov_b_load(1, 1)
+        a.or_(1, 0)
+        a.tst(0, 0)
+        a.branch(mixed, "meter_as_it_was")
+    for at, (_, new) in SHOW_METER.items():
+        a.const(at, 1)
+        a.const(new, 0)
+        a.mov_l_store(0, 1)
+    a.label("meter_as_it_was")
+
+
 def supers(a: Code, one: int) -> None:
     """The start of a super combo, for three. ``one`` updates the third."""
     a.label("both")  # in place of P1's and the opponent's update
+    a.const("frame", 1)
+    a.mov_b_load(1, 0)
+    a.add_imm(1, 0)
+    a.mov_b_store(0, 1)
     a.const("lent", 7)
     a.const(P1 + FLASH, 4)
     a.mov_imm(0, 2)
@@ -1158,8 +1581,18 @@ def supers(a: Code, one: int) -> None:
     a.op(0x8471)  # mov.b @(1,r7),r0
     a.tst(0, 0)
     a.branch("bf", "one_waits")
+    # The game takes buttons from pad 2 itself, so what the partner's AI holds has to
+    # be there. The real pad comes back after.
     a.push_pr()
+    a.push(8, 9)
+    a.const(contact.PAD2, 8)
+    a.op(0x6981)  # mov.w @r8,r9
+    a.const(RAW, 1)
+    a.op(0x6211)  # mov.w @r1,r2
+    a.op(0x2821)  # mov.w r2,@r8
     a.call(one)
+    a.op(0x2891)  # mov.w r9,@r8
+    a.pull(9, 8)
     a.pop_pr()
     a.label("one_waits")  # P1's slot shows the third's flash to the rest of the game
     a.const(THIRD + FLASH, 1)
@@ -1257,6 +1690,18 @@ def voices(a: Code, partner: int) -> None:
     a.label("voice_a")
     a.const(SAY["voice_a"], 7)
     a.label("voice")  # r4 is the slot, r5 its side, r6 the sound
+    a.mov(6, 0)  # the losing cry is asked of P1, but it is whoever fell last
+    a.op(0x8800 | LOSING_CRY)  # cmp/eq #N,r0
+    a.branch("bf", "whose_voice")
+    a.const(P1, 0)
+    a.cmp_eq(0, 4)
+    a.branch("bf", "whose_voice")
+    a.const("p1_fell_first", 0)
+    a.mov_b_load(0, 0)
+    a.tst(0, 0)
+    a.branch("bt", "whose_voice")
+    a.const(THIRD, 4)
+    a.label("whose_voice")
     a.const(THIRD, 0)
     a.cmp_eq(0, 4)
     a.branch("bt", "partners")
@@ -1632,7 +2077,18 @@ def own_life(a: Code, partner: int) -> None:
     round is lost when both are out."""
     a.label("life")  # after each update and hit test; r8 is P1, r9 the third
     a.push_pr()
+    a.get("w", LIFE, 9, 2)
     a.get("w", LIFE, 8, 1)
+    a.mov_imm(0, 0)
+    a.op(0x4111)  # cmp/pz r1
+    a.branch("bt", "p1_stands")
+    a.mov_imm(1, 0)
+    a.op(0x4211)  # cmp/pz r2
+    a.branch("bf", "both_out")
+    a.label("p1_stands")
+    a.const("p1_fell_first", 3)
+    a.mov_b_store(0, 3)
+    a.label("both_out")
     a.op(0x4111)  # cmp/pz r1
     a.branch("bt", "marked")
     a.get("b", WINS, 8, 1)  # the winner's pose marks the win, but P1 is out
@@ -2065,6 +2521,7 @@ def extra(
             "history",
             "posed",
             *THREW,
+            "think",
             *SAY,
         ]
     for name in SLOTS if partner is None else SLOTS | PARTNER_SLOTS:
@@ -2095,6 +2552,8 @@ def extra(
         a.flush()
         supers(a, one)
         turns(a)
+        think(a)
+        recolour(a)
         voices(a, partner)
         a.label("push")
         a.data(contact.even(contact.pushing(a.pc, separate=True)))
@@ -2114,6 +2573,8 @@ def extra(
         a.dt(6)
         a.branch("bf/s", name + "_more")
         a.add_imm(12, 4)
+        if partner is not None and partner >= 0x100 and name == "install":
+            show_meter(a, partner)
         purge(a)
         a.rts()
         a.nop()
@@ -2167,39 +2628,41 @@ def extra(
         a.extu_b(0, 0)
     else:
         who(a, partner, 0)
+    a.mov(0, 2)
+    a.shll8(0)
+    a.shll(0)
+    for _ in range(2):
+        a.op(0x4208)  # shll2 r2
+    a.shll(2)
+    a.op(0x3028)  # sub r2,r0: 480 bytes a fighter
+    a.const("colours" if partner is None else COLOURS, 4)
+    a.add(0, 4)
+    if partner is not None:
+        a.const("partner_set", 1)
+        a.mov_l_store(4, 1)
+        a.mov_imm(0, 0)
+        for i in range(len(EFFECT_BANKS)):
+            a.const(f"effect{i}", 1)
+            a.mov_b_store(0, 1)
+        who(a, partner, 0)
+    else:
+        a.const(P1 + FIGHTER, 1)
+        a.mov_b_load(1, 0)
     a.op(0x8800 | CAMMY)
     a.branch("bt", "cammy")
-    a.op(0x4008)  # shll2 r0, three times: 64 bytes a fighter
-    a.op(0x4008)
-    a.op(0x4008)
-    a.const("colours", 4)
-    a.add(0, 4)
-    a.push(4)
-    a.add_imm(4, 4)  # not the first colour, which is never seen
-    a.const(contact.P1_ROW + 4, 5)
-    if partner is not None:  # an opponent who is the same fighter matters more
-        a.const(P2 + FIGHTER, 1)
-        a.mov_b_load(1, 1)
-        who(a, partner, 0)
-        a.cmp_eq(0, 1)
-        a.branch("bf", "whose")
-        a.const(P2_ROW + 4, 5)
-        a.label("whose")
-    a.mov_imm(7, 6)
-    a.label("compare")
-    a.mov_l_load(4, 0, post=True)
-    a.mov_l_load(5, 1, post=True)
-    a.cmp_eq(0, 1)
-    a.branch("bf", "differs")
-    a.dt(6)
-    a.branch("bf", "compare")
-    a.label("differs")
-    a.pull(4)
+    a.const(contact.P1_ROW, 5)
+    a.call("same_row")
     a.branch("bf", "chosen")
-    a.add_imm(32, 4)
+    a.const(COLOUR_SET, 1)
+    a.add(1, 4)
     a.label("chosen")
+    if partner is not None:
+        a.const("partner_set", 1)
+        a.mov_l_store(4, 1)
     a.const(contact.ROW, 5)
     longs(a, 8)
+    if partner is not None:
+        opponent_colours(a, partner)
     a.branch("bra", "painted")
     a.nop()
     a.label("cammy")
@@ -2238,6 +2701,22 @@ def extra(
     a.pop_pr()
     a.rts()
     a.nop()
+    a.label("same_row")  # T = the row r4 is the row r5, but for the first two colours
+    a.mov(4, 1)
+    a.mov(5, 2)
+    a.mov_imm(7, 6)
+    a.label("compare")  # the first colour is never seen
+    a.add_imm(4, 1)
+    a.add_imm(4, 2)
+    a.mov_l_load(1, 0)
+    a.mov_l_load(2, 7)
+    a.cmp_eq(0, 7)
+    a.branch("bf", "differs")
+    a.dt(6)
+    a.branch("bf", "compare")
+    a.label("differs")
+    a.rts()
+    a.nop()
     a.flush()
 
     a.label("hooks")
@@ -2246,25 +2725,36 @@ def extra(
     a.label("pink")
     a.data(drawing.PINK)
     a.label("green")
-    a.data(colours[CAMMY * 64 + 16 : CAMMY * 64 + 28])
+    a.data(colours[HERS + 16 : HERS + 28])
     if partner is not None:
         a.label("suit")
         a.data(struct.pack(">5H", *SUIT))
-        a.data(colours[CAMMY * 64 + 26 : CAMMY * 64 + 28])
+        a.data(colours[HERS + 26 : HERS + 28])
         a.label("cammy_row")
-        a.data(colours[CAMMY * 64 : CAMMY * 64 + 32])
-    a.label("colours")
-    a.data(colours)
-    return a.finish()
+        a.data(colours[HERS : HERS + 32])
+    if partner is None:
+        a.label("colours")
+        a.data(colours)
+    code = a.finish()
+    # shortcut: the partner's artwork comes next; move data up as COLOURS was if full.
+    assert partner is None or len(code) <= CELLS - EXTRA, len(code)
+    return code
 
 
-def both_colours(program: bytes, table: bytes) -> bytes:
-    """Each fighter's two colour sets, 32 bytes each, from PLAYER.COL."""
+def all_colours(program: bytes, table: bytes) -> bytes:
+    """Three of each fighter's colour sets, 160 bytes each, from PLAYER.COL. The
+    classic versions and Cammy have only two, so their first comes again."""
     at = 0x0604EFEC - PROGRAM_BASE
     offsets = struct.unpack_from(f">{CAMMY + 1}H", program, at)
-    return b"".join(
-        table[start + n : start + n + 32] for start in offsets for n in (0, 0xA0)
-    )
+    ends = sorted((*offsets, len(table)))
+    sets = bytearray()
+    for start in offsets:
+        end = next(n for n in ends if n > start)
+        for i in range(COLOUR_SETS):
+            this = start + i * COLOUR_SET
+            this = this if this < end else start
+            sets += table[this : this + COLOUR_SET]
+    return bytes(sets)
 
 
 def payload(
@@ -2307,6 +2797,8 @@ def payload_code(
             hooks[at] = (stock, (PARTNER_SLOTS | PARTNER_LISTS)[name])
         hooks |= P1_OUT | FINISH_JUMP | SPEECH
         hooks |= POSED_JUMP | THROW_JUMPS | MENU_ROW
+        # Stock until "install" knows who fights.
+        hooks |= {at: (stock, stock) for at, (stock, _) in SHOW_METER.items()}
     if label is not None:
         hooks[0x0602EEE0] = (0x060430F4, label)
     if talk:
@@ -2319,9 +2811,13 @@ def payload_code(
         if source[at - origin : at - origin + 4] != base.pack([stock]):
             raise ValueError(f"unexpected bytes at {at:#010x}")
 
-    cart = extra(hooks, both_colours(program, table), partner, talk, one)
+    colours = all_colours(program, table)
+    cart = extra(hooks, colours, partner, talk, one)
     a = Code(base.P2_CODE)
-    for label, target, blob in (("ram", base.FREE[0], ram), ("cart", EXTRA, cart)):
+    parts = [("ram", base.FREE[0], ram), ("cart", EXTRA, cart)]
+    if partner is not None:
+        parts.append(("sets", COLOURS, colours))
+    for label, target, blob in parts:
         a.const(label, 4)
         a.const(target, 5)
         longs(a, -(-len(blob) // 4))
@@ -2330,10 +2826,10 @@ def payload_code(
     a.pop_pr()
     jump(a, SLOTS["prepare"])
     a.flush()
-    a.label("ram")
-    a.data(contact.even(ram))
-    a.label("cart")
-    a.data(contact.even(cart))
+    for label, _, blob in parts:
+        a.align4()
+        a.label(label)
+        a.data(contact.even(blob))
     code = a.finish()
     assert len(code) <= AREA
     return code

@@ -104,6 +104,8 @@ class Cpu:
                 self.t = s32(r[n]) >= s32(r[m])
             elif op & 0xF00F == 0x3007:  # cmp/gt (signed)
                 self.t = s32(r[n]) > s32(r[m])
+            elif op & 0xF0FF == 0x4015:  # cmp/pl
+                self.t = s32(r[n]) > 0
             elif op & 0xF0FF == 0x4011:  # cmp/pz
                 self.t = s32(r[n]) >= 0
             elif op & 0xF00F == 0x3006:

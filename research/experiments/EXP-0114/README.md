@@ -37,7 +37,7 @@ with the first three fixes, `r3` the last one. The fixes checked on `a` are the 
 | The pause menu, its button page and back | `r3` | Dan keeps his colours on every page and the text is white |
 | Ryu with classic Ken, P1 walks, kicks and crouches | 0.7.2's code | Ken does not move |
 | The same | `r3` | Ken does the same as Ryu |
-| Ryu's whole course with Dan, assisted | `r3` | Running; the first fight and the step to the second passed |
+| Ryu's whole course with Dan, assisted | `r3` | Pass: all eight fights, 296 to 304 loops in 300 frames, then the ranking. It finished after the first commit of this page |
 
 ## Also found
 

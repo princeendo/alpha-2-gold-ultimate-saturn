@@ -31,8 +31,8 @@ Dramatic Battle's sound is no longer garbled. Four new faults are fixed in
 a partner out, throws of the partner sped up, the partner's colours in the pause menu, and
 a classic partner who stood still.
 
-**Next step.** A test disc with those fixes, an AI for partners without CPU scripts
-(DRA-017), and a picture or clip of the lines seen with Rose and Zangief (DRA-014).
+**Next step.** A 0.7.3 test disc with DRA-016 to DRA-019, and a picture or clip of the
+lines seen with Rose and Zangief (DRA-014).
 
 **Publishing.** Colin asked on 2026-12-24 to publish every version, 0.1.0 to 0.7.0, as
 history (REL-009). They are GitHub pre-releases, with notes in `release/notes/` and a
@@ -256,8 +256,9 @@ is tracked separately above.
 | DRA-013 | DONE | DRA-012 | [EXP-0107](research/experiments/EXP-0107/README.md): the partner speaks with their own voice, and P1, the opponent and the announcer keep theirs. Mednafen only; Ken was the partner heard. |
 | DRA-015 | DONE | DRA-013 | [EXP-0110](research/experiments/EXP-0110/README.md): the faults of the 0.7.0 console run, fixed in Mednafen: the wrong sounds in place of "Round 1", the partner drawn behind the win quote, and the Raging Demon's screen that stayed. |
 | DRA-016 | DONE | DRA-015 | [EXP-0114](research/experiments/EXP-0114/README.md): the faults of the 0.7.2 console run, fixed in Mednafen: "You win" missing with a partner out, throws of the partner at double speed, the partner's colours in the pause menu, and a classic partner who did not copy P1. |
-| DRA-017 | READY | DRA-016 | An AI of our own for partners without CPU scripts: Cammy, Evil Ryu and the classic versions (`15` and up). They only copy P1 now. Colin noticed it with classic Ken (2026-12-25). |
-| DRA-018 | READY | DRA-016 | Show the shared super meter when P1 is classic and the partner is not. It fills and the partner can use it, but it is drawn only by P1's version. With two classics it should stay hidden. Colin asked (2026-12-25); proposed, not yet agreed. |
+| DRA-017 | DONE | DRA-016 | [EXP-0115](research/experiments/EXP-0115/README.md): an AI of our own for partners without CPU scripts: Cammy, Evil Ryu, the other Sakura, Gen's other style and the classic versions (`13`, and `15` and up). It plays with real inputs, guards, and uses supers where the fighter has them. In Mednafen only. |
+| DRA-018 | DONE | DRA-016 | [EXP-0115](research/experiments/EXP-0115/README.md): the shared super meter is drawn when P1 is classic and the partner is not. With two classics it stays hidden. In Mednafen only. |
+| DRA-019 | DONE | DRA-016 | [EXP-0115](research/experiments/EXP-0115/README.md): more faults Colin found with 0.7.2, fixed in Mednafen: the partner's projectiles in P1's colours, the partner recoloured by an opponent of the same fighter (the opponent changes now), and P1's losing cry when the partner fell last. |
 | DRA-014 | BLOCKED | DRA-012 | Horizontal lines on a console with Rose and Zangief against Sakura. Not seen in 420 pictured frames in Mednafen. Needs a picture or clip, and whether Arcade shows them too. |
 | REL-004 | DONE | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set passes, including Training with chosen colours. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | REL-005 | DONE | REL-004, DRA-006, CAM-038 | [EXP-0097](research/experiments/EXP-0097/README.md) packages 0.3.0 plus Dramatic Battle and P2's map beret as 0.4.0 (Track 1 `d1b778ab…15078`, patch `24db5823…c8ca8`, ZIP `a538523f…4032a`). It replaces [EXP-0095](research/experiments/EXP-0095/README.md)'s candidate. The round trip, decoder faults and Mednafen release set pass, including Arcade as P2. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
