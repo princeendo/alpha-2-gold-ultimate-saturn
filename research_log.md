@@ -4392,3 +4392,11 @@ and that led to a race in the stock line count, which freezes the fighters for a
 while the background moves. Both faults are fixed
 ([EXP-0117](research/experiments/EXP-0117/README.md)). Only a console can say whether
 this was it.
+
+## 2026-12-26 — The 0.7.4 test disc (REL-013)
+
+0.7.3 with the two fixes for tearing, on the homelab
+([EXP-0118](research/experiments/EXP-0118/README.md)). It replaces 0.7.3 for the console
+check. Arcade was checked too, because the fix of the line count is in all modes.
+The course seemed to show the game running too fast with the line scroll fix; that was
+rejected: the tool logged some loops twice, and is corrected.

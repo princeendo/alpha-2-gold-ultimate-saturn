@@ -157,9 +157,10 @@ class Play:
             self.fight(48, plan, "-")
 
     def speed(self, frames: int, first: str, second: str) -> None:
-        """0x06010300 runs once in every main loop, with or without the mode."""
+        """0x0600E65C runs once in every main loop, just after its wait for the
+        blank. An interrupt at the watched instruction can log it twice (EXP-0118)."""
         loops = total = 0
-        self.agent.command("bpmode log", "bp pc 06010300-06010300")
+        self.agent.command("bpmode log", "bp pc 0600E65C-0600E65C")
         for _ in range(0, frames, 60):
             self.agent.clear_events()
             before = int(self.agent.status()["frame"])
