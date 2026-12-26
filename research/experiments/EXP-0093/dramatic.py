@@ -63,7 +63,7 @@ SLOTS |= {"uninstall": EXTRA + 8, "restart": EXTRA + 12}
 
 # Variables, in the gap after EXP-0091's INPUT.
 RAW, JOINED = 0x060A00D4, 0x060A00D6  # the partner's pad; pad 2 has been used
-PAD1 = 0x0605392C
+PAD1 = 0x06053928  # what is held, as PAD2 is; + 4 has only new presses
 # With another fighter as the partner (EXP-0098): its artwork, and a pointer to it.
 CELLS, ART = 0x024A0000, 0x060A00D8
 NAMES_P1, NAMES_CELLS = 0x06044770, 0x06044648
@@ -85,7 +85,9 @@ PARTNER_SLOTS |= {"shade": EXTRA + 80, "voice_a": EXTRA + 84, "voice_b": EXTRA +
 # The first two are copied to the stack before use, the others read in place.
 KINDS = {"objects": (176, 0x060425B4), "others": (36, 0x06042874)}
 KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
-SHOTS = EXTRA + 92
+PARTNER_SLOTS |= {"posed": EXTRA + 92, "threw_second": EXTRA + 96}
+PARTNER_SLOTS |= {"threw_first": EXTRA + 100}
+SHOTS = EXTRA + 104
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
@@ -132,6 +134,46 @@ FINISH_JUMP = {
     0x06028AEC: (0x2FC64F22, 0x00090009),
     0x06028AF0: (0xDE459085, PARTNER_SLOTS["finish"]),
 }
+# Whoever lies still marks their side as done, and the round goes on once both sides
+# are: too soon for the winner's "You win" if a partner is out (EXP-0114).
+SIDE_OF, POSES_DONE = 0xA1, G + 0x4B
+POSED_JUMP = {
+    0x0607A8A8: (0x4F229041, 0xD001402B),  # mov.l @(4,pc),r0; jmp @r0
+    0x0607A8AC: (0xD324044C, 0x00090009),
+    0x0607A8B0: (0x614C430B, PARTNER_SLOTS["posed"]),
+}
+# When a throw begins, the game updates both fighters once more. After that it goes by
+# FF in THROW of whoever is thrown, but looks only at P1 and P2 (EXP-0114).
+THROW, UPDATE_AGAIN = 0x73, 0x06076076
+THREW = {  # where P2's THROW is read, and where it goes on if that is 0
+    "threw_second": (0x06075ECC, 0x06075EDA),
+    "threw_first": (0x06075EF0, 0x06075F10),
+}
+THROW_JUMPS = {
+    0x06075ECC: (0x62F2012C, 0xD001402B),
+    0x06075ED0: (0x21188902, 0x00090009),
+    0x06075ED4: (0x7F04A0CE, PARTNER_SLOTS["threw_second"]),
+    0x06075EF0: (0x62F2E073, 0xD001402B),
+    0x06075EF4: (0x012C2118, 0x00090009),
+    0x06075EF8: (0x890A7F04, PARTNER_SLOTS["threw_first"]),
+}
+# The pause menu borrows colour row 1E, the partner's, for its white text. This row is
+# in no fight's sprites (EXP-0114). The game puts back what was there.
+MENU_TEXT_ROW = 0x6A
+MENU_ROW = {
+    at: (0x01C00000 | rest, (MENU_TEXT_ROW - 0x10) * 32 << 16 | rest)
+    for at, rest in ((0x060269BC, 0xFFFF), (0x06026C14, 0xFFFF), (0x06026CFC, 0xFF))
+}
+MENU_ROW |= {  # Continue, Button Config., Quit; 1P and 2P; the rest of that page
+    at: (0x001E0000 | style, MENU_TEXT_ROW << 16 | style)
+    for style, texts in (
+        (1, (0x0604CAF4, 0x0604CB00, 0x0604CB18)),
+        (2, (0x0604CA70, 0x0604CA7C)),
+        (3, (0x0604CA64, *range(0x0604CA88, 0x0604CAF4, 12))),
+    )
+    for at in texts
+}
+MENU_ROW[0x06026F30] = (0xD841EA1E, 0xD841EA00 | MENU_TEXT_ROW)  # mov #ROW,r10
 # The partner's own voice (EXP-0107). Sound memory has no room for a third voice bank,
 # so a small one goes over the announcer's round numbers, heard only before a round:
 # the partner's sound file without its clips, and a buffer that takes a clip at a time.
@@ -670,6 +712,7 @@ def small(update: int) -> tuple[bytes, dict[str, int]]:
     a.mov_imm(1, 0)
     a.mov_b_store(0, 4)
     a.label("idle")
+    a.mov_imm(1, 6)
     a.mov_imm(0, 5)
     a.tst(0, 0)
     a.branch("bf", "known")
@@ -685,10 +728,12 @@ def small(update: int) -> tuple[bytes, dict[str, int]]:
     a.label("copy")
     a.const(PAD1, 1)
     a.op(0x6211)
+    a.mov_imm(0, 6)
     a.label("known")
     a.const(RAW, 1)
     a.op(0x2121)  # mov.w r2,@r1
     set_byte(a, THIRD + rules.CPU, 5)
+    set_byte(a, THIRD + 2, 6)  # the pad whose buttons the game reads for them
     jump(a, update)
     code = a.finish()
     assert len(code) <= 0x200, len(code)
@@ -1153,6 +1198,54 @@ def supers(a: Code, one: int) -> None:
     a.long(0)
     a.label("places")
     a.data(bytes(32 * 8))
+
+
+def turns(a: Code) -> None:
+    """Whose turn it is to move after a throw or a round, for three."""
+    a.label("posed")  # r4 lies still, or has posed
+    a.get("b", SIDE_OF, 4, 1)
+    a.add_imm(1, 1)  # side 0 is bit 0, side 1 bit 1
+    a.mov(1, 0)
+    a.op(0x8801)  # cmp/eq #1,r0
+    a.branch("bf", "posed_mark")
+    a.get("w", LIFE, 4, 2)
+    a.op(0x4211)  # cmp/pz r2
+    a.branch("bt", "posed_mark")
+    for slot in (P1, THIRD):  # out, while the other still stands
+        a.const(slot, 3)
+        a.get("w", LIFE, 3, 2)
+        a.op(0x4211)
+        a.branch("bt", "not_yet")
+    a.label("posed_mark")
+    a.const(POSES_DONE, 3)
+    a.mov_b_load(3, 2)
+    a.or_(1, 2)
+    a.mov_b_store(2, 3)
+    a.label("not_yet")
+    a.rts()
+    a.nop()
+
+    for name, (_, on) in THREW.items():
+        a.label(name)
+        a.const(on, 7)
+        a.branch("bra", "threw")
+        a.nop()
+    a.label("threw")
+    a.const(P2 + THROW, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "no_more")
+    a.const(THIRD + THROW, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x88FF)  # cmp/eq #-1,r0
+    a.branch("bt", "no_more")
+    a.add_imm(4, 15)
+    a.pop_pr()
+    jump(a, UPDATE_AGAIN)
+    a.label("no_more")
+    a.op(0x472B)  # jmp @r7
+    a.nop()
+    a.flush()
 
 
 def voices(a: Code, partner: int) -> None:
@@ -1970,6 +2063,8 @@ def extra(
             "both",
             "one",
             "history",
+            "posed",
+            *THREW,
             *SAY,
         ]
     for name in SLOTS if partner is None else SLOTS | PARTNER_SLOTS:
@@ -1999,6 +2094,7 @@ def extra(
         own_life(a, partner)
         a.flush()
         supers(a, one)
+        turns(a)
         voices(a, partner)
         a.label("push")
         a.data(contact.even(contact.pushing(a.pc, separate=True)))
@@ -2210,6 +2306,7 @@ def payload_code(
         for at, (stock, name) in PARTNER_HOOKS.items():
             hooks[at] = (stock, (PARTNER_SLOTS | PARTNER_LISTS)[name])
         hooks |= P1_OUT | FINISH_JUMP | SPEECH
+        hooks |= POSED_JUMP | THROW_JUMPS | MENU_ROW
     if label is not None:
         hooks[0x0602EEE0] = (0x060430F4, label)
     if talk:

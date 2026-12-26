@@ -766,3 +766,90 @@ def test_the_jumps_to_the_partners_voice() -> None:
         code = struct.pack(">3I", *longs)[start & 3 :]
         cpu = Cpu(code, start)
         assert cpu.run(start) == mode.PARTNER_SLOTS[name]
+
+
+@pytest.mark.parametrize(
+    ("slot", "p1", "third", "marked"),
+    [
+        ("P1", -1, 5, 0),  # out, but the partner still has to pose
+        ("THIRD", 5, -1, 0),
+        ("P1", -1, -1, 1),  # both are out
+        ("THIRD", -1, -1, 1),
+        ("P1", 5, -1, 1),  # whoever stands has posed
+        ("THIRD", -1, 5, 1),
+        ("P2", -1, 5, 2),  # the opponent, as in the stock game
+    ],
+)
+def test_a_partner_who_is_out_does_not_end_the_winners_pose(
+    slot: str, p1: int, third: int, marked: int
+) -> None:
+    longs = [new for _, new in mode.POSED_JUMP.values()]
+    jump = Cpu(struct.pack(">3I", *longs), 0x0607A8A8)
+    assert jump.run(0x0607A8A8) == mode.PARTNER_SLOTS["posed"]
+    memory = lives(p1, third)
+    poke(memory, mode.P2 + mode.LIFE, struct.pack(">h", -1))
+    for side, who in ((0, mode.P1), (0, mode.THIRD), (1, mode.P2)):
+        poke(memory, who + mode.SIDE_OF, bytes([side]))
+    poke(memory, mode.POSES_DONE, b"\0")
+    cpu = Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, memory)
+    cpu.r[4], cpu.pr = getattr(mode, slot), 0x06000000
+    assert cpu.run(mode.PARTNER_SLOTS["posed"]) == 0x06000000
+    assert cpu.read(mode.POSES_DONE, 1) == marked
+
+
+@pytest.mark.parametrize("name", ["threw_second", "threw_first"])
+@pytest.mark.parametrize(
+    ("p2", "third", "again"),
+    [(1, 0, True), (1, 0xFF, False), (0, 0, False)],  # FF is on whoever is thrown
+)
+def test_a_throw_of_the_partner_moves_no_one_twice(
+    name: str, p2: int, third: int, again: bool
+) -> None:
+    start, on = mode.THREW[name]
+    longs = [mode.THROW_JUMPS[at][1] for at in range(start, start + 12, 4)]
+    jump = Cpu(struct.pack(">3I", *longs), start)
+    assert jump.run(start) == mode.PARTNER_SLOTS[name]
+    memory = {mode.P2 + mode.THROW: p2, mode.THIRD + mode.THROW: third}
+    cpu = Machine(mode.extra({}, bytes(64 * 31), KEN), mode.EXTRA, memory)
+    cpu.r[15] = 0x06001000 - 8
+    cpu.store(0x06001000 - 4, 0x06000000, 4)  # the caller's, under a slot's address
+    cpu.stack[0x06001000 - 4] = 0x06000000
+    end = cpu.run(mode.PARTNER_SLOTS[name], stops=(mode.UPDATE_AGAIN, on))
+    assert end == (mode.UPDATE_AGAIN if again else on)
+    assert cpu.r[15] == 0x06001000 - (0 if again else 8)
+    if again:
+        assert cpu.pr == 0x06000000
+
+
+def test_the_pause_menu_leaves_the_partners_colours_alone() -> None:
+    text, table = mode.MENU_TEXT_ROW, (mode.MENU_TEXT_ROW - 0x10) * 32
+    assert text not in (mode.PARTNER_BANK, 0x1F)  # 1F: the row under the cursor
+    news = [new for _, new in mode.MENU_ROW.values()]
+    assert sum(new >> 16 == table for new in news) == 3
+    assert sum(new >> 16 == text for new in news) == 15
+    assert sum(new & 0xFFFF == 0xEA00 | text for new in news) == 1
+
+
+@pytest.mark.parametrize(
+    ("fighter", "joined", "pad", "cpu_plays", "raw"),
+    [
+        (0x1A, 0, 0, 0, 0x8000),  # classic Ken has no scripts: what P1 holds
+        (0x1A, 1, 1, 0, 0),  # until pad 2 is used
+        (KEN, 0, 1, 1, 0),
+        (KEN, 1, 1, 0, 0),
+    ],
+)
+def test_who_plays_the_partner(
+    fighter: int, joined: int, pad: int, cpu_plays: int, raw: int
+) -> None:
+    code, labels = mode.small(0x06000100)
+    memory: dict[int, int] = {}
+    for at, held in ((0x06053928, 0x8000), (0x0605392C, 0), (0x06053934, 0)):
+        poke(memory, at, struct.pack(">H", held))
+    memory[mode.JOINED] = joined
+    memory[mode.THIRD + mode.FIGHTER] = fighter
+    cpu = Machine(code, mode.base.STUB, memory)
+    assert cpu.run(labels["who"], stops=(0x06000100,)) == 0x06000100
+    assert cpu.read(mode.RAW, 2) & 0xFFFF == raw
+    assert cpu.read(mode.THIRD + 2, 1) == pad  # the game reads that pad's buttons
+    assert cpu.read(mode.THIRD + mode.rules.CPU, 1) == cpu_plays

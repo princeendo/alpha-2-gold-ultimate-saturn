@@ -4350,3 +4350,15 @@ LOADING. It leads to the title screen, as in Capcom's viewer.
 `Inbox/Archives/Alpha2GoldUltimate-Saturn-2026-12-25-v072-test`
 ([EXP-0113](research/experiments/EXP-0113/README.md)). It replaces 0.7.1 for the next
 console check. It has no patch: one would carry the pictures of another disc.
+
+## 2026-12-25 — The faults of the 0.7.2 console run (DRA-016)
+
+Colin's console run: the gallery works and the sound is clean, but "You win" was sometimes
+missing, a throw of the partner ran too fast, the partner lost their colours in the pause
+menu, and classic Ken stood still as the partner. All four are fixed in Mednafen
+([EXP-0114](research/experiments/EXP-0114/README.md)).
+
+Colin suspected that the throw speeds up when P1 does something. It does so whatever P1
+does. The suspicion that the partner's own win voice cuts "You win" off was rejected with
+a recording. The first pause-menu fix missed the button page's small text, which took the
+partner's colours; the second covers it.

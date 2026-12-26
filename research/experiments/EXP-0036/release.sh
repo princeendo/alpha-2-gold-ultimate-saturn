@@ -3,9 +3,10 @@
 # 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and the test discs 0.5.0
 # (REL-006, EXP-0102), 0.6.0 (REL-007, EXP-0104), 0.7.0 (REL-008, EXP-0108), 0.7.1
 # (REL-010, EXP-0110) and 0.7.2 (REL-011, EXP-0113). 0.7.2 also needs ALPHA2_TRACK1, the
-# path of Track 1 of the 1996 Saturn Alpha 2, for its pictures. The partner code has changed since 0.5.0, 0.6.0 and 0.7.0, so
-# their build stage works only from their own commits (f5795c7, 79e0ecf, e5c5f4b). The
-# other stages work from here (EXP-0109).
+# path of Track 1 of the 1996 Saturn Alpha 2, for its pictures. The partner code has
+# changed since 0.4.0 and each test disc, so their build stage works only from their own
+# commits: 0.4.0 68d6ea8, 0.5.0 f5795c7, 0.6.0 79e0ecf, 0.7.0 e5c5f4b, 0.7.1 fd90db4,
+# 0.7.2 a37d511. The other stages work from here (EXP-0109).
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
