@@ -2,8 +2,9 @@
 # Release candidates: 0.1.0 (REL-001, the default), 0.2.0 (REL-003, EXP-0085),
 # 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and the test discs 0.5.0
 # (REL-006, EXP-0102), 0.6.0 (REL-007, EXP-0104), 0.7.0 (REL-008, EXP-0108), 0.7.1
-# (REL-010, EXP-0110) and 0.7.2 (REL-011, EXP-0113). 0.7.2 also needs ALPHA2_TRACK1, the
-# path of Track 1 of the 1996 Saturn Alpha 2, for its pictures. The partner code has
+# (REL-010, EXP-0110), 0.7.2 (REL-011, EXP-0113) and 0.7.3 (REL-012, EXP-0116). From
+# 0.7.2 on, ALPHA2_TRACK1 is needed too: the path of Track 1 of the 1996 Saturn Alpha 2,
+# for its pictures. The partner code has
 # changed since 0.4.0 and each test disc, so their build stage works only from their own
 # commits: 0.4.0 68d6ea8, 0.5.0 f5795c7, 0.6.0 79e0ecf, 0.7.0 e5c5f4b, 0.7.1 fd90db4,
 # 0.7.2 a37d511. The other stages work from here (EXP-0109).
@@ -69,6 +70,13 @@ case "$version" in
         options=(--cammy-demo final --colours on --dramatic talk --gallery "$gallery")
         target=eea36dec98737f5c26756b2e0851a4199194c689be85f5d35f3a2d9ad1b75338
         zip_hash=PENDING # not packaged; a patch would carry the pictures (GAL-001)
+        ;;
+    0.7.3)
+        exp=EXP-0116
+        gallery=${ALPHA2_TRACK1:?the path of Track 1 of the 1996 Saturn Alpha 2}
+        options=(--cammy-demo final --colours on --dramatic talk --gallery "$gallery")
+        target=4319ef2b04d851af7b96482789ae927d1e10ffad2994ea1a00b79c98c6313730
+        zip_hash=PENDING # as 0.7.2
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;
 esac
