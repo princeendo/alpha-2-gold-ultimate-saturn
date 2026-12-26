@@ -968,6 +968,74 @@ def test_the_partners_ai_guards_and_stops() -> None:
     assert [thought(cpu) for _ in range(5)] == [0] * 5
 
 
+def count_a_line(code: bytes, blank_at: int) -> tuple[int, int]:
+    """The line counter at the last line, with the vertical blank after ``blank_at``
+    instructions: how many lines are counted then, and the state of the drawing."""
+
+    class Interrupted(Live):
+        steps = 0
+
+        def blank(self) -> None:
+            poke(self.bytes_at, mode.SCREEN_LINES, bytes(2))
+            poke(self.bytes_at, mode.DRAWING, bytes(2))
+            self.steps = -1000
+
+        def word(self, address: int, fmt: str = ">H") -> int:
+            if self.steps >= blank_at and not self.sr:
+                self.blank()
+            self.steps += 1
+            return super().word(address, fmt)
+
+    literals = struct.pack(">H3I", 0xEF, mode.DRAWING, mode.SCREEN_LINES, 0x25D0000C)
+    memory: dict[int, int] = {}
+    poke(memory, mode.SCREEN_LINES, struct.pack(">H", 261))
+    poke(memory, mode.DRAWING, struct.pack(">H", 1))
+    gap = bytes(0x0600F49E - mode.LINE_COUNTER - len(code))
+    cpu = Interrupted(code + gap + literals, mode.LINE_COUNTER, memory)
+    cpu.pr = 0x06000000
+    assert cpu.run(mode.LINE_COUNTER) == 0x06000000
+    if cpu.steps >= 0:  # held back until the routine is done
+        cpu.blank()
+    return cpu.read(mode.SCREEN_LINES, 2), cpu.read(mode.DRAWING, 2)
+
+
+def test_the_line_count_always_starts_again() -> None:
+    stock, ours = mode.COUNT_LINES
+    assert len(stock) == len(ours)
+    assert (262, 0) in [count_a_line(stock, n) for n in range(16)]
+    assert all(count_a_line(ours, n) in ((0, 0), (1, 0)) for n in range(16))
+
+
+@pytest.mark.parametrize(
+    ("lines", "drawing", "then"), [(240, 0, 3), (239, 0, 0), (240, 1, 1)]
+)
+def test_drawing_is_still_cut_off_when_it_is_late(
+    lines: int, drawing: int, then: int
+) -> None:
+    code = mode.COUNT_LINES[1] + bytes(0x0600F49E - mode.LINE_COUNTER - 42)
+    code += struct.pack(">H3I", 0xEF, mode.DRAWING, mode.SCREEN_LINES, 0x25D0000C)
+    memory: dict[int, int] = {}
+    poke(memory, mode.SCREEN_LINES, struct.pack(">H", lines))
+    poke(memory, mode.DRAWING, struct.pack(">H", drawing))
+    cpu = Live(code, mode.LINE_COUNTER, memory)
+    cpu.pr = 0x06000000
+    assert cpu.run(mode.LINE_COUNTER) == 0x06000000
+    assert cpu.read(mode.DRAWING, 2) == then
+    assert cpu.read(mode.SCREEN_LINES, 2) == lines + 1
+    assert (0x25D0000C in cpu.stores) == (then == 3)
+
+
+@pytest.mark.parametrize(("state", "to"), [(0, 0x06000000), (2, 0x06023D42)])
+def test_the_line_scroll_waits_for_its_frame(state: int, to: int) -> None:
+    code = mode.extra({}, bytes(480 * 31), KEN)
+    memory: dict[int, int] = {}
+    poke(memory, mode.FRAME_STATE, struct.pack(">H", state))
+    cpu = Machine(code, mode.EXTRA, memory)
+    cpu.pr = 0x06000000
+    assert cpu.run(mode.PARTNER_SLOTS["lines"]) == to
+    assert cpu.pr == 0x06000000
+
+
 def test_the_partners_pad_is_put_back() -> None:
     code = mode.extra({}, bytes(480 * 31), KEN)
     memory: dict[int, int] = {}

@@ -52,7 +52,7 @@ class Cpu:
         self.code, self.base = code, base
         self.bytes_at = {} if bytes_at is None else bytes_at
         self.r = [0] * 16
-        self.pr, self.t = 0, False
+        self.pr, self.t, self.sr = 0, False, 0
         self.stores: dict[int, int] = {}
         self.stack: dict[int, int] = {}
         self.calls: list[tuple[int, int]] = []
@@ -106,6 +106,8 @@ class Cpu:
                 self.t = s32(r[n]) > s32(r[m])
             elif op & 0xF0FF == 0x4015:  # cmp/pl
                 self.t = s32(r[n]) > 0
+            elif op & 0xF0FF == 0x400E:  # ldc rn,sr
+                self.sr = r[n] & 0x3F3
             elif op & 0xF0FF == 0x4011:  # cmp/pz
                 self.t = s32(r[n]) >= 0
             elif op & 0xF00F == 0x3006:

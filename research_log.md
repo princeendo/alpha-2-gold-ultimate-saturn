@@ -4378,3 +4378,17 @@ size of what is left.
 
 The second had a shot in flight turn dark in the pause menu: the free row was picked from
 saved fights, none of them paused. The row is another one now.
+
+## 2026-12-25 — The 0.7.3 test disc, and tearing (REL-012, DRA-014)
+
+0.7.3 has DRA-016 to DRA-019 and is on the homelab
+([EXP-0116](research/experiments/EXP-0116/README.md)).
+
+Colin reports tearing on a console, most on Sakura's stage, that stops in a pause. The
+first idea, the line scroll table that is copied in late frames too, is a real fault, but
+pictures show a few pixels only, so it was not accepted as the cause. The second idea, slow sprite
+drawing, was rejected: it ends by line 109 of 240. Two frames were cut off all the same,
+and that led to a race in the stock line count, which freezes the fighters for a frame
+while the background moves. Both faults are fixed
+([EXP-0117](research/experiments/EXP-0117/README.md)). Only a console can say whether
+this was it.

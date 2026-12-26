@@ -88,8 +88,8 @@ KINDS = {"objects": (176, 0x060425B4), "others": (36, 0x06042874)}
 KINDS |= {"shots": (64, 0x0600C200), "rest": (9, 0x06042904)}
 PARTNER_SLOTS |= {"posed": EXTRA + 92, "threw_second": EXTRA + 96}
 PARTNER_SLOTS |= {"threw_first": EXTRA + 100}
-PARTNER_SLOTS |= {"think": EXTRA + 104}
-SHOTS = EXTRA + 108
+PARTNER_SLOTS |= {"think": EXTRA + 104, "lines": EXTRA + 108}
+SHOTS = EXTRA + 112
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
@@ -106,6 +106,7 @@ PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x0604E870: (0x0602F064, "bonus"),
     0x060768CC: (0x06028B86, "throw_finish"),
     0x0601F55C: (0x06022B3C, "history"),
+    0x0600F43C: (0x06023D42, "lines"),
 }
 # While a super combo starts, the game dims the stage and only that fighter moves. It
 # asks this byte of its two slots. Trails replay a side's last 32 places and poses.
@@ -201,6 +202,23 @@ SOUND_FILES, SOUND_SIZES = 0x06047F49, 0x060488A0  # by fighter + 1: name; tone,
 SOUND_ROWS, OWN_ROW = 0x060489E4, 0x14E  # 8 bytes a sound; four that no sound uses
 SOUND_RAM, SOUND_MAP = 0x25A00000, 0x25A00530  # where the third bank's entry goes
 ROUND_CALLS, ROUND_CALLS_END = 0xB656, 0x12C32
+# The game counts screen lines at every horizontal blank, and cuts sprite drawing off
+# once 239 pass before it ends. The vertical blank starts the count again. If it came
+# between the count's load and its store, the new start was lost, and the next frame's
+# drawing was cut off at once: the fighters stood still while the background moved
+# (EXP-0117). This does the same with interrupts off (ldc r3,sr) from load to store.
+LINE_COUNTER, SCREEN_LINES, DRAWING = 0x0600F45C, 0x060536FA, 0x060536F4
+COUNT_LINES = (
+    bytes.fromhex(
+        "D310603120088B0BD00F61019219611D31278B05D30D"
+        "E203D00AE10023112021D409634173 01000B2431"
+    ),
+    bytes.fromhex(
+        "D310D411603120088B0761419219 31278B03D10E"
+        "E20321012321E3F0430E63417301 2431000B00090009"
+    ),
+)
+FRAME_STATE, FRAME_SHOWN = 0x060536EC, 2  # 1 while a done frame waits, 0 before that
 LOSING_CRY = 0x63
 ROUND_1, FIGHT = 0x140, 0x146  # the sounds "Round 1", and "Fight" after the last round
 TONES, SONGS = 0xB660, 0xBA60  # no fighter's have more than 0x3DE and 0xA06 bytes
@@ -616,6 +634,7 @@ def patch_program(
         data[start : start + len(new)] = new
 
     put(CAVE, bytes(len(code)), code)
+    put(LINE_COUNTER, *COUNT_LINES)
     for address, old, new in (
         (0x060275F8, ACTIONS, "starts"),
         (0x06027EB4, TITLES, "rows"),
@@ -1299,6 +1318,21 @@ def recolour(a: Code) -> None:
         a.label(f"effect{i}")
         a.data(bytes((0, 0xFF, bank, 0)))
         a.long(drawing.PALETTE + bank * 32)
+
+
+def lines(a: Code) -> None:
+    """The game copies the background's line scroll table in every vertical blank, but
+    its other scroll values only if the frame is done. In a late frame the two do not
+    match and the background tears (EXP-0117). So the table waits for the frame too."""
+    a.label("lines")
+    a.const(FRAME_STATE, 1)
+    a.op(0x6011)  # mov.w @r1,r0
+    a.op(0x8800 | FRAME_SHOWN)  # cmp/eq #N,r0
+    a.branch("bf", "lines_wait")
+    jump(a, 0x06023D42)
+    a.label("lines_wait")
+    a.rts()
+    a.nop()
 
 
 def think(a: Code) -> None:
@@ -2522,6 +2556,8 @@ def extra(
             "posed",
             *THREW,
             "think",
+            "lines",
+            "name",
             *SAY,
         ]
     for name in SLOTS if partner is None else SLOTS | PARTNER_SLOTS:
@@ -2552,6 +2588,7 @@ def extra(
         a.flush()
         supers(a, one)
         turns(a)
+        lines(a)
         think(a)
         recolour(a)
         voices(a, partner)
