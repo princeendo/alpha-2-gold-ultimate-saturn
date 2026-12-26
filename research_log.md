@@ -4416,3 +4416,9 @@ Rejected on the way:
   showed that. The first runs also pressed kicks for Shoryukens and logged cries of pain.
 - Cammy's cloak in colours from the wrong place in the table: true once it is thrown, but
   the worn cloak took the stage's row.
+
+## 2026-12-26 — The 0.7.5 test disc (REL-014)
+
+0.7.4 with the fixes of EXP-0119, on the homelab
+([EXP-0120](research/experiments/EXP-0120/README.md)). It replaces 0.7.4 for the console
+check.
