@@ -57,8 +57,10 @@ are fixed in [EXP-0137](research/experiments/EXP-0137/README.md), in Mednafen: C
 "Come on" cut off, M. Bison's colours in her salute, a stop at the win quote, and his
 colours in a partner's teleport (DRA-024 to DRA-027).
 
-**Next step.** Find out why the partner seldom uses super combos (DRA-028), and a test disc
-with these fixes, when Colin wants one.
+They also asked why the partner seldom does super combos. That was a fault too, fixed in
+[EXP-0138](research/experiments/EXP-0138/README.md) (DRA-028).
+
+**Next step.** A test disc with these fixes, when Colin wants one.
 
 **Publishing.** Colin asked on 2026-12-24 to publish every version, 0.1.0 to 0.7.0, as
 history (REL-009). They are GitHub pre-releases, with notes in `release/notes/` and a
@@ -315,7 +317,7 @@ is tracked separately above.
 | DRA-025 | DONE | DRA-022 | [EXP-0137](research/experiments/EXP-0137/README.md): M. Bison has his own colours in partner Cammy's salute. In Mednafen only. |
 | DRA-026 | DONE | DRA-009 | [EXP-0137](research/experiments/EXP-0137/README.md): the game no longer stops at the win quote after that salute. In Mednafen only. |
 | DRA-027 | DONE | DRA-007 | [EXP-0137](research/experiments/EXP-0137/README.md): partner M. Bison is teal for his whole teleport, as P1 is. In Mednafen only. |
-| DRA-028 | BACKLOG | DRA-017 | [EXP-0137](research/experiments/EXP-0137/README.md): the partner chooses a super combo about a tenth as often as the same fighter does as the opponent. Not by design; the cause is unknown. |
+| DRA-028 | DONE | DRA-017 | [EXP-0138](research/experiments/EXP-0138/README.md): the partner was left on the CPU's mildest scripts, which the game sets for its own two fighters only. Now they get the opponent's, and our own AI tries supers more. In Mednafen only; supers rose from 1 in 5,820 frames to 10 in 8,610 against an opponent standing still. |
 | REL-004 | DONE | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set passes, including Training with chosen colours. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | REL-005 | DONE | REL-004, DRA-006, CAM-038 | [EXP-0097](research/experiments/EXP-0097/README.md) packages 0.3.0 plus Dramatic Battle and P2's map beret as 0.4.0 (Track 1 `d1b778ab…15078`, patch `24db5823…c8ca8`, ZIP `a538523f…4032a`). It replaces [EXP-0095](research/experiments/EXP-0095/README.md)'s candidate. The round trip, decoder faults and Mednafen release set pass, including Arcade as P2. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |

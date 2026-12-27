@@ -4531,3 +4531,10 @@ in Cammy's salute, a stop at the win quote after it, and the colours of his tele
 Colin asked whether the partner is meant to be sparing with super combos. It is not: with
 full meters it chose one about a tenth as often as the same fighter did as the opponent.
 The cause is unknown. Rejected: that a super chosen and not done is a fault of ours.
+
+## 2026-12-27 — The partner spends the super meter (DRA-028)
+
+The CPU's choice of scripts depends on bytes that the game sets for its own two fighters
+only, so the partner played the mildest ones. They get the opponent's now
+([EXP-0138](research/experiments/EXP-0138/README.md)). Rejected on the way: that the supers
+chosen and not done were the fault; they open with a kick or a jump that misses.

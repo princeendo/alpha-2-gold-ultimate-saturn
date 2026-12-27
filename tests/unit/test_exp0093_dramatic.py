@@ -263,6 +263,7 @@ def supers_cpu(p1: int, p2: int, third: int, under_way: int = 1) -> Cpu:
     memory[mode.P2 + mode.THROW] = 0
     for slot, flash in ((mode.P1, p1), (mode.P2, p2), (mode.THIRD, third)):
         memory[slot + mode.FLASH] = flash
+    memory[mode.THIRD + mode.rules.CPU] = 0
     return Machine(mode.extra({}, bytes(480 * 31), KEN), mode.EXTRA, memory)
 
 
@@ -270,7 +271,7 @@ def frame(cpu: Cpu) -> tuple[bool, bool]:
     """One frame's updates: whether P1 and the opponent moved, and the third."""
     moved = []
     for name, stock in (("both", mode.base.UPDATE), ("one", mode.base.ONE)):
-        cpu.pr = 0x06000000
+        cpu.pr, cpu.r[4] = 0x06000000, mode.THIRD
         end = cpu.run(mode.PARTNER_SLOTS[name], stops=(stock,))
         moved.append(end == stock)
         if end == stock and name == "one":
@@ -710,6 +711,7 @@ def test_the_partners_voice_is_from_their_own_file(entry: str) -> None:
         cpu.pr = 0x06020000
         cpu.r[4] = mode.THIRD
         poke(cpu.bytes_at, mode.THIRD + mode.FLASH, bytes(1))
+        poke(cpu.bytes_at, mode.THIRD + mode.rules.CPU, bytes(1))
         poke(cpu.bytes_at, mode.P2 + mode.THROW, bytes(1))
         cpu.run(mode.PARTNER_SLOTS["one"], limit=20000)
     assert cpu.bytes(second, 3000) == CLIPS[1]
@@ -1149,6 +1151,19 @@ def test_the_partners_ai_spends_meter_only_if_it_can(
     assert began == ever
 
 
+@pytest.mark.parametrize(("distance", "ever"), [(0x30, True), (0xC0, False)])
+def test_the_partners_ai_tries_supers_close_too(distance: int, ever: bool) -> None:
+    cpu = thinker(0x1E, FAR_LEFT + distance, 144)
+    start = ai.scripts()[1][ai.NAMES.index("super k")]
+    at = cpu.code.index(ai.scripts()[0]) + mode.EXTRA + start + 2
+    mind = cpu.code.index(struct.pack(">3I", 0, 1, 0)) + mode.EXTRA
+    began = 0
+    for _ in range(3000):
+        thought(cpu)
+        began += cpu.read(mind, 4) == at
+    assert (began > 0) == ever
+
+
 def test_the_partners_ai_guards_and_stops() -> None:
     guards = 0
     for wait in range(1, 41):
@@ -1236,6 +1251,7 @@ def test_the_partners_pad_is_put_back() -> None:
     poke(memory, 0x06053934, b"\x12\x34")
     poke(memory, mode.RAW, b"\x80\x40")
     memory[mode.THIRD + mode.FLASH] = memory[mode.P2 + mode.THROW] = 0
+    memory[mode.THIRD + mode.rules.CPU] = 0
     cpu = Machine(code, mode.EXTRA, memory)
     cpu.pr, cpu.r[4], cpu.r[15] = 0x06000000, mode.THIRD, 0x06010000
     during = []
@@ -1243,6 +1259,33 @@ def test_the_partners_pad_is_put_back() -> None:
     cpu.run(mode.PARTNER_SLOTS["one"], limit=2000)
     assert during == [0x8040]
     assert cpu.read(0x06053934, 2) == 0x1234
+
+
+@pytest.mark.parametrize("cpu_plays", [True, False])
+def test_the_partners_cpu_is_as_able_as_the_opponents(cpu_plays: bool) -> None:
+    # The game sets these for its own two fighters only (EXP-0138).
+    memory: dict[int, int] = {}
+    for slot in (mode.THIRD, mode.P2):
+        poke(memory, slot, bytes(0x400))
+    poke(memory, 0x06053934, bytes(2))
+    poke(memory, mode.RAW, bytes(2))
+    memory[mode.THIRD + mode.rules.CPU] = cpu_plays
+    memory[mode.THIRD + mode.ABILITY] = 0x10
+    fields = {mode.ABILITY: 0x1F, mode.SCRIPT_BANK: 0x40, mode.REACTIONS: 4}
+    memory |= {mode.P2 + n: value for n, value in fields.items()}
+    cpu = Machine(mode.extra({}, bytes(480 * 31), KEN), mode.EXTRA, memory)
+    cpu.pr, cpu.r[4], cpu.r[15] = 0x06000000, mode.THIRD, 0x06010000
+    bands, seen = [], []
+    cpu.stubs[mode.SCRIPT_BAND] = lambda c: bands.append(tuple(c.r[4:6]))
+
+    def one(c: Cpu) -> None:
+        seen.append((c.r[4], *(c.read(mode.THIRD + n, 1) for n in fields)))
+
+    cpu.stubs[mode.base.ONE] = one
+    cpu.run(mode.PARTNER_SLOTS["one"], limit=2000)
+    assert seen == [(mode.THIRD, *((0x1F, 0x40, 4) if cpu_plays else (0x10, 0, 0)))]
+    assert bands == [(mode.G, mode.THIRD)] * cpu_plays
+    assert cpu.read(mode.THIRD + mode.ABILITY, 1) == 0x10  # it also adds damage
 
 
 @pytest.mark.parametrize(

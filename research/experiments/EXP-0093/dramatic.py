@@ -268,6 +268,12 @@ NAME_VRAM = 0x42D40  # blank in 107 saved fights (EXP-0099)
 # For the partner's own AI (EXP-0115), of a slot: it strikes; the ground's height. Its
 # state (+ 6) in a special move; one level of the super meter.
 STRIKES, GROUND, SPECIAL_MOVE, LEVEL = 0x151, 0x70, 7, 48
+# How able the game makes a CPU fighter (EXP-0138): the difficulty, 0 to 1F, 10 for a
+# human, which adds damage too; which 32 of a table's 96 random choices of a script; a
+# number the round's setup makes of the difficulty, 0 for a human; and the routine that
+# goes on to the next table as life or time runs out.
+ABILITY, SCRIPT_BANK, REACTIONS, HUMAN = 0xC7, 0x21A, 0x24F, 0x10
+SCRIPT_BAND = 0x0601CFF8
 NO_SCRIPTS = 0x15  # fighters from here on, and 13, have no CPU scripts
 CAMMY = 0x1E
 HERS = CAMMY * COLOUR_SET * COLOUR_SETS
@@ -1537,6 +1543,23 @@ def think(a: Code) -> None:
     a.branch("bt", "ai_chosen")
     a.label("choose")
     a.call("random")
+    a.mov(0, 6)
+    a.mov(5, 0)
+    a.op(0x8820)  # cmp/eq #32,r0: from afar
+    a.branch("bt", "no_urge")
+    a.mov(6, 0)
+    a.op(0xC830)  # tst #0x30,r0: one time in four, a super if there is one to spend
+    a.branch("bf", "no_urge")
+    a.get("w", rules.METER, 8, 2)
+    a.mov_imm(LEVEL, 3)
+    a.op(0x3233)  # cmp/ge r3,r2
+    a.branch("bf", "no_urge")
+    a.get("b", SUPERS, 8, 2)
+    a.tst(2, 2)
+    a.mov_imm(ai.OWN + ai.SUPER, 0)
+    a.branch("bt", "ai_chosen")
+    a.label("no_urge")
+    a.mov(6, 0)
     a.op(0xC90F)  # and #15,r0
     a.add(5, 0)
     a.const("choices", 1)
@@ -1737,7 +1760,25 @@ def supers(a: Code, one: int) -> None:
     a.const(RAW, 1)
     a.op(0x6211)  # mov.w @r1,r2
     a.op(0x2821)  # mov.w r2,@r8
+    # The game readies only its own two fighters for the CPU. The partner gets what the
+    # opponent has, but the difficulty only while they think and move.
+    a.get("b", rules.CPU, 4, 1)
+    a.tst(1, 1)
+    a.branch("bt", "ready")
+    a.push(4)
+    a.const(P2, 5)
+    for field in (ABILITY, SCRIPT_BANK, REACTIONS):
+        a.get("b", field, 5, 1)
+        a.put("b", 1, field, 4)
+    a.mov(4, 5)
+    a.const(G, 4)
+    a.call(SCRIPT_BAND)
+    a.pull(4)
+    a.label("ready")
     a.call(one)
+    a.const(THIRD, 4)
+    a.mov_imm(HUMAN, 1)
+    a.put("b", 1, ABILITY, 4)
     a.op(0x2891)  # mov.w r9,@r8
     a.pull(9, 8)
     a.const("held_up", 1)  # held as the frame began, though perhaps let go since
