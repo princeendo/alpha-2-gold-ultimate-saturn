@@ -91,6 +91,36 @@ Only Europe and USA 980904 were run for [EXP-0081](../research/experiments/EXP-0
 `sfa3xl` is inventoried only, with no matching short name in this build.
 Capcom game data and captures stay local.
 
+## Alien vs. Predator Arcade Set
+
+`SRC-007` is the CPS-2 *Alien vs. Predator* parent set (`avsp`, Europe
+`940520`, containing decrypted 68000 ROMs `avpe.03d`/`avpe.04d`/`avp.05d`,
+data ROM `avp.06`, graphics ROMs `avp.13m`–`avp.20m`, QSound ROMs `avp.01`
+and `avp.11m`–`avp.12m`, and `avsp.key`), supplied by Colin on 2026-12-27
+under ignored `local/references/arcade/` for Lt. Linn Kurosawa sprite,
+effect, voice, and music research (`LIN-001`..`LIN-010`). Capcom's
+copyright applies; only measurements, factual metadata, and our own scripts
+are tracked. Every member, with byte size, CRC-32 and SHA-256, is in
+[avsp_roms.tsv](avsp_roms.tsv).
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `avsp.zip` | 10447343 | `b427b63e7878522ce065a0b5b44ad9ca72ae6e39fa803e96ddda28ed305651ea` |
+
+## Marvel vs. Capcom Arcade Set
+
+`SRC-008` is the CPS-2 *Marvel vs. Capcom: Clash of Super Heroes* parent set
+(`mvsc`, Europe `980123`), supplied by Colin on 2026-12-27 under ignored
+`local/references/arcade/` as a fighting-game pose and effect reference
+alongside `SRC-007`. Linn Kurosawa has no official sprite in `mvsc`.
+Capcom's copyright applies; only measurements, factual metadata, and our own
+scripts are tracked. Every member, with byte size, CRC-32 and SHA-256, is in
+[mvsc_roms.tsv](mvsc_roms.tsv).
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `mvsc.zip` | 22699761 | `6f63627cc37c554f74e8bf07b21730fa7f85511c7d5d07449850be98dde91da8` |
+
 ## Input Inventory
 
 The original archives are from the supplied `alpha_2_base` folder, with

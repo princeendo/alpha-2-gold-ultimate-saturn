@@ -4463,3 +4463,44 @@ file.
 0.7.6 with the "Ultimate" name, on the homelab
 ([EXP-0126](research/experiments/EXP-0126/README.md)). It replaces 0.7.6 for the console
 check.
+
+## 2026-12-27 — Lt. Linn Kurosawa feasibility, visual comparison and roadmap (LIN-001 to LIN-010)
+
+Colin asked to plan adding Lt. Linn Kurosawa (*Alien vs. Predator*, CPS-2) to Saturn *Alpha 2
+Gold* and supplied `avsp.zip` (`SRC-007`, `10,447,343` B, SHA-256
+`b427b63e7878522ce065a0b5b44ad9ca72ae6e39fa803e96ddda28ed305651ea`) and `mvsc.zip` (`SRC-008`,
+`22,699,761` B, SHA-256 `6f63627cc37c554f74e8bf07b21730fa7f85511c7d5d07449850be98dde91da8`),
+copied to ignored `local/references/arcade/` and cataloged in
+[avsp_roms.tsv](references/avsp_roms.tsv) and [mvsc_roms.tsv](references/mvsc_roms.tsv).
+
+Fact-check and initial read-only inspection (no disc byte changed):
+
+- `mvsc` contains **no official Linn Kurosawa sprite** (licensing kept her out of official
+  crossovers; kept only as a pose/effect reference). *Alpha 2 Gold* itself already contains
+  her official cameo sprite on Ken's yacht stage (`STAGE01.PAK` / `ST01.Z`).
+- Decoded `avsp.zip` (64-bit `unshuffle` on `avp.13m/15m/17m/19m`, byte-swapped 68000 ROMs,
+  P1 `pal 03` at `0x100060` converted to Saturn RGB555). Her standing idle (`0x16F0F4`,
+  tile `0x2000`, `6×4`) measures **`55×80 px`** against Saturn Chun-Li `04` (`90×86 px`),
+  Sakura `0D` (`76×87 px`), Cammy `1E` (`72×89 px`), and Dan `0C` (`66×94 px`). `avsp`
+  already provides crouch frames (`0x16F606`, `0x16F6A2`, `0x16F808`), a low katana slice
+  (`0x16F6C8`), flying knee (`0x16FBE0`), and standing/kneeling/angled pulse pistol frames
+  (`0x170C76`, `0x170D5A`–`0x170DB2`, `0x170E5A`). Local side-by-side comparison PNGs and an
+  offline wipe viewer were saved in ignored `build/linn_preview/` and
+  `build/visualizations/linn-gameplay-comparison.html`.
+- Disassembled Chun-Li's `PL040.Z` (`0x060A2C00`) vs. `PL041.Z` (`0x060BFC00`): `87,319` B
+  each inside a `118,784`-byte (`0x1D000`) slot (**`31,465` B free contiguous tail**),
+  `1,129` exact `+0x1D000` relocated pointers, 44-entry dispatch table at `+0x8F14`,
+  `shots[4]` *Kikouken* handler at `0x060A5AE8` (range timer `0x060B1450`, speed table
+  `0x060B1444`), and `shots[21]` *Kikoushou* handler at `0x060A5C5C`.
+
+Colin's locked rulings for the master plan
+([2026-12-27-linn-kurosawa-roadmap.md](docs/superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md)):
+
+- **Hardware target:** 4 MiB Expansion RAM required (`0x24FFFFFF == 0x5C`, clean refusal without 4 MiB).
+- **Visual target:** Option A2 (`1.125×` *AvP* → `62×90 px` idle + 1 px `#101018` outline + de-doubling cleanup).
+- **Moveset host chassis:** Chun-Li (`04`, `PL040.Z` / `PL041.Z`).
+- **Combat kit:** Style 2 — Katana heavy normals + `F+HP` *Quick-Draw Shot*, `QCF`/`QCB`/`DP` specials (*Pulse Pistol* 1/2/3-burst, *Anti-Air Pulse Shot*, *Senkuu Zan*, *Ground Cyclone*, *Flying Knee*), and 3 Supers (*Pulse Barrage / Smartgun Overdrive*, *Hyper Senkuu Zan*, *13th Corps Cyber Rush*).
+- **Distribution:** Build-time `--avsp-rom PATH` ingestion; zero `avsp`/`mvsc` bytes in Git or public `SRC-001`-only patches.
+
+Registered `LIN-001` (`READY`) through `LIN-010` (`BACKLOG`) in `TASKS.md`. No experiment is
+`IN_PROGRESS`.
