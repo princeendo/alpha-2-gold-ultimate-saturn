@@ -6,13 +6,18 @@ PNG-optimized assets and palette metadata into ``site/media/``.
 
 from __future__ import annotations
 
+import argparse
+import importlib.util
 import json
 import shutil
+import struct
+import zlib
+from collections.abc import Sequence
 from importlib import import_module
 from pathlib import Path
 from typing import Any
 
-from PIL import Image  # type: ignore[import-not-found]
+from tools.disc import iso9660
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE_MEDIA = ROOT / "site" / "media"
@@ -24,7 +29,249 @@ STOCK_TRACK1 = (
     / "local/disc_images/saturn_gold_us"
     / "Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
 )
+FALLBACK_TRACK1 = (
+    ROOT
+    / "local/Alpha2GoldUltimate-Saturn-2026-12-07-windows-test/source"
+    / "Street Fighter Collection (USA) (Disc 2) (Track 1).bin"
+)
+STOCK_TRACK1_SIZE = 472_573_248
 TRACK1_FILES_JSON = ROOT / "local/evidence/EXP-0003/track1-files.json"
+
+# Offset of the 310x212 1x logo crop inside the 352x224 Saturn framebuffer.
+LOGO_OFFSET_X = 28
+LOGO_OFFSET_Y = 8
+# Foreground Capcom copyright colors (rows y >= 191); zero overlap with 0x76F badge.
+COPYRIGHT_RGB: frozenset[tuple[int, int, int]] = frozenset(
+    {
+        (0, 0, 0),
+        (64, 16, 48),
+        (240, 80, 0),
+        (240, 112, 16),
+        (240, 144, 48),
+        (240, 176, 96),
+        (240, 208, 112),
+        (240, 240, 144),
+    }
+)
+
+
+def _require_pil() -> Any:
+    from PIL import Image  # type: ignore[import-not-found]
+
+    return Image
+
+
+def _rgb_mednafen(word: int) -> tuple[int, int, int]:
+    return (
+        (word & 31) << 3,
+        ((word >> 5) & 31) << 3,
+        ((word >> 10) & 31) << 3,
+    )
+
+
+def _paeth_predictor(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa = abs(p - a)
+    pb = abs(p - b)
+    pc = abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    if pb <= pc:
+        return b
+    return c
+
+
+def _read_png_rgba(
+    path: Path,
+) -> tuple[int, int, list[list[tuple[int, int, int, int]]]]:
+    """Decode an 8-bit RGB, RGBA, or indexed PNG into RGBA pixel rows."""
+    raw = path.read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path} is not a valid PNG")
+    pos = 8
+    width = height = bit_depth = color_type = 0
+    idat = bytearray()
+    plte: list[tuple[int, int, int]] = []
+    trns: list[int] = []
+    while pos < len(raw):
+        length, ctype = struct.unpack(">I4s", raw[pos : pos + 8])
+        chunk = raw[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IHDR":
+            width, height, bit_depth, color_type = struct.unpack(">IIBB", chunk[:10])
+        elif ctype == b"PLTE":
+            plte = [
+                (chunk[i], chunk[i + 1], chunk[i + 2]) for i in range(0, len(chunk), 3)
+            ]
+        elif ctype == b"tRNS":
+            trns = list(chunk)
+        elif ctype == b"IDAT":
+            idat.extend(chunk)
+        elif ctype == b"IEND":
+            break
+    if bit_depth != 8 or color_type not in (2, 3, 6):
+        raise ValueError(
+            f"Unsupported PNG format in {path}: bit_depth={bit_depth}, "
+            f"color_type={color_type}"
+        )
+    bpp = 4 if color_type == 6 else (3 if color_type == 2 else 1)
+    decompressed = zlib.decompress(bytes(idat))
+    stride = 1 + width * bpp
+    prev = bytearray(width * bpp)
+    rows: list[list[tuple[int, int, int, int]]] = []
+    for y in range(height):
+        start = y * stride
+        ftype = decompressed[start]
+        row = bytearray(decompressed[start + 1 : start + stride])
+        for i in range(len(row)):
+            a = row[i - bpp] if i >= bpp else 0
+            b = prev[i]
+            c = prev[i - bpp] if i >= bpp else 0
+            if ftype == 1:
+                row[i] = (row[i] + a) & 255
+            elif ftype == 2:
+                row[i] = (row[i] + b) & 255
+            elif ftype == 3:
+                row[i] = (row[i] + ((a + b) >> 1)) & 255
+            elif ftype == 4:
+                row[i] = (row[i] + _paeth_predictor(a, b, c)) & 255
+            elif ftype != 0:
+                raise ValueError(f"Unsupported PNG filter {ftype} in {path}")
+        prev = row
+        if color_type == 6:
+            rows.append(
+                [
+                    (row[x * 4], row[x * 4 + 1], row[x * 4 + 2], row[x * 4 + 3])
+                    for x in range(width)
+                ]
+            )
+        elif color_type == 2:
+            rows.append(
+                [
+                    (row[x * 3], row[x * 3 + 1], row[x * 3 + 2], 255)
+                    for x in range(width)
+                ]
+            )
+        else:
+            rows.append(
+                [
+                    (
+                        plte[row[x]][0],
+                        plte[row[x]][1],
+                        plte[row[x]][2],
+                        trns[row[x]] if row[x] < len(trns) else 255,
+                    )
+                    for x in range(width)
+                ]
+            )
+    return width, height, rows
+
+
+def _png_chunk(ctype: bytes, data: bytes) -> bytes:
+    crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", crc)
+
+
+def _write_png(
+    path: Path,
+    width: int,
+    height: int,
+    rows: Sequence[bytes],
+    color_type: int,
+) -> None:
+    """Write an 8-bit RGB (color_type=2) or RGBA (color_type=6) PNG with filtering."""
+    bpp = 4 if color_type == 6 else 3
+    row_len = width * bpp
+    filtered = bytearray()
+    prev = bytes(row_len)
+    for row in rows:
+        if len(row) != row_len:
+            raise ValueError(f"Expected row length {row_len}, got {len(row)}")
+        candidates: list[tuple[int, int, bytes]] = []
+        # Filter 0: None
+        f0 = row
+        candidates.append((sum(min(v, 256 - v) for v in f0), 0, f0))
+        # Filter 1: Sub
+        f1 = bytes(
+            (row[i] - (row[i - bpp] if i >= bpp else 0)) & 255 for i in range(row_len)
+        )
+        candidates.append((sum(min(v, 256 - v) for v in f1), 1, f1))
+        # Filter 2: Up
+        f2 = bytes((row[i] - prev[i]) & 255 for i in range(row_len))
+        candidates.append((sum(min(v, 256 - v) for v in f2), 2, f2))
+        # Filter 4: Paeth
+        f4 = bytes(
+            (
+                row[i]
+                - _paeth_predictor(
+                    row[i - bpp] if i >= bpp else 0,
+                    prev[i],
+                    prev[i - bpp] if i >= bpp else 0,
+                )
+            )
+            & 255
+            for i in range(row_len)
+        )
+        candidates.append((sum(min(v, 256 - v) for v in f4), 4, f4))
+        _, best_type, best_bytes = min(candidates, key=lambda item: item[0])
+        filtered.append(best_type)
+        filtered.extend(best_bytes)
+        prev = row
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
+    idat = zlib.compress(bytes(filtered), level=9)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", ihdr)
+        + _png_chunk(b"IDAT", idat)
+        + _png_chunk(b"IEND", b"")
+    )
+
+
+def _load_exp_module(name: str, rel_path: str) -> Any:
+    path = ROOT / rel_path
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load module from {path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _find_track1(track1_path: Path | None) -> Path | None:
+    if track1_path is not None:
+        return track1_path if track1_path.exists() else None
+    for candidate in (STOCK_TRACK1, FALLBACK_TRACK1):
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def _extract_iso_files(track1: Path, names: Sequence[str]) -> dict[str, bytes]:
+    size = track1.stat().st_size
+    if size != STOCK_TRACK1_SIZE:
+        raise ValueError(
+            f"Unexpected Track 1 size for {track1}: "
+            f"{size} (expected {STOCK_TRACK1_SIZE})"
+        )
+    out: dict[str, bytes] = {}
+    with track1.open("rb") as fh:
+        tr = iso9660.Track(fh, size)
+        pvd = iso9660.primary_volume(tr)
+        root_lsn = int(str(pvd["root_lsn"]))
+        root_size = int(str(pvd["root_size"]))
+        entries = {
+            entry.path.split(";", 1)[0]: entry
+            for entry in iso9660.walk(tr, root_lsn, root_size)
+            if not entry.is_dir
+        }
+        for name in names:
+            if name not in entries:
+                raise FileNotFoundError(f"{name} not found in {track1}")
+            entry = entries[name]
+            out[name] = tr.read(entry.lsn, entry.size_bytes)
+    return out
 
 
 def _read_stock_file(target_name: str) -> bytes:
@@ -122,13 +369,14 @@ def _hex(word: int, rgb888: Any) -> str:
 
 
 def _build_shots() -> None:
+    image_mod = _require_pil()
     if SHOTS_DIR.exists():
         shutil.rmtree(SHOTS_DIR)
     SHOTS_DIR.mkdir(parents=True, exist_ok=True)
     for out_name, src in CURATED_SHOTS.items():
         if not src.exists():
             raise FileNotFoundError(f"Missing curated shot source: {src}")
-        img = Image.open(src).convert("RGB")
+        img = image_mod.open(src).convert("RGB")
         dst = SHOTS_DIR / out_name
         img.save(dst, format="PNG", optimize=True)
         sz = dst.stat().st_size
@@ -169,6 +417,7 @@ def _beret_ramp(choice: int) -> tuple[int, ...]:
 
 
 def _build_models() -> None:
+    image_mod = _require_pil()
     mock: Any = import_module("research.experiments.EXP-0049.mockup")
     pal: Any = mock.pal
     sc: Any = mock.sc
@@ -227,7 +476,7 @@ def _build_models() -> None:
                     _hex(ramp[2], pal.rgb888),
                 ]
 
-            canvas = Image.new("RGBA", (base_w, base_h), (0, 0, 0, 0))
+            canvas = image_mod.new("RGBA", (base_w, base_h), (0, 0, 0, 0))
             px = canvas.load()
             assert px is not None
             for (x, y), idx in pix.items():
@@ -242,7 +491,7 @@ def _build_models() -> None:
 
             scaled = canvas.resize(
                 (base_w * SPRITE_SCALE, base_h * SPRITE_SCALE),
-                resample=Image.Resampling.NEAREST,
+                resample=image_mod.Resampling.NEAREST,
             )
             fname = f"{group}-{button.lower()}.png"
             dst = MODELS_DIR / fname
@@ -271,28 +520,29 @@ def _build_art() -> None:
     """Extract real Saturn UI art: title logo, Stage Select tile, ALPHA tile."""
     from collections import Counter
 
+    image_mod = _require_pil()
     if ART_DIR.exists():
         shutil.rmtree(ART_DIR)
     ART_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Stage Select marbled cobalt VDP2 tile (exact 32x32 seamless period).
-    stage_src = Image.open(
+    stage_src = image_mod.open(
         ROOT / "local/evidence/EXP-0097/routes-extram4/route-04.png"
     ).convert("RGB")
     tile_32 = stage_src.crop((8, 16, 40, 48))
-    tile_64 = tile_32.resize((64, 64), resample=Image.Resampling.NEAREST)
+    tile_64 = tile_32.resize((64, 64), resample=image_mod.Resampling.NEAREST)
     dst_tile = ART_DIR / "bg-stage-tile.png"
     tile_64.save(dst_tile, format="PNG", optimize=True)
     print(f"art   {dst_tile.relative_to(ROOT)} ({tile_64.width}x{tile_64.height})")
 
     # 2. Sky-blue ALPHA watermark VDP2 tile (exact 128x64 seamless period, 9 colours).
-    title_white = Image.open(
+    title_white = image_mod.open(
         ROOT / "local/evidence/EXP-0097/bison-none/attract-f047992.png"
     ).convert("RGB")
-    title_bg = Image.open(
+    title_bg = image_mod.open(
         ROOT / "local/evidence/EXP-0097/bison-none/attract-f048052.png"
     ).convert("RGB")
-    mode_bg = Image.open(
+    mode_bg = image_mod.open(
         ROOT / "local/evidence/EXP-0097/routes-extram4/route-02.png"
     ).convert("RGB")
     tw, th = title_bg.size
@@ -345,7 +595,7 @@ def _build_art() -> None:
                 votes[ty][tx][mc] += 1
 
     # Also check exact horizontal + vertical neighbors for any rare missing pixel.
-    alpha_tile = Image.new("RGB", (128, 64), (56, 176, 248))
+    alpha_tile = image_mod.new("RGB", (128, 64), (56, 176, 248))
     ap = alpha_tile.load()
     assert ap is not None
     missing = 0
@@ -356,7 +606,7 @@ def _build_art() -> None:
                 ap[x, y] = c.most_common(1)[0][0]
             else:
                 missing += 1
-    alpha_out = alpha_tile.resize((256, 128), resample=Image.Resampling.NEAREST)
+    alpha_out = alpha_tile.resize((256, 128), resample=image_mod.Resampling.NEAREST)
     dst_alpha = ART_DIR / "bg-alpha-tile.png"
     alpha_out.save(dst_alpha, format="PNG", optimize=True)
     print(f"art   {dst_alpha.relative_to(ROOT)} (256x128, missing={missing})")
@@ -384,7 +634,7 @@ def _build_art() -> None:
         (max(0, x0 - pad), max(0, y0 - pad), min(tw, x1 + pad), min(th, y1 + pad))
     )
     logo_2x = cropped.resize(
-        (cropped.width * 2, cropped.height * 2), resample=Image.Resampling.NEAREST
+        (cropped.width * 2, cropped.height * 2), resample=image_mod.Resampling.NEAREST
     )
     dst_logo = ART_DIR / "logo-sfa2g.png"
     logo_2x.save(dst_logo, format="PNG", optimize=True)
@@ -393,10 +643,163 @@ def _build_art() -> None:
     print(f"art   {rel} ({logo_2x.width}x{logo_2x.height}, {sz} B)")
 
 
-def main() -> None:
+def _apply_ultimate_logo(opening_z: bytes, opening_bin: bytes) -> None:
+    ult = _load_exp_module(
+        "exp0124_ultimate", "research/experiments/EXP-0124/ultimate.py"
+    )
+    logo_path = ART_DIR / "logo-sfa2g.png"
+    w, h, rows_2x = _read_png_rgba(logo_path)
+    if w != 620 or h != 424:
+        raise ValueError(f"Expected 620x424 logo-sfa2g.png, got {w}x{h}")
+    w1, h1 = w // 2, h // 2
+    grid = [[rows_2x[y * 2][x * 2] for x in range(w1)] for y in range(h1)]
+
+    # Save foreground Capcom copyright pixels before rebuilding the badge region.
+    copyright_fg: dict[tuple[int, int], tuple[int, int, int, int]] = {}
+    for sy in range(191, LOGO_OFFSET_Y + h1):
+        ly = sy - LOGO_OFFSET_Y
+        for lx in range(w1):
+            px = grid[ly][lx]
+            if px[3] == 255 and px[:3] in COPYRIGHT_RGB:
+                copyright_fg[lx, ly] = px
+
+    badge, behind = ult.art()
+    scroll_x, scroll_y = ult.SCROLL
+
+    def _stock_word(sx: int, sy: int) -> int:
+        vx, vy = sx + scroll_x, sy + scroll_y
+        at = ult.name_at(vx // 8, vy // 8)
+        pal_word = struct.unpack_from(">H", opening_z, at)[0] & 0x7F
+        if pal_word not in ult.PALETTES:
+            return 0
+        words: list[int] = ult.cell_words(opening_z, opening_bin, at)
+        return int(words[(vy % 8) * 8 + (vx % 8)])
+
+    # Rebuild the occluded logo circle rim and "2" bars behind the stock GOLD badge.
+    for (sx, sy), what in behind.items():
+        lx, ly = sx - LOGO_OFFSET_X, sy - LOGO_OFFSET_Y
+        if not (0 <= lx < w1 and 0 <= ly < h1):
+            continue
+        if what == "M":
+            word = _stock_word(int(ult.MIRROR) - sx, sy)
+            if word == 0:
+                grid[ly][lx] = (0, 0, 0, 0)
+                continue
+            if word == ult.RED:
+                word = ult.BLACK if sy >= 184 else ult.WHITE
+        else:
+            word = ult.RED if what == "R" else ult.WHITE
+        grid[ly][lx] = (*_rgb_mednafen(word), 255)
+
+    # Composite the new ULTIMATE badge sprites in palette 0x76F.
+    for (sx, sy), hex_c in badge.items():
+        lx, ly = sx - LOGO_OFFSET_X, sy - LOGO_OFFSET_Y
+        if not (0 <= lx < w1 and 0 <= ly < h1):
+            continue
+        word = ult.WORDS[int(hex_c, 16)]
+        grid[ly][lx] = (*_rgb_mednafen(word), 255)
+
+    # Restore foreground Capcom copyright text on top to match VDP2 priority.
+    for (lx, ly), px in copyright_fg.items():
+        grid[ly][lx] = px
+
+    out_rows: list[bytes] = []
+    for y in range(h1):
+        buf = bytearray()
+        for px in grid[y]:
+            buf.extend(px)
+            buf.extend(px)
+        row_bytes = bytes(buf)
+        out_rows.append(row_bytes)
+        out_rows.append(row_bytes)
+
+    _write_png(logo_path, w, h, out_rows, color_type=6)
+    print(
+        f"art   {logo_path.relative_to(ROOT)} ({w}x{h}, {logo_path.stat().st_size} B)"
+    )
+
+
+def _render_loading_ultimate(
+    dot_bytes: bytes,
+    map_bytes: bytes,
+    col_bytes: bytes,
+) -> None:
+    ld = _load_exp_module("exp0125_loading", "research/experiments/EXP-0125/loading.py")
+    built = ld.build({ld.DOTS: dot_bytes, ld.NAMES: map_bytes})
+    palette = [_rgb_mednafen(w) for w in struct.unpack(">32H", col_bytes)]
+    names = struct.unpack(">2048I", built[ld.NAMES])
+    dots: bytes = built[ld.DOTS]
+
+    width, height = 352, 240
+    top_pad = 8
+    black_row = bytes(width * 3)
+    rows: list[bytes] = [black_row] * top_pad
+    screen = [bytearray(width * 3) for _ in range(224)]
+    for at, name in enumerate(names):
+        cell_x = (at % int(ld.WIDTH)) * 8
+        cell_y = (at // int(ld.WIDTH)) * 8
+        if cell_x >= width or cell_y >= 224:
+            continue
+        pal_off = (name >> 12) & 16
+        pixels: list[int] = ld.cell(dots, name)
+        for i, color_idx in enumerate(pixels):
+            x = cell_x + (i % 8)
+            y = cell_y + (i // 8)
+            if x < width and y < 224:
+                r, g, b = palette[color_idx + pal_off]
+                off = x * 3
+                screen[y][off] = r
+                screen[y][off + 1] = g
+                screen[y][off + 2] = b
+    rows.extend(bytes(r) for r in screen)
+    rows.extend([black_row] * (height - top_pad - 224))
+
+    dst = SHOTS_DIR / "loading-ultimate.png"
+    _write_png(dst, width, height, rows, color_type=2)
+    print(f"shot  {dst.relative_to(ROOT)} ({width}x{height}, {dst.stat().st_size} B)")
+
+
+def build_ultimate_branding(track1_path: Path | None = None) -> None:
+    """Update the title emblem and render the Ultimate NOW LOADING shot."""
+    resolved = _find_track1(track1_path)
+    if resolved is None:
+        raise FileNotFoundError(
+            "Untouched Saturn Gold USA Disc 2 Track 1 not found; pass --track1"
+        )
+    files = _extract_iso_files(
+        resolved,
+        ("OPENING.Z", "OPENING.BIN", "NOWLOAD.DOT", "NOWLOAD.MAP", "NOWLOAD.COL"),
+    )
+    _apply_ultimate_logo(files["OPENING.Z"], files["OPENING.BIN"])
+    _render_loading_ultimate(
+        files["NOWLOAD.DOT"],
+        files["NOWLOAD.MAP"],
+        files["NOWLOAD.COL"],
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Build site showcase media assets.")
+    parser.add_argument(
+        "--branding-only",
+        action="store_true",
+        help="Only rebuild the Ultimate title emblem and loading screen shot.",
+    )
+    parser.add_argument(
+        "--track1",
+        type=Path,
+        default=None,
+        help="Path to untouched USA Disc 2 Track 1 BIN (read-only).",
+    )
+    args = parser.parse_args(argv)
+    if args.branding_only:
+        build_ultimate_branding(args.track1)
+        return
     _build_shots()
     _build_models()
     _build_art()
+    if _find_track1(args.track1) is not None:
+        build_ultimate_branding(args.track1)
 
 
 if __name__ == "__main__":

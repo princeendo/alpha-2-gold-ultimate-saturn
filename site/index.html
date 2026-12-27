@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Street Fighter Alpha 2 Gold Ultimate — Sega Saturn</title>
+    <title>Street Fighter Alpha 2 Ultimate — Sega Saturn</title>
     <meta
       name="description"
-      content="Enhancement patch for Sega Saturn Street Fighter Alpha 2 Gold: always-unlocked Cammy with her Arcade story and new 4-panel ending, Classic SSFII Cammy with 12 costumes, restored Zangief jab frames, Rose Sound RAM SFX, selectable arcade BGM, and a 4 MiB Dramatic Battle in testing."
+      content="Enhancement patch for Sega Saturn Street Fighter Alpha 2 Gold: 2-on-1 Dramatic Battle (4 MiB RAM), always-unlocked Cammy with Classic SSFII mode and 12 costumes, selectable CPS-2 arcade BGM, restored Zangief frames and Rose SFX, the 100-piece 1996 Art Gallery, and native Ultimate title, loading screen, and credits."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,669 +14,1063 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Russo+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
   </head>
   <body>
-    <!-- REAL ALPHA SKY-BLUE BANNER + REAL TITLE LOGO -->
+    <!-- TIER 1: ULTIMATE HERO BANNER -->
     <header class="title-banner" id="top">
       <div class="container title-banner-inner">
         <img
           class="title-logo pixelated"
-          src="media/art/logo-sfa2g.png?v=2"
-          alt="Street Fighter Alpha 2 Gold"
+          src="media/art/logo-sfa2g.png?v=4"
+          alt="Street Fighter Alpha 2 Ultimate"
           width="620"
           height="424"
         />
-        <p class="title-ultimate">Ultimate</p>
         <p class="title-sub">
-          Sega Saturn Patch &middot; In Testing &middot; v0.7.0 Pre-Release
+          <span>Sega Saturn Enhancement Patch</span>
+          <span class="dot" aria-hidden="true">&middot;</span>
+          <span>v0.7.0 Pre-Release</span>
+          <span class="dot" aria-hidden="true">&middot;</span>
+          <span>0.7.7 Test Disc</span>
         </p>
+        <p class="hero-pitch">
+          The Sega Saturn port of <em>Street Fighter Alpha 2 Gold</em> rebuilt the way fans
+          always wished Capcom had shipped it: <strong>2-on-1 Dramatic Battle</strong> on the
+          4 MiB RAM cart, <strong>Playable &amp; Classic Cammy</strong> with 12 costumes and a
+          new ending, <strong>CPS-2 Arcade BGM</strong>, restored animation and sound RAM, the
+          cut <strong>100-piece Art Gallery</strong>, and native <strong>Ultimate</strong> branding.
+        </p>
+        <div class="hero-cta-row">
+          <a class="arcade-btn arcade-btn-gold" href="#patch">Get the Patch</a>
+          <a class="arcade-btn arcade-btn-blue" href="#features">Explore Features</a>
+          <a
+            class="arcade-btn arcade-btn-blue"
+            href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/releases"
+            target="_blank"
+            rel="noopener"
+            >GitHub Releases</a
+          >
+        </div>
       </div>
     </header>
 
     <nav class="nav-strip" aria-label="Sections">
       <div class="container nav-strip-inner">
-        <a href="#dramatic">Dramatic Battle</a>
-        <a href="#cammy">Cammy</a>
-        <a href="#ending">Arcade Ending</a>
-        <a href="#restoration">RAM &amp; Audio</a>
+        <a href="#dramatic" data-nav-feature="dramatic">Dramatic Battle</a>
+        <a href="#cammy" data-nav-feature="cammy">Cammy</a>
+        <a href="#music" data-nav-feature="music">Music &amp; RAM</a>
+        <a href="#gallery" data-nav-feature="gallery">Gallery &amp; UI</a>
+        <a href="#compare">Matrix</a>
         <a href="#sources">Credits</a>
-        <a class="nav-patch" href="#patch">Patch &amp; Hashes</a>
+        <a class="nav-patch" href="#patch">Get the Patch</a>
       </div>
     </nav>
 
     <main class="container">
-      <!-- INTRO -->
-      <section class="intro-grid">
-        <div class="saturn-box intro-copy">
-          <h1>What this patch adds</h1>
-          <p>
-            This is a patch for Sega Saturn’s <em>Street Fighter Alpha 2 Gold</em>
-            (<em>Street Fighter Collection</em> USA, Disc 2). If you know Alpha 2 or Gold already,
-            here’s what changes:
-          </p>
-          <ul class="clean-list">
-            <li><strong>Cammy unlocked on boot</strong> with her full Arcade story, Shin Akuma, Dhalsim rival, and a new 4-panel ending.</li>
-            <li><strong>Classic SSFII Cammy</strong> (green suit, red beret, no super meter, no air guard) plus 12 costume colours.</li>
-            <li><strong>Zangief’s 6-pose jab</strong> (4 MiB), <strong>Rose’s mirror SFX</strong> (no cart), and <strong>Gen’s arcade BGM</strong> option.</li>
-            <li><strong>Dramatic Battle</strong> for the 4 MiB RAM cart, a mode Saturn Gold never had. <strong>Still in testing</strong>: try it in the pre-releases, but expect faults until it’s right on a real Saturn.</li>
-          </ul>
-          <div class="btn-row">
-            <a class="arcade-btn arcade-btn-gold" href="#patch">Get the Patch</a>
-            <a
-              class="arcade-btn arcade-btn-blue"
-              href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn"
-              target="_blank"
-              rel="noopener"
-              >GitHub</a
-            >
-          </div>
+      <!-- TIER 2: INTERACTIVE 4-PANEL FEATURE SELECT DECK -->
+      <section class="features-section" id="features" aria-label="Feature showcase selector">
+        <div class="section-title-row">
+          <h1>Choose a Feature to Inspect</h1>
+          <span class="select-hint">1P Select &middot; Click Any Panel</span>
         </div>
+        <div class="life-divider super-divider" aria-hidden="true"></div>
 
-        <figure class="monitor" style="margin: 0">
-          <div class="monitor-hud">
-            <span>1P · Dramatic Battle</span>
-            <span>4 MiB RAM · Mednafen</span>
-          </div>
-          <div class="monitor-screen">
-            <video
-              class="pixelated"
-              autoplay
-              loop
-              muted
-              playsinline
-              preload="metadata"
-              poster="media/shots/dramatic-ryu-ken-sakura.png"
-              aria-label="Ryu and Ken teaming up in Dramatic Battle on Sega Saturn"
-            >
-              <source src="media/clips/dramatic-battle.webm" type="video/webm" />
-              <source src="media/clips/dramatic-battle.mp4" type="video/mp4" />
+        <div class="feature-deck" role="tablist" aria-label="Ultimate headline features">
+          <!-- CARD 01: DRAMATIC BATTLE -->
+          <button
+            type="button"
+            role="tab"
+            class="feature-card"
+            id="tab-dramatic"
+            aria-controls="panel-dramatic"
+            aria-selected="true"
+            tabindex="0"
+            data-feature-tab="dramatic"
+          >
+            <div class="card-topbar">
+              <span class="card-num">01 // Mode</span>
+              <span class="card-badge">4 MiB Co-op</span>
+            </div>
+            <div class="card-thumb">
               <img
                 class="pixelated"
-                src="media/clips/dramatic-battle.gif"
-                alt="Ryu and Ken teaming up in Dramatic Battle on Sega Saturn"
+                src="media/shots/dramatic-ryu-ken-sakura.png"
+                alt="Ryu and Ken teaming up against Sakura in Dramatic Battle"
+                width="352"
+                height="240"
               />
-            </video>
-          </div>
-          <figcaption class="caption">
-            Ryu and Ken fighting together in v0.7.0’s 8-fight Dramatic Battle course.
-          </figcaption>
-        </figure>
-      </section>
-
-      <div class="legend" aria-label="Build tags">
-        <span><span class="tag tag-v04">v0.4.0</span> In v0.4.0 and later</span>
-        <span><span class="tag tag-v05">v0.7.0 Test</span> New or fixed in v0.7.0</span>
-        <span><span class="tag tag-opt">Optional ROM</span> Local build flag (copyrighted audio)</span>
-      </div>
-
-      <!-- COMPARISON TABLE -->
-      <div class="table-wrap mt-sm">
-        <table>
-          <thead>
-            <tr>
-              <th>Feature</th>
-              <th>Stock Gold</th>
-              <th>Ultimate · No Cart / 1 MiB</th>
-              <th>Ultimate · 4 MiB Cart</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Dramatic Battle</strong></td>
-              <td class="dim">Not on disc</td>
-              <td class="warn">Dimmed: “DRAMATIC NEEDS 4MB”</td>
-              <td class="yes">In testing: 8 fights, partner pick &amp; partner voices (v0.7.0)</td>
-            </tr>
-            <tr>
-              <td><strong>Playable Cammy</strong></td>
-              <td class="dim"><code>CAM</code> score code · VS/Training only</td>
-              <td class="yes">Unlocked on boot (Arcade, VS, Training)</td>
-              <td class="yes">Same + Dramatic Battle</td>
-            </tr>
-            <tr>
-              <td><strong>Classic Cammy</strong></td>
-              <td class="dim">Not present</td>
-              <td class="yes">SSFII green, red beret, no meter, no air guard</td>
-              <td class="yes">Same across every screen &amp; map</td>
-            </tr>
-            <tr>
-              <td><strong>Cammy Colours</strong></td>
-              <td class="dim">2 (Punch / Kick)</td>
-              <td class="yes">12 (6 Alpha 3 + 6 SSFII)</td>
-              <td class="yes">All 12 carried through endings</td>
-            </tr>
-            <tr>
-              <td><strong>Cammy Arcade Story</strong></td>
-              <td class="dim">Crashes at boss demo &amp; ending</td>
-              <td class="yes">Dhalsim rival, Shin Akuma, Bison &amp; 4-panel ending</td>
-              <td class="yes">Same + stage-matched BGM (16 stages)</td>
-            </tr>
-            <tr>
-              <td><strong>Zangief vs Rose Jab</strong></td>
-              <td class="dim">5 poses (mirror has 6)</td>
-              <td class="dim">5 poses (stock fallback)</td>
-              <td class="yes">6 poses, same whiff &amp; timer speed</td>
-            </tr>
-            <tr>
-              <td><strong>Rose Soul Spark</strong></td>
-              <td class="dim">Lower-rate samples vs Zangief</td>
-              <td class="yes">Mirror call &amp; projectile via SCSP packing</td>
-              <td class="yes">Same</td>
-            </tr>
-            <tr>
-              <td><strong>Arcade BGM Option</strong></td>
-              <td class="dim">Saturn only</td>
-              <td class="yes">Gen CPS-2 (v0.4.0) · Cammy XvSF (optional)</td>
-              <td class="yes">Same</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- DRAMATIC BATTLE -->
-      <section class="section" id="dramatic">
-        <div class="section-title-row">
-          <h2>Dramatic Battle (4 MiB RAM)</h2>
-          <span class="tag tag-v05">In Testing</span>
-        </div>
-        <div class="life-divider" aria-hidden="true"></div>
-        <p class="section-intro">
-          Saturn Gold only has two fighter slots in memory and zero code for Dramatic Battle. Putting
-          a third fighter’s relocated code and artwork inside the cached 4 MiB RAM cart—and letting
-          the Saturn’s second SH-2 CPU unpack their sprites—gave us a real 2-on-1 mode. In Mednafen, Ryu
-          and Guy hold 295 to 299 game loops per 300 frames across all eight fights. Rose and Zangief
-          against Sakura, the slowest pairing measured, average 287.
-        </p>
-
-        <div class="two-col">
-          <div class="saturn-box saturn-box-tight">
-            <span class="tag tag-v04">v0.4.0</span>
-            <h3 class="mt-sm">2-on-1 vs M. Bison</h3>
-            <ul class="clean-list">
-              <li>Added to Mode Select right under Akuma Mode.</li>
-              <li>Your chosen fighter plus an alt-colour copy vs M. Bison, sharing one life bar and super meter.</li>
-              <li>CPU runs your partner until pad 2 presses a button. (Cammy and alternate forms copy pad 1 until then because they have no CPU AI scripts.)</li>
-              <li>Checks the cartridge ID at <code>0x24FFFFFF</code>; without 4 MiB the row dims cleanly and the cursor skips over it.</li>
-              <li>An early version, without the fixes from the first console run.</li>
-            </ul>
-          </div>
-
-          <div class="saturn-box saturn-box-tight">
-            <span class="tag tag-v05">v0.7.0 Test</span>
-            <h3 class="mt-sm">Pick Any Partner · 8 Fights</h3>
-            <ul class="clean-list">
-              <li>Press once for P1, then pick any partner on the roster—including Classic Cammy and alternate forms.</li>
-              <li>Runs through P1’s full 8-fight Arcade course (inspired by <em>Alpha 3</em>), with world maps and continues.</li>
-              <li>Each partner has their own life and HUD name; the round only ends when both partners go down.</li>
-              <li>Each opponent opens with a line of their own, beside their own portrait.</li>
-              <li>Your partner shouts in their own voice, streamed from the cartridge.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="three-col mt-md">
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/mode-select-4mb.png"
-              data-lightbox-caption="Mode Select with a 4 MiB RAM cart: Dramatic Battle row unlocked (v0.4.0)."
-            >
-              <img class="pixelated" src="media/shots/mode-select-4mb.png" alt="Mode Select showing Dramatic Battle unlocked" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Unlocked with 4 MiB</strong>
-              Dramatic Battle sits right under Akuma Mode.
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/mode-select-no4mb.png"
-              data-lightbox-caption="Mode Select with no cart or 1 MiB: row dimmed to DRAMATIC NEEDS 4MB."
-            >
-              <img class="pixelated" src="media/shots/mode-select-no4mb.png" alt="Mode Select showing DRAMATIC NEEDS 4MB" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Safe Fallback</strong>
-              No cart or 1 MiB dims the row and blocks entry.
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/dramatic-ryu-bison.png"
-              data-lightbox-caption="v0.4.0 Dramatic Battle: Ryu and alternate-colour partner vs M. Bison."
-            >
-              <img class="pixelated" src="media/shots/dramatic-ryu-bison.png" alt="Ryu and partner facing M. Bison" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>v0.4.0 vs M. Bison</strong>
-              Three-way hits, throws, pushboxes, and KOs.
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="three-col mt-md">
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/dramatic-pick-partner.png"
-              data-lightbox-caption="PICK PARTNER on the character select screen (test disc)."
-            >
-              <img class="pixelated" src="media/shots/dramatic-pick-partner.png" alt="PICK PARTNER select screen" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Pick Partner</strong>
-              Uses the stock roster screen twice; every fighter and form works.
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/dramatic-opening-line.png"
-              data-lightbox-caption="Sakura’s opening line before a Dramatic Battle fight (test disc)."
-            >
-              <img class="pixelated" src="media/shots/dramatic-opening-line.png" alt="Sakura saying: Wow, a team-up fight?! That is so cool! Okay, here I come!" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Opening Lines</strong>
-              18 new lines, one for each opponent, in a single box.
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/dramatic-ryu-ken-sakura.png"
-              data-lightbox-caption="Ryu and Ken vs Sakura: both partners’ names on the HUD (test disc)."
-            >
-              <img class="pixelated" src="media/shots/dramatic-ryu-ken-sakura.png" alt="Ken’s rising punch super against Sakura, with Ryu behind him" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Ryu &amp; Ken vs Sakura</strong>
-              Both names on the HUD; the life bar follows whoever was hit last.
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="saturn-box saturn-box-tight mt-md">
-          <h3>What the First Console Run Changed</h3>
-          <p>
-            v0.6.0 was played on a real Saturn on 24 December 2026. The mode ran, a loss
-            and a continue with new fighters worked, and its eight fights led to the right ending. It
-            also turned up faults, now fixed in 0.7.0 and rechecked in Mednafen only:
-          </p>
-          <ul class="clean-list">
-            <li>The partner spoke with player 1’s voice.</li>
-            <li>The screen stayed orange after player 1 lost to a super combo, and the opponent couldn’t pass their body.</li>
-            <li>The partner’s super combo didn’t dim the stage, and left shades behind player 1.</li>
-            <li>The partner was drawn in front of player 1, kept odd colours after a super win, and got no win mark.</li>
-          </ul>
-          <p>
-            <strong>Still open:</strong> horizontal lines seen on the console with Rose and Zangief
-            against Sakura. They haven’t shown up in the emulator.
-          </p>
-        </div>
-      </section>
-
-      <!-- CAMMY & 12 COSTUMES -->
-      <section class="section" id="cammy">
-        <div class="section-title-row">
-          <h2>Playable &amp; Classic Cammy</h2>
-          <span class="tag tag-v04">v0.4.0</span>
-        </div>
-        <div class="life-divider" aria-hidden="true"></div>
-        <p class="section-intro">
-          In stock Gold you had to clear Arcade as M. Bison and enter <code>CAM</code> on the high
-          score table just to use Cammy in Versus or Training—and it vanished at power-off. Now
-          she’s unlocked on cold boot: press <strong>Start twice</strong> on M. Bison’s cell in
-          Arcade/Training (or pick the new <code>CAMMY</code> row in Versus). Press Start a
-          <strong>third time</strong> on M. Bison—or once on her Versus row—for
-          <strong>Classic SSFII Cammy</strong>: red beret, no super meter, and no air guard.
-          In v0.7.0, Start keeps cycling cleanly through both Bisons and both Cammys.
-        </p>
-
-        <!-- Player Select themed 12-costume viewer with real Saturn 6-button pad -->
-        <div class="select-panel">
-          <div class="sprite-pedestal">
-            <img
-              id="wardrobe-sprite"
-              class="pixelated"
-              src="media/models/classic-x.png"
-              alt="Classic Cammy — Button X (Green · Red Beret)"
-              width="240"
-              height="291"
-            />
-          </div>
-
-          <div>
-            <div class="toolbar" style="margin-bottom: 0.45rem;">
-              <h3 style="margin: 0; color: #fff480;">Costume Select (12)</h3>
-              <div class="option-switch" role="group" aria-label="Cammy costume set">
-                <button type="button" class="opt-btn" data-wardrobe-group="classic" aria-pressed="true">Classic</button>
-                <button type="button" class="opt-btn" data-wardrobe-group="regular" aria-pressed="false">Regular</button>
-              </div>
+              <span class="card-1p-pill">1P Active</span>
             </div>
-            <p style="margin: 0; font-size: 0.88rem; color: #dce6ff;">
-              The button you press to confirm Cammy sets her colour across fights, VS, WINNER, map, continue, and ending screens.
-            </p>
-
-            <div class="saturn-pad-shell">
-              <div class="saturn-pad-label">
-                <span>Sega Saturn Control Pad</span>
-                <span>Confirm Button</span>
-              </div>
-              <div class="saturn-pad-grid" id="button-grid" role="group" aria-label="Saturn 6-button colour picker"></div>
-            </div>
-
-            <div class="palette-readout">
-              <p class="palette-title" id="palette-title">Classic · X — Green · Red Beret</p>
-              <p class="palette-src" id="palette-src">Super Street Fighter II (CPS-2 ssfe.04 #1)</p>
-              <div class="swatches" id="palette-swatches"></div>
-            </div>
-          </div>
-        </div>
-
-        <p class="caption mt-sm">
-          On Saturn, Cammy’s beret shares palette indices <code>8–C</code> with her leotard. To give
-          Classic Cammy her separate beret colour without touching Regular Cammy, extra beret sprite
-          parts and a VDP1 lookup-table hook draw the beret on fights, throws, select portraits, HUD
-          timer faces, VS screens, world maps (P1 &amp; P2), continue screens, and WINNER portraits.
-        </p>
-
-        <div class="three-col mt-md">
-          <figure class="monitor" style="margin: 0">
-            <div class="monitor-hud">
-              <span>Classic Cammy</span>
-              <span>No Meter</span>
-            </div>
-            <div class="monitor-screen">
-              <video
-                class="pixelated"
-                autoplay
-                loop
-                muted
-                playsinline
-                preload="metadata"
-                poster="media/shots/select-classic-cammy.png"
-                aria-label="Classic Cammy fighting in her SSFII green suit and red beret"
-              >
-                <source src="media/clips/classic-cammy.webm" type="video/webm" />
-                <source src="media/clips/classic-cammy.mp4" type="video/mp4" />
-                <img
-                  class="pixelated"
-                  src="media/clips/classic-cammy.gif"
-                  alt="Classic Cammy fighting in her SSFII green suit and red beret"
-                />
-              </video>
-            </div>
-            <figcaption class="caption">
-              Red beret overlay tracking Spiral Arrow, kicks, jumps, and the timer portrait.
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/select-classic-cammy.png"
-              data-lightbox-caption="Classic Cammy on the character select screen — portrait, small sprite, and restored Start click sound."
-            >
-              <img class="pixelated" src="media/shots/select-classic-cammy.png" alt="Classic Cammy on character select" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Select Screen Cue</strong>
-              3rd Start press updates portrait &amp; mini-sprite and fixes the silent Start click.
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/vs-cammy-bison.png"
-              data-lightbox-caption="VS screen with Classic Cammy’s green suit and red beret against M. Bison."
-            >
-              <img class="pixelated" src="media/shots/vs-cammy-bison.png" alt="Classic Cammy vs M. Bison VS screen" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>VS Screen Portrait</strong>
-              Matches your chosen suit and beret on both P1 and P2.
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="two-col mt-md">
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/world-map-classic.png"
-              data-lightbox-caption="World map between Arcade fights showing Classic Cammy’s red beret on both P1 and P2."
-            >
-              <img class="pixelated" src="media/shots/world-map-classic.png" alt="Classic Cammy on the Brazil world map" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>World Map Figure (P1 &amp; P2)</strong>
-              Tracks the active side so P2’s map beret stays red too (fixed in v0.4.0).
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/winner-cammy.png"
-              data-lightbox-caption="WINNER screen with custom CDMWUS1E.PAK portrait and X-Men vs. Street Fighter win quotes."
-            >
-              <img class="pixelated" src="media/shots/winner-cammy.png" alt="Cammy victory screen with XvSF quote" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>WINNER Screen &amp; XvSF Quotes</strong>
-              Built from her roster portrait with four win quotes from <em>X-Men vs. Street Fighter</em>.
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- ARCADE STORY & ENDING -->
-      <section class="section" id="ending">
-        <div class="section-title-row">
-          <h2>Cammy’s Arcade Story &amp; 4-Panel Ending</h2>
-          <span class="tag tag-v04">v0.4.0</span>
-        </div>
-        <div class="life-divider" aria-hidden="true"></div>
-        <p class="section-intro">
-          Cammy’s fighter ID (<code>0x1E</code>) runs past the end of Gold’s stock boss-demo and
-          ending tables, which crashed the game if you forced her into Arcade. Now her fights play
-          each stage’s own music (all 16 stages), Dhalsim is her mid-boss rival (removed from her
-          normal course rows, matching stock fighters), Shin Akuma works under the stock rules, and
-          clearing Arcade shows a brand-new four-panel ending in whichever costume you picked. v0.7.0
-          holds each ending message for about 6 seconds instead of 3, so there’s time to read it.
-        </p>
-
-        <div class="three-col">
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/demo-dhalsim.png"
-              data-lightbox-caption="Dhalsim mid-boss rival exchange — triggered by 5 super-combo KOs with no lost round. Text from PS2 Alpha Anthology."
-            >
-              <img class="pixelated" src="media/shots/demo-dhalsim.png" alt="Cammy rival dialogue with Dhalsim" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Rival · Dhalsim</strong>
-              PS2 <em>Alpha Anthology</em> lines (5 dialogue records, past Saturn’s 4-slot cap).
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/demo-shin-akuma.png"
-              data-lightbox-caption="Shin Akuma secret challenger — stock conditions and the generic exchange already stored in PL1E0.Z."
-            >
-              <img class="pixelated" src="media/shots/demo-shin-akuma.png" alt="Cammy exchange with Shin Akuma" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Secret Boss · Shin Akuma</strong>
-              Stock trigger conditions; uses the generic text already inside her <code>PL1E0.Z</code>.
-            </figcaption>
-          </figure>
-
-          <figure class="shot">
-            <button
-              type="button"
-              class="shot-btn"
-              data-lightbox-src="media/shots/demo-bison.png"
-              data-lightbox-caption="Final boss exchange with M. Bison. Text from PS2 Alpha Anthology."
-            >
-              <img class="pixelated" src="media/shots/demo-bison.png" alt="Cammy final dialogue with M. Bison" width="352" height="240" loading="lazy" />
-            </button>
-            <figcaption>
-              <strong>Final · M. Bison</strong>
-              PS2 <em>Alpha Anthology</em> lines played through Saturn’s <code>BDMUS1E.PAK</code> system.
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="saturn-box mt-lg">
-          <div class="toolbar">
-            <div>
-              <h3 style="margin: 0 0 0.15rem;">4-Panel Ending Gallery</h3>
-              <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
-                Script from <strong>PS2 <em>Street Fighter Alpha Anthology</em></strong> (typos “Psycho” and “exceeded expectations” fixed).
-                Art is <strong>new for this project</strong> at native <code>192×112</code> 4bpp, matched to the palette and framing of all 86 stock Saturn endings.
+            <div class="card-body">
+              <span class="card-title">2-on-1 Dramatic Battle</span>
+              <p class="card-desc">
+                Team up with any partner across an 8-fight Arcade course—dual SH-2 sprites,
+                partner AI, voices &amp; opening talks.
               </p>
+              <span class="card-cta" data-card-cta="dramatic">&#9733; Viewing Below</span>
             </div>
-            <div class="option-switch" role="group" aria-label="Ending palette preview">
-              <button type="button" class="opt-btn" data-ending-group="alpha" aria-pressed="true">Regular</button>
-              <button type="button" class="opt-btn" data-ending-group="classic" aria-pressed="false">Classic</button>
+          </button>
+
+          <!-- CARD 02: PLAYABLE & CLASSIC CAMMY -->
+          <button
+            type="button"
+            role="tab"
+            class="feature-card"
+            id="tab-cammy"
+            aria-controls="panel-cammy"
+            aria-selected="false"
+            tabindex="-1"
+            data-feature-tab="cammy"
+          >
+            <div class="card-topbar">
+              <span class="card-num">02 // Fighter</span>
+              <span class="card-badge">12 Costumes</span>
             </div>
-          </div>
-          <div class="four-col" id="ending-grid"></div>
-        </div>
-      </section>
-
-      <!-- 4 MiB ANIMATION, SOUND RAM & BGM -->
-      <section class="section" id="restoration">
-        <div class="section-title-row">
-          <h2>4 MiB Frames, Sound RAM &amp; Arcade BGM</h2>
-          <span class="tag tag-v04">v0.4.0</span>
-        </div>
-        <div class="life-divider" aria-hidden="true"></div>
-        <p class="section-intro">
-          In mixed matchups, Saturn Gold drops animation frames and uses lower-rate voice samples to
-          stay inside its 1 MiB low work RAM and SCSP sound RAM. Here’s what we restored—with no
-          change to move speed or frame timing.
-        </p>
-
-        <figure class="monitor" style="margin: 0">
-          <div class="monitor-hud">
-            <span>Zangief vs Rose · Standing Jab</span>
-            <span>Slow-Mo 10 fps Side-by-Side</span>
-          </div>
-          <div class="monitor-screen">
-            <video
-              class="pixelated"
-              autoplay
-              loop
-              muted
-              playsinline
-              preload="metadata"
-              aria-label="Zangief standing jab comparison: no cart 5 poses vs 4 MiB RAM cart 6 poses"
-            >
-              <source src="media/clips/zangief-jab-compare.webm" type="video/webm" />
-              <source src="media/clips/zangief-jab-compare.mp4" type="video/mp4" />
+            <div class="card-thumb">
               <img
                 class="pixelated"
-                src="media/clips/zangief-jab-compare.gif"
-                alt="Zangief standing jab comparison: no cart 5 poses vs 4 MiB RAM cart 6 poses"
+                src="media/shots/select-classic-cammy.png"
+                alt="Classic green and red-beret Cammy on Player Select"
+                width="352"
+                height="240"
               />
-            </video>
-          </div>
-          <figcaption class="caption">
-            With a 4 MiB cart, Rose’s 419,803-byte archive loads into cached expansion RAM so Zangief
-            can load his full mirror file—restoring <strong>6 jab poses instead of 5</strong> while
-            keeping whiff duration and timer cadence identical. Without 4 MiB, it uses the stock path.
-          </figcaption>
-        </figure>
-
-        <div class="two-col mt-md">
-          <div class="saturn-box">
-            <h3>Rose’s Soul Spark SFX (No Cart)</h3>
-            <p style="font-size: 0.93rem; color: var(--text-muted); margin-top: 0;">
-              Against Zangief, Rose normally drops to lower-rate Soul Spark samples because both
-              mirror banks run <strong>5,207 bytes short</strong> in SCSP sound RAM. Moving two
-              Zangief samples into unused zeroed windows (<code>0x067F0..0x07000</code> and
-              <code>0x0A131..0x0B000</code>) restores her mirror-match call and projectile SFX in
-              either slot—and reloads the stock mix when you switch to Rose vs Ryu.
-            </p>
-            <h3 class="mt-md">10-Stage VBlank Crash Fixed</h3>
-            <p style="font-size: 0.93rem; color: var(--text-muted); margin-top: 0;">
-              Testing Cammy’s stage music exposed a stock Capcom bug: ten stage overlays
-              (<code>ST01</code>, <code>ST04</code>, <code>ST05</code>, <code>ST07</code>,
-              <code>ST0C</code>–<code>ST10</code>, <code>ST12</code>) modified the object-list
-              count with interrupts open, crashing if VBlank-IN hit that 126-byte window. All ten
-              now mask interrupts across the store.
-            </p>
-          </div>
-
-          <div>
-            <div class="saturn-box saturn-box-tight">
-              <h3>Selectable Arcade BGM</h3>
-              <p style="font-size: 0.92rem; color: var(--text-muted); margin-top: 0;">
-                <strong>Gen’s Stage <span class="tag tag-v04">v0.4.0</span>:</strong>
-                <code>OPTION &rarr; GEN MUSIC</code> defaults to <code>SATURN</code> on cold boot;
-                <code>ARCADE</code> plays the CPS-2 <em>Street Fighter Zero 2 Alpha</em> cue,
-                level-matched +10.41 dB with a peak limiter (within 0.1 LU of Saturn, no clipping).
-              </p>
-              <p style="font-size: 0.92rem; color: var(--text-muted);">
-                <strong>Cammy’s “Arcade” Theme <span class="tag tag-opt">Optional ROM</span>:</strong>
-                Build locally with <code>--cammy-wav</code> and your own <em>X-Men vs. Street Fighter</em>
-                (<code>xmvsf</code>) ROM to swap cue <code>3C</code> to her CPS-2 theme
-                (<code>0x1C</code>, +12.10 dB, 67.65 s loop). Excluded from the distributed patch.
-              </p>
+              <span class="card-1p-pill">1P Active</span>
             </div>
-            <figure class="shot mt-sm">
-              <button
-                type="button"
-                class="shot-btn"
-                data-lightbox-src="media/shots/options-gen-music.png"
-                data-lightbox-caption="Option Mode showing GEN MUSIC set to ARCADE (defaults to SATURN on boot)."
-              >
-                <img class="pixelated" src="media/shots/options-gen-music.png" alt="Option Mode GEN MUSIC row" width="352" height="240" loading="lazy" />
+            <div class="card-body">
+              <span class="card-title">Playable &amp; Classic Cammy</span>
+              <p class="card-desc">
+                Unlocked on cold boot with her full Arcade story, new 4-panel ending, SSFII
+                no-meter Classic mode &amp; 12 palettes.
+              </p>
+              <span class="card-cta" data-card-cta="cammy">&#9654; Click to Inspect</span>
+            </div>
+          </button>
+
+          <!-- CARD 03: ARCADE BGM & AV RESTORE -->
+          <button
+            type="button"
+            role="tab"
+            class="feature-card"
+            id="tab-music"
+            aria-controls="panel-music"
+            aria-selected="false"
+            tabindex="-1"
+            data-feature-tab="music"
+          >
+            <div class="card-topbar">
+              <span class="card-num">03 // Audio &amp; RAM</span>
+              <span class="card-badge">CPS-2 &middot; 4 MiB</span>
+            </div>
+            <div class="card-thumb">
+              <img
+                class="pixelated"
+                src="media/shots/options-gen-music.png"
+                alt="Option Mode with GEN MUSIC set to ARCADE"
+                width="352"
+                height="240"
+              />
+              <span class="card-1p-pill">1P Active</span>
+            </div>
+            <div class="card-body">
+              <span class="card-title">Arcade BGM &amp; AV Restore</span>
+              <p class="card-desc">
+                Switch between Saturn &amp; loudness-matched CPS-2 Arcade music, plus Zangief’s
+                6-pose jab &amp; Rose’s mirror SFX.
+              </p>
+              <span class="card-cta" data-card-cta="music">&#9654; Click to Inspect</span>
+            </div>
+          </button>
+
+          <!-- CARD 04: ART GALLERY & ULTIMATE UI -->
+          <button
+            type="button"
+            role="tab"
+            class="feature-card"
+            id="tab-gallery"
+            aria-controls="panel-gallery"
+            aria-selected="false"
+            tabindex="-1"
+            data-feature-tab="gallery"
+          >
+            <div class="card-topbar">
+              <span class="card-num">04 // Extras &amp; UI</span>
+              <span class="card-badge">100 Artworks</span>
+            </div>
+            <div class="card-thumb">
+              <img
+                class="pixelated"
+                src="media/shots/loading-ultimate.png"
+                alt="Street Fighter Alpha 2 Ultimate carved stone NOW LOADING screen"
+                width="352"
+                height="240"
+              />
+              <span class="card-1p-pill">1P Active</span>
+            </div>
+            <div class="card-body">
+              <span class="card-title">Art Gallery &amp; Ultimate UI</span>
+              <p class="card-desc">
+                Gold’s cut 100-piece Illustrations viewer restored to Mode Select, plus native
+                Ultimate title, stone relief &amp; credits.
+              </p>
+              <span class="card-cta" data-card-cta="gallery">&#9654; Click to Inspect</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- SPOTLIGHT STAGE -->
+        <div class="feature-stage" id="feature-stage">
+          <div class="stage-topbar">
+            <div class="stage-status">
+              <span class="stage-counter" id="stage-counter">Feature 01 / 04 &mdash; Dramatic Battle</span>
+              <span class="tag tag-v05" id="stage-badge">4 MiB RAM &middot; In Testing</span>
+            </div>
+            <div class="stage-nav">
+              <button type="button" class="arcade-btn arcade-btn-blue arcade-btn-sm" id="stage-prev">
+                &larr; Prev Feature
               </button>
-              <figcaption>
-                <strong>Option Mode Row</strong>
-                Survives round transitions, pause/resume, and Quit.
+              <button type="button" class="arcade-btn arcade-btn-gold arcade-btn-sm" id="stage-next">
+                Next Feature &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- PANEL 01: DRAMATIC BATTLE -->
+          <section
+            class="stage-panel"
+            id="panel-dramatic"
+            role="tabpanel"
+            aria-labelledby="tab-dramatic"
+            data-feature-panel="dramatic"
+          >
+            <div class="panel-header">
+              <h2 id="dramatic">2-on-1 Dramatic Battle (4 MiB RAM)</h2>
+              <span class="tag tag-v05">In Testing &middot; v0.7.0+</span>
+            </div>
+            <div class="life-divider" aria-hidden="true"></div>
+
+            <div class="hero-split">
+              <figure class="monitor">
+                <div class="monitor-hud">
+                  <span>1P + Partner &middot; Dramatic Battle</span>
+                  <span>4 MiB RAM &middot; Mednafen</span>
+                </div>
+                <div class="monitor-screen">
+                  <video
+                    class="pixelated"
+                    autoplay
+                    loop
+                    muted
+                    playsinline
+                    preload="metadata"
+                    poster="media/shots/dramatic-ryu-ken-sakura.png"
+                    aria-label="Ryu and Ken teaming up in Dramatic Battle on Sega Saturn"
+                  >
+                    <source src="media/clips/dramatic-battle.webm" type="video/webm" />
+                    <source src="media/clips/dramatic-battle.mp4" type="video/mp4" />
+                    <img
+                      class="pixelated"
+                      src="media/clips/dramatic-battle.gif"
+                      alt="Ryu and Ken teaming up in Dramatic Battle on Sega Saturn"
+                    />
+                  </video>
+                </div>
+                <figcaption class="caption">
+                  Ryu and Ken tearing through Sakura in the 8-fight Dramatic Battle course on
+                  Sega Saturn with dual-SH-2 sprite unpacking and partner voices.
+                </figcaption>
+              </figure>
+
+              <div class="saturn-box">
+                <h3>A Mode Saturn Gold Never Had</h3>
+                <p style="margin-top: 0; font-size: 0.94rem;">
+                  Stock Saturn Gold only has two fighter slots in memory and zero Dramatic Battle
+                  code on the disc. By relocating a third fighter’s code and artwork into the
+                  cached 4 MiB RAM cart—and tasking the Saturn’s second SH-2 CPU with unpacking
+                  their sprites—we built a genuine 2-on-1 mode right inside Mode Select.
+                </p>
+                <div class="stat-strip">
+                  <div class="stat-chip">
+                    <span class="stat-val">8 Fights</span>
+                    <span class="stat-lbl">Full Arcade course + continues</span>
+                  </div>
+                  <div class="stat-chip">
+                    <span class="stat-val">295&ndash;299</span>
+                    <span class="stat-lbl">Loops / 300f (Ryu &amp; Guy)</span>
+                  </div>
+                  <div class="stat-chip">
+                    <span class="stat-val">18 Lines</span>
+                    <span class="stat-lbl">Unique opponent intros</span>
+                  </div>
+                </div>
+                <ul class="clean-list">
+                  <li><strong>Pick any partner:</strong> Choose P1, then pick anyone on the roster—including Classic Cammy and alternate forms.</li>
+                  <li><strong>Custom CPU partner AI (0.7.3+):</strong> Built real-input guard &amp; super AI for fighters lacking stock scripts (Cammy, Evil Ryu, alt Sakura, Gen’s other style, classic forms), plus instant 2P join-in on Pad 2.</li>
+                  <li><strong>Smart health &amp; super meters:</strong> Individual life bars (HUD follows whoever was hit last, both names shown); round ends only when both go down. Shared super meter stays hidden only when both partners are Classic.</li>
+                  <li><strong>Partner voices &amp; safe fallback:</strong> Partner shouts stream from the 4 MiB cart. Checking <code>0x24FFFFFF</code> dims the row to <code>DRAMATIC NEEDS 4MB</code> with no cart or 1 MiB.</li>
+                </ul>
+                <p class="caption" style="margin-top: 0.65rem;">
+                  Even Rose + Zangief vs Sakura—the heaviest pairing measured in Mednafen—holds
+                  <strong>287 game loops per 300 frames</strong> on average.
+                </p>
+              </div>
+            </div>
+
+            <div class="four-col mt-md">
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/dramatic-pick-partner.png"
+                  data-lightbox-caption="PICK PARTNER on the character select screen — every fighter and alternate form works."
+                >
+                  <img class="pixelated" src="media/shots/dramatic-pick-partner.png" alt="PICK PARTNER select screen" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>Pick Any Partner</strong>
+                  Uses the stock roster screen twice, including after continues.
+                </figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/dramatic-opening-line.png"
+                  data-lightbox-caption="Sakura’s custom opening line before a Dramatic Battle fight."
+                >
+                  <img class="pixelated" src="media/shots/dramatic-opening-line.png" alt="Sakura opening dialogue line" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>18 Opening Lines</strong>
+                  Each opponent greets your team with their own portrait and quote.
+                </figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/mode-select-4mb.png"
+                  data-lightbox-caption="Mode Select with a 4 MiB RAM cart: Dramatic Battle row unlocked."
+                >
+                  <img class="pixelated" src="media/shots/mode-select-4mb.png" alt="Mode Select showing Dramatic Battle unlocked" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>Unlocked with 4 MiB</strong>
+                  Dramatic Battle sits right under Akuma Mode.
+                </figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/mode-select-no4mb.png"
+                  data-lightbox-caption="Mode Select with no cart or 1 MiB: row dimmed to DRAMATIC NEEDS 4MB."
+                >
+                  <img class="pixelated" src="media/shots/mode-select-no4mb.png" alt="Mode Select showing DRAMATIC NEEDS 4MB" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>Safe Fallback</strong>
+                  No cart or 1 MiB dims the row and skips the cursor past it.
+                </figcaption>
+              </figure>
+            </div>
+
+            <div class="two-col mt-md">
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/dramatic-ryu-bison.png"
+                  data-lightbox-caption="v0.4.0 Dramatic Battle prototype: Ryu and alt-colour copy vs M. Bison."
+                >
+                  <img class="pixelated" src="media/shots/dramatic-ryu-bison.png" alt="Ryu and partner facing M. Bison" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>Three-Way Combat</strong>
+                  Hits, blocks, pushboxes, throws, super dims, and KOs wired for all three fighters.
+                </figcaption>
+              </figure>
+
+              <div class="saturn-box saturn-box-accent">
+                <h3>Real Saturn Hardware Progress</h3>
+                <p style="margin-top: 0; font-size: 0.9rem; color: var(--text-muted);">
+                  Dramatic Battle stays flagged <strong>In Testing</strong> until every console
+                  fault is confirmed gone on a real Saturn:
+                </p>
+                <ul class="clean-list">
+                  <li><strong>v0.4.0 &rarr; v0.7.0 (pre-release):</strong> Grew from a 1-fight M. Bison prototype into the full 8-fight partner-pick mode with opening lines, partner voices, and fixes from the first <code>0.6.0</code> console run (orange super freeze, P1 wall, draw order, dim/shades, win mark).</li>
+                  <li><strong>0.7.2 &ndash; 0.7.5 (test discs on real Saturn):</strong> Fixed garbled round-start SFX, win-quote layering, Raging Demon lingering screen, missing “You win”, sped-up partner throws, pause palette, custom AI for scriptless partners, smart super meter, Classic Cammy’s beret &amp; cloak, and colour-copy dot lines (none seen so far in <code>0.7.5</code>).</li>
+                  <li><strong>0.7.6 &amp; 0.7.7 (test discs, awaiting console check):</strong> Fixed opponents thrown by the partner moving relative to P1 instead of the partner (<code>0.7.6</code>) and added the Ultimate branding (<code>0.7.7</code>); checking Chun-Li &amp; Sakura’s stages for any leftover dot lines.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 02: PLAYABLE & CLASSIC CAMMY -->
+          <section
+            class="stage-panel"
+            id="panel-cammy"
+            role="tabpanel"
+            aria-labelledby="tab-cammy"
+            data-feature-panel="cammy"
+            hidden
+          >
+            <div class="panel-header">
+              <h2 id="cammy">Playable &amp; Classic Cammy</h2>
+              <span class="tag tag-v04">v0.4.0+ &middot; 12 Costumes</span>
+            </div>
+            <div class="life-divider" aria-hidden="true"></div>
+
+            <div class="hero-split">
+              <figure class="monitor">
+                <div class="monitor-hud">
+                  <span>Classic Cammy &middot; SSFII Mode</span>
+                  <span>No Meter &middot; No Air Guard</span>
+                </div>
+                <div class="monitor-screen">
+                  <video
+                    class="pixelated"
+                    autoplay
+                    loop
+                    muted
+                    playsinline
+                    preload="metadata"
+                    poster="media/shots/select-classic-cammy.png"
+                    aria-label="Classic Cammy fighting in her SSFII green suit and red beret"
+                  >
+                    <source src="media/clips/classic-cammy.webm" type="video/webm" />
+                    <source src="media/clips/classic-cammy.mp4" type="video/mp4" />
+                    <img
+                      class="pixelated"
+                      src="media/clips/classic-cammy.gif"
+                      alt="Classic Cammy fighting in her SSFII green suit and red beret"
+                    />
+                  </video>
+                </div>
+                <figcaption class="caption">
+                  Extra VDP1 sprite parts and a HUD lookup table keep Classic Cammy’s separate
+                  beret colour locked across Spiral Arrow, kicks, throws, and the timer face.
+                </figcaption>
+              </figure>
+
+              <div class="saturn-box">
+                <h3>Full Roster Character &amp; Classic Mode</h3>
+                <p style="margin-top: 0; font-size: 0.94rem;">
+                  Stock Gold hid Cammy behind beating Arcade as M. Bison and entering
+                  <code>CAM</code> on the high-score table—for Versus &amp; Training only, wiped
+                  at power-off. Here she’s a first-class fighter from cold boot, complete with a
+                  playable <strong>Classic SSFII Cammy</strong> toggle and clean 4-form cycling.
+                </p>
+                <div class="stat-strip">
+                  <div class="stat-chip">
+                    <span class="stat-val">Cold Boot</span>
+                    <span class="stat-lbl">No CAM code required</span>
+                  </div>
+                  <div class="stat-chip">
+                    <span class="stat-val">12 Suits</span>
+                    <span class="stat-lbl">6 Alpha 3 + 6 SSFII</span>
+                  </div>
+                  <div class="stat-chip">
+                    <span class="stat-val">4 Panels</span>
+                    <span class="stat-lbl">Brand-new ending art</span>
+                  </div>
+                </div>
+                <ul class="clean-list">
+                  <li><strong>How to pick Regular Cammy:</strong> Press <strong>Start twice</strong> on M. Bison in Arcade/Training, or choose the new <code>CAMMY</code> row in Versus.</li>
+                  <li><strong>How to pick Classic SSFII Cammy:</strong> Press Start a <strong>third time</strong> on M. Bison (or once on her Versus row) for her green leotard, red beret, <strong>zero super meter</strong>, and <strong>no air guard</strong>. In <code>v0.7.0+</code>, Start cycles cleanly through both Bisons and both Cammys.</li>
+                  <li><strong>Separate beret colour everywhere:</strong> On Saturn, her beret shares indices <code>8&ndash;C</code> with her leotard. Custom VDP1 overlay parts + a HUD LUT colour her beret independently across fights, throws, select, VS, timer portrait, world maps (P1 &amp; P2), continue, and WINNER screens.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Interactive 12-Costume Saturn 6-Button Pad Wardrobe -->
+            <div class="select-panel mt-md">
+              <div class="sprite-pedestal">
+                <img
+                  id="wardrobe-sprite"
+                  class="pixelated"
+                  src="media/models/classic-x.png"
+                  alt="Classic Cammy — Button X (Green · Red Beret)"
+                  width="240"
+                  height="291"
+                />
+              </div>
+
+              <div>
+                <div class="toolbar" style="margin-bottom: 0.45rem;">
+                  <h3 style="margin: 0; color: #fff480;">Costume Select (12)</h3>
+                  <div class="option-switch" role="group" aria-label="Cammy costume set">
+                    <button type="button" class="opt-btn" data-wardrobe-group="classic" aria-pressed="true">Classic</button>
+                    <button type="button" class="opt-btn" data-wardrobe-group="regular" aria-pressed="false">Regular</button>
+                  </div>
+                </div>
+                <p style="margin: 0; font-size: 0.88rem; color: #dce6ff;">
+                  The button you press to confirm Cammy carries her exact palette across fights,
+                  VS screens, WINNER portraits, world maps, continue, and ending panels.
+                </p>
+
+                <div class="saturn-pad-shell">
+                  <div class="saturn-pad-label">
+                    <span>Sega Saturn Control Pad</span>
+                    <span>Confirm Button</span>
+                  </div>
+                  <div class="saturn-pad-grid" id="button-grid" role="group" aria-label="Saturn 6-button colour picker"></div>
+                </div>
+
+                <div class="palette-readout">
+                  <p class="palette-title" id="palette-title">Classic &middot; X &mdash; Green &middot; Red Beret</p>
+                  <p class="palette-src" id="palette-src">Super Street Fighter II (CPS-2 ssfe.04 #1)</p>
+                  <div class="swatches" id="palette-swatches"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Story Screens -->
+            <div class="three-col mt-md">
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/select-classic-cammy.png"
+                  data-lightbox-caption="Classic Cammy on Player Select — portrait, mini-sprite, and restored Start click SFX."
+                >
+                  <img class="pixelated" src="media/shots/select-classic-cammy.png" alt="Classic Cammy on Player Select" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>Select Screen Cue</strong>
+                  3rd Start press updates portrait &amp; mini-sprite and restores the silent Start click.
+                </figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/vs-cammy-bison.png"
+                  data-lightbox-caption="VS screen showing Classic Cammy’s green suit and red beret against M. Bison."
+                >
+                  <img class="pixelated" src="media/shots/vs-cammy-bison.png" alt="Classic Cammy vs M. Bison VS screen" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>VS Screen Portrait</strong>
+                  Matches your chosen suit and beret on both P1 and P2.
+                </figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/world-map-classic.png"
+                  data-lightbox-caption="World map between Arcade fights with Classic Cammy’s red beret on both P1 and P2."
+                >
+                  <img class="pixelated" src="media/shots/world-map-classic.png" alt="Classic Cammy on the world map" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>World Map Figure (P1 &amp; P2)</strong>
+                  Reads the active side so P2’s map beret stays red too.
+                </figcaption>
+              </figure>
+            </div>
+
+            <div class="mt-lg ending-anchor" id="ending">
+              <div class="panel-header">
+                <h3>Complete Arcade Story &amp; 4-Panel Ending</h3>
+                <span class="tag tag-v04">16-Stage Music &middot; Fixed Crashes</span>
+              </div>
+              <p class="caption" style="margin: 0 0 0.9rem; font-size: 0.92rem;">
+                Cammy’s fighter ID (<code>0x1E</code>) runs past Gold’s stock boss-demo and ending
+                tables, crashing stock Arcade runs. Now her fights play all 16 stage themes,
+                Dhalsim is her mid-boss rival (removed from normal course rows), Shin Akuma works
+                under the stock rules, and clearing Arcade plays her new 4-panel ending (each
+                message held ~6 seconds in <code>v0.7.0+</code> instead of 3).
+              </p>
+
+              <div class="four-col">
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/demo-dhalsim.png"
+                    data-lightbox-caption="Dhalsim mid-boss rival exchange — triggered by 5 super-combo KOs with no lost round."
+                  >
+                    <img class="pixelated" src="media/shots/demo-dhalsim.png" alt="Cammy rival dialogue with Dhalsim" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>Rival &middot; Dhalsim</strong>
+                    PS2 <em>Alpha Anthology</em> script (5 dialogue records).
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/demo-shin-akuma.png"
+                    data-lightbox-caption="Shin Akuma secret challenger using the generic exchange already stored in PL1E0.Z."
+                  >
+                    <img class="pixelated" src="media/shots/demo-shin-akuma.png" alt="Cammy exchange with Shin Akuma" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>Secret &middot; Shin Akuma</strong>
+                    Stock trigger rules; text already inside <code>PL1E0.Z</code>.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/demo-bison.png"
+                    data-lightbox-caption="Final boss exchange with M. Bison via BDMUS1E.PAK."
+                  >
+                    <img class="pixelated" src="media/shots/demo-bison.png" alt="Cammy final dialogue with M. Bison" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>Final &middot; M. Bison</strong>
+                    PS2 <em>Alpha Anthology</em> lines in <code>BDMUS1E.PAK</code>.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/winner-cammy.png"
+                    data-lightbox-caption="WINNER screen with custom CDMWUS1E.PAK portrait and X-Men vs. Street Fighter quotes."
+                  >
+                    <img class="pixelated" src="media/shots/winner-cammy.png" alt="Cammy victory screen with XvSF quote" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>WINNER &amp; XvSF Quotes</strong>
+                    Custom portrait + 4 win quotes from <em>X-Men vs. Street Fighter</em>.
+                  </figcaption>
+                </figure>
+              </div>
+
+              <div class="saturn-box mt-md">
+                <div class="toolbar">
+                  <div>
+                    <h3 style="margin: 0 0 0.15rem;">4-Panel Ending Gallery</h3>
+                    <p style="margin: 0; font-size: 0.87rem; color: var(--text-muted);">
+                      Script from <strong>PS2 <em>Street Fighter Alpha Anthology</em></strong>
+                      (typos “Psycho” and “exceeded expectations” fixed). Original
+                      <code>192&times;112</code> 4bpp fan art matched to all 86 stock Saturn
+                      endings and recoloured across all 12 costumes.
+                    </p>
+                  </div>
+                  <div class="option-switch" role="group" aria-label="Ending palette preview">
+                    <button type="button" class="opt-btn" data-ending-group="alpha" aria-pressed="true">Regular</button>
+                    <button type="button" class="opt-btn" data-ending-group="classic" aria-pressed="false">Classic</button>
+                  </div>
+                </div>
+                <div class="four-col" id="ending-grid"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 03: ARCADE BGM & AV RESTORATION -->
+          <section
+            class="stage-panel"
+            id="panel-music"
+            role="tabpanel"
+            aria-labelledby="tab-music"
+            data-feature-panel="music"
+            hidden
+          >
+            <div class="panel-header">
+              <h2 id="music">Arcade BGM, 4 MiB Frames &amp; Sound RAM</h2>
+              <span class="tag tag-v04">CPS-2 Audio &middot; Bug Fixes</span>
+            </div>
+            <div class="life-divider" aria-hidden="true"></div>
+
+            <div class="hero-split hero-split-media-right" id="restoration">
+              <div class="saturn-box">
+                <h3>Selectable Arcade Music</h3>
+                <p style="margin-top: 0; font-size: 0.93rem;">
+                  Switch between the Sega Saturn soundtrack and loudness-matched CPS-2 Arcade
+                  themes directly from the native Options menu—without altering voice or SFX
+                  playback.
+                </p>
+                <ul class="clean-list">
+                  <li>
+                    <strong>Gen’s Stage <span class="tag tag-v04">In Patch</span>:</strong>
+                    <code>OPTION &rarr; GEN MUSIC</code> defaults to <code>SATURN</code> on cold
+                    boot. Choosing <code>ARCADE</code> plays the CPS-2 <em>Street Fighter Zero 2
+                    Alpha</em> stream, loudness-matched <strong>+10.41 dB</strong> with a 2 ms
+                    peak limiter at &minus;0.1 dBFS (within 0.1 LU of Saturn, zero clipping,
+                    identical loop timing). Survives pause, round transitions, and Quit.
+                  </li>
+                  <li>
+                    <strong>Cammy’s 16-Stage Arcade Music <span class="tag tag-v04">In Patch</span>:</strong>
+                    In Arcade mode, Cammy now fights to each opponent’s proper stage music
+                    across all 16 stages her courses draw instead of looping her own theme every
+                    round. Versus &amp; Training keep her theme.
+                  </li>
+                  <li>
+                    <strong>Cammy’s CPS-2 Theme <span class="tag tag-opt">Optional ROM</span>:</strong>
+                    Building locally with <code>--cammy-wav</code> and your own
+                    <em>X-Men vs. Street Fighter</em> (<code>xmvsf</code>) ROM swaps cue
+                    <code>3C</code> under <code>ARCADE</code> to her CPS-2 QSound theme
+                    (<code>0x1C</code>, <strong>+12.10 dB</strong>, exact 67.648 s loop). Never
+                    bundled inside public patches.
+                  </li>
+                </ul>
+              </div>
+
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/options-gen-music.png"
+                  data-lightbox-caption="Option Mode showing GEN MUSIC set to ARCADE (defaults to SATURN on boot)."
+                >
+                  <img class="pixelated" src="media/shots/options-gen-music.png" alt="Option Mode GEN MUSIC row" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>Native Option Mode Switch</strong>
+                  Toggles between <code>SATURN</code> and <code>ARCADE</code> live, carrying
+                  cleanly across rounds, pause/resume, and Quit.
+                </figcaption>
+              </figure>
+            </div>
+
+            <figure class="monitor mt-md">
+              <div class="monitor-hud">
+                <span>Zangief vs Rose &middot; Standing Jab</span>
+                <span>Slow-Mo 10 fps Side-by-Side (No Cart vs 4 MiB)</span>
+              </div>
+              <div class="monitor-screen">
+                <video
+                  class="pixelated"
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                  preload="metadata"
+                  aria-label="Zangief standing jab comparison: no cart 5 poses vs 4 MiB RAM cart 6 poses"
+                >
+                  <source src="media/clips/zangief-jab-compare.webm" type="video/webm" />
+                  <source src="media/clips/zangief-jab-compare.mp4" type="video/mp4" />
+                  <img
+                    class="pixelated"
+                    src="media/clips/zangief-jab-compare.gif"
+                    alt="Zangief standing jab comparison: no cart 5 poses vs 4 MiB RAM cart 6 poses"
+                  />
+                </video>
+              </div>
+              <figcaption class="caption">
+                With a 4 MiB RAM cart, Rose’s 419,803-byte archive loads into cached expansion
+                RAM so Zangief can load his full mirror file—restoring <strong>6 jab poses
+                instead of 5</strong> with identical whiff duration and timer speed. Without
+                4 MiB, it uses the exact stock fallback.
               </figcaption>
             </figure>
+
+            <div class="two-col mt-md">
+              <div class="saturn-box saturn-box-tight">
+                <h3>Rose’s Soul Spark SFX (No Cart)</h3>
+                <p style="font-size: 0.91rem; color: var(--text-muted); margin-top: 0;">
+                  Against Zangief, Rose normally drops to lower-rate Soul Spark samples because
+                  both mirror banks run <strong>5,207 bytes short</strong> in SCSP Sound RAM.
+                  Packing two Zangief samples into unused zeroed windows
+                  (<code>0x067F0..0x07000</code> and <code>0x0A131..0x0B000</code>) restores
+                  her mirror-match call and projectile sound in either slot—and restores the
+                  stock mix when you switch back to Rose vs Ryu.
+                </p>
+              </div>
+
+              <div class="saturn-box saturn-box-tight">
+                <h3>10-Stage VBlank Crash Fixed</h3>
+                <p style="font-size: 0.91rem; color: var(--text-muted); margin-top: 0;">
+                  Testing Cammy’s 16-stage music uncovered a stock Capcom race condition: ten
+                  stage overlays (<code>ST01</code>, <code>ST04</code>, <code>ST05</code>,
+                  <code>ST07</code>, <code>ST0C</code>&ndash;<code>ST10</code>,
+                  <code>ST12</code>) modified the object-list count with interrupts open,
+                  crashing if VBlank-IN hit that 126-byte window. All ten now mask interrupts
+                  cleanly across the store.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 04: ART GALLERY & ULTIMATE UI -->
+          <section
+            class="stage-panel"
+            id="panel-gallery"
+            role="tabpanel"
+            aria-labelledby="tab-gallery"
+            data-feature-panel="gallery"
+            hidden
+          >
+            <div class="panel-header">
+              <h2 id="gallery">100-Piece Art Gallery &amp; Ultimate UI</h2>
+              <span class="tag tag-ult">New Identity &middot; Real Saturn Verified</span>
+            </div>
+            <div class="life-divider" aria-hidden="true"></div>
+
+            <div class="hero-split hero-split-media-right">
+              <div class="saturn-box saturn-box-accent">
+                <h3>The Lost 1996 Art Gallery <span class="tag tag-opt">Optional Local</span></h3>
+                <p style="margin-top: 0; font-size: 0.93rem;">
+                  Capcom stripped the <strong>Illustrations Gallery</strong> when turning 1996
+                  Saturn <em>Alpha 2</em> into <em>Gold</em>—yet left the entire viewer
+                  (<code>OMAKE.Z</code> + <code>OMAKE.SET</code>) sitting unused on the disc!
+                  With your own 1996 Saturn <em>Alpha 2</em> (<code>T-1213H</code>) Track 1,
+                  <code>--gallery</code> brings all <strong>100 illustrations</strong> back.
+                </p>
+                <div class="stat-strip">
+                  <div class="stat-chip">
+                    <span class="stat-val">100 Pieces</span>
+                    <span class="stat-lbl">352&times;224 256-colour art</span>
+                  </div>
+                  <div class="stat-chip">
+                    <span class="stat-val">9th Row</span>
+                    <span class="stat-lbl">GALLERY on Mode Select</span>
+                  </div>
+                  <div class="stat-chip">
+                    <span class="stat-val">455 / 460</span>
+                    <span class="stat-lbl">CD library file limit</span>
+                  </div>
+                </div>
+                <ul class="clean-list">
+                  <li><strong>Why it fits:</strong> Gold’s CD library caps at 460 files, so 100 individual <code>SS001&ndash;SS100.PAK</code> files won’t fit. Packing them into one <code>SSALL.PAK</code> stream (4,040 sectors) + patching <code>OMAKE.Z</code>’s filename lookup fits all 455 entries cleanly.</li>
+                  <li><strong>Mode Select integration:</strong> Adds a 9th <code>GALLERY</code> row (replacing the heading so row spacing stays clean). Verified working on a <strong>real Saturn</strong> on 25 December 2026 (<code>0.7.2</code> test disc).</li>
+                  <li><strong>Licensing note:</strong> Because the illustrations come from another disc, they stay out of Git and out of public xdelta patches—use <code>--gallery TRACK1</code> locally with your own copy.</li>
+                </ul>
+              </div>
+
+              <figure class="shot">
+                <button
+                  type="button"
+                  class="shot-btn"
+                  data-lightbox-src="media/shots/loading-ultimate.png"
+                  data-lightbox-caption="Native stone-carved STREET FIGHTER ALPHA 2 ULTIMATE loading screen (ULT-002, --branding ultimate)."
+                >
+                  <img class="pixelated" src="media/shots/loading-ultimate.png" alt="Street Fighter Alpha 2 Ultimate NOW LOADING stone relief screen" width="352" height="240" loading="lazy" />
+                </button>
+                <figcaption>
+                  <strong>Stone-Carved “Ultimate” Loading Screen</strong>
+                  Built procedurally into the stock 387-tile <code>NOWLOAD.DOT</code> budget with
+                  zero external disc bytes (<code>--branding ultimate</code>, Mednafen verified).
+                </figcaption>
+              </figure>
+            </div>
+
+            <div class="three-col mt-md">
+              <div class="saturn-box saturn-box-tight">
+                <span class="tag tag-ult">ULT-001</span>
+                <h3 class="mt-sm">Title Screen Emblem</h3>
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+                  “GOLD” lived twice on the title—as VDP1 sprites over the sky and baked into 57
+                  VDP2 tiles over the fire. <code>--branding ultimate</code> mirrors the circle
+                  rim, extends the “2” bars, and stamps our new <strong>ULTIMATE</strong> badge
+                  in stock palette <code>0x76F</code> across both layers without growing a file.
+                </p>
+              </div>
+
+              <div class="saturn-box saturn-box-tight">
+                <span class="tag tag-ult">ULT-002</span>
+                <h3 class="mt-sm">Stone Relief Loader</h3>
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+                  Reconstructs the stone behind “GOLD” from <code>NOWLOAD</code>’s own
+                  symmetry and embosses “ULTIMATE” using the stock stone ramp and bevel shader.
+                  Fits inside the untouched 387-tile <code>NOWLOAD.DOT</code> and
+                  <code>NOWLOAD.MAP</code> files—zero <code>0.BIN</code> edits needed.
+                </p>
+              </div>
+
+              <div class="saturn-box saturn-box-tight">
+                <span class="tag tag-ult">ULT-003</span>
+                <h3 class="mt-sm">Credits &amp; Identity</h3>
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+                  The Arcade credits scroll centered
+                  <code>STREET FIGHTER ALPHA 2 ULTIMATE</code> (widening the following clear
+                  line so zero stray letters remain), while preserving
+                  <code>SATURN ALPHA2 GOLD STAFF</code> attribution and leaving
+                  <code>IP.BIN</code>’s RetroAchievements MD5 intact.
+                </p>
+              </div>
+            </div>
+
+            <div class="saturn-box saturn-box-tight mt-md">
+              <h3>Preview the New Title Emblem</h3>
+              <p class="caption" style="margin: 0; font-size: 0.88rem;">
+                Scroll up to the hero banner—or check the exact pixel-accurate <code>620&times;424</code>
+                composite built by <code>tools/site/build_media.py --branding-only</code> from
+                <code>EXP-0124</code>’s Option C layout. Both title and loading screens are
+                Mednafen-verified (no cart &amp; 4 MiB) and built onto the <code>0.7.7</code> test disc (<code>EXP-0126</code>), awaiting console check.
+              </p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TIER 3A: AT-A-GLANCE COMPARISON MATRIX -->
+      <section class="section" id="compare">
+        <div class="section-title-row">
+          <h2>At-a-Glance Comparison Matrix</h2>
+        </div>
+        <div class="life-divider" aria-hidden="true"></div>
+
+        <div class="legend" aria-label="Build tags">
+          <span><span class="tag tag-v04">In Patch</span> v0.4.0 &ndash; v0.7.0 public pre-release</span>
+          <span><span class="tag tag-v05">Testing</span> Active console verification</span>
+          <span><span class="tag tag-ult">Ultimate UI</span> On the 0.7.7 test disc</span>
+          <span><span class="tag tag-opt">Optional Local</span> Supply your own ROM / disc</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Stock Gold</th>
+                <th>Ultimate &middot; No Cart / 1 MiB</th>
+                <th>Ultimate &middot; 4 MiB Cart</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Dramatic Battle</strong></td>
+                <td class="dim">Not on disc</td>
+                <td class="warn">Dimmed: “DRAMATIC NEEDS 4MB”</td>
+                <td class="yes">In testing: 8 fights, partner pick, AI &amp; voices (v0.7.0+)</td>
+              </tr>
+              <tr>
+                <td><strong>Playable Cammy</strong></td>
+                <td class="dim"><code>CAM</code> score code &middot; VS/Training only</td>
+                <td class="yes">Unlocked on cold boot (Arcade, VS, Training)</td>
+                <td class="yes">Same + Dramatic Battle</td>
+              </tr>
+              <tr>
+                <td><strong>Classic Cammy</strong></td>
+                <td class="dim">Not present</td>
+                <td class="yes">SSFII green, red beret, no meter, no air guard</td>
+                <td class="yes">Same across every screen, map &amp; partner slot</td>
+              </tr>
+              <tr>
+                <td><strong>Cammy Colours</strong></td>
+                <td class="dim">2 (Punch / Kick)</td>
+                <td class="yes">12 (6 Alpha 3 + 6 SSFII)</td>
+                <td class="yes">All 12 carried through endings</td>
+              </tr>
+              <tr>
+                <td><strong>Cammy Arcade Story</strong></td>
+                <td class="dim">Crashes at boss demo &amp; ending</td>
+                <td class="yes">Dhalsim rival, Shin Akuma, Bison &amp; 4-panel ending</td>
+                <td class="yes">Same + 16-stage matched BGM</td>
+              </tr>
+              <tr>
+                <td><strong>Zangief vs Rose Jab</strong></td>
+                <td class="dim">5 poses (mirror has 6)</td>
+                <td class="dim">5 poses (stock fallback)</td>
+                <td class="yes">6 poses, identical whiff &amp; timer speed</td>
+              </tr>
+              <tr>
+                <td><strong>Rose Soul Spark</strong></td>
+                <td class="dim">Lower-rate samples vs Zangief</td>
+                <td class="yes">Mirror call &amp; projectile via SCSP packing</td>
+                <td class="yes">Same</td>
+              </tr>
+              <tr>
+                <td><strong>Arcade BGM Option</strong></td>
+                <td class="dim">Saturn only</td>
+                <td class="yes">Gen CPS-2 (in patch) &middot; Cammy XvSF (<code>--cammy-wav</code>)</td>
+                <td class="yes">Same</td>
+              </tr>
+              <tr>
+                <td><strong>100-Piece Art Gallery</strong></td>
+                <td class="dim">Viewer left over, art stripped</td>
+                <td class="warn">Local <code>--gallery</code> build (Saturn verified)</td>
+                <td class="warn">Same (kept out of public xdelta)</td>
+              </tr>
+              <tr>
+                <td><strong>Ultimate In-Game UI</strong></td>
+                <td class="dim">“GOLD” title, loader &amp; credits</td>
+                <td class="yes">Title, NOW LOADING &amp; credits (0.7.7 test disc)</td>
+                <td class="yes">Same (<code>--branding ultimate</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TIER 3B: PATCH & TEST STATUS -->
+      <section class="section" id="patch">
+        <div class="section-title-row">
+          <h2>Patch Instructions &amp; Test Status</h2>
+        </div>
+        <div class="life-divider" aria-hidden="true"></div>
+
+        <div class="two-col">
+          <div class="saturn-box">
+            <h3>Applying a Patch (xdelta3)</h3>
+            <p style="font-size: 0.9rem; margin-top: 0;">
+              Every version from <code>v0.1.0</code> through <code>v0.7.0</code> is a
+              <a href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/releases" target="_blank" rel="noopener">pre-release on GitHub</a>.
+              Always patch an untouched <em>Street Fighter Collection (USA), Disc 2</em>
+              (<code>T-1222H V1.000</code>), never an earlier patched image:
+            </p>
+            <ul class="clean-list">
+              <li><strong>Track 1 (472,573,248 B):</strong><br /><span class="hash">75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9</span></li>
+              <li><strong>Track 2 (8,662,416 B, leave alone):</strong><br /><span class="hash">77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2</span></li>
+            </ul>
+            <pre class="code-box">xdelta3 -d -s "Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
+  alpha_2_gold_ultimate.Track1.xdelta "Track 1 patched.bin"</pre>
+            <p style="font-size: 0.9rem;">
+              <strong>Expected Track 1 for v0.7.0 (482,818,560 B):</strong><br />
+              <span class="hash">a8cbb596ccf8a337849aa8ad7b8258b1a306fb9c2d76f7c35667bf21c74e38a5</span><br />
+              Checksums for <code>v0.1.0</code>&ndash;<code>v0.6.0</code> are in each release’s notes.
+            </p>
+            <p style="font-size: 0.82rem; color: var(--text-dim);">
+              Always verify the SHA-256—xdelta3 can leave a partial file behind if the source
+              doesn’t match. RetroAchievements header MD5
+              (<code>ee7d1c9a5dd5dfbbfe3bcc1bede79fec</code>) is unchanged.
+            </p>
+          </div>
+
+          <div class="saturn-box">
+            <h3>What’s Tested (Emulator vs Real Saturn)</h3>
+            <ul class="clean-list">
+              <li><strong>Mednafen 1.32.1 (v0.4.0 &amp; v0.7.0):</strong> Dramatic Battle (no cart, 1 MiB, 4 MiB; all 8 fights won), cold-boot Cammy, Classic Cammy (P1 &amp; P2), 12 colours, 4-panel ending, Gen Music, Zangief 6-pose jab, and Rose SFX all pass with zero SH-2 exceptions.</li>
+              <li><strong>Mednafen 1.32.1 (0.7.7 &middot; <code>--branding ultimate</code>):</strong> Title over fire &amp; sky, Mode Select, stone-carved <code>NOW LOADING</code>, Dramatic Battle course, Gallery, and centered Arcade credits verified (<code>EXP-0124</code>&ndash;<code>EXP-0126</code>).</li>
+              <li><strong>Real Saturn w/ Satiator (0.1.0, 0.6.0, 0.7.2 &ndash; 0.7.5):</strong> Passed <code>0.1.0</code> core features (2026-12-06); Dramatic Battle ran end-to-end (<code>0.6.0</code>); Art Gallery confirmed working on hardware (<code>0.7.2</code>); <code>0.7.5</code> confirmed Classic Cammy’s cloak, partner colours, “You win”, throw speed, meter logic, and Evil Ryu’s AI with zero dot lines seen so far (by eye/ear, no capture).</li>
+              <li><strong>Still open:</strong> Console check of the <code>0.7.7</code> test disc (partner throws, Chun-Li/Sakura stages, and how a TV frames the right edge of “ULTIMATE” on the title).</li>
+              <li><strong>Known limits:</strong> Score ranking shows Classic Cammy in blue; VS/WINNER portrait glove corner stays red across colours; each Dramatic Battle opponent has one opening line; Cammy’s CPU AI plays defensively/lightly.</li>
+            </ul>
+            <div class="btn-row">
+              <a
+                class="arcade-btn arcade-btn-gold"
+                href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/blob/main/release/README.md"
+                target="_blank"
+                rel="noopener"
+                >Release Guide</a
+              >
+              <a
+                class="arcade-btn arcade-btn-blue"
+                href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/blob/main/TASKS.md"
+                target="_blank"
+                rel="noopener"
+                >Task Ledger</a
+              >
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- CREDITS & NOVEL ADDITIONS -->
+      <!-- TIER 3C: CREDITS & PROVENANCE -->
       <section class="section" id="sources">
         <div class="section-title-row">
           <h2>Where Things Come From</h2>
         </div>
         <div class="life-divider" aria-hidden="true"></div>
         <p class="section-intro">
-          Which parts came from official Capcom releases, which came from community tooling, and
-          which were written or drawn from scratch for this patch:
+          Clear separation between official Capcom sources, optional local-only inputs,
+          community MIT tooling, and original code or art written for this patch:
         </p>
 
         <div class="table-wrap">
@@ -700,29 +1094,24 @@
                 <td><em>X-Men vs. Street Fighter</em> (CPS-2, 1996), placed in <code>CDMWUS1E.PAK</code>.</td>
               </tr>
               <tr>
-                <td><strong>Cammy “Arcade” audio</strong></td>
-                <td><span class="tag tag-opt">Optional</span></td>
-                <td><em>X-Men vs. Street Fighter</em> (<code>xmvsf</code> QSound cue <code>0x1C</code>), +12.10 dB level-matched. Built locally only; never in the patch zip.</td>
-              </tr>
-              <tr>
                 <td><strong>Gen “Arcade” audio</strong></td>
                 <td><span class="tag tag-src">Sourced</span></td>
                 <td><em>Street Fighter Zero 2 Alpha</em> (<code>sfz2al</code> cue <code>0x10</code>), peak-limited +10.41 dB.</td>
               </tr>
               <tr>
-                <td><strong>Classic Cammy palettes &amp; beret red</strong></td>
+                <td><strong>Classic &amp; Regular Cammy palettes</strong></td>
                 <td><span class="tag tag-src">Sourced</span></td>
-                <td><em>Super Street Fighter II</em> (<code>ssf2.zip</code> <code>ssfe.04</code>, first 6 palettes) + classic beret red <code>0x0F00</code>.</td>
+                <td>SSFII (<code>ssf2.zip</code> <code>ssfe.04</code> #1&ndash;#6 + beret red <code>0x0F00</code>) and Alpha 3 (<code>sfa3.zip</code> <code>sz3.09c</code>).</td>
               </tr>
               <tr>
-                <td><strong>Regular Cammy palettes</strong></td>
-                <td><span class="tag tag-src">Sourced</span></td>
-                <td><em>Street Fighter Alpha 3</em> (<code>sfa3.zip</code> <code>sz3.09c</code>); punch &amp; kick match Saturn stock and XvSF word-for-word.</td>
+                <td><strong>Cammy “Arcade” audio</strong></td>
+                <td><span class="tag tag-opt">Optional Local</span></td>
+                <td><em>X-Men vs. Street Fighter</em> (<code>xmvsf</code> cue <code>0x1C</code>), +12.10 dB level-matched via <code>--cammy-wav</code>. Never in public patch zips.</td>
               </tr>
               <tr>
-                <td><strong>8-fight Dramatic Battle idea</strong></td>
-                <td><span class="tag tag-src">Reference</span></td>
-                <td>Inspired by <em>Street Fighter Alpha 3</em>’s course structure and <em>Alpha 2 EX</em> QoL notes.</td>
+                <td><strong>100-piece Illustrations Gallery art</strong></td>
+                <td><span class="tag tag-opt">Optional Local</span></td>
+                <td>1996 Saturn <em>Street Fighter Alpha 2</em> (<code>T-1213H</code>) via <code>--gallery</code>. Never in Git or public patch zips.</td>
               </tr>
               <tr>
                 <td><strong>SH-2 &amp; disc packaging helpers</strong></td>
@@ -730,19 +1119,24 @@
                 <td>Adapted from <em>Night Warriors Deluxe</em> (MIT) and sibling Saturn translation repos (MIT).</td>
               </tr>
               <tr>
-                <td><strong>Dramatic Battle engine</strong></td>
+                <td><strong>Dramatic Battle engine &amp; partner AI</strong></td>
                 <td><span class="tag tag-new">Novel</span></td>
-                <td>4 MiB fighter relocation, dual SH-2 sprite unpacking, 3-way hit/push/throw hooks, partner pick and voices, separate life bars, and 18 opening lines. In testing.</td>
+                <td>4 MiB fighter relocation, dual SH-2 sprite unpacking, 3-way hit/push/throw hooks, custom CPU AI for scriptless partners, voice streaming, individual health bars, and 18 opening lines.</td>
               </tr>
               <tr>
-                <td><strong>Cammy 4-panel ending artwork</strong></td>
+                <td><strong>Gallery <code>SSALL.PAK</code> loader &amp; 9-row menu</strong></td>
                 <td><span class="tag tag-new">Novel</span></td>
-                <td>Original fan illustrations at native <code>192×112</code> 4bpp matching the palette and framing of the 86 stock Saturn endings, recoloured across all 12 costumes.</td>
+                <td>Repointed <code>OMAKE.Z</code> filename lookup under Gold’s 460-file CD cap + 9th Mode Select row.</td>
               </tr>
               <tr>
-                <td><strong>Red-beret VDP1/LUT overlay</strong></td>
+                <td><strong>Cammy 4-panel ending art &amp; beret LUT</strong></td>
                 <td><span class="tag tag-new">Novel</span></td>
-                <td>Extra sprite parts and HUD lookup table covering fights, throws, select, VS, timer portrait, WINNER, world maps (P1 &amp; P2), and continue screens.</td>
+                <td>Original <code>192&times;112</code> 4bpp fan illustrations across 12 costumes + VDP1/HUD LUT overlay for every screen &amp; map.</td>
+              </tr>
+              <tr>
+                <td><strong>Procedural “Ultimate” branding</strong></td>
+                <td><span class="tag tag-new">Novel</span></td>
+                <td>New Option C title emblem (VDP1 + VDP2), stone-relief <code>NOWLOAD</code> emboss, and widened credits heading—zero external disc bytes.</td>
               </tr>
               <tr>
                 <td><strong>Zangief 4 MiB jab, Rose SCSP &amp; VBlank fix</strong></td>
@@ -751,68 +1145,6 @@
               </tr>
             </tbody>
           </table>
-        </div>
-      </section>
-
-      <!-- PATCH & STATUS -->
-      <section class="section" id="patch">
-        <div class="section-title-row">
-          <h2>Patch Instructions &amp; Test Status</h2>
-        </div>
-        <div class="life-divider" aria-hidden="true"></div>
-
-        <div class="two-col">
-          <div class="saturn-box">
-            <h3>Applying a Patch (xdelta3)</h3>
-            <p style="font-size: 0.9rem; margin-top: 0;">
-              Every version is a <a href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/releases" target="_blank" rel="noopener">pre-release on GitHub</a>,
-              for testing. Each one needs an untouched <em>Street Fighter Collection (USA), Disc 2</em>
-              (<code>T-1222H V1.000</code>), not an earlier patched version:
-            </p>
-            <ul class="clean-list">
-              <li><strong>Track 1 (472,573,248 B):</strong><br /><span class="hash">75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9</span></li>
-              <li><strong>Track 2 (8,662,416 B, leave alone):</strong><br /><span class="hash">77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2</span></li>
-            </ul>
-            <pre class="code-box">xdelta3 -d -s "Street Fighter Collection (USA) (Disc 2) (Track 1).bin" \
-  alpha_2_gold_ultimate.Track1.xdelta "Track 1 patched.bin"</pre>
-            <p style="font-size: 0.9rem;">
-              <strong>Expected Track 1 for v0.7.0 (482,818,560 B):</strong><br />
-              <span class="hash">a8cbb596ccf8a337849aa8ad7b8258b1a306fb9c2d76f7c35667bf21c74e38a5</span><br />
-              The other versions’ hashes are in their release notes.
-            </p>
-            <p style="font-size: 0.82rem; color: var(--text-dim);">
-              Always check the SHA-256 hash—xdelta3 can leave a partial file behind if the source doesn’t match.
-              RetroAchievements header MD5 (<code>ee7d1c9a5dd5dfbbfe3bcc1bede79fec</code>) is unchanged.
-            </p>
-          </div>
-
-          <div class="saturn-box">
-            <h3>What’s Tested (and What Isn’t)</h3>
-            <ul class="clean-list">
-              <li><strong>Mednafen 1.32.1 (v0.4.0):</strong> Dramatic Battle (no cart, 1 MiB, 4 MiB), cold-boot Cammy, Classic Cammy (P1 &amp; P2), all 12 colours, all 4 ending panels, Gen Music, Zangief jab, and Rose SFX all pass with zero SH-2 exceptions.</li>
-              <li><strong>Mednafen 1.32.1 (v0.7.0):</strong> All eight Dramatic Battle fights were won, and the other modes passed their checks again, from no cart to 4 MiB.</li>
-              <li><strong>Real Saturn (v0.6.0):</strong> Dramatic Battle ran start to finish, and Cammy’s ending and Classic colours worked. The faults found are listed under <a href="#dramatic">Dramatic Battle</a>. By eye and ear, no capture.</li>
-              <li><strong>Real Saturn (v0.1.0):</strong> Passed on an NTSC-J Saturn with Satiator, by eye and ear (no capture).</li>
-              <li><strong>Still open:</strong> v0.7.0 hasn’t been run on physical hardware yet, and neither have v0.2.0 to v0.5.0. Of the partners’ voices, only Ken’s has been matched to a recording.</li>
-              <li><strong>Known limits:</strong> Cammy and alternate forms lack CPU AI scripts (their Dramatic Battle partner mirrors pad 1 until pad 2 joins); the glove corner in Cammy’s VS/WINNER portrait stays red across colours; the score ranking shows Classic Cammy in blue; each opponent has one opening line.</li>
-            </ul>
-            <div class="btn-row">
-              <a
-                class="arcade-btn arcade-btn-gold"
-                href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/blob/main/release/README.md"
-                target="_blank"
-                rel="noopener"
-                >Release Guide</a
-              >
-              <a
-                class="arcade-btn arcade-btn-blue"
-                href="https://github.com/princeendo/alpha-2-gold-ultimate-saturn/blob/main/TASKS.md"
-                target="_blank"
-                rel="noopener"
-                >Task Ledger</a
-              >
-            </div>
-          </div>
         </div>
       </section>
     </main>
@@ -841,6 +1173,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=3" defer></script>
+    <script src="app.js?v=4" defer></script>
   </body>
 </html>

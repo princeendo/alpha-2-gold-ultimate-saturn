@@ -1,4 +1,48 @@
 (() => {
+  // --- Feature Deck Controller ---
+  const FEATURE_ORDER = ["dramatic", "cammy", "music", "gallery"];
+  const FEATURE_META = {
+    dramatic: {
+      counter: "Feature 01 / 04 — Dramatic Battle",
+      badge: "4 MiB RAM · In Testing",
+      badgeClass: "tag tag-v05",
+    },
+    cammy: {
+      counter: "Feature 02 / 04 — Playable & Classic Cammy",
+      badge: "Unlocked · 12 Costumes",
+      badgeClass: "tag tag-v04",
+    },
+    music: {
+      counter: "Feature 03 / 04 — Arcade BGM & AV Restore",
+      badge: "CPS-2 Audio · 4 MiB",
+      badgeClass: "tag tag-v04",
+    },
+    gallery: {
+      counter: "Feature 04 / 04 — Art Gallery & Ultimate UI",
+      badge: "100 Artworks · New UI",
+      badgeClass: "tag tag-ult",
+    },
+  };
+  const HASH_ALIASES = {
+    dramatic: { feature: "dramatic", scrollTo: "feature-stage" },
+    cammy: { feature: "cammy", scrollTo: "feature-stage" },
+    ending: { feature: "cammy", scrollTo: "ending" },
+    music: { feature: "music", scrollTo: "feature-stage" },
+    restoration: { feature: "music", scrollTo: "restoration" },
+    gallery: { feature: "gallery", scrollTo: "feature-stage" },
+  };
+
+  const tabButtons = Array.from(document.querySelectorAll("[data-feature-tab]"));
+  const panels = Array.from(document.querySelectorAll("[data-feature-panel]"));
+  const navFeatureLinks = Array.from(document.querySelectorAll("[data-nav-feature]"));
+  const stageEl = document.getElementById("feature-stage");
+  const stageCounter = document.getElementById("stage-counter");
+  const stageBadge = document.getElementById("stage-badge");
+  const stagePrev = document.getElementById("stage-prev");
+  const stageNext = document.getElementById("stage-next");
+
+  let activeFeature = "dramatic";
+
   const ENDING_PANELS = {
     alpha: [
       {
@@ -155,8 +199,6 @@
       // file:// fallback already active
     });
 
-  renderWardrobe();
-
   // --- Ending Gallery Toggle ---
   const endingGrid = document.getElementById("ending-grid");
   const endingButtons = document.querySelectorAll("[data-ending-group]");
@@ -165,9 +207,9 @@
     endingButtons.forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.endingGroup === group));
     });
-    const panels = ENDING_PANELS[group];
+    const panelsData = ENDING_PANELS[group];
     endingGrid.innerHTML = "";
-    panels.forEach((p) => {
+    panelsData.forEach((p) => {
       const card = document.createElement("figure");
       card.className = "shot";
       card.innerHTML = `
@@ -188,7 +230,7 @@
     btn.addEventListener("click", () => renderEnding(btn.dataset.endingGroup));
   });
 
-  // --- Lightbox ---
+  // --- Lightbox (visible images only) ---
   const lightbox = document.getElementById("lightbox");
   const lbImg = document.getElementById("lightbox-img");
   const lbCap = document.getElementById("lightbox-caption");
@@ -199,6 +241,7 @@
   let galleryIndex = 0;
 
   function openLightbox(idx) {
+    if (!gallery.length) return;
     galleryIndex = (idx + gallery.length) % gallery.length;
     const item = gallery[galleryIndex];
     lbImg.src = item.src;
@@ -214,12 +257,16 @@
   }
 
   function refreshLightboxTriggers() {
-    const triggers = Array.from(document.querySelectorAll("[data-lightbox-src]"));
-    gallery = triggers.map((el) => ({
+    const allTriggers = Array.from(document.querySelectorAll("[data-lightbox-src]"));
+    const visibleTriggers = allTriggers.filter((el) => !el.closest(".stage-panel[hidden]"));
+    gallery = visibleTriggers.map((el) => ({
       src: el.dataset.lightboxSrc,
       caption: el.dataset.lightboxCaption || "",
     }));
-    triggers.forEach((el, idx) => {
+    allTriggers.forEach((el) => {
+      el.onclick = null;
+    });
+    visibleTriggers.forEach((el, idx) => {
       el.onclick = () => openLightbox(idx);
     });
   }
@@ -237,6 +284,153 @@
     if (e.key === "ArrowRight") openLightbox(galleryIndex + 1);
   });
 
+  // --- Feature Panel Activation ---
+  function syncMediaPlayback() {
+    panels.forEach((panel) => {
+      const videos = Array.from(panel.querySelectorAll("video"));
+      videos.forEach((v) => {
+        if (panel.hidden) {
+          v.pause();
+        } else {
+          const playPromise = v.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              // Ignore autoplay rejections in headless or strict-media browsers
+            });
+          }
+        }
+      });
+    });
+  }
+
+  function activateFeature(featureId, opts = {}) {
+    if (!FEATURE_ORDER.includes(featureId)) return;
+    const { updateHash = false, scrollTarget = null, focusTab = false, animate = true } = opts;
+
+    activeFeature = featureId;
+
+    tabButtons.forEach((btn) => {
+      const isSelected = btn.dataset.featureTab === featureId;
+      btn.setAttribute("aria-selected", String(isSelected));
+      btn.setAttribute("tabindex", isSelected ? "0" : "-1");
+      const cta = btn.querySelector("[data-card-cta]");
+      if (cta) {
+        cta.textContent = isSelected ? "★ Viewing Below" : "▶ Click to Inspect";
+      }
+      if (isSelected && focusTab) {
+        btn.focus();
+      }
+    });
+
+    navFeatureLinks.forEach((link) => {
+      link.classList.toggle("is-active", link.dataset.navFeature === featureId);
+    });
+
+    panels.forEach((panel) => {
+      const isActive = panel.dataset.featurePanel === featureId;
+      panel.hidden = !isActive;
+      panel.classList.remove("is-entering");
+      if (isActive && animate) {
+        void panel.offsetWidth;
+        panel.classList.add("is-entering");
+      }
+    });
+
+    const meta = FEATURE_META[featureId];
+    if (stageCounter && meta) stageCounter.textContent = meta.counter;
+    if (stageBadge && meta) {
+      stageBadge.textContent = meta.badge;
+      stageBadge.className = meta.badgeClass;
+    }
+
+    syncMediaPlayback();
+    refreshLightboxTriggers();
+
+    if (updateHash && window.history && typeof window.history.replaceState === "function") {
+      const targetHash = scrollTarget && scrollTarget !== "feature-stage" ? scrollTarget : featureId;
+      window.history.replaceState(null, "", `#${targetHash}`);
+    }
+
+    if (scrollTarget) {
+      const targetEl = document.getElementById(scrollTarget);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.featureTab;
+      const shouldScroll =
+        window.innerWidth <= 960 ||
+        (stageEl && stageEl.getBoundingClientRect().top > window.innerHeight * 0.72);
+      activateFeature(id, {
+        updateHash: true,
+        scrollTarget: shouldScroll ? "feature-stage" : null,
+      });
+    });
+
+    btn.addEventListener("keydown", (e) => {
+      const idx = FEATURE_ORDER.indexOf(btn.dataset.featureTab);
+      if (idx === -1) return;
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % FEATURE_ORDER.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + FEATURE_ORDER.length) % FEATURE_ORDER.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = FEATURE_ORDER.length - 1;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        activateFeature(FEATURE_ORDER[nextIdx], { updateHash: true, focusTab: true });
+      }
+    });
+  });
+
+  if (stagePrev) {
+    stagePrev.addEventListener("click", () => {
+      const idx = FEATURE_ORDER.indexOf(activeFeature);
+      const prevId = FEATURE_ORDER[(idx - 1 + FEATURE_ORDER.length) % FEATURE_ORDER.length];
+      activateFeature(prevId, { updateHash: true, scrollTarget: "feature-stage" });
+    });
+  }
+
+  if (stageNext) {
+    stageNext.addEventListener("click", () => {
+      const idx = FEATURE_ORDER.indexOf(activeFeature);
+      const nextId = FEATURE_ORDER[(idx + 1) % FEATURE_ORDER.length];
+      activateFeature(nextId, { updateHash: true, scrollTarget: "feature-stage" });
+    });
+  }
+
+  navFeatureLinks.forEach((link) => {
+    link.addEventListener("click", (e) => {
+      const featureId = link.dataset.navFeature;
+      if (!featureId || !FEATURE_ORDER.includes(featureId)) return;
+      e.preventDefault();
+      activateFeature(featureId, { updateHash: true, scrollTarget: "feature-stage" });
+    });
+  });
+
+  function applyHash(scrollOnMatch) {
+    const raw = window.location.hash.replace(/^#/, "").toLowerCase();
+    const alias = HASH_ALIASES[raw];
+    if (alias) {
+      activateFeature(alias.feature, {
+        updateHash: false,
+        scrollTarget: scrollOnMatch ? alias.scrollTo : null,
+        animate: scrollOnMatch,
+      });
+      return true;
+    }
+    return false;
+  }
+
+  window.addEventListener("hashchange", () => applyHash(true));
+
+  // Initial render
+  renderWardrobe();
   renderEnding("alpha");
-  refreshLightboxTriggers();
+  if (!applyHash(true)) {
+    activateFeature("dramatic", { updateHash: false, animate: false });
+  }
 })();
