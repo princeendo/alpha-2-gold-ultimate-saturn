@@ -160,6 +160,8 @@ Cammy's ending Bison's 192 frames, as in those releases, not 352 (CAM-040).
 ``--gallery TRACK1`` adds the pictures of the 1996 Saturn Alpha 2 disc, whose Track 1 it
 names, for Gold's leftover viewer (GAL-001, EXP-0111), and with ``--dramatic`` a GALLERY
 row on Mode Select in place of its heading (EXP-0112).
+``--branding ultimate`` puts ULTIMATE in place of GOLD on the title and in the credits'
+first line (ULT-001, ULT-003, EXP-0124).
 """
 
 import argparse
@@ -763,6 +765,7 @@ def main() -> None:
     parser.add_argument("--map-side", choices=CAMMY_ENDING, default="on")
     parser.add_argument("--gallery", type=Path, default=None)  # EXP-0111
     parser.add_argument("--ending-pace", choices=("slow", "stock"), default="slow")
+    parser.add_argument("--branding", choices=("gold", "ultimate"), default="gold")
     parser.add_argument("--start-cycle", choices=CAMMY_ENDING, default="on")
     # course: eight Arcade fights and a partner picked in the game (EXP-0102);
     # talk: the same, with a line from each opponent first (EXP-0103)
@@ -803,8 +806,10 @@ def main() -> None:
 
     reader = import_module("research.experiments.EXP-0009.analyze_residency")
     arcade = import_module("research.experiments.EXP-0025.build_arcade")
-    viewer = ("OMAKE.Z",) if args.gallery else ()
-    files = reader.disc_files(args.catalog, (*WANTED, *viewer))
+    extra = ("OMAKE.Z",) if args.gallery else ()
+    if args.branding == "ultimate":
+        extra += ("OPENING.Z", "OPENING.BIN")
+    files = reader.disc_files(args.catalog, (*WANTED, *extra))
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
     components = build_components(
@@ -921,6 +926,10 @@ def main() -> None:
         for part in (grown, merged):
             if "SELECT.Z" in part:
                 part["SELECT.Z"] = cycle.build(part["SELECT.Z"])
+    if args.branding == "ultimate":
+        name = import_module("research.experiments.EXP-0124.ultimate")
+        for file, data in name.build(files | merged | grown).items():
+            (grown if file in grown else merged)[file] = data
     if args.dramatic != "off":
         # Last: DRAMA.Z holds bytes of the finished 0.BIN and colour table.
         mode = import_module("research.experiments.EXP-0093.dramatic")

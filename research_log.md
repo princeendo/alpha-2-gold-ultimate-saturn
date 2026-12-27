@@ -4441,3 +4441,15 @@ check.
 Three mock-ups for Colin ([EXP-0123](research/experiments/EXP-0123/README.md)); no disc byte
 is changed. Rejected on the way: that "GOLD" is only a sprite. With its tiles blank it stayed
 on the screen, because the background has it too.
+
+## 2026-12-27 — "Ultimate" on the title and in the credits (ULT-001 to ULT-003)
+
+Colin chose option C. It is built behind `--branding ultimate`
+([EXP-0124](research/experiments/EXP-0124/README.md)); the loading screen has a mock-up
+that waits for approval ([EXP-0125](research/experiments/EXP-0125/README.md)).
+
+Rejected on the way: the word in the sprites alone, over a cleaned background. The title
+over the fire does not draw the sprites, so it had no word.
+
+Corrected: the 0.7.6 check said that Ryu's Dramatic Battle course showed the credits. It
+does not; our own hook skips them.

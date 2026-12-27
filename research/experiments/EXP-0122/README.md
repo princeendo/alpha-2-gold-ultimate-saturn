@@ -20,7 +20,7 @@ Mednafen, 4 MiB, `-sound.volume 0`; "assisted" means that the debugger set lives
 
 | Check | Run | Result |
 |---|---|---|
-| Ryu's Dramatic Battle course with classic Cammy, assisted | `course` | Pass: eight fights, the ending and credits (main state 1.5), the name entry over GAME OVER as after any clear, and back to the title; 290 to 299 game loops in 300 frames |
+| Ryu's Dramatic Battle course with classic Cammy, assisted | `course` | Pass: eight fights, the ending (main state 1.5; no credits, corrected in EXP-0124), the name entry over GAME OVER as after any clear, and back to the title; 290 to 299 game loops in 300 frames |
 | Arcade as Ken, 600 frames | `arcade` | Pass: 600 game loops |
 
 The throws were checked in EXP-0121 on this same image.

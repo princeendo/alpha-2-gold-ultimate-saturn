@@ -1,7 +1,8 @@
 # EXP-0123 — "Ultimate" on the title screen
 
 Task: ULT-001
-Status: mock-ups made on 2026-12-26; the choice is Colin's. No disc byte is changed.
+Status: mock-ups made on 2026-12-26. Colin chose C on 2026-12-27, built in
+[EXP-0124](../EXP-0124/README.md), which also answers the open points below.
 Confidence: CONFIRMED for where the badge is; the mock-ups are pictures only.
 
 ## Where "GOLD" is
@@ -12,7 +13,7 @@ stock in it):
 | Copy | Tiles | Placed by |
 |---|---|---|
 | 20 sprites of 16×16 (VDP1) | `OPENING.BIN+0xBEC00`, 19 tiles, 0x980 bytes, in work RAM at `0x002CCC00`, in VDP1 RAM at `0x11C00`; one more borrowed from other art (VDP1 RAM `0xCA80`) | command list at VDP1 RAM `0x2A0`; palettes 0x769 to 0x76F |
-| 57 background tiles of 8×8 (VDP2) | in `OPENING.BIN` chunk 5, `+0x50CA0`, in VDP2 RAM from `0x702A0`; names 0x3850 to 0x3890 with palettes 0x11 to 0x15 | names in VDP2 RAM `0xB400` to `0xBC00` |
+| 57 background tiles of 8×8 (VDP2) | in `OPENING.BIN+0x51400`, in VDP2 RAM from `0x70A00` (corrected in EXP-0124); names 0x3850 to 0x3890 with palettes 0x11 to 0x15 | names in VDP2 RAM `0xB400` to `0xBC00` |
 
 - Blanking either copy alone leaves "GOLD" on the screen; blanking both removes it.
 - The background tiles also hold the parts of the circle and of the "2" around the badge. What
