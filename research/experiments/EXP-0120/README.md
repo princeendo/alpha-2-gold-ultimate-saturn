@@ -1,7 +1,7 @@
 # EXP-0120 — The 0.7.5 test disc
 
 Task: REL-014
-Status: DONE in Mednafen. Not run on a console.
+Status: DONE. Run on a console on 2026-12-26; see [EXP-0121](../EXP-0121/README.md).
 Confidence: CONFIRMED for the checks below.
 
 ## The disc

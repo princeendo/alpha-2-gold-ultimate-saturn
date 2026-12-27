@@ -259,6 +259,7 @@ def supers_cpu(p1: int, p2: int, third: int, under_way: int = 1) -> Cpu:
     memory: dict[int, int] = {mode.P1 + 4: under_way}
     poke(memory, 0x06053934, bytes(2))
     poke(memory, mode.RAW, bytes(2))
+    memory[mode.P2 + mode.THROW] = 0
     for slot, flash in ((mode.P1, p1), (mode.P2, p2), (mode.THIRD, third)):
         memory[slot + mode.FLASH] = flash
     return Machine(mode.extra({}, bytes(480 * 31), KEN), mode.EXTRA, memory)
@@ -697,6 +698,7 @@ def test_the_partners_voice_is_from_their_own_file(entry: str) -> None:
         cpu.pr = 0x06020000
         cpu.r[4] = mode.THIRD
         poke(cpu.bytes_at, mode.THIRD + mode.FLASH, bytes(1))
+        poke(cpu.bytes_at, mode.P2 + mode.THROW, bytes(1))
         cpu.run(mode.PARTNER_SLOTS["one"], limit=20000)
     assert cpu.bytes(second, 3000) == CLIPS[1]
 
@@ -842,6 +844,39 @@ def test_a_throw_of_the_partner_moves_no_one_twice(
     assert cpu.r[15] == 0x06001000 - (0 if again else 8)
     if again:
         assert cpu.pr == 0x06000000
+
+
+@pytest.mark.parametrize(
+    ("thrown", "by", "let_go", "p1_turn", "partners_turn"),
+    [
+        (0xFF, "P1", False, ["P1", "P2"], ["THIRD"]),  # as in the stock game
+        (0xFF, "THIRD", False, ["P1"], ["THIRD", "P2"]),
+        (0xFF, "THIRD", True, ["P1"], ["THIRD", "P2"]),  # let go in that very frame
+        (0, "THIRD", False, ["P1", "P2"], ["THIRD"]),
+    ],
+)
+def test_an_opponent_held_by_the_partner_moves_after_them(
+    thrown: int, by: str, let_go: bool, p1_turn: list[str], partners_turn: list[str]
+) -> None:
+    jump = Cpu(b"".join(struct.pack(">I", v) for _, v in mode.HELD_JUMP.values()), 0)
+    assert jump.run(2) == mode.PARTNER_SLOTS["held_p2"]
+    cpu = supers_cpu(0, 0, 0)
+    cpu.store(mode.P2 + mode.THROW, thrown, 1)
+    cpu.store(mode.P2 + mode.contact.LINK, getattr(mode, by), 4)
+    names = {getattr(mode, n): n for n in ("P1", "P2", "THIRD")}
+    assert cpu.run(mode.PARTNER_SLOTS["both"], stops=(mode.base.UPDATE,))
+    for slot, turn in (("held_p2", p1_turn), ("one", partners_turn)):
+        moved, start = [], mode.PARTNER_SLOTS[slot]
+        cpu.r[4], cpu.pr = mode.THIRD, 0x06000000
+        while (at := cpu.run(start, stops=(mode.base.ONE,))) == mode.base.ONE:
+            moved.append(names[cpu.r[4]])
+            if let_go and moved == ["THIRD"]:
+                cpu.store(mode.P2 + mode.THROW, 0, 1)
+            if cpu.pr == 0x06000000:  # its last call is a jump
+                break
+            start = cpu.pr
+        assert at in (mode.base.ONE, 0x06000000)
+        assert moved == turn
 
 
 def test_the_pause_menu_leaves_the_partners_colours_alone() -> None:
@@ -1130,7 +1165,7 @@ def test_the_partners_pad_is_put_back() -> None:
     memory: dict[int, int] = {}
     poke(memory, 0x06053934, b"\x12\x34")
     poke(memory, mode.RAW, b"\x80\x40")
-    memory[mode.THIRD + mode.FLASH] = 0
+    memory[mode.THIRD + mode.FLASH] = memory[mode.P2 + mode.THROW] = 0
     cpu = Machine(code, mode.EXTRA, memory)
     cpu.pr, cpu.r[4], cpu.r[15] = 0x06000000, mode.THIRD, 0x06010000
     during = []

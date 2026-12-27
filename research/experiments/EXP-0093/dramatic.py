@@ -92,7 +92,8 @@ PARTNER_SLOTS |= {"threw_first": EXTRA + 100}
 PARTNER_SLOTS |= {"think": EXTRA + 104, "lines": EXTRA + 108}
 PARTNER_SLOTS |= {"credit": EXTRA + 112, "beret": EXTRA + 116}
 PARTNER_SLOTS |= {"body_open": EXTRA + 120, "body_close": EXTRA + 124}
-SHOTS = EXTRA + 128
+PARTNER_SLOTS |= {"held_p2": EXTRA + 128}
+SHOTS = EXTRA + 132
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 # Classic Cammy's beret has parts of its own in the colours of bank 510 (EXP-0051),
@@ -179,6 +180,14 @@ THROW_JUMPS = {
     0x06075EF0: (0x62F2E073, 0xD001402B),
     0x06075EF4: (0x012C2118, 0x00090009),
     0x06075EF8: (0x890A7F04, PARTNER_SLOTS["threw_first"]),
+}
+# While P2 is held, the game updates P1 and then P2, who is placed by the thrower's
+# table. Held by the partner, P2 moves after them instead, while side 0's table is the
+# partner's, not P1's (EXP-0121).
+HELD_JUMP = {
+    0x06076088: (0x00094F22, 0x0009D001),  # mov.l @(4,pc),r0; jmp @r0
+    0x0607608C: (0xD41BB006, 0x402B0009),
+    0x06076090: (0x0009D419, PARTNER_SLOTS["held_p2"]),
 }
 # The pause menu borrows colour row 1E, the partner's, for its white text. This row is
 # in no fight's sprites (EXP-0114). The game puts back what was there, which can be
@@ -1657,6 +1666,9 @@ def show_meter(a: Code, partner: int) -> None:
 def supers(a: Code, one: int) -> None:
     """The start of a super combo, for three. ``one`` updates the third."""
     a.label("both")  # in place of P1's and the opponent's update
+    a.const("held_up", 1)
+    a.mov_imm(0, 0)
+    a.mov_b_store(0, 1)
     a.const("frame", 1)
     a.mov_b_load(1, 0)
     a.add_imm(1, 0)
@@ -1718,6 +1730,16 @@ def supers(a: Code, one: int) -> None:
     a.call(one)
     a.op(0x2891)  # mov.w r9,@r8
     a.pull(9, 8)
+    a.const("held_up", 1)  # held as the frame began, though perhaps let go since
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "one_holds")
+    a.call("holds")
+    a.branch("bf", "one_free")
+    a.label("one_holds")
+    a.const(P2, 4)
+    a.call(base.ONE)
+    a.label("one_free")
     a.pop_pr()
     a.label("one_waits")  # P1's slot shows the third's flash to the rest of the game
     a.const(THIRD + FLASH, 1)
@@ -1732,6 +1754,35 @@ def supers(a: Code, one: int) -> None:
     a.const("lent", 1)
     a.mov_b_store(2, 1)
     a.label("one_done")
+    a.rts()
+    a.nop()
+
+    a.label("held_p2")  # the update while P2 is held, or P1 has begun a throw
+    a.push_pr()
+    a.const(P1, 4)
+    a.call(base.ONE)
+    a.call("holds")
+    a.branch("bf", "held_by_p1")
+    a.const("held_up", 1)
+    a.mov_imm(1, 0)
+    a.pop_pr()
+    a.rts()
+    a.mov_b_store(0, 1)
+    a.label("held_by_p1")
+    a.const(P2, 4)
+    a.pop_pr()
+    jump(a, base.ONE)
+
+    a.label("holds")  # T = the partner holds P2
+    a.const(P2 + THROW, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x88FF)  # cmp/eq #-1,r0
+    a.branch("bf", "holds_not")
+    a.const(P2 + contact.LINK, 1)
+    a.mov_l_load(1, 1)
+    a.const(THIRD, 2)
+    a.cmp_eq(1, 2)
+    a.label("holds_not")
     a.rts()
     a.nop()
 
@@ -1750,6 +1801,8 @@ def supers(a: Code, one: int) -> None:
     a.rts()
     a.nop()
     a.flush()
+    a.label("held_up")  # P2 waits for the third, who holds P2
+    a.long(0)
     a.label("lent")  # P1's flash is the third's; the third waits
     a.data(bytes(4))
     a.label("drawn")  # the pose the third is drawn in this frame
@@ -2650,6 +2703,7 @@ def extra(
             "one",
             "history",
             "posed",
+            "held_p2",
             *THREW,
             "think",
             "lines",
@@ -2954,7 +3008,7 @@ def payload_code(
         for at, (stock, name) in PARTNER_HOOKS.items():
             hooks[at] = (stock, (PARTNER_SLOTS | PARTNER_LISTS)[name])
         hooks |= P1_OUT | FINISH_JUMP | SPEECH
-        hooks |= POSED_JUMP | THROW_JUMPS | MENU_ROW
+        hooks |= POSED_JUMP | THROW_JUMPS | HELD_JUMP | MENU_ROW
         # Stock until "install" knows who fights.
         hooks |= {at: (stock, stock) for at, (stock, _) in SHOW_METER.items()}
     if label is not None:

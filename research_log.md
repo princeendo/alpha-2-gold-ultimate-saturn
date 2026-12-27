@@ -4422,3 +4422,10 @@ Rejected on the way:
 0.7.4 with the fixes of EXP-0119, on the homelab
 ([EXP-0120](research/experiments/EXP-0120/README.md)). It replaces 0.7.4 for the console
 check.
+
+## 2026-12-26 — An opponent thrown by the partner (DRA-023)
+
+Colin's run of 0.7.5: no strips so far, and one new fault. An opponent thrown by the
+partner was placed by P1's throws, up to 142 pixels off, and the camera went after them.
+Now they move with the partner, whose table is in place then: right on every frame looked
+at ([EXP-0121](research/experiments/EXP-0121/README.md)). In Mednafen only.
