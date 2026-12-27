@@ -4429,3 +4429,15 @@ Colin's run of 0.7.5: no strips so far, and one new fault. An opponent thrown by
 partner was placed by P1's throws, up to 142 pixels off, and the camera went after them.
 Now they move with the partner, whose table is in place then: right on every frame looked
 at ([EXP-0121](research/experiments/EXP-0121/README.md)). In Mednafen only.
+
+## 2026-12-26 — The 0.7.6 test disc (REL-015)
+
+0.7.5 with the fix of EXP-0121, on the homelab
+([EXP-0122](research/experiments/EXP-0122/README.md)). It replaces 0.7.5 for the console
+check.
+
+## 2026-12-26 — "Ultimate" on the title screen (ULT-001)
+
+Three mock-ups for Colin ([EXP-0123](research/experiments/EXP-0123/README.md)); no disc byte
+is changed. Rejected on the way: that "GOLD" is only a sprite. With its tiles blank it stayed
+on the screen, because the background has it too.

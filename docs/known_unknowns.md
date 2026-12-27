@@ -42,7 +42,7 @@
 | DRA-013 (EXP-0107) | Do all partners' voices sound right, and does copying clips to sound memory during a fight hold on a console? Only Ken's was matched to a recording, in Mednafen. | The next test disc, with several partners. |
 | DRA-014 (EXP-0119) | Are the strips gone on a console on every stage? None were seen in Colin's first run of 0.7.5, which did not reach the stages of Chun-Li and Sakura. | Those two stages on a console. |
 | DRA-021 (EXP-0119) | Does a knockout's sound cut short the cry of a partner who falls first? They share a channel. | Record it, or listen on a console. |
-| DRA-023 (EXP-0121) | Are the partner's throws right with every pair, in the air, and on a console? | Colin's console check of the next test disc. |
+| DRA-023 (EXP-0121) | Are the partner's throws right with every pair, in the air, and on a console? | Colin's console check of 0.7.6. |
 | DRA-009 (EXP-0100) | Do all partners keep up against every opponent? Only Ken, and Bison's copy, played a course. Why was one speed count 310 loops in 300 frames? | Time each pair in the slower fights; repeat fight 2 of Ryu's course. |
 | DRA-010 (EXP-0101) | Do all partners hold up through a whole course, with every P1? Only pairs with Dan, Rose and a few others were started, and a crash depended on the pair (Rose with Guy). Does the select screen behave on a console? | Start more pairs; a course with each partner; a disc on a Saturn. |
 | CAM-037 (EXP-0085) | Does Classic Cammy's small figure keep her colours before the first fight on a physical Saturn, and with 1 MiB? | Colin's hardware pass: confirm her in Arcade, alone and with P2 joined, and watch the figure until the first fight. |
