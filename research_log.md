@@ -4453,3 +4453,7 @@ over the fire does not draw the sprites, so it had no word.
 
 Corrected: the 0.7.6 check said that Ryu's Dramatic Battle course showed the credits. It
 does not; our own hook skips them.
+
+Later that day Colin approved the loading screen, and it is built too (ULT-002). It needs 65
+tiles where 58 are free; seven cells of bare stone share stock tiles instead of growing the
+file.
