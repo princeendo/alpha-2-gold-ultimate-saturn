@@ -4457,3 +4457,9 @@ does not; our own hook skips them.
 Later that day Colin approved the loading screen, and it is built too (ULT-002). It needs 65
 tiles where 58 are free; seven cells of bare stone share stock tiles instead of growing the
 file.
+
+## 2026-12-27 — The 0.7.7 test disc (REL-016)
+
+0.7.6 with the "Ultimate" name, on the homelab
+([EXP-0126](research/experiments/EXP-0126/README.md)). It replaces 0.7.6 for the console
+check.

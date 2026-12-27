@@ -3,7 +3,8 @@
 # 0.3.0 (REL-004, EXP-0087), 0.4.0 (REL-005, EXP-0097), and the test discs 0.5.0
 # (REL-006, EXP-0102), 0.6.0 (REL-007, EXP-0104), 0.7.0 (REL-008, EXP-0108), 0.7.1
 # (REL-010, EXP-0110), 0.7.2 (REL-011, EXP-0113), 0.7.3 (REL-012, EXP-0116), 0.7.4
-# (REL-013, EXP-0118), 0.7.5 (REL-014, EXP-0120) and 0.7.6 (REL-015, EXP-0122). From
+# (REL-013, EXP-0118), 0.7.5 (REL-014, EXP-0120), 0.7.6 (REL-015, EXP-0122) and
+# 0.7.7 (REL-016, EXP-0126). From
 # 0.7.2 on, ALPHA2_TRACK1 is needed too: the path of Track 1 of the 1996 Saturn Alpha 2,
 # for its pictures. The
 # partner code has changed since 0.4.0 and each test disc, so their build stage works only
@@ -99,6 +100,13 @@ case "$version" in
         gallery=${ALPHA2_TRACK1:?the path of Track 1 of the 1996 Saturn Alpha 2}
         options=(--cammy-demo final --colours on --dramatic talk --gallery "$gallery")
         target=3996a872470a5555c68ff49479c690f0c48cff9b66186e08848fabbf184519d2
+        zip_hash=PENDING # as 0.7.2
+        ;;
+    0.7.7)
+        exp=EXP-0126
+        gallery=${ALPHA2_TRACK1:?the path of Track 1 of the 1996 Saturn Alpha 2}
+        options=(--cammy-demo final --colours on --dramatic talk --gallery "$gallery" --branding ultimate)
+        target=fed3887fa4763101b81506c8327332eb95b26631f405df42ffb3887db0decebb
         zip_hash=PENDING # as 0.7.2
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;

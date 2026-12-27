@@ -43,12 +43,10 @@ left about the other open questions, except that Cammy's AI is weak, which can s
 new fault: an opponent thrown by the partner flew about, and the camera with them. It is
 fixed in [EXP-0121](research/experiments/EXP-0121/README.md), in Mednafen (DRA-023).
 
-**Next step.** Colin's console check of the 0.7.6 test disc
-([EXP-0122](research/experiments/EXP-0122/README.md)), which has that fix: the partner's
-throws, and the strips on the stages of Chun-Li and Sakura (DRA-014). The
-"ULTIMATE" title, credits line and loading screen are built but on no test disc yet
-([EXP-0124](research/experiments/EXP-0124/README.md),
-[EXP-0125](research/experiments/EXP-0125/README.md)).
+**Next step.** Colin's console check of the 0.7.7 test disc
+([EXP-0126](research/experiments/EXP-0126/README.md)): the "Ultimate" title, loading screen
+and credits line (ULT-001 to ULT-003), and what 0.7.6 left open, the partner's throws
+(DRA-023) and the strips on the stages of Chun-Li and Sakura (DRA-014).
 
 **Publishing.** Colin asked on 2026-12-24 to publish every version, 0.1.0 to 0.7.0, as
 history (REL-009). They are GitHub pre-releases, with notes in `release/notes/` and a
@@ -276,6 +274,7 @@ is tracked separately above.
 | REL-013 | DONE | REL-012, DRA-014 | [EXP-0118](research/experiments/EXP-0118/README.md): a 0.7.4 test disc, 0.7.3 with the two fixes for tearing (Track 1 `9dc24491…1cca2`, `RELEASE=0.7.4 release.sh build`). It is on the homelab. No patch or package. Run on a Saturn on 2026-12-26; the faults found are in EXP-0119. |
 | REL-014 | DONE | REL-013, DRA-014, DRA-020, DRA-021, DRA-022 | [EXP-0120](research/experiments/EXP-0120/README.md): a 0.7.5 test disc, 0.7.4 with the fixes of EXP-0119 (Track 1 `7bbbd331…a36dd`, `RELEASE=0.7.5 release.sh build`). It is on the homelab. No patch or package. Run on a Saturn on 2026-12-26; the fault found is in EXP-0121. |
 | REL-015 | DONE | REL-014, DRA-023 | [EXP-0122](research/experiments/EXP-0122/README.md): a 0.7.6 test disc, 0.7.5 with the fix of EXP-0121 (Track 1 `3996a872…519d2`, `RELEASE=0.7.6 release.sh build`). It is on the homelab. No patch or package. Not yet run on a Saturn. |
+| REL-016 | DONE | REL-015, ULT-001, ULT-002, ULT-003 | [EXP-0126](research/experiments/EXP-0126/README.md): a 0.7.7 test disc, 0.7.6 with the "Ultimate" name (Track 1 `fed3887f…cebb`, `RELEASE=0.7.7 release.sh build`). It is on the homelab. No patch or package. Not yet run on a Saturn. |
 | REL-009 | DONE | REL-008 | [EXP-0109](research/experiments/EXP-0109/README.md): a verified patch of every version, 0.1.0 to 0.7.0, and a GitHub pre-release of each. |
 | DRA-012 | DONE | DRA-011 | [EXP-0105](research/experiments/EXP-0105/README.md): the faults of the first console run, fixed in Mednafen: the orange screen and partner, the wall at P1's body, the drawing order, the empty box, the partner's super combo (dimming and shades) and the win mark. |
 | DRA-013 | DONE | DRA-012 | [EXP-0107](research/experiments/EXP-0107/README.md): the partner speaks with their own voice, and P1, the opponent and the announcer keep theirs. Mednafen only; Ken was the partner heard. |
