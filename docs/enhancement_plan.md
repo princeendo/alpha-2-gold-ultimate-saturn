@@ -46,6 +46,25 @@ Cammy is the priority roster addition for Saturn Gold Arcade. Her ending is a la
 3. **Complete a run (CAM-003).** Validate opponent progression, continue and game over behavior, the final fight, and a clean return to the title. For the prototype, use a stock results or credits transition if the Saturn dispatcher supports it. Run a complete clear and regress at least one stock fighter's route. Test the intended cartridge configurations and check the combined build once other enhancements are integrated. [EXP-0026](../research/experiments/EXP-0026/README.md) completes this in Mednafen with no cart and 4 MiB, and [EXP-0027](../research/experiments/EXP-0027/README.md) repeats it on the combined image. Her clear uses the stock credits and ranking and skips her ending story, secret challengers, and boss demo until their content is chosen. (Superseded for the builder's default image, not v0.1.0: [EXP-0042](../research/experiments/EXP-0042/README.md), [EXP-0043](../research/experiments/EXP-0043/README.md), [EXP-0054](../research/experiments/EXP-0054/README.md) and [EXP-0066](../research/experiments/EXP-0066/README.md) add them.)
 4. **Unlock by default (CAM-005).** After the first hardware run, Colin decided that Cammy should not need the stock `CAM` score entry. [EXP-0029](../research/experiments/EXP-0029/README.md) makes the roster chooser and the Versus list ignore the unlock byte, so Arcade, Training, and Versus offer her from a cold boot in Mednafen with no cart and 4 MiB. Survival and Akuma keep the stock table. The hardware check is HW-002.
 
+### Playable Lt. Linn Kurosawa (4 MiB)
+
+Planned across six gated phases (`LIN-001`–`LIN-010`, starting with read-only
+`LIN-001` / `EXP-0127`) using the user-supplied *Alien vs. Predator* CPS-2 parent
+set (`SRC-007`) and *Marvel vs. Capcom* donor reference (`SRC-008`). Builds run
+with `--avsp-rom PATH` so zero copyrighted *AvP*/*MvC* bytes enter Git or
+`SRC-001`-only public xdelta patches.
+
+- **Hardware gate:** 4 MiB Expansion RAM required (`0x24FFFFFF == 0x5C`). Stages
+  her assets in a dedicated, collision-free arena (`0x02600000..0x027FFFFF`)
+  clear of Zangief/Rose (`0x02401000..0x0247FFFF`) and Dramatic Battle
+  (`0x02480000..0x025AFFFF`).
+- **Chassis & combat kit:** Chun-Li `04` (`PL040.Z` / `PL041.Z`, `31,465` B free
+  in-slot tail) with Option A2 sprites (`1.125×` *AvP* + 1 px `#101018` outline)
+  and custom Style-2 Katana + *Pulse Pistol* normals, `QCF`/`QCB`/`DP` specials,
+  and 3 Super Combos.
+- **Plans:** [Master Specification & Roadmap](superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md)
+  · [LIN-001 Execution Plan](superpowers/plans/2026-12-27-linn-001-asset-census.md).
+
 ### Other EX and quality-of-life candidates
 
 | Proposed order | Candidate | Acceptance test |

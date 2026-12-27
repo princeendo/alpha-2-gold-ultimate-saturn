@@ -4504,3 +4504,19 @@ Colin's locked rulings for the master plan
 
 Registered `LIN-001` (`READY`) through `LIN-010` (`BACKLOG`) in `TASKS.md`. No experiment is
 `IN_PROGRESS`.
+
+Later the same day, the complete specification was codified for a fresh-session handoff:
+
+- Expanded [2026-12-27-linn-kurosawa-roadmap.md](docs/superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md)
+  with the collision-free 4 MiB arena (`0x02600000..0x027FFFFF`, leaving Zangief/Rose
+  `0x02401000..0x0247FFFF` and Dramatic Battle `0x02480000..0x025AFFFF` untouched), all 44
+  `PL040.Z` dispatch pointers (`+0x8F14`), *Kikouken* sub-tables (`0x060B142C..0x060B1454`),
+  move-by-move Style-2 kit, mandatory `CPS 15 → Saturn 0` / `CPS 0 → Saturn 1` pixel remap,
+  `LINN.PAK` container design for the 460-file CD cap, and per-ID table map for ID `22`.
+- Added the turn-key offline TDD execution plan
+  [2026-12-27-linn-001-asset-census.md](docs/superpowers/plans/2026-12-27-linn-001-asset-census.md)
+  (`EXP-0127`, pure Python stdlib without `PIL`/`numpy`/`mame`), recording the unencrypted Z80
+  QSound sample table lead at `avp.01 + 0x08000` (`47` `0x80` PCM padding runs in
+  `avp.11m + avp.12m`).
+- Cross-linked both plans from `TASKS.md` (`## Start here` and `LIN-001`) and
+  [docs/enhancement_plan.md](docs/enhancement_plan.md#playable-lt-linn-kurosawa-4-mib).
