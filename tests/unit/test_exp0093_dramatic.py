@@ -78,6 +78,7 @@ def partner_memory(owner: int, maker: int = 0) -> dict[int, int]:
         poke(memory, table, struct.pack(f">{mode.base.TABLE_LONGS}I", *longs))
     poke(memory, mode.ART, struct.pack(">I", mode.CELLS))
     poke(memory, mode.P1_ART_COPY, struct.pack(">I", 0x00200000))
+    poke(memory, mode.drawing.PALETTE + 32 * mode.P1_BANK, bytes(160))
     return memory
 
 
@@ -624,27 +625,37 @@ CLIPS = [bytes([n]) * size for n, size in ((1, 600), (2, 3000), (3, 700))]
 SONG_KEYS = [[60], [61, 62, 61]]
 
 
-def voice_cpu() -> Live:
-    """Ken's sound file has three clips; sound 60 plays song 1, sound 61 none."""
-    at, layers = 14 + 32 * len(CLIPS), b""
-    for i, clip in enumerate(CLIPS):
+def voice_cpu(
+    channels: tuple[int, ...] = (1,),
+    songs: list[list[int]] = SONG_KEYS,
+    clips: list[bytes] = CLIPS,
+) -> Live:
+    """Ken's sound file. Sound 60 is the first of ``channels``, each playing
+    one of the last songs; the sound after them has none."""
+    at, layers = 14 + 32 * len(clips), b""
+    for i, clip in enumerate(clips):
         size = len(clip) - 2
         layers += struct.pack(">2BI2H", 60 + i, 60 + i, 0x20100000 | at, size, size)
         layers += bytes(22)
         at += len(clip)
-    tones = struct.pack(">5H", 10, 10, 10, 10, 10) + bytes([2, 0, len(CLIPS) - 1, 0])
-    tones += layers + b"".join(CLIPS)
-    head, places, songs = 2 + 4 * len(SONG_KEYS), b"", b""
-    for keys in SONG_KEYS:
-        places += struct.pack(">I", head + len(songs))
+    tones = struct.pack(">5H", 10, 10, 10, 10, 10) + bytes([2, 0, len(clips) - 1, 0])
+    tones += layers + b"".join(clips)
+    head, places, events = 2 + 4 * len(songs), b"", b""
+    for keys in songs:
+        places += struct.pack(">I", head + len(events))
         song = struct.pack(">4H", 480, 0, 8, 0)
         for key in keys:
             song += bytes([0xB0, 32, 1, 0, 0xC0, 0, 0, 0xB0, 7, 127, 0])
             song += bytes([0, key, 127, 9, 0])
         song += b"\x83"
-        songs += song + bytes(len(song) % 2)
-    music = struct.pack(">H", len(SONG_KEYS)) + places + songs
-    rows = bytes([0, 1, 1, 1, 0x10, 0x72, 0, 0, 0, 0xFF]) + bytes(6)
+        events += song + bytes(len(song) % 2)
+    music = struct.pack(">H", len(songs)) + places + events
+    first = len(songs) - len(channels)  # the last songs are the ones with a sound
+    rows = b"".join(
+        bytes([0, channel, 1, first + i, 0x10, 0x72, 0, 0])
+        for i, channel in enumerate(channels)
+    )
+    rows += b"\0\xff" + bytes(6)
     size = len(tones) + len(music)
     memory: dict[int, int] = {}
     poke(memory, mode.VOICES, tones + music + bytes(-size % 2048) + rows)
@@ -654,6 +665,7 @@ def voice_cpu() -> Live:
     poke(memory, mode.P1 + mode.LIFE, bytes((0, 144)))
     calls = range(mode.ROUND_CALLS, mode.ROUND_CALLS_END)
     poke(memory, mode.SOUND_RAM + mode.ROUND_CALLS, bytes(n * 7 & 255 for n in calls))
+    poke(memory, mode.OBJECTS, bytes(mode.OBJECT * mode.OBJECT_COUNT))
     hooks = {0x06019160: (1, 2)}
     return Live(mode.extra(hooks, bytes(480 * 31), KEN), mode.EXTRA, memory)
 
@@ -676,7 +688,7 @@ def test_the_partners_voice_is_from_their_own_file(entry: str) -> None:
     cpu = voice_cpu()
     sound = say(cpu, mode.THIRD, 0x60, entry)
     row = cpu.bytes(mode.SOUND_ROWS + 8 * sound, 8)
-    assert row == bytes([0, 2, 3, 1, 0x10, 0x72, 0, 0])
+    assert row == bytes([0, 6, 3, 1, 0x10, 0x72, 0, 0])
     entries = struct.unpack(">5I", cpu.bytes(mode.SOUND_MAP, 20))
     assert [n >> 24 for n in entries[::2]] == [3, 0x13, 0xFF]
     tones, songs = (mode.SOUND_RAM + (n & 0xFFFFF) for n in entries[:3:2])
@@ -703,15 +715,48 @@ def test_the_partners_voice_is_from_their_own_file(entry: str) -> None:
     assert cpu.bytes(second, 3000) == CLIPS[1]
 
 
-@pytest.mark.parametrize(("life", "channel"), [(144, 2), (0, 2), (-1, 1)])
+@pytest.mark.parametrize(
+    ("life", "stock", "channel"),
+    [(144, 0, 2), (0, 0, 2), (144, 1, 6), (0, 1, 6), (-1, 0, 0), (-1, 1, 1)],
+)
 def test_a_knockouts_sound_does_not_silence_the_partner(
-    life: int, channel: int
+    life: int, stock: int, channel: int
 ) -> None:
-    # It rings out on channel 2 for seconds, and P1 needs channel 1 no longer.
-    cpu = voice_cpu()
+    # It rings out on channel 2 for seconds, and P1 needs their own no longer.
+    cpu = voice_cpu(channels=(stock,))
     poke(cpu.bytes_at, mode.P1 + mode.LIFE, struct.pack(">h", life))
     sound = say(cpu, mode.THIRD, 0x60)
     assert cpu.read(mode.SOUND_ROWS + 8 * sound, 2) == channel
+
+
+def clip_of(cpu: Live, i: int) -> bytes:
+    """What sound memory has where the bank says the clip is."""
+    tones = mode.SOUND_RAM + mode.TONES
+    place = struct.unpack(">I", cpu.bytes(tones + 14 + 32 * i + 2, 4))[0]
+    return cpu.bytes(tones + (place & 0xFFFFF), len(CLIPS[i]))
+
+
+def test_a_line_said_over_a_cry_leaves_it_whole() -> None:
+    # Cammy's "Come on" is said five frames after her cloak's cry (EXP-0137).
+    cpu = voice_cpu(channels=(0, 1), songs=[[61], [62]])
+    cry, line = (say(cpu, mode.THIRD, sound) for sound in (0x60, 0x61))
+    rows = [cpu.read(mode.SOUND_ROWS + 8 * n, 2) for n in (cry, line)]
+    assert rows == [2, 6]
+    assert clip_of(cpu, 1) == CLIPS[1]
+
+
+@pytest.mark.parametrize("big", [0, 1])
+def test_a_line_too_long_to_share_the_room_cuts_the_last(big: int) -> None:
+    sizes = [3000, 3000]
+    sizes[big] = mode.SHARED_CLIP + 2
+    clips = [bytes([n + 1]) * size for n, size in enumerate(sizes)]
+    cpu = voice_cpu(channels=(0, 1), songs=[[60], [61]], clips=clips)
+    rows = [say(cpu, mode.THIRD, sound, limit=300000) for sound in (0x60, 0x61)]
+    assert [cpu.read(mode.SOUND_ROWS + 8 * n, 2) for n in rows] == [2, 2]
+    # With P1 out since, the knockout's sound may have that channel.
+    poke(cpu.bytes_at, mode.P1 + mode.LIFE, b"\xff\xff")
+    sound = say(cpu, mode.THIRD, 0x61, limit=300000)
+    assert cpu.read(mode.SOUND_ROWS + 8 * sound, 2) == 1
 
 
 def test_no_one_else_and_no_other_sound_is_changed() -> None:
@@ -782,6 +827,31 @@ def test_the_mode_ends_before_the_win_quote(
     cpu.stubs[mode.SLOTS["uninstall"]] = lambda cpu: ended.append(1)
     cpu.run(at["leave"])
     assert len(ended) == over
+
+
+def test_nothing_of_the_partners_outlives_the_mode() -> None:
+    # Bison, whom a winning Cammy salutes, would be drawn from P1's artwork: a count
+    # of sprites below zero, and a list that VDP1 never finishes (EXP-0137).
+    memory: dict[int, int] = {}
+    poke(memory, mode.OBJECTS, bytes(mode.OBJECT * mode.OBJECT_COUNT))
+    last = mode.OBJECT_COUNT - 1
+    owners = {0: mode.THIRD, 1: mode.P1, 5: mode.P2, last: mode.THIRD}
+    for i, owner in owners.items():
+        at = mode.OBJECTS + mode.OBJECT * i
+        poke(memory, at, b"\1")
+        poke(memory, at + mode.OWNER, struct.pack(">I", owner))
+    # One that is free already still has its last owner.
+    at = mode.OBJECTS + mode.OBJECT * 2 + mode.OWNER
+    poke(memory, at, struct.pack(">I", mode.THIRD))
+    poke(memory, 0xFFFFFE92, bytes(2))
+    hooks = {0x06019160: (1, 2)}
+    cpu = Live(mode.extra(hooks, bytes(480 * 31), KEN), mode.EXTRA, memory)
+    freed: list[int] = []
+    cpu.stubs[mode.FREE_OBJECT] = lambda cpu: freed.append(cpu.r[4])
+    cpu.r[8:16], cpu.pr = [*range(8, 15), 0x06010000], 0x06020000
+    cpu.run(mode.SLOTS["uninstall"], limit=200000)
+    assert freed == [mode.OBJECTS, mode.OBJECTS + mode.OBJECT * last]
+    assert cpu.r[8:16] == [*range(8, 15), 0x06010000]
 
 
 def test_the_jumps_to_the_partners_voice() -> None:
@@ -1253,6 +1323,49 @@ def test_the_partners_effects_have_their_own_colours() -> None:
     cpu.store(COMMAND + 32 * 20 + 6, 0x3740, 2)
     assert draw(cpu, 20, 1) == [0x3740]
     assert cpu.bytes(palette + 32 * first, 32) == bytes([2]) * 32
+
+
+def test_the_bison_cammy_salutes_keeps_his_colours() -> None:
+    # The game puts them in P1's effect rows for the pose (EXP-0137).
+    cpu = effects_cpu([0x3700, 0x3710, 0x3740])
+    poke(cpu.bytes_at, mode.drawing.PALETTE + 32 * 0x71, mode.SALUTED[:16])
+    assert draw(cpu, 3, 3) == [0x3000 | mode.PARTNER_BANK << 4, 0x3710, 0x3740]
+
+
+def test_a_repaint_of_the_partner_lasts_until_it_is_undone() -> None:
+    # Bison's teleport paints him once at its start and once at its end (EXP-0137).
+    contact = mode.contact
+    usual, flash, p1 = (
+        struct.pack(">16H", *[n] * 16) for n in (0x9111, 0x9222, 0x9333)
+    )
+    code, entry = contact.frame(False, 0x06000000, mode.AREA, 0x06000000, True)
+    memory: dict[int, int] = {}
+    for at, row in (
+        (contact.P1_ROW, p1),
+        (contact.STORED, p1),
+        (contact.ROW, usual),
+        (contact.PLAIN, usual),
+    ):
+        poke(memory, at, row)
+    poke(memory, contact.KEPT, bytes(32))
+    for field in contact.MEMORY:
+        poke(memory, mode.P2 + field, b"\0")
+    poke(memory, contact.SHADOW, bytes(2))
+    cpu = Live(code, contact.FRAME, memory)
+    writes = {1: flash, 4: p1, 6: flash, 7: p1}
+    seen = []
+    for t in range(9):
+
+        def one(cpu: Cpu, t: int = t) -> None:
+            if t in writes:
+                poke(cpu.bytes_at, contact.P1_ROW, writes[t])
+
+        cpu.stubs[mode.base.ONE] = one
+        cpu.r[4], cpu.r[15], cpu.pr = mode.THIRD, 0x06010000, 0x06020000
+        cpu.run(entry["one"], limit=2000)
+        seen.append(cpu.bytes(contact.ROW, 32))
+        assert cpu.bytes(contact.P1_ROW + 2, 30) == p1[2:]  # but the unseen colour
+    assert seen == [usual, *[flash] * 3, usual, usual, flash, usual, usual]
 
 
 def test_the_parts_of_the_partners_pose_have_their_own_colours() -> None:

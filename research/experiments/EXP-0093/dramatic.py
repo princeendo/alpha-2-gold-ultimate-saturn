@@ -72,6 +72,7 @@ NAMES_P1, NAMES_CELLS = 0x06044770, 0x06044648
 P1_ART, P1_ART_COPY = 0x06053710, 0x06053714
 POSES, INDEX = 0x70, 0x6C  # in a fighter's function table
 OWNER = 0x3C  # an object's: the slot it belongs to
+OBJECTS, OBJECT, OBJECT_COUNT = 0x0604FD84, 0x90, 40  # OBJECT_POOL's; 0 first: free
 AFTERIMAGE, MAKER = 0x15, 0x40  # Guy's; it copies its owner from here when first run
 SETUP, SETUP_CODE = 0x0607616E, 0x06076338  # round setup; its literal, P1's code
 SETUP_X = 96  # how far to the left it moves side 0
@@ -145,6 +146,9 @@ FIGHTER_ROWS, COLOUR_SETS = 5, 3
 COLOUR_SET = 32 * FIGHTER_ROWS
 COLOURS = 0x02570000  # every fighter's sets, after the announcer's voice
 P1_BANK, EFFECT_BANKS = 0x70, (0x7A, MENU_TEXT_ROW)
+# The start of the row that Bison brings for his body when a winning Cammy salutes him.
+# The game puts his five in P1_BANK + 1 on (EXP-0137).
+SALUTED = bytes.fromhex("DAD69080 A908A0C6 98849042 8800F35A")
 NEXT_COMMAND, COMMANDS = 0x06056034, 0x06056038  # what VDP1 is to draw, 32 bytes each
 BONUS = 0x0602F064  # turns the winner's life and the time left into points
 # The hit test no longer marks the round lost when P1 is out, since no hit does any
@@ -244,7 +248,8 @@ ROUND_1, FIGHT = 0x140, 0x146  # the sounds "Round 1", and "Fight" after the las
 TONES, SONGS = 0xB660, 0xBA60  # no fighter's have more than 0x3DE and 0xA06 bytes
 CLIPS = 0xC480
 VOICE_BANK, FIRST_VOICE = 3, 0x60
-P1_CHANNEL = 1  # the partner has the next one, which knockouts use too (EXP-0119)
+PARTNER_CHANNELS = (2, 6)  # for the stock 0 and 1; knockouts use 2 too (EXP-0119)
+SHARED_CLIP = 8848  # two sounds of up to this many bytes, and a next, fit from CLIPS on
 CHUNK = 1024  # bytes of a clip a frame, some three times what is played in one
 # The two routines that play a sound for a slot jump to ours, which goes on at SAY.
 SAY = {"voice_a": 0x0601916C, "voice_b": 0x0601911E}
@@ -1285,6 +1290,11 @@ def recolour(a: Code) -> None:
     a.mov_imm(PARTNER_BANK, 7)
     a.tst(0, 0)
     a.branch("bt", "new_row")
+    a.const(drawing.PALETTE + 32 * (P1_BANK + 1) + 4, 1)
+    a.mov_l_load(1, 1)
+    a.const(int.from_bytes(SALUTED[4:8], "big"), 4)
+    a.cmp_eq(4, 1)
+    a.branch("bt", "recoloured")
     a.mov(0, 5)
     # Two of the rows can be in use at once: one that is this already, else one that
     # this frame has not used.
@@ -1983,6 +1993,31 @@ def voices(a: Code, partner: int) -> None:
     a.const(CLIPS, 0)
     a.op(0x1C01)  # mov.l r0,@(4,r12)
     a.label("bank_there")
+    # Two of the fighter's sounds can overlap, on the two channels of P1's side. While
+    # P1 may use those, the partner has two others. A knockout's sound then holds the
+    # first of them for seconds, but P1's own are free once P1 is out.
+    a.op(0x85B0)  # mov.w @r11,r0: the channel
+    a.const(P1 + LIFE, 1)
+    a.op(0x6111)  # mov.w @r1,r1
+    a.op(0x4111)  # cmp/pz r1
+    a.branch("bf", "channel_known")
+    a.tst(0, 0)
+    a.mov_imm(PARTNER_CHANNELS[0], 0)
+    a.branch("bt", "channel_known")
+    a.mov_imm(PARTNER_CHANNELS[1], 0)
+    a.label("channel_known")
+    a.const("channel", 1)
+    a.mov_l_load(1, 2)
+    a.cmp_eq(0, 2)
+    a.branch("bt", "last_is_cut")
+    a.mov_l_store(0, 1)
+    a.op(0x1121)  # mov.l r2,@(4,r1): the last one's
+    a.mov_imm((ROUND_CALLS_END - CLIPS) // CHUNK + 1, 10)
+    a.label("last_whole")  # the last sound goes on, so it needs the rest of its clips
+    a.call("stream")
+    a.dt(10)
+    a.branch("bf", "last_whole")
+    a.label("last_is_cut")
     a.mov_imm(0, 0)
     a.op(0x1C03)  # no clips yet: their number, what is left of each, their keys
     a.op(0x1C06)
@@ -2050,6 +2085,32 @@ def voices(a: Code, partner: int) -> None:
     a.mov_imm(5, 1)
     a.label("song_read")
 
+    # Clips too long to leave the last sound's alone go on its channel, to cut it off,
+    # unless that was in the fight and P1 is out: see the knockout's sound above.
+    # shortcut: a sound before the last is not looked at; it would have to be long, and
+    # both others said within a second of it.
+    a.const("channel", 4)
+    a.op(0x50C6)  # mov.l @(24,r12),r0: bytes left of each
+    a.op(0x51CA)
+    a.add(1, 0)
+    a.op(0x5242)  # mov.l @(8,r4),r2: the last sound's
+    a.op(0x1402)
+    a.const(SHARED_CLIP, 1)
+    a.op(0x3017)  # cmp/gt r1,r0
+    a.branch("bt", "too_long")
+    a.op(0x3217)  # cmp/gt r1,r2
+    a.branch("bf", "channel_set")
+    a.label("too_long")
+    a.op(0x5141)  # mov.l @(4,r4),r1
+    a.mov_l_load(4, 2)
+    a.mov_imm(PARTNER_CHANNELS[0], 0)
+    a.cmp_hs(0, 2)
+    a.branch("bt", "cut_last")
+    a.cmp_hs(0, 1)
+    a.branch("bt", "channel_set")
+    a.label("cut_last")
+    a.mov_l_store(1, 4)
+    a.label("channel_set")
     a.call("stream")
     a.op(0x50C2)  # mov.l @(8,r12),r0: the last row used
     a.add_imm(1, 0)
@@ -2062,12 +2123,9 @@ def voices(a: Code, partner: int) -> None:
     a.add(1, 1)
     a.const(SOUND_ROWS, 2)
     a.add(2, 1)
-    # A knockout's sound holds this channel for seconds. P1's own is free then.
-    a.const(P1 + LIFE, 2)
-    a.op(0x6221)  # mov.w @r2,r2
-    a.op(0x4211)  # cmp/pz r2
-    a.op(0x0029)  # movt r0
-    a.add_imm(P1_CHANNEL, 0)
+    a.const("channel", 2)
+    a.mov_l_load(2, 0)
+    a.op(0x1201)  # mov.l r0,@(4,r2)
     a.op(0x8110)  # mov.w r0,@r1
     a.mov_imm(VOICE_BANK, 0)
     a.op(0x8012)  # mov.b r0,@(2,r1)
@@ -2246,6 +2304,9 @@ def voices(a: Code, partner: int) -> None:
     a.flush()
     a.label("hushed")  # from a round's call until "Fight"
     a.long(0)
+    a.label("channel")  # the last sound's, the one's before, and its bytes of clips
+    for n in (PARTNER_CHANNELS[0], PARTNER_CHANNELS[0], 0):
+        a.long(n)
     a.label("clips")  # bank is there; end of the last clip; last row; clips asked for
     a.data(bytes(16 + 2 * 16))  # two clips: from, to, bytes left, key
     a.label("sound_map")
@@ -2756,6 +2817,7 @@ def extra(
         if partner is not None and name == "uninstall":
             a.push_pr()
             a.call("calls_back")
+            a.call("free_objects")
             a.pop_pr()
         a.const("hooks", 4)
         a.const(len(hooks), 6)
@@ -2769,6 +2831,35 @@ def extra(
         if partner is not None and partner >= 0x100 and name == "install":
             show_meter(a, partner)
         purge(a)
+        a.rts()
+        a.nop()
+    if partner is not None:
+        # One that outlives the mode would be drawn from P1's artwork: Bison, whom a
+        # winning Cammy salutes, then hung VDP1 at the win quote (EXP-0137).
+        # shortcut: only this pool; the other three hold what an attack throws off,
+        # which is over by the win quote.
+        a.label("free_objects")
+        a.push_pr()
+        a.push(8, 9)
+        a.const(OBJECTS, 8)
+        a.mov_imm(OBJECT_COUNT, 9)
+        a.label("free_next")
+        a.mov_b_load(8, 0)
+        a.tst(0, 0)
+        a.branch("bt", "not_to_free")
+        a.op(0x518F)  # mov.l @(OWNER,r8),r1
+        a.const(THIRD, 2)
+        a.cmp_eq(1, 2)
+        a.branch("bf", "not_to_free")
+        a.mov(8, 4)
+        a.call(FREE_OBJECT)
+        a.label("not_to_free")
+        a.const(OBJECT, 0)
+        a.dt(9)
+        a.branch("bf/s", "free_next")
+        a.add(0, 8)
+        a.pull(9, 8)
+        a.pop_pr()
         a.rts()
         a.nop()
     a.flush()

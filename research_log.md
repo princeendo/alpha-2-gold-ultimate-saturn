@@ -4520,3 +4520,14 @@ Later the same day, the complete specification was codified for a fresh-session 
   `avp.11m + avp.12m`).
 - Cross-linked both plans from `TASKS.md` (`## Start here` and `LIN-001`) and
   [docs/enhancement_plan.md](docs/enhancement_plan.md#playable-lt-linn-kurosawa-4-mib).
+
+## 2026-12-27 — Colin's console run of 0.7.7 (DRA-024 to DRA-028)
+
+Confirmed on a Saturn: no strips, the partner's throws, the "Ultimate" name. Four new faults
+of the partner are fixed in Mednafen
+([EXP-0137](research/experiments/EXP-0137/README.md)): "Come on" cut off, the colours of M. Bison
+in Cammy's salute, a stop at the win quote after it, and the colours of his teleport.
+
+Colin asked whether the partner is meant to be sparing with super combos. It is not: with
+full meters it chose one about a tenth as often as the same fighter did as the opponent.
+The cause is unknown. Rejected: that a super chosen and not done is a fault of ours.

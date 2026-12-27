@@ -51,10 +51,13 @@ TIMER = 0x060A00E4  # frames until the opponent looks for the nearer partner
 DUMMY = 0x060A00E8  # a byte of 1, read as "cannot be hit"
 RETARGET = 30
 # A shock or burn repaints the fighter's row of the game's colour table. For the
-# third, a copy of P1, that is P1's row: put it back, and repaint hers instead.
+# third, a copy of P1, that is P1's row: put it back, and repaint hers instead. Most
+# do so each frame, but Bison's teleport once, so hers stays until the game undoes it,
+# with a copy of P1's usual colours that it keeps at STORED (EXP-0137).
 P1_ROW = drawing.PALETTE + (0x60 + drawing.P1_BANK) * 32
 ROW = drawing.PALETTE + drawing.BANK * 32
 KEPT, PLAIN = 0x060A00F0, 0x060A0110  # P1's row before; the third's usual one
+STORED = 0x0609F2A2
 PAD2 = 0x06053934
 PUSH_LITERAL, PUSH = 0x0601F568, 0x06084984
 HITS_LITERAL, ALL_HITS = 0x0601F580, 0x06084894
@@ -339,33 +342,42 @@ def frame(
     a.pull(4)
     a.push(4)
     a.const(P1_ROW, 4)
+    a.mov_imm(0, 0)
+    a.op(0x2401)  # mov.w r0,@r4: the first colour is never seen, and now shows a write
     a.const(KEPT, 5)
     a.call("row")
     a.pull(4)
     a.call(base.ONE)
-    a.const(P1_ROW, 4)
     a.const(KEPT, 5)
-    a.const(PLAIN, 6)
-    a.mov_imm(8, 7)
-    a.label("compare")
-    a.mov_l_load(4, 0, post=True)
-    a.mov_l_load(5, 1, post=True)
-    a.cmp_eq(0, 1)
-    a.branch("bf", "painted")
-    a.dt(7)
-    a.branch("bf", "compare")
-    a.branch("bra", "paint")
-    a.mov(6, 4)
-    a.label("painted")
+    a.call("same")
+    a.branch("bt", "as_it_was")
+    a.const(STORED, 5)
+    a.call("same")
     a.const(P1_ROW, 4)
+    a.branch("bf", "paint")
+    a.const(PLAIN, 4)
     a.label("paint")
     a.const(ROW, 5)
     a.call("row")
     a.const(KEPT, 4)
     a.const(P1_ROW, 5)
     a.call("row")
+    a.label("as_it_was")
     a.pop_pr()
     swap(a)  # runs on into it, which returns to one's caller
+    a.label("same")  # T = P1's row is the 16 colours at r5
+    a.const(P1_ROW, 4)
+    a.mov_imm(16, 7)
+    a.label("compare")
+    a.op(0x6045)  # mov.w @r4+,r0
+    a.op(0x6155)  # mov.w @r5+,r1
+    a.cmp_eq(0, 1)
+    a.branch("bf", "compared")
+    a.dt(7)
+    a.branch("bf", "compare")
+    a.label("compared")
+    a.rts()
+    a.nop()
     a.label("row")  # copy 16 colours from r4 to r5
     a.mov_imm(8, 7)
     a.label("more")
