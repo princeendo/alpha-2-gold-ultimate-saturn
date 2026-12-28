@@ -4740,3 +4740,9 @@ No approval or in-game changes.
 ImageGen edit using 04D as base and 04B for Felicia. Kept the 04D background
 guest by choice. Compared 192 × 112 RGB444 proofs and verified both local
 linn-04DB ZIPs. No approval or game change.
+
+## 2026-12-28 — Yacht pose revision (ART-032)
+
+Edited 04DB with ImageGen to cover Linn's torso with folded forearms and water
+while retaining her proportions. Checked the 192 × 112 RGB444 proof and both
+local 04DB2 ZIPs. No approval or game change.
