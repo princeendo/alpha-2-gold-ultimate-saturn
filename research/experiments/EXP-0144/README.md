@@ -31,7 +31,7 @@ The copy on the homelab has the right checksums.
 ## Not checked
 
 - The changes were each checked in their own experiment, not again here.
-- A console.
+- A console, and the salute of EXP-0137 on this disc. The unit tests of that fix pass.
 
 ## Reproduction
 

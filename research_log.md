@@ -4577,3 +4577,9 @@ over pad 2's, and its first long says what is plugged in. Only the buttons are c
 
 0.7.8 with EXP-0140 to EXP-0143, for Colin's console check
 ([EXP-0144](research/experiments/EXP-0144/README.md)).
+
+## 2026-12-28 — The 0.7.8 console check closed
+
+Colin confirms what was open but the salute, which they have not met. The runs on 0.7.7 did show
+its wrong colours and the stop, twice each, and the fixed build neither, so they are closed on
+that ([EXP-0137](research/experiments/EXP-0137/README.md)).

@@ -75,7 +75,9 @@ has a cursor of their own on the select screen
 
 **Next step.** Colin's console check of the 0.7.9 test disc
 ([EXP-0144](research/experiments/EXP-0144/README.md)), which has all of these: DRA-029 to
-DRA-032, and from 0.7.8 DRA-024 to DRA-026.
+DRA-032. The rest of the 0.7.8 check is closed (2026-12-28): Colin confirms DRA-024, the partner's
+voice after P1 is out (DRA-021) and a shocked partner's colours. They have not met the salute
+(DRA-025, DRA-026) and closed it on the runs before and after the fix in Mednafen.
 
 **Publishing.** Colin asked on 2026-12-24 to publish every version, 0.1.0 to 0.7.0, as
 history (REL-009). They are GitHub pre-releases, with notes in `release/notes/` and a
@@ -327,12 +329,12 @@ is tracked separately above.
 | DRA-019 | DONE | DRA-016 | [EXP-0115](research/experiments/EXP-0115/README.md): more faults Colin found with 0.7.2, fixed in Mednafen: the partner's projectiles in P1's colours, the partner recoloured by an opponent of the same fighter (the opponent changes now), and P1's losing cry when the partner fell last. |
 | DRA-014 | DONE | DRA-012 | [EXP-0117](research/experiments/EXP-0117/README.md): tearing on a console, most on Sakura's stage, first seen with Rose and Zangief, then with Ken and M. Bison. It stops in a pause. Two faults of the stock game fixed for it (0.7.4) were not what Colin saw. Their video shows lines of broken dots: colours copied while the picture is drawn, because our code ran before the stock queue. Fixed in Mednafen in [EXP-0119](research/experiments/EXP-0119/README.md). It is on the 0.7.5 test disc (REL-014), and Colin saw none with it or with 0.7.7: resolved (2026-12-27). |
 | DRA-020 | DONE | DRA-018 | [EXP-0119](research/experiments/EXP-0119/README.md): a classic fighter's hits no longer fill the super meter shared with a modern partner, and the partner's still do. In Mednafen only. |
-| DRA-021 | DONE | DRA-013 | [EXP-0119](research/experiments/EXP-0119/README.md): the partner is heard after P1 is knocked out. The knockout's sounds held the partner's channel for seconds. In Mednafen only. |
+| DRA-021 | DONE | DRA-013 | [EXP-0119](research/experiments/EXP-0119/README.md): the partner is heard after P1 is knocked out. The knockout's sounds held the partner's channel for seconds. Confirmed on a console (Colin, 2026-12-28). |
 | DRA-022 | DONE | DRA-019 | [EXP-0119](research/experiments/EXP-0119/README.md): classic Cammy's beret is red as the partner too, and the cloak of either Cammy has one colour, worn and thrown. Classic Cammy's cloak is confirmed on a console with 0.7.5. |
 | DRA-023 | DONE | DRA-004 | [EXP-0121](research/experiments/EXP-0121/README.md): an opponent thrown by the partner was placed by P1's throws, not the partner's, with every pair of different fighters. Now moved with the partner. Confirmed on a console with 0.7.7. |
-| DRA-024 | DONE | DRA-013 | [EXP-0137](research/experiments/EXP-0137/README.md): partner Cammy's "Come on" is whole. Its two sounds shared a channel. In Mednafen only. |
-| DRA-025 | DONE | DRA-022 | [EXP-0137](research/experiments/EXP-0137/README.md): M. Bison has his own colours in partner Cammy's salute. In Mednafen only. |
-| DRA-026 | DONE | DRA-009 | [EXP-0137](research/experiments/EXP-0137/README.md): the game no longer stops at the win quote after that salute. In Mednafen only. |
+| DRA-024 | DONE | DRA-013 | [EXP-0137](research/experiments/EXP-0137/README.md): partner Cammy's "Come on" is whole. Its two sounds shared a channel. Confirmed on a console (Colin, 2026-12-28). |
+| DRA-025 | DONE | DRA-022 | [EXP-0137](research/experiments/EXP-0137/README.md): M. Bison has his own colours in partner Cammy's salute. Seen wrong in Mednafen on 0.7.7 and right after the fix; closed on that by Colin, 2026-12-28. Not seen on a console, as the pose is rare. |
+| DRA-026 | DONE | DRA-009 | [EXP-0137](research/experiments/EXP-0137/README.md): the game no longer stops at the win quote after that salute. Closed as DRA-025: the stop was reproduced in Mednafen on 0.7.7 and is gone after the fix. |
 | DRA-027 | DONE | DRA-007 | [EXP-0137](research/experiments/EXP-0137/README.md): partner M. Bison is teal for his whole teleport, as P1 is. Confirmed on a console with 0.7.8. |
 | DRA-028 | DONE | DRA-017 | [EXP-0138](research/experiments/EXP-0138/README.md): the partner was left on the CPU's mildest scripts, which the game sets for its own two fighters only. Now they get the opponent's, and our own AI tries supers more. In Mednafen supers rose from 1 in 5,820 frames to 10 in 8,610 against an opponent standing still. Confirmed on a console with 0.7.8, with M. Bison and, less often, Evil Ryu (our own AI). |
 | DRA-029 | DONE | DRA-011, DRA-028 | [EXP-0140](research/experiments/EXP-0140/README.md): the line before a fight has the opponent's picture again. DRA-028 had given a new constant the name of the one that the talk uses. In Mednafen only. |

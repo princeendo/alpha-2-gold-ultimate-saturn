@@ -1,7 +1,9 @@
 # EXP-0137 — Faults of the partner found with 0.7.7
 
 Tasks: DRA-024 to DRA-028
-Status: DONE in Mednafen for DRA-024 to DRA-027, not run on a console. DRA-028 is open.
+Status: DONE. DRA-024 and DRA-027 are confirmed on a console. DRA-025 and DRA-026 are closed
+on the Mednafen runs before and after the fix (Colin, 2026-12-28), as the pose is rare.
+DRA-028 is done in [EXP-0138](../EXP-0138/README.md).
 Confidence: CONFIRMED for the causes and checks below, unless a line says otherwise.
 
 Colin's console run of 0.7.7 (2026-12-27) found four faults and raised one question.
@@ -37,6 +39,10 @@ first three rows were run on `fix`, which lacks only the teleport's change.
 
 The new unit tests fail without the changes.
 
+Before the fix, on the 0.7.7 disc (`EXP-0126/release`), the pose was forced in the same two
+cases, `qa` with P1 up and `qb` with P1 out. Both times Bison was white and lilac and the game
+then stopped on a dark stage with no quote (`z2-a.png`, `z2-end.png` in each).
+
 ## Does the partner hold back super combos? (DRA-028)
 
 Yes, and it is not by design. Sakura as the partner and Sakura as the opponent, with every
@@ -66,9 +72,10 @@ In play the meter is also shared, so what P1 spends the partner has not.
 
 ## Not checked
 
-- An electric shock on the partner. A burn uses the same row.
 - Whether a knockout's sound cuts the cry of a partner who falls first.
-- A console.
+- The salute on a console.
+
+Colin later confirmed a shocked partner's colours on a console (2026-12-28).
 
 ## Also from the console run
 
