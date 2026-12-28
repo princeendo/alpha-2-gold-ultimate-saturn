@@ -4726,3 +4726,11 @@ local linn-03D ZIPs. No selection or game changes.
 Colin chose 03D2 and found 03D1 closer to the original art style. Kept D1
 for comparison. Rebuilt the three-selection pack with bash tools/linn_references.sh,
 verified both ZIPs and checked the original 03 inputs against ART-027.
+
+## 2026-12-28 — Shore Leave yacht candidates (ART-030)
+
+Ran the unchanged ART-029 panel 04 prompt four times with the five verified
+numbered images. Compared 192 × 112 proofs with 01D2, 02F, 03D2 and Ken 05.
+A–D use 53/52/52/53 colours after ART-025 conversion. Both local archives
+(linn-panel4-prompts-v2.zip and linn-panel4-full.zip) passed ZIP checks.
+No approval or in-game changes.
