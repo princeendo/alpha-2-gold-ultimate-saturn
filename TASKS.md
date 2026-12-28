@@ -469,3 +469,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-022 · DONE** — Four overhead-strike redraws and generator comparison kit in `build/linn-redraw/`. See `comparison.png` for A/B, C/D and stock. Professional review, final art and integration remain open.
 - **ART-023 · DONE** — A-based E–H studies, numbered prompt pack and blade-impact flash preview in `build/linn-impact/`. Full panels have static colour proofs. Selection and in-game effects remain open.
 - **ART-024 · DONE** — Colin selected ART-023 F for picture 02. [Updated generator prompts](docs/linn_ending_prompts.md) and `build/linn-shore-leave-F.zip` use F for continuity. Pictures 01, 03 and 04, flash timing and integration remain open.
+- **ART-025 · DONE** — Four panel 1 candidates using the ART-024 prompt and references. Review A/B, C/D and stock/02F in `build/linn-panel1/comparison.png`. Selection remains open.

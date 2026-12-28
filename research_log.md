@@ -4689,3 +4689,11 @@ The full-panel comparisons are stills. No hardware or emulator claim.
 Colin selected ART-023 F. Preserved the original and used its 4× proof for
 01, 03 and 04. Verified the original F prompt and five numbered inputs byte
 for byte. Rebuilt with `bash tools/linn_references.sh`. No dialogue or game change.
+
+## 2026-12-28 — Linn panel 1 candidates (ART-025)
+
+Four independent ImageGen calls used the verified ART-024 panel 01 prompt
+and five ordered inputs unchanged. Verified both local linn-panel1 ZIPs.
+Area-resized 192 × 112 previews and undithered RGB444 proofs are separate.
+A–D proofs have 45/53/46/49 colours. D keeps the gate and vent clear.
+Check shoulder side and hilt placement before selection. No game change.
