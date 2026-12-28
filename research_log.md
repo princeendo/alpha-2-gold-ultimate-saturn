@@ -4713,3 +4713,10 @@ Compared ART-025 style proofs at 192 × 112. The invitation reads at native size
 but the K is indistinct. Rebuilt with bash tools/linn_references.sh and matched
 the panel 03 folder byte for byte to the inputs. Verified both panel 3 ZIPs
 and the D2-F collection. No dialogue or game changes.
+
+## 2026-12-28 — Charlie likeness studies (ART-028)
+
+Edited 03D twice independently with stock Charlie 01 (crop 50×47 at 100,5,
+12× nearest neighbour). D1 emphasizes flat planes and opaque lenses, D2
+the nod and thin frames. Compared native RGB444 proofs and verified both
+local linn-03D ZIPs. No selection or game changes.

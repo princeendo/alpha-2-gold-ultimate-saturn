@@ -472,3 +472,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-025 · DONE** — Four panel 1 candidates using the ART-024 prompt and references. Review A/B, C/D and stock/02F in `build/linn-panel1/comparison.png`. Selection remains open.
 - **ART-026 · DONE** — Revised preferred 01D with battle damage, reduced Bison scale and diagnostic scan. Review original/D1/D2 in `build/linn-01D-edit/comparison.png`. Final selection open.
 - **ART-027 · DONE** — Colin selected 01D2. Updated [prompts](docs/linn_ending_prompts.md) and generated 03A–D. Review in `build/linn-panel3/comparison.png` alongside 01D2 and 02F. Panel 3 selection and panel 4 generation remain open.
+- **ART-028 · DONE** — Charlie likeness studies from preferred 03D. Compare original/D1/D2 in `build/linn-03D-edit/comparison.png`. Selection open.
