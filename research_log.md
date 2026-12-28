@@ -4653,3 +4653,13 @@ without clipping ([EXP-0133](research/experiments/EXP-0133/README.md)). Rejected
 the game refuses, and a fixed address for the call after the voices, which removed Rose's hook.
 The game plays a tune's first channel on the right, so the released arcade themes of Gen and
 Cammy are mirrored.
+
+## 2026-12-28 — Linn panel 2 action studies (ART-021)
+
+One ImageGen call per concept. Local `build/linn-action/02{A,B,C,D}/` contains
+each prompt and its five inputs in order. First two references by concept
+were Samurai (Chun-Li 02, Ryu 03), Execution (Adon 03, Ryu 03), Flash
+(Guy 04, Ryu 01), Warrior's Soul (Adon 06, Ryu 02). Each used the same
+ART-019 AvP face, uniform and blade. Checked FFmpeg area previews at 192 × 112.
+A emphasizes expression, D preserves the gate and shows the stolen scan.
+No selection, script change, palette conversion or game test.
