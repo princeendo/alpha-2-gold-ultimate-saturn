@@ -1,17 +1,17 @@
 # Shore Leave · Four generation prompts
 
-Colin selected **ART-023 F** for picture 02. Keep the original in `selected/F.png`. Use the enlarged 192 × 112 proof for continuity. Generate 01, 03 and 04 in separate sessions. Each folder has a standalone prompt and numbered PNGs. Attach only that folder's PNGs in order. The first image sets the disc finish and the last is F. Keep the new scene's camera and expression.
+Colin selected **01D2** and **02F**. Use the originals in `selected/`. Generate 03 and 04 separately with each folder's numbered PNGs in order. Image 1 sets the Gold finish and the final image sets Linn's likeness. Keep the new scene's expression and pose.
 
-Folder 02 preserves the exact prompt and five inputs that produced F for cross-generator comparisons only. Image 4 sets its finish. Use the selected original for production. The separate flash test is outside this selection.
+01 is an updated single-pass brief for the approved design. The actual two edit passes are preserved in `build/linn-01D-prompts.zip`. 02 retains F's exact prompt and inputs, with image 4 setting its finish.
 
 ### 01 · The perfect soldier
 
-[01-lab.png](../build/linn-shore-leave-F/01/01-lab.png) · [02-face.png](../build/linn-shore-leave-F/01/02-face.png) · [03-intro.png](../build/linn-shore-leave-F/01/03-intro.png) · [04-uniform.png](../build/linn-shore-leave-F/01/04-uniform.png) · [05-F.png](../build/linn-shore-leave-F/01/05-F.png)
+[01-lab.png](../build/linn-shore-leave-D2-F/01/01-lab.png) · [02-face.png](../build/linn-shore-leave-D2-F/01/02-face.png) · [03-intro.png](../build/linn-shore-leave-D2-F/01/03-intro.png) · [04-uniform.png](../build/linn-shore-leave-D2-F/01/04-uniform.png) · [05-F.png](../build/linn-shore-leave-D2-F/01/05-F.png)
 
 ```text
 Create one borderless Street Fighter Alpha 2 Gold Saturn ending still. Landscape 12:7, composed for 192 × 112 pixels. Fill the canvas. No captions, HUD, logos, borders or inset panels.
 
-Low beside the fallen M. Bison in a slate-lavender laboratory. His red cap, shadowed eyes and unmistakable broad grin fill the lower right. At the left edge, show just enough of Lt. Linn Kurosawa in rear three-quarter view to see her amber ponytail tie, cheek, left shoulder shell and sheathed sword guard. She follows his gaze. The bright gap between them reveals a single blue monitor with three identical small silhouettes of Linn's armoured profile, like copies on a production line. No writing. Give the intact console pale grey corner plates with a vermilion stripe and a small slotted vent on the right, matching the pieces in image 5. Behind it to the right, a separate unbroken steel ring rises from the floor. Keep the ring dim. The grin and the repeated silhouettes tell the story.
+Low beside the fallen M. Bison in a slate-lavender laboratory. Keep him low in the bottom right with visible floor between his scuffed shoulder armour and Linn. His scratched red cap sits below the gate. A purple bruise and two cheek scrapes frame his defiant grin. At the left edge, show just enough of Lt. Linn Kurosawa in rear three-quarter view to see her amber ponytail tie, cheek, left shoulder shell and sheathed sword guard. She follows his gaze. The bright gap between them reveals a single blue monitor with three distinct diagnostic scans of Linn: side profile, front view crossed by a bright scan line, and a dark electronic cutaway with cyan spinal segments, processor and shoulder circuits. No writing. Give the intact console pale grey corner plates with a vermilion stripe and a small slotted vent on the right, matching the pieces in image 5. Behind it to the right, a separate unbroken steel ring rises from the floor. Keep the ring dim. The grin and the repeated silhouettes tell the story.
 
 Image 1 governs the lab colours, machinery and Bison's face. Omit the scientist. Image 2 sets Linn's brown hairline and cheek. Image 3 sets the weight of the high ponytail and the blue-grey fabric. Ignore the firearm. Image 4 sets the single rounded left guard and orange camouflage. Image 5 is the selected next picture. Match Linn's amber tie, chestnut hair, rounded steel-blue guard and restrained arm definition. Her sword is still sheathed. Leave out sparks, loose fragments and the overhead attack. Keep Linn's face partly hidden so the next still reveals her reaction.
 
@@ -20,7 +20,7 @@ Draw hand-placed 1990s Capcom pixel art. Match image 1 at native scale. Use roug
 
 ### 02 · The soul of a warrior
 
-[01-base.png](../build/linn-shore-leave-F/02/01-base.png) · [02-casing.png](../build/linn-shore-leave-F/02/02-casing.png) · [03-sparks.png](../build/linn-shore-leave-F/02/03-sparks.png) · [04-lab.png](../build/linn-shore-leave-F/02/04-lab.png) · [05-identity.png](../build/linn-shore-leave-F/02/05-identity.png)
+[01-base.png](../build/linn-shore-leave-D2-F/02/01-base.png) · [02-casing.png](../build/linn-shore-leave-D2-F/02/02-casing.png) · [03-sparks.png](../build/linn-shore-leave-D2-F/02/03-sparks.png) · [04-lab.png](../build/linn-shore-leave-D2-F/02/04-lab.png) · [05-identity.png](../build/linn-shore-leave-D2-F/02/05-identity.png)
 
 ```text
 Edit image 1 as a single borderless 12:7 landscape pixel art ending still for Street Fighter Alpha 2 Gold on Saturn. Preserve its exact camera, anatomy, slender athletic arms, face size, fierce open-mouthed expression, single high ponytail, overhead two-handed grip, and broad triangular composition seen from inside a smashed computer. Keep the foreshortened katana pointing down toward the lower left. Keep the blue left shoulder dome, orange tiger trousers and slate lab. Use dark blue fingerless gloves like image 5 instead of red. Keep both hands visibly separate on the grip.
@@ -32,21 +32,21 @@ Image 4 is actual Saturn disc artwork. Match its authentic 192 by 112 pixel grid
 
 ### 03 · Three weeks
 
-[01-dawn.png](../build/linn-shore-leave-F/03/01-dawn.png) · [02-face.png](../build/linn-shore-leave-F/03/02-face.png) · [03-guests.png](../build/linn-shore-leave-F/03/03-guests.png) · [04-uniform.png](../build/linn-shore-leave-F/03/04-uniform.png) · [05-F.png](../build/linn-shore-leave-F/03/05-F.png)
+[01-dawn.png](../build/linn-shore-leave-D2-F/03/01-dawn.png) · [02-face.png](../build/linn-shore-leave-D2-F/03/02-face.png) · [03-guests.png](../build/linn-shore-leave-D2-F/03/03-guests.png) · [04-01D2.png](../build/linn-shore-leave-D2-F/03/04-01D2.png) · [05-F.png](../build/linn-shore-leave-D2-F/03/05-F.png)
 
 ```text
 Create one borderless Street Fighter Alpha 2 Gold Saturn ending still. Landscape 12:7, composed for 192 × 112 pixels. Fill the canvas. No captions, HUD, logos, borders or inset panels.
 
-A quiet waist-up two-shot at the open doors of a military hangar at sunrise. Charlie stands on the left in a green flight vest, blond forelock above his glasses. Put a glint of sunlight on just one lens. He holds out a small cream envelope with a single gold K seal low between them. On the right Lt. Linn Kurosawa has just sheathed her sword. Her hand rests on the hilt, her shoulders have dropped and the near corner of her mouth lifts as she meets Charlie's gaze. In the narrow space behind them a tiny technician kneels inside a complete steel ring, repairing its base. Keep the ring in cool shadow. Give both faces room against the pale sky.
+A quiet waist-up two-shot at the open doors of a military hangar at sunrise. Charlie stands on the left in a short open mustard-yellow flight vest and green trousers, his distinctive tall swept blond forelock above his thin-rimmed glasses. Put a glint of sunlight on just one lens. He holds out a small cream envelope with a single gold K seal low between them. On the right Lt. Linn Kurosawa has just sheathed her sword. Her hand rests on the hilt, her shoulders have dropped and the near corner of her mouth lifts as she meets Charlie's gaze. In the narrow space behind them a tiny technician kneels inside a complete steel ring, repairing its base. Keep the ring in cool shadow. Give both faces room against the pale sky.
 
-Image 1 sets Charlie's likeness, warm sky and shadow colours. Remove Bison and relax Charlie's stance. Image 2 sets Linn's close brow and lid, short chin, pointed fringe and amber hair fastening. Image 5 is the selected previous picture. Keep Linn's jaw, forehead locks, single high ponytail, dark blue fingerless gloves and lean arms. Relax her brow and close her mouth. Leave the attack and debris behind. Image 4 defines her single left shoulder dome, arm guards and orange camouflage. Image 3 guides the scale and easy rapport of two people in a small frame. Leave Ken and his companion out.
+Image 1 sets Charlie's likeness, warm sky and shadow colours. Remove Bison and relax Charlie's stance. Image 2 sets Linn's close brow and lid, short chin, pointed fringe and amber hair fastening. Image 3 guides the scale and easy rapport of two people in a small frame. Leave Ken and his companion out. Image 4 is approved panel 01D2. Match its intact steel gate with the square clamps and two footings. No monitor, fallen Bison or scan diagrams. Image 5 is approved panel 02F. Keep Linn's jaw, single high chestnut ponytail, dark blue fingerless gloves, steel-blue sleeveless top, single rounded guard on her left shoulder, lean arms and orange tiger-striped trousers. Relax her brow and close her mouth. Leave the attack and debris behind. The small K seal is the only lettering.
 
 Draw hand-placed 1990s Capcom pixel art. Match image 1 at native scale. Use roughly 50 muted colours on a 12-bit RGB444 grid, deep coloured shadows and off-white highlights up to #F0F0F0. Shape each material with four or five connected hard-edged tones. Break thin tinted outlines where adjacent planes separate cleanly. Keep lids, nose and mouth compact with clear skin between them. Use sparse checkerboard dither only in scenery. Show clean square pixels enlarged evenly, without smoothing, bloom, photographic texture or a black contour around every form.
 ```
 
 ### 04 · Shore leave
 
-[01-guests.png](../build/linn-shore-leave-F/04/01-guests.png) · [02-face.png](../build/linn-shore-leave-F/04/02-face.png) · [03-pool.png](../build/linn-shore-leave-F/04/03-pool.png) · [04-F.png](../build/linn-shore-leave-F/04/04-F.png)
+[01-guests.png](../build/linn-shore-leave-D2-F/04/01-guests.png) · [02-face.png](../build/linn-shore-leave-D2-F/04/02-face.png) · [03-pool.png](../build/linn-shore-leave-D2-F/04/03-pool.png) · [04-F.png](../build/linn-shore-leave-D2-F/04/04-F.png)
 
 ```text
 Create one borderless Street Fighter Alpha 2 Gold Saturn ending still. Landscape 12:7, composed for 192 × 112 pixels. Fill the canvas. No captions, HUD, logos, borders or inset panels.

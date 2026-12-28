@@ -43,7 +43,7 @@ Use the [stock Gold ending profile](ending_art_profile.md) throughout. Compose a
 | E01 | Bison | You're too late! I've already / scanned every part of your body! |
 | E02 | Bison | My men can build a thousand / just like you! |
 
-**Picture.** Low angle from beside the fallen Bison. His grin fills the lower right. Linn's shoulder and the guard of her sheathed sword frame the left. Between them, a cold blue monitor repeats the silhouette of her armoured shoulder in a row. Give the terminal a distinctive red stripe. A circular gate stands farther back, visibly separate. Bison looks at the screen. Linn follows his gaze.
+**Picture.** Low angle from beside the fallen Bison. His grin fills the lower right. Linn's shoulder and the guard of her sheathed sword frame the left. Between them, a cold blue monitor shows her side profile, a frontal scan and an internal circuit diagram. Give the terminal a distinctive red stripe. A circular gate stands farther back, visibly separate. Bison looks at the screen. Linn follows his gaze.
 
 1. [Bison 02](../build/endings/stills/0A-M.%20Bison-02.png) for the grin, cap shadow, cold monitor light and lab depth.
 2. [Bison 01](../build/endings/stills/0A-M.%20Bison-01.png) for the low viewpoint and scale of the foreground figures.
@@ -70,7 +70,7 @@ See the [selected prompt and references](linn_ending_prompts.md#02--the-soul-of-
 | E08 | Charlie | A friend of mine is throwing / a party on his yacht tonight. |
 | E09 | Linn | I suppose I'm overdue / for some leave. |
 
-**Picture.** Dawn at the hangar doors. Charlie stands at left, his glasses catching the sunrise. He offers a cream envelope bearing a small gold K. At right Linn has just finished sheathing her sword. Her shoulders drop and one corner of her mouth lifts. Behind them a technician kneels inside the same unbroken ring. Keep the envelope low so the exchange of looks carries the shot.
+**Picture.** Dawn at the hangar doors. Charlie stands at left in a yellow vest and green trousers, his glasses catching the sunrise. He offers a cream envelope bearing a small gold K. At right Linn has just finished sheathing her sword. Her shoulders drop and one corner of her mouth lifts. Behind them a technician kneels inside the same unbroken ring. Keep the envelope low so the exchange of looks carries the shot.
 
 1. [Charlie 01](../build/endings/stills/03-Charlie-01.png) for sunrise, glasses and the over-the-shoulder composition. Relax his stance.
 2. [Ken 04](../build/endings/stills/01-Ken-04.png) for foreshortening a friendly gesture toward the viewer.

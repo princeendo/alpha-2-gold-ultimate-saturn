@@ -4704,3 +4704,12 @@ Two ImageGen passes. D1 replaces duplicate silhouettes with side, front and
 internal scan views. D2 restores some of Bison's scale while keeping the
 bruise and scuffs. Compared ART-025 style native proofs and verified local
 linn-01D-prompts.zip and linn-01D-full.zip. No approval or game change.
+
+## 2026-12-28 — 01D2 selected and Three Weeks studies (ART-027)
+
+Verified 01D2 and 02F hashes, used stock Charlie's yellow vest and supplied
+01D2 for gate geometry. Four ImageGen runs used identical panel 03 inputs.
+Compared ART-025 style proofs at 192 × 112. The invitation reads at native size
+but the K is indistinct. Rebuilt with bash tools/linn_references.sh and matched
+the panel 03 folder byte for byte to the inputs. Verified both panel 3 ZIPs
+and the D2-F collection. No dialogue or game changes.

@@ -4,7 +4,7 @@ The quickest likeness test is to cover the ponytail. The short fringe, high chee
 
 ## Selected likeness
 
-Use ART-023 F for the shape of the jaw, spacing of the eyes, amber tie, single chestnut ponytail, lean arms and dark blue fingerless gloves. Follow the stock stills for pixel treatment. Let expression, gesture and lighting change with the story. At the pool retain the likeness and follow the yacht costume.
+Use approved 01D2 for the rear silhouette, lab and gate. Use ART-023 F for the shape of the jaw, spacing of the eyes, amber tie, single chestnut ponytail, lean arms and dark blue fingerless gloves. Follow the stock stills for pixel treatment. Let expression, gesture and lighting change with the story. At the pool retain the likeness and follow the yacht costume.
 
 ## How to draw her consistently
 
@@ -53,4 +53,4 @@ The [four prompts](linn_ending_prompts.md) use the following local files. Each n
 | lab · dawn · guests · turn (study only) | Full Gold stills 0A-M. Bison-02, 03-Charlie-01, 01-Ken-05 and 04-Chun-Li-02 |
 | pool | EXP-0100 kens2 (105,142,150,60) |
 
-Run `bash tools/linn_references.sh` on macOS from the project root with the local ART-023 impact files, evidence, Gold stills, AvP set and FFmpeg available. The script decodes the ROM again and extracts 4× nearest-neighbour PNGs into `build/linn-shore-leave-F/`. The F reference uses the RGB444 proof enlarged 4×. Folder 02 preserves the original ART-023 inputs in A, C, D, lab, AvP order. Its lab and identity sheets retain their original scales.
+Run `bash tools/linn_references.sh` on macOS from the project root with the local ART-026 01D2 and ART-023 impact files, evidence, Gold stills, AvP set and FFmpeg available. The script decodes the ROM again and extracts 4× nearest-neighbour PNGs into `build/linn-shore-leave-D2-F/`. The F reference uses the RGB444 proof enlarged 4×. Folder 02 preserves the original ART-023 inputs in A, C, D, lab, AvP order. Its lab and identity sheets retain their original scales.
