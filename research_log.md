@@ -4750,3 +4750,13 @@ local 04DB2 ZIPs. No approval or game change.
 ## 2026-12-28 — Linn panel 4 pose revisions (ART-033)
 
 Colin rejected 04DB2 because the water obscured Linn. Compared 04DB3-A (separate hands) and 04DB3-D (overlapping wrists) at 192×112 with simulated RGB444 palettes. Both preserve a visible midriff. Verified both local ZIPs with unzip -t. No in-game test or final selection.
+
+## 2026-12-28 — Shore Leave selections and dialogue proofs (ART-034)
+
+Colin chose 04DB3-D. Ran `bash tools/linn_references.sh` and checked the manifest and both ZIPs. Local `./invenv.sh --with pillow python build/linn-preview.py` placed the four 192×112 proofs at (80,16) on the 352×224 Ken scene 2 reconstruction. Used EXP-0039 split chunk 5 from SRC-001 USA Disc 2 and sampled letter colours against EXP-0083 cammy-none/clear-f032850.png. All 12 cues fit 36 columns by three lines. Raised three-line cues eight pixels to clear the bevel. Offline layout only.
+
+Input bytes and SHA-256
+- 0.BIN 291368 01f65b36014d66db8e5eed2186ef0a98f8ec908dfe6eb7524b29acb0bf64537d
+- ENDING01.PAK 225280 b3ab3c224eaeb2e4f6b396c16336a9f56bee158c02e459252c422c2e1649f4fe
+- 01-Ken-scene2.png 11562 c4415122ec5a814e9fedac00609a7991a7e1cddaaf44c5b61bf32776a7c1b81a
+- clear-f032850.png 14359 a1720851b63f86dd7db1295d83de8a449eedb56dfbf8f0793a1975c236dbe692

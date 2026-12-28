@@ -43,7 +43,7 @@ Use the [stock Gold ending profile](ending_art_profile.md) throughout. Compose a
 | E01 | Bison | You're too late! I've already / scanned every part of your body! |
 | E02 | Bison | My men can build a thousand / just like you! |
 
-**Picture.** Low angle from beside the fallen Bison. His grin fills the lower right. Linn's shoulder and the guard of her sheathed sword frame the left. Between them, a cold blue monitor shows her side profile, a frontal scan and an internal circuit diagram. Give the terminal a distinctive red stripe. A circular gate stands farther back, visibly separate. Bison looks at the screen. Linn follows his gaze.
+**Selected picture 01D2.** Low angle from beside the fallen Bison. His grin fills the lower right. Linn's shoulder and the guard of her sheathed sword frame the left. Between them, a cold blue monitor shows her side profile, a frontal scan and an internal circuit diagram. Give the terminal a distinctive red stripe. A circular gate stands farther back, visibly separate. Bison looks at the screen. Linn follows his gaze.
 
 1. [Bison 02](../build/endings/stills/0A-M.%20Bison-02.png) for the grin, cap shadow, cold monitor light and lab depth.
 2. [Bison 01](../build/endings/stills/0A-M.%20Bison-01.png) for the low viewpoint and scale of the foreground figures.
@@ -84,7 +84,7 @@ See the [selected prompt and references](linn_ending_prompts.md#02--the-soul-of-
 | E11 | Narrator | It would be another three weeks / before she could return home. |
 | E12 | Narrator | She wasn't complaining. |
 
-**Picture.** Night aboard Ken's yacht. Put the camera just above deck level facing the ladder. Linn rests her forearms across the rails on the left third, chin raised, smiling with her eyes closed. Keep the brown ponytail, gold swimwear and single green shoulder plate on the viewer's right of her face. Felicia's blue hair breaks the water just right of centre. Pure sits farther back at upper right in green, feet in the pool. Let the warm deck lights reflect in the turquoise water. Echo the bright curve of the gate in the ladder rail. Hold this one picture through the last line. No cutaway to Ken, weapons or extra dialogue.
+**Selected picture 04DB3-D.** Keep the water at her waist and her wrists overlapping across the gold top. Night aboard Ken's yacht. Put the camera just above deck level facing the ladder. Linn rests her forearms across the rails on the left third, chin raised, smiling with her eyes closed. Keep the brown ponytail, gold swimwear and single green shoulder plate on the viewer's right of her face. Felicia's blue hair breaks the water just right of centre. Pure sits farther back at upper right in green, feet in the pool. Let the warm deck lights reflect in the turquoise water. Echo the bright curve of the gate in the ladder rail. Hold this one picture through the last line. No cutaway to Ken, weapons or extra dialogue.
 
 1. [Saturn pool capture](../local/evidence/EXP-0100/kens/kens2.png) for position, costume, rail spacing and colour. The pool group occupies roughly x 105–254, y 150–197. Use the original pixels as the authority for placement.
 2. [Saturn party capture](../local/evidence/EXP-0100/kens/kens1.png) for night lighting and deck trim. Keep the banquet guests outside the crop.

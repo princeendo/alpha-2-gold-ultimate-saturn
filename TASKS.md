@@ -478,3 +478,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-031 · DONE** — Review 04D, combined 04DB and 04B in `build/linn-04DB/comparison.png`. Selection open.
 - **ART-032 · DONE** — 04DB2 adjusts arm placement and waterline for coverage. Native review in `build/linn-04DB2/proof.png`. Selection open.
 - **ART-033 · DONE** — Replaced the rejected high waterline with two waist-level pose studies in `build/linn-04DB3/comparison.png`. Selection open.
+- **ART-034 · DONE** — Colin selected 04DB3-D. All four [prompts](docs/linn_ending_prompts.md) packaged in `build/linn-shore-leave-selected.zip`. All twelve cues previewed in `build/linn-dialogue/dialogue.png`. LIN-009 integration remains open.
