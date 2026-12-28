@@ -4538,3 +4538,8 @@ The CPU's choice of scripts depends on bytes that the game sets for its own two 
 only, so the partner played the mildest ones. They get the opponent's now
 ([EXP-0138](research/experiments/EXP-0138/README.md)). Rejected on the way: that the supers
 chosen and not done were the fault; they open with a kick or a jump that misses.
+
+## 2026-12-27 — The 0.7.8 test disc (REL-017)
+
+0.7.7 with the fixes of EXP-0137 and EXP-0138, byte for byte the build tested there. On the
+homelab, checksums right ([EXP-0139](research/experiments/EXP-0139/README.md)).
