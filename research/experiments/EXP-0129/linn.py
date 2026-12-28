@@ -7,10 +7,12 @@ the least a stock entry has. Layouts and the cell table go where the stock ones 
 
 from __future__ import annotations
 
+import math
 import struct
 import sys
 from importlib import import_module
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -27,6 +29,17 @@ ROWS = {0: 0x70, 1: 0x6B}  # a side's first of five rows
 # Arcade palette -> which of the five rows, as an entry's flag word has it.
 ROW = {3: 0, 12: 1, 15: 2}
 FIVE = (3, 12, 15, 15, 12)  # what the five rows hold
+# Her body's colours by ``COSTUME``: buttons X, A, Y, B, Z, C. The arcade's pens 7 to 10
+# are the cloth and 11 to 14 the armour; None is the arcade's own.
+COSTUMES = (
+    None,
+    "66aaff 3377ee 2255bb 113377 eeeeff bbbbcc 778899 445566",  # cobalt, silver
+    "aaaa66 888844 667733 444422 ddccaa aa9977 776655 443333",  # olive, khaki
+    "ff6655 dd2222 aa1122 660011 ffee99 ddaa44 996622 553311",  # crimson, gold
+    "777788 555566 333344 222233 aaffff 55ccdd 337799 224455",  # black, cyan
+    "99aabb 667788 445566 223344 ee7799 cc3366 992244 661133",  # Ken's guest
+)
+MOVES = ("EXP-0130.normals", "EXP-0131.specials")  # each has ``apply(kit, guns)``
 
 
 def rgb555(rgb: bytes) -> int:
@@ -35,12 +48,14 @@ def rgb555(rgb: bytes) -> int:
 
 
 def colours(rom: bytes) -> bytes:
-    """Five rows of 16; the arcade's pen 15 is clear, and pen 0 is our 1."""
+    """Rows of 16, six for the body and then the four of the effects. The arcade's pen
+    15 is clear, and pen 0 is our 1."""
     table = avsp.palettes(rom)
-    out = b""
-    for row in FIVE:
-        out += struct.pack(">16H", 0, *(rgb555(c) for c in table[row][:15]))
-    return out
+    rows = [table[FIVE[0]][:15] for _ in COSTUMES] + [table[n][:15] for n in FIVE[1:]]
+    for row, costume in zip(rows, COSTUMES, strict=False):
+        if costume:
+            row[7:15] = [bytes.fromhex(c) for c in costume.split()]
+    return b"".join(struct.pack(">16H", 0, *map(rgb555, row)) for row in rows)
 
 
 class Art:
@@ -65,7 +80,11 @@ class Art:
         x, y, pixels = avsp.draw(avsp.assembly(self.rom, frame)[0], self.gfx)
         rows = {ROW[p] for line in pixels for p, pen in line if pen != avsp.CLEAR}
         (row,) = rows
-        parts = a2.cells(*a2.convert(*a2.edit(x, y, a2.pens(pixels), ops)))
+        ops, _, trail = ops.partition("+")
+        image = a2.convert(*a2.edit(x, y, a2.pens(pixels), ops))
+        if trail:
+            image = self.behind(image, trail)
+        parts = a2.cells(*image)
         first = len(self.offsets)
         for _, _, tile in parts:
             self.offsets.append(len(self.data))
@@ -73,55 +92,89 @@ class Art:
         place = m.hooks.encode_layout([(x, y) for x, y, _ in parts])
         return first, len(parts), row, place
 
+    def behind(self, image: tuple[int, int, Any], trail: str) -> Any:
+        """A body with an effect behind it, in the body's nearest colours. ``trail`` is
+        FRAME/OPS@X,Y with X and Y the middle of the effect."""
+        name, _, place = trail.partition("@")
+        frame, _, ops = name.partition("/")
+        dx, dy = map(int, place.split(","))
+        x1, y1, pixels = avsp.draw(avsp.assembly(self.rom, int(frame, 16))[0], self.gfx)
+        (row,) = {p for line in pixels for p, pen in line if pen != avsp.CLEAR}
+        x1, y1, back = a2.convert(*a2.edit(x1, y1, a2.pens(pixels), ops))
+        x1, y1 = x1 + dx, y1 + dy
+        table = avsp.palettes(self.rom)
+        pens = [0] + [
+            1 + min(range(15), key=lambda n: math.dist(table[3][n], colour))
+            for colour in table[row][:15]
+        ]
+        x0, y0, front = image
+        left, top = min(x0, x1), min(y0, y1)
+        wide = max(x0 + len(front[0]), x1 + len(back[0])) - left
+        high = max(y0 + len(front), y1 + len(back)) - top
+        out = [[0] * wide for _ in range(high)]
+        for x, y, rows, map_ in ((x1, y1, back, pens), (x0, y0, front, range(16))):
+            for j, line in enumerate(rows, y - top):
+                for i, pen in enumerate(line, x - left):
+                    if pen:
+                        out[j][i] = map_[pen]
+        return left, top, out
+
     def table(self) -> bytes:
         ends = [*self.offsets, len(self.data)]
         return b"".join(n.to_bytes(3, "big") for n in ends)
 
 
-def draw_frames(o: overlay.Overlay, art: Art) -> None:
-    """Replace every frame entry, the layouts, the cell table and six animations."""
-    stock = bytes(o.data)
-    entries = m.hooks.parse_entries(stock, (m.FRAME_BASE, m.FRAMES_END))
-    new = m.mapping()
-    assert set(new) == set(entries)
-    walks = {
-        at: [(int(f, 16), "") for f in text.split()] for at, text in m.SEQUENCES.items()
-    }
-    o.write(m.FRAMES_END, bytes(CELL_TABLE_END - m.FRAMES_END))
-    free = m.FRAMES_END
+class Frames:
+    """Replace every frame entry, the layouts and six animations, and then give an
+    entry for any other picture. ``finish`` writes the cell table."""
 
-    def put(blob: bytes, links: tuple[int, ...] = ()) -> int:
-        nonlocal free
-        at, free = free, free + len(blob) + -len(blob) % 4
-        if free > CELL_TABLE:
+    def __init__(self, o: overlay.Overlay, art: Art) -> None:
+        self.o, self.art = o, art
+        self.free = m.FRAMES_END
+        self.layouts: dict[bytes, int] = {}
+        self.at: dict[tuple[int | None, str], int] = {}
+        stock = bytes(o.data)
+        entries = m.hooks.parse_entries(stock, (m.FRAME_BASE, m.FRAMES_END))
+        new = m.mapping()
+        assert set(new) == set(entries)
+        o.write(m.FRAMES_END, bytes(CELL_TABLE_END - m.FRAMES_END))
+        for at, key in new.items():
+            o.write(at, self.data(key), [4])
+            self.at.setdefault(key, at)
+        for start, text in m.SEQUENCES.items():
+            for i, name in enumerate(text.split()):
+                record = start + 12 * i
+                self.show(record, (int(name, 16), ""))
+
+    def put(self, blob: bytes, links: tuple[int, ...] = ()) -> int:
+        at, self.free = self.free, self.free + len(blob) + -len(blob) % 4
+        if self.free > CELL_TABLE:
             raise ValueError("the layouts do not fit")
-        o.write(at, blob, links)
+        self.o.write(at, blob, links)
         return at
 
-    layouts: dict[bytes, int] = {}
-
-    def entry(key: tuple[int | None, str]) -> bytes:
-        first, count, row, place = art.picture(*key)
-        if place not in layouts:
-            layouts[place] = put(place)
-        at = o.address(layouts[place])
+    def data(self, key: tuple[int | None, str]) -> bytes:
+        first, count, row, place = self.art.picture(*key)
+        if place not in self.layouts:
+            self.layouts[place] = self.put(place)
+        at = self.o.address(self.layouts[place])
         return struct.pack(">HHIHH", count, row << 8 | 4, at, first, count - 1)
 
-    at_of: dict[tuple[int | None, str], int] = {}
-    for at, key in new.items():
-        o.write(at, entry(key), [4])
-        at_of.setdefault(key, at)
-    for start, keys in walks.items():
-        for i, key in enumerate(keys):
-            if key not in at_of:
-                at_of[key] = put(entry(key), (4,))
-            record = start + 12 * i
-            offset = struct.pack(">h", at_of[key] - m.FRAME_BASE)
-            o.patch(record + 4, stock[record + 4 : record + 6], offset)
-    table = art.table()
-    if len(table) > CELL_TABLE_END - CELL_TABLE:
-        raise ValueError("the cell table does not fit")
-    o.write(CELL_TABLE, table)
+    def entry(self, key: tuple[int | None, str]) -> int:
+        """Where the picture's entry is, from the frame base"""
+        if key not in self.at:
+            self.at[key] = self.put(self.data(key), (4,))
+        return self.at[key] - m.FRAME_BASE
+
+    def show(self, record: int, key: tuple[int | None, str]) -> None:
+        """Change the picture of an animation's record."""
+        self.o.write(record + 4, struct.pack(">h", self.entry(key)))
+
+    def finish(self) -> None:
+        table = self.art.table()
+        if len(table) > CELL_TABLE_END - CELL_TABLE:
+            raise ValueError("the cell table does not fit")
+        self.o.write(CELL_TABLE, table)
 
 
 def paint(o: overlay.Overlay, rows: bytes) -> None:
@@ -134,8 +187,21 @@ def paint(o: overlay.Overlay, rows: bytes) -> None:
     a.branch("bt", "side")
     a.const(COLOURS + 32 * ROWS[1], 2)
     a.label("side")
-    a.const("rows", 1)
-    a.mov_imm(len(rows) // 4, 3)
+    a.get("b", COSTUME, 4, 1)
+    for _ in range(5):
+        a.shll(1)
+    a.const("rows", 3)
+    a.add(3, 1)
+    a.mov_imm(8, 3)
+    a.label("body")
+    a.mov_l_load(1, 0, post=True)
+    a.mov_l_store(0, 2)
+    a.dt(3)
+    a.branch("bf/s", "body")
+    a.add_imm(4, 2)
+    a.const("effects", 1)
+    effects = 32 * len(COSTUMES)
+    a.mov_imm((len(rows) - effects) // 4, 3)
     a.label("copy")
     a.mov_l_load(1, 0, post=True)
     a.mov_l_store(0, 2)
@@ -154,14 +220,16 @@ def paint(o: overlay.Overlay, rows: bytes) -> None:
     a.nop()
     a.align4()
     a.label("rows")
-    a.data(rows)
+    a.data(rows[:effects])
+    a.label("effects")
+    a.data(rows[effects:])
     code = a.finish()
     links = [
         i
         for i in range(0, len(code), 4)
         if o.address(0) <= int.from_bytes(code[i : i + 4], "big") < o.address(0x1D000)
     ]
-    assert len(links) == 2, links  # "rows" and the way back
+    assert len(links) == 3, links  # both parts of the rows, and the way back
     at = o.append(code, links)
     assert o.address(at) == a.origin
     first = bytes.fromhex("2FE66E43907E2FD64F2203EC")
@@ -175,10 +243,15 @@ def build(files: dict[str, bytes], arcade: Path) -> tuple[bytes, bytes, bytes, A
     o = overlay.Overlay(files["PL040.Z"], files["PL041.Z"])
     rom, gfx = avsp.load(arcade)
     art = Art(rom, gfx)
-    draw_frames(o, art)
+    frames = Frames(o, art)
     paint(o, colours(rom))
-    # The Kikouken's loops of life by strength; the game removes one off screen.
-    o.patch(0xE850, bytes((4, 5, 6)), b"\x7f" * 3)
+    kits = import_module("research.experiments.EXP-0130.kit")
+    kit = kits.Kit(o, frames)
+    guns = kits.Armoury(kit)
+    for name in MOVES:
+        import_module(f"research.experiments.{name}").apply(kit, guns)
+    kits.finish(kit, guns)
+    frames.finish()
     one, two = (o.image(base) for base in overlay.BASES)
     return one, two, bytes(art.data), art
 

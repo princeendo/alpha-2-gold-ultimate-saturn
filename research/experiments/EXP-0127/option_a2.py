@@ -5,6 +5,7 @@ Pixels here are Saturn pens: 0 is clear, 1 is the outline (LIN-001, EXP-0127).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
 Grid = list[list[int]]
@@ -39,8 +40,8 @@ def outline(rows: Grid) -> Grid:
 
 def edit(x0: int, y0: int, rows: Grid, ops: str) -> tuple[int, int, Grid]:
     """Apply ``h`` and ``v`` flips, ``r`` (quarter turn clockwise) about the
-    figure's middle, or ``sN`` (drop N rows a third up from the feet: a bend of
-    the knees). Ops are separated by commas."""
+    figure's middle, ``d`` (half of that), or ``sN`` (drop N rows a third up from
+    the feet: a bend of the knees). Ops are separated by commas."""
     for op in filter(None, ops.split(",")):
         height, width = len(rows), len(rows[0])
         if op == "h":
@@ -51,6 +52,20 @@ def edit(x0: int, y0: int, rows: Grid, ops: str) -> tuple[int, int, Grid]:
             rows = [list(r) for r in zip(*rows[::-1], strict=True)]
             x0 += (width - height) // 2
             y0 += (height - width) // 2
+        elif op == "d":
+            size, k = int((height + width) * 0.71) + 1, 0.5**0.5
+            turned = []
+            for y in range(size):
+                line = []
+                for x in range(size):
+                    u, v = x + 0.5 - size / 2, y + 0.5 - size / 2
+                    sx = math.floor((u + v) * k + width / 2)
+                    sy = math.floor((v - u) * k + height / 2)
+                    inside = 0 <= sx < width and 0 <= sy < height
+                    line.append(rows[sy][sx] if inside else 0)
+                turned.append(line)
+            x0, y0 = x0 + (width - size) // 2, y0 + (height - size) // 2
+            rows = turned
         elif op[0] == "s":
             n = int(op[1:])
             at = height * 2 // 3

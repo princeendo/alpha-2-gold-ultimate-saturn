@@ -4604,3 +4604,13 @@ is needed.
 Linn plays on either side with a 4 MiB cartridge once the debugger marks Chun-Li's slot
 ([EXP-0129](research/experiments/EXP-0129/README.md)). Rejected: the zeros at `0x0600B92C` as a
 place for code. The game clears its flags of loaded files over them.
+
+## 2026-12-28 — Linn's normals, specials and supers (LIN-004, LIN-005)
+
+Her whole list of moves works in Mednafen on both sides and for the CPU, at the stock speed
+([EXP-0130](research/experiments/EXP-0130/README.md),
+[EXP-0131](research/experiments/EXP-0131/README.md)). Rejected: the sword's reach as the reason
+for a second blow that missed (a byte of the hit says how many it may follow), and a crash of
+Linn's with two CPU fighters (the test had raised life above the end of the bar, D-117). The
+roadmap was wrong on two points: a Custom Combo is HP with HK, and Chun-Li has 35 thrown poses,
+not Cammy's 74.

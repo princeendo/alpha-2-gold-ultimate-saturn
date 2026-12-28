@@ -1,0 +1,79 @@
+"""Synthetic checks of the move kit (EXP-0130)."""
+
+import struct
+from importlib import import_module
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+kits = import_module("research.experiments.EXP-0130.kit")
+overlay = import_module("research.experiments.EXP-0128.linn_overlay")
+a2 = import_module("research.experiments.EXP-0127.option_a2")
+
+
+def kit() -> Any:
+    base = overlay.BASES
+    size = kits.ANIMATIONS + 0x1000
+    one, two = (struct.pack(">I", b) + bytes(size - 4) for b in base)
+    pictures = {(1, ""): 0x10, (1, "h"): 0x20}
+    frames = SimpleNamespace(
+        at={k: kits.FRAME_BASE + v for k, v in pictures.items()},
+        entry=lambda key: pictures[key],
+    )
+    return kits.Kit(overlay.Overlay(one, two), frames)
+
+
+def test_an_animation_is_found_by_its_number_and_split() -> None:
+    k = kit()
+    number = k.animation([(3, 7, (1, ""), 5), (9, 0, (1, "h"), 6)], loop=1)
+    at = k.record(number, 0)
+    assert struct.unpack_from(">HHhhHH", k.o.data, at) == (3, 7, 0x10, 0, 0, 5)
+    assert struct.unpack_from(">HHhhHH", k.o.data, at + 12) == (
+        *(9, 0x8000, 0x20, -1, 0, 6),
+    )
+    k.split(number, 0, [(1, "h"), (2, "")])
+    steps = [
+        struct.unpack_from(">HHh", k.o.data, k.record(number, n)) for n in range(3)
+    ]
+    assert steps == [(1, 7, 0x20), (2, 7, 0x10), (9, 0x8000, 0x20)]
+
+
+def test_an_attack_keeps_what_is_not_asked_for() -> None:
+    stock = bytes(range(0xA0, 0xC0))
+    out = kits.attack(stock, (-40, 50, 20, 10), damage=9, serial=3)
+    assert struct.unpack_from(">4h", out) == (-40, 50, 20, 10)
+    changed = {i for i in range(8, 32) if out[i] != stock[i]}
+    assert changed == {8, 18, 26}
+    assert (out[8], out[18], out[26]) == (0x80 | 9, 0x80 | 3, 0x80 | 9)
+
+
+def test_each_hit_of_a_move_may_follow_the_ones_before() -> None:
+    hits = [kits.attack(bytes(32), (0, 0, 1, 1), serial=n + 1) for n in range(3)]
+    assert [h[24] for h in hits] == [0, 1, 2]
+    special = kits.attack(bytes(32), (0, 0, 1, 1), special=True)
+    assert special[8] == special[26] == 0x80 and special[20:24] == b"\1\2\0\x83"
+
+
+def test_a_warning_is_in_the_box_before_the_hit() -> None:
+    k = kit()
+    at = kits.BOXES + 16 * k.box(0, 0x64C0, head=4)
+    assert k.o.data[at : at + 16] == b"\4" + bytes(5) + b"\x64\xc0" + bytes(8)
+
+
+def test_motions_and_shots_are_in_pixels() -> None:
+    k = kit()
+    assert k.motion(3) == kits.MOTION and k.motion(2, -0.5, 7, -0.25) == kits.MOTION + 1
+    assert struct.unpack(">4i", k.motions[1]) == (0x20000, -0x8000, 0x70000, -0x4000)
+    row = kits.Shot(60, 88, 63, 14).row()
+    assert len(row) == 16
+    assert struct.unpack(">iihhBBBx", row) == (14 << 16, 0, 88, 63, 0x7F, 60, 0)
+
+
+def test_half_a_turn_keeps_the_middle() -> None:
+    x, y, rows = a2.edit(-8, -4, [[2] * 16 for _ in range(8)], "d")
+    size = len(rows)
+    assert x + size / 2 == pytest.approx(0, abs=1)
+    assert y + size / 2 == pytest.approx(0, abs=1)
+    middle = size // 2
+    assert rows[middle - 4][middle - 4] == 2 and rows[middle - 4][middle + 4] == 0

@@ -150,7 +150,7 @@ Verified from `SRC-001` Track 1 disassembly on 2026-12-27:
 | Jump at wall | Triangle Wall-Jump | Kept from `PL040.Z` + *AvP* pose | — | Matches *AvP* wall-jump |
 | `F/B + MP/HP/MK/HK` close | Combat Toss / Cyber Slam | *AvP* grab + updated `+0x24` | — | Hold offsets retuned for Linn |
 | Block + `B, DB, D + P/K` | Alpha Counter | Quick katana slash / shot | `71`/`72` | Uses stock meter cost |
-| `LP+LK` / `MP+MK` / `HP+HK` | Custom Combo | Stock `PLAYER.Z` hook | — | Must stay compatible with weapon/bolt spawns |
+| `HP+HK` | Custom Combo | Stock `PLAYER.Z` hook | — | Must stay compatible with weapon/bolt spawns |
 
 ### 5 Custom Specials (`QCF` / `QCB` / `DP` rows in the recogniser `Z+0x0824` — Zero Mash/Charge)
 
@@ -252,17 +252,17 @@ Every table below is capped at 30–34 entries today (`00`–`21` occupied, [EXP
 
 #### Task `LIN-004` (`EXP-0130`): Style-2 Normals, Blade Trails & `F+HP` Quick-Draw Shot
 - **Depends on:** `LIN-003`
-- [ ] Implement all 18 Option A2 normals + `Forward + HP` *Quick-Draw Shot* (Section 3 table).
-- [ ] Wire effect rows `71`–`74` (P1) / `6C`–`6F` (P2) for katana trails, muzzle flashes, and bolts.
-- [ ] Measure hitbox reach, startup/active/recovery ticks, hitstop, move duration, and game timer cadence separately in Mednafen (4 MiB).
-- [ ] **Gate:** All 19 normals hit/block/whiff cleanly on P1 and P2 with stock game speed preserved.
+- [x] Implement all 18 Option A2 normals + `Forward + HP` *Quick-Draw Shot* (Section 3 table).
+- [x] Wire effect rows `71`–`74` (P1) / `6C`–`6F` (P2) for katana trails, muzzle flashes, and bolts.
+- [x] Measure hitbox reach, startup/active/recovery ticks, hitstop, move duration, and game timer cadence separately in Mednafen (4 MiB).
+- [x] **Gate:** All 19 normals hit/block/whiff cleanly on P1 and P2 with stock game speed preserved.
 
 #### Task `LIN-005` (`EXP-0131`): Custom `QCF`/`QCB`/`DP` Parser, 5 Specials & 3 Supers
 - **Depends on:** `LIN-004`
-- [ ] Assemble custom SH-2 routines inside the `31,465` B free tail of `PLxx0.Z` / `PLxx1.Z` via NWD SH-2 assembler (read-only).
-- [ ] Replace the mash/charge checks of `+0x40` (`Z+0x0824`) with crisp `QCF`, `QCB`, `DP`, `QCF×2`, and `QCB×2` parsers.
-- [ ] Implement all 5 specials and 3 supers (Section 3 table), verifying `+0xE4` super-KO arming ([D-060](../../discoveries.md)), stage dim/restore ([D-125](../../discoveries.md)), Custom Combo/Alpha Counter compatibility, and peak VDP1 commands `< 1,025`.
-- [ ] **Gate:** Every special and super works on P1, P2, mirror, and CPU AI with 4 MiB; zero stuck dims or leaked projectile slots.
+- [x] Assemble custom SH-2 routines inside the `31,465` B free tail of `PLxx0.Z` / `PLxx1.Z` via NWD SH-2 assembler (read-only).
+- [x] Replace the mash/charge checks of `+0x40` (`Z+0x0824`) with crisp `QCF`, `QCB`, `DP`, `QCF×2`, and `QCB×2` parsers.
+- [x] Implement all 5 specials and 3 supers (Section 3 table), verifying `+0xE4` super-KO arming ([D-060](../../discoveries.md)), stage dim/restore ([D-125](../../discoveries.md)), Custom Combo/Alpha Counter compatibility, and peak VDP1 commands `< 1,025`.
+- [x] **Gate:** Every special and super works on P1, P2, mirror, and CPU AI with 4 MiB; zero stuck dims or leaked projectile slots.
 
 ### Phase 3 — Complete Sprite Sheet & Costumes
 

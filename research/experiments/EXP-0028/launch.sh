@@ -33,6 +33,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_MAC_BACKGROUND_APP=1 \
     -ss.input.port2.gamepad.b 'keyboard 0x0 16' \
     -ss.input.port2.gamepad.c 'keyboard 0x0 17' \
     -ss.input.port2.gamepad.x 'keyboard 0x0 19' \
+    -ss.input.port2.gamepad.y 'keyboard 0x0 12' \
+    -ss.input.port2.gamepad.z 'keyboard 0x0 11' \
     -ss.input.port2.gamepad.ls 'keyboard 0x0 15' \
     -ss.input.port2.gamepad.start 'keyboard 0x0 44' \
     -ss.input.port2.gamepad.up 'keyboard 0x0 82' \
