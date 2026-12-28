@@ -475,3 +475,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-028 · DONE** — Charlie likeness studies from preferred 03D. Compare original/D1/D2 in `build/linn-03D-edit/comparison.png`. Selection open.
 - **ART-029 · DONE** — Colin selected 03D2. Panel 04 uses 03D2 for Linn's relaxed expression. See [prompts](docs/linn_ending_prompts.md). Panel 4 generation remains open.
 - **ART-030 · DONE** — Panel 4 candidates 04A–D and native previews in `build/linn-panel4/comparison.png`. Selection and integration remain open.
+- **ART-031 · DONE** — Review 04D, combined 04DB and 04B in `build/linn-04DB/comparison.png`. Selection open.

@@ -4734,3 +4734,9 @@ numbered images. Compared 192 × 112 proofs with 01D2, 02F, 03D2 and Ken 05.
 A–D use 53/52/52/53 colours after ART-025 conversion. Both local archives
 (linn-panel4-prompts-v2.zip and linn-panel4-full.zip) passed ZIP checks.
 No approval or in-game changes.
+
+## 2026-12-28 — Yacht combination (ART-031)
+
+ImageGen edit using 04D as base and 04B for Felicia. Kept the 04D background
+guest by choice. Compared 192 × 112 RGB444 proofs and verified both local
+linn-04DB ZIPs. No approval or game change.
