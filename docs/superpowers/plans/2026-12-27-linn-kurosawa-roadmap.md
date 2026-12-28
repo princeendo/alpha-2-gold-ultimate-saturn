@@ -268,10 +268,10 @@ Every table below is capped at 30–34 entries today (`00`–`21` occupied, [EXP
 
 #### Task `LIN-006` (`EXP-0132`): Complete Option A2 Sheet, 74-Pose Thrown Table & 6 Palettes
 - **Depends on:** `LIN-005`
-- [ ] Complete all ~50 gap-fill frames (blocks, hitstun, dizzy, burn/shock, knockdown, wakeup, intro/win/taunt, Alpha Counter) with `1.125×` de-doubling cleanup and 1 px `#101018` outlines.
-- [ ] Populate full 74-record being-thrown array (matching [D-084](../../discoveries.md)) and test throws from Ryu, Chun-Li, Zangief, Rose, Dan, Bison, and Cammy.
-- [ ] Add all 6 `PLAYER.COL` costume palettes (Section 4) and verify weapon/effect contrast in every colour.
-- [ ] **Gate:** Zero missing/glitched poses across move list and tested throws; visual review contact sheet built under `build/`.
+- [x] Complete all ~50 gap-fill frames (blocks, hitstun, dizzy, burn/shock, knockdown, wakeup, intro/win/taunt, Alpha Counter) with `1.125×` de-doubling cleanup and 1 px `#101018` outlines.
+- [x] Populate full 74-record being-thrown array (matching [D-084](../../discoveries.md)) and test throws from Ryu, Chun-Li, Zangief, Rose, Dan, Bison, and Cammy.
+- [x] Add all 6 `PLAYER.COL` costume palettes (Section 4) and verify weapon/effect contrast in every colour.
+- [x] **Gate:** Zero missing/glitched poses across move list and tested throws; visual review contact sheet built under `build/`.
 
 ### Phase 4 — Audio (Voices, Weapon SFX & Stage BGM)
 

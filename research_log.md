@@ -4614,3 +4614,8 @@ for a second blow that missed (a byte of the hit says how many it may follow), a
 Linn's with two CPU fighters (the test had raised life above the end of the bar, D-117). The
 roadmap was wrong on two points: a Custom Combo is HP with HK, and Chun-Li has 35 thrown poses,
 not Cammy's 74.
+
+## 2026-12-28 — Linn's sheet, throws and costumes (LIN-006)
+
+Every pose has a picture from the arcade, so no drawing was needed. Seven fighters throw her
+without a wrong pose, and six costumes work ([EXP-0132](research/experiments/EXP-0132/README.md)).
