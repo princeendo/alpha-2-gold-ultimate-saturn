@@ -4627,3 +4627,13 @@ at the pool ladder in the [verified Saturn capture](local/evidence/EXP-0100/kens
 from EXP-0100. Secondary accounts support the pool guest over the two animated
 candidates from EXP-0127. This does not change costume C. Checked text widths and
 local references only. Rival placement, timing and in-game rendering remain open.
+
+## 2026-12-28 — Shore Leave references (ART-019)
+
+Compared the [Japanese flyer](https://flyers.arcade-museum.com/videogames/show/1896)
+with EXP-0127's opening and select art and redecoded SRC-007 for uniform and blade
+frames. The [profile](docs/linn_art_profile.md) records crops and proposed ramps.
+The [prompt pack](docs/linn_ending_prompts.md) uses stock Gold rendering references
+and EXP-0100's pool capture. Ran `bash tools/linn_references.sh` with FFmpeg 9.0.1.
+The local ZIP contains four prompts and 17 numbered PNGs with SHA-256 manifests.
+No generated ending artwork or game change.

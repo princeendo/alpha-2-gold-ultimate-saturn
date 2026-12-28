@@ -463,3 +463,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   remain open.
 - **ART-018 · DONE** — Colin selected 01B, 02D, 03C and 04D. Classic preview
   in `build/cammy-v5/classic/preview-2.png`. Colin approved both looks for CAM-036.
+- **ART-019 · DONE** — [Linn profile](docs/linn_art_profile.md) and [four Shore Leave prompts](docs/linn_ending_prompts.md) with 17 numbered reference PNGs via `bash tools/linn_references.sh`. Illustration selection and LIN-009 integration remain open.
