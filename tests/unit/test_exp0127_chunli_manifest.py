@@ -1,0 +1,67 @@
+"""Synthetic checks of Linn's frame map and the Option A2 art (EXP-0127)."""
+
+import csv
+import struct
+from importlib import import_module
+
+import pytest
+
+m = import_module("research.experiments.EXP-0127.chunli_manifest")
+a2 = m.a2
+
+
+def test_scale_and_outline() -> None:
+    rows = a2.scale([[5] * 8 for _ in range(8)])
+    assert (len(rows), len(rows[0])) == (9, 9)
+    out = a2.outline([[5]])
+    assert out == [[0, 1, 0], [1, 5, 1], [0, 1, 0]]
+
+
+def test_edits_move_the_corner_with_the_picture() -> None:
+    rows = [[2, 3], [4, 5], [6, 7]]
+    assert a2.edit(-1, -3, rows, "h") == (-1, -3, [[3, 2], [5, 4], [7, 6]])
+    assert a2.edit(0, -3, rows, "v")[2] == [[6, 7], [4, 5], [2, 3]]
+    assert a2.edit(0, -3, rows, "r")[2] == [[6, 4, 2], [7, 5, 3]]
+    x, y, bent = a2.edit(0, -3, rows, "s1")
+    assert (x, y, bent) == (0, -2, [[2, 3], [4, 5]])  # the feet stay at 0
+    with pytest.raises(ValueError):
+        a2.edit(0, 0, rows, "z")
+
+
+def test_cells_rebuild_the_picture_with_the_fewest_tiles() -> None:
+    rows = [[0] * 20 for _ in range(20)]
+    for y in range(3, 19):
+        for x in range(2, 18):
+            rows[y][x] = 1 + (x + y) % 15
+    cells = a2.cells(-10, -20, rows)
+    assert [(x, y) for x, y, _ in cells] == [(-8, -17)]
+    tile = cells[0][2]
+    assert tile[0] >> 4 == rows[3][2] and tile[127] & 15 == rows[18][17]
+    assert a2.cells(0, 0, [[0]]) == []
+
+
+def test_the_manifest_covers_each_frame_once() -> None:
+    new = m.mapping()
+    with (m.HERE / "manifest.tsv").open() as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    assert [int(r["stock_entry"], 16) for r in rows] == sorted(new)
+    assert len(rows) == 327
+    for r in rows:
+        frame, ops = new[int(r["stock_entry"], 16)]
+        assert (r["kind"], r["edit"]) == (m.kind(frame, ops), ops)
+    with pytest.raises(ValueError):
+        m.mapping("EB44=1\nEB44=2")
+
+
+def test_animations_follow_the_pointer_tables(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(m, "TABLES", ((0, "basic"), (8, "end")))
+    monkeypatch.setattr(m, "FRAME_BASE", 0x40)
+    z = bytearray(0x60)
+    struct.pack_into(">2I", z, 0, m.BASE + 0x10, m.BASE + 0x10)
+    struct.pack_into(">HHh", z, 0x10, 4, 0, 0)
+    struct.pack_into(">HHh", z, 0x1C, 0xFFF, 0x8000, 8)
+    assert m.animations(bytes(z), {0x40, 0x48}) == {
+        0x10: (["basic00", "basic01"], [0x40, 0x48])
+    }
+    with pytest.raises(ValueError):
+        m.animations(bytes(z), {0x40})

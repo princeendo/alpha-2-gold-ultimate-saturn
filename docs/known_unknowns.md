@@ -51,3 +51,4 @@
 | ART-011–012 (EXP-0081–0082) | Which anatomical cheek carries the scar across mirrored views? XE2 shows narrowed eyes, AE4 open eyes. Neither establishes the proposed closed-eye chair illustration. | Check an explicitly oriented character model before assigning a canonical side. |
 | EXP-0108 | Can the score ranking after an Arcade clear show Classic Cammy, and the chosen colour? It shows the first Cammy in blue, on 0.4.0 and 0.7.0. | Trace where the ranking takes its figure and colours, if Colin wants it changed. |
 | EXP-0124 | Should a cleared Dramatic Battle course show the credits? Our hook on the clear's fade step skips them, after the ending. Seen with Ryu. | If Colin wants them, limit the hook to the clears without an ending, and watch the credits, ranking and title. |
+| LIN-001 (EXP-0127) | Which guest on Ken's stage is Linn Kurosawa: frames `23`–`2D` or `2E`–`36` of `ST01.Z`? | The artbook's list of guests, or Colin. |

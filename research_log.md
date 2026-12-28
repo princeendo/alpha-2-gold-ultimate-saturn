@@ -4583,3 +4583,11 @@ over pad 2's, and its first long says what is plugged in. Only the buttons are c
 Colin confirms what was open but the salute, which they have not met. The runs on 0.7.7 did show
 its wrong colours and the stop, twice each, and the fixed build neither, so they are closed on
 that ([EXP-0137](research/experiments/EXP-0137/README.md)).
+
+## 2026-12-28 — Linn Kurosawa's art and sounds (LIN-001)
+
+The arcade set has a match for every frame of Chun-Li's file, so the plan's 50 or so new
+drawings are not needed to start ([EXP-0127](research/experiments/EXP-0127/README.md)). Two of
+the plan's facts were wrong: the four "hit box tables" are tables of animations, and the sound
+driver's first write of a start address has an old bank. Open: which guest on Ken's stage is
+Linn.

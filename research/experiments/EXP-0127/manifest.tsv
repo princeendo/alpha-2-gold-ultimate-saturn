@@ -1,0 +1,328 @@
+stock_entry	stock_cells	used_by	kind	avsp_frame	edit	cells
+0EB44	23	basic00 basic0A basic0B basic0C basic11 basic22 basic31 basic32 basic33 basic34 basic35 basic36 basic37 basic38 basic39 basic3A basic3B basic3C basic3D attack36 attack37 attack38 attack39 attack3A attack3B attack3C attack3D attack3E attack3F attack4F hurt23 hurt24 hurt25 hurt26 hurt27 hurt28 hurt29 hurt2A hurt2B hurt2C hurt2D hurt2E hurt2F held23 held24 held25 held26 held27 held28 held29 held2A held2B held2C held2D held2E held2F basic3F attack00 attack01 attack02 attack03 attack04 attack05 attack18 attack1A attack1E attack1F attack20 attack22 attack24 attack26 attack27 attack28 attack29 attack2A attack2B attack2C attack2D attack2E attack2F attack31 attack33 attack35 attack41 attack43 attack45 attack46 attack47 attack48 attack49 attack4A attack4B attack50 attack51 attack52 attack54 attack56 attack58 attack5B attack5D attack5F	avsp_frame	16F0F4		22
+0EB50	23	basic00	avsp_edit	16F0F4	s1	22
+0EB70	23	basic00	avsp_edit	16F0F4	s2	22
+0EB84	23	basic04 basic05 basic06 basic07 basic10 basic11 attack30 attack31 attack32 attack33 attack34 attack35 attack4C attack4D attack4E attack53 attack54 attack55 attack56 attack57 attack58 attack5B attack5D attack5F hurt19 held19	avsp_frame	16F228		19
+0EB9C	21	basic04 basic05 basic07 basic08 attack1E	avsp_frame	16F21A		18
+0EBB0	20	basic01 basic04 basic07 basic08 basic09 basic0D basic0E basic0F attack06 attack07 attack08 attack09 attack0A attack0B attack53	avsp_frame	16F240		18
+0EBC4	23	basic02	avsp_frame	16F102		22
+0EBD0	20	basic02	avsp_frame	16F110		21
+0EBE0	21	basic02	avsp_frame	16F128		20
+0EBF0	20	basic02	avsp_frame	16F136		20
+0EC00	21	basic02	avsp_frame	16F14E		20
+0EC10	22	basic02	avsp_frame	16F166		21
+0EC20	23	basic02	avsp_frame	16F184		21
+0EC34	25	basic03	avsp_frame	16F19C		21
+0EC44	23	basic03	avsp_frame	16F1B4		21
+0EC58	23	basic03	avsp_frame	16F1CC		20
+0EC74	21	basic03	avsp_frame	16F1E4		20
+0EC88	21	basic03	avsp_frame	16F1FC		21
+0EC9C	22	basic03	avsp_frame	16F102		22
+0ECB8	23	basic03	avsp_frame	16F110		21
+0ECD4	20	basic0A attack20 attack27 attack28 attack29 attack2A attack2B attack2C attack46 attack47 attack48	avsp_frame	170CF6		20
+0ECE0	21	basic0A basic0B basic22 basic2A basic2B attack20 attack27 attack28 attack29 attack2A attack2B attack2C attack46 attack47 attack48	avsp_frame	16FFEA		22
+0ECEC	23	basic0A basic0B basic0C basic22 basic23 basic27 basic24 basic3E basic25 basic26 basic2A basic2B	avsp_frame	16F0F4		22
+0ECF8	19	basic0D	avsp_frame	17105E		17
+0ED08	20	basic0D basic0E attack57	avsp_frame	17105E		17
+0ED18	22	basic0D basic0E basic0F attack55	avsp_frame	16F21A		18
+0ED28	18	basic12 basic13 basic14 basic1D hurt12 held12 basic21 attack0C attack0D attack0E attack0F attack10 attack11 attack12 attack13 attack14 attack15 attack16 attack17 attack19 attack1B attack1C attack1D attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57 hurt18 held18	avsp_frame	16F2DC		24
+0ED34	16	basic12 basic1D hurt12 held12 attack0C attack0D attack0E attack10 attack11 attack12 attack13 attack14 attack15 attack16 attack17 attack1C attack1D	avsp_frame	16F2BE		22
+0ED40	15	basic12 attack0C attack0D attack0E attack11 attack12 attack13 attack14 attack15 attack16 attack1C attack1D	avsp_frame	16F2A6		19
+0ED4C	13	basic12 attack0C attack0D attack0E attack11 attack12 attack13 attack14 attack15 attack16 attack1C attack1D	avsp_frame	16F28E		20
+0ED58	21	basic13 basic14 attack1B attack27 attack29 attack2B attack46 attack47 attack48 hurt18 held18	avsp_frame	16F486		23
+0ED64	22	basic13 basic14 attack1B attack27 attack29 attack2B attack46 attack47 attack48 hurt18 held18	avsp_frame	16F468		21
+0ED70	23	basic13 basic14 attack1B hurt18 held18	avsp_frame	16F44A		22
+0ED7C	20	basic13 basic14 hurt18 held18	avsp_frame	16F42C		20
+0ED88	22	basic13 basic14 hurt18 held18	avsp_frame	16F408		18
+0ED94	21	basic13 basic14 hurt18 held18	avsp_frame	16F3F0		19
+0EDA4	18	basic13 basic14 hurt18 held18	avsp_frame	16F3CC		23
+0EDB4	22	basic15 hurt0A held0A basic17 hurt0C held0C	avsp_frame	1700D4		20
+0EDC0	21	basic15 hurt0A held0A basic16 hurt0B held0B basic17 hurt0C held0C	avsp_frame	1700EC		20
+0EDCC	22	basic18 hurt0D held0D basic1A hurt0F held0F	avsp_edit	1700D4	s14	17
+0EDD8	23	basic18 hurt0D held0D basic19 hurt0E held0E basic1A hurt0F held0F	avsp_edit	1700EC	s14	17
+0EDE4	20	basic1B hurt10 held10 basic1D hurt12 held12	avsp_frame	16F28E		20
+0EDF0	17	basic1B hurt10 held10 basic1C hurt11 held11 basic1D hurt12 held12	avsp_frame	16F2A6		19
+0EDFC	20	basic23 basic27 basic24 basic3E basic25 basic26	avsp_frame	16FFEA		22
+0EE2C	20	basic23 basic27 basic2D	avsp_frame	16FFF8		22
+0EE5C	20	basic23 basic27 basic2D	avsp_frame	170006		21
+0EE84	22	basic23 basic27 basic2D	avsp_frame	170014		23
+0EEC4	22	basic24 basic3E basic2E	avsp_frame	16FFC4		22
+0EEF8	28	basic24 basic3E	avsp_frame	16F258		20
+0EF38	24	basic24 basic3E	avsp_frame	16F270		20
+0EF70	22	basic24 basic3E	avsp_frame	16F28E		20
+0EFA8	22	basic24 basic3E basic2E	avsp_frame	170006		21
+0EFE8	22	basic24 basic3E basic2E	avsp_frame	16FFF8		22
+0F020	23	basic24 basic3E basic2E	avsp_frame	170014		23
+0F058	18	basic26 attack20	avsp_frame	16FFC4		22
+0F064	20	basic26 attack20	avsp_frame	16FFD2		23
+0F074	20	basic26 attack20	avsp_frame	16FFD2		23
+0F0A0	18	basic25	avsp_frame	17013A		14
+0F0AC	21	basic25	avsp_frame	17016A		20
+0F0B8	20	basic25	avsp_frame	17016A		20
+0F0C4	20	basic25	avsp_frame	17016A		20
+0F0D8	19	basic22	avsp_frame	16FC90		21
+0F0E4	17	basic22	avsp_frame	16FC90		21
+0F110	19	basic22	avsp_frame	16FCC0		24
+0F140	17	basic22	avsp_frame	16FCDE		23
+0F154	17	basic22 basic2A	avsp_frame	16FCDE		23
+0F170	24	hurt00 held00 hurt01 held01 hurt02 held02 hurt03 held03	avsp_frame	16F4F4		24
+0F17C	23	hurt00 held00 hurt01 held01 hurt02 held02	avsp_frame	16F512		25
+0F198	22	hurt00 held00 hurt02 held02 hurt03 held03	avsp_frame	16F512		25
+0F1AC	22	hurt00 held00 hurt03 held03 hurt22 held22	avsp_frame	16F52A		24
+0F1C0	24	hurt00 held00	avsp_frame	16FF16		20
+0F1F8	23	hurt00 held00	avsp_frame	16FF16		20
+0F230	22	hurt00 held00	avsp_frame	16F34E		21
+0F268	22	hurt00 held00	avsp_frame	16FF34		21
+0F2A0	21	hurt00 held00 hurt04 held04 hurt05 held05 hurt06 held06	avsp_frame	16F548		22
+0F2AC	21	hurt00 held00 hurt04 held04 hurt05 held05	avsp_frame	16F548		22
+0F2B8	19	hurt00 held00 hurt05 held05 hurt06 held06	avsp_frame	16F556		19
+0F2C4	18	hurt00 held00 hurt06 held06 hurt22 held22	avsp_frame	16F564		19
+0F2D0	21	hurt00 held00	avsp_frame	16FF16		20
+0F308	21	hurt00 held00	avsp_frame	16F8D0		27
+0F340	19	hurt00 held00	avsp_frame	16F594		21
+0F370	18	hurt00 held00 hurt20 held20	avsp_frame	16F594		21
+0F3A0	21	hurt07 held07 hurt08 held08 hurt09 held09	avsp_frame	17009E		19
+0F3B0	24	hurt07 held07 hurt08 held08	avsp_frame	170086		20
+0F3DC	24	hurt08 held08 hurt09 held09	avsp_frame	17006E		20
+0F410	21	hurt09 held09	avsp_frame	17006E		20
+0F428	21	unused	avsp_frame	16FF16		20
+0F460	24	unused	avsp_frame	16FF16		20
+0F498	24	unused	avsp_frame	16FF34		21
+0F4D0	21	unused	avsp_frame	16FF34		21
+0F508	14	hurt00 held00 hurt17 held17	avsp_frame	16F57C		20
+0F514	17	hurt00 held00 hurt17 held17	avsp_frame	16F3F0		19
+0F520	22	hurt00 held00 hurt17 held17	avsp_frame	16F594		21
+0F52C	19	hurt00 held00 hurt15 hurt1D held15 held1D	avsp_frame	16F5B8		17
+0F538	17	hurt00 held00 hurt16 hurt1B held16 held1B hurt19 held19	avsp_frame	16F5D0		16
+0F544	14	hurt00 held00	avsp_frame	16F34E		21
+0F56C	17	hurt00 held00	avsp_frame	16F38A		18
+0F59C	21	hurt00 held00	avsp_frame	16F468		21
+0F5D4	19	hurt00 held00	avsp_frame	16F650		22
+0F604	17	hurt00 held00	avsp_frame	16F668		15
+0F634	18	hurt19 held19	avsp_frame	16F5E8		15
+0F640	21	hurt19 held19	avsp_frame	16F606		13
+0F654	11	basic1E basic1F basic20 hurt1E held1E hurt1F held1F	avsp_frame	16F4A4		14
+0F660	11	basic1E basic1F basic20 hurt1E held1E hurt1F held1F	avsp_edit	16F4A4	r	14
+0F66C	11	basic1E basic1F basic20 hurt1E held1E hurt1F held1F	avsp_edit	16F4A4	h,v	14
+0F68C	11	basic1E basic1F basic20 hurt1E held1E hurt1F held1F	avsp_edit	16F4A4	r,h,v	14
+0F6AC	18	hurt1A held1A	avsp_frame	1700B6		20
+0F6B8	22	hurt1A held1A	avsp_frame	1700D4		20
+0F6C4	21	hurt1A held1A	avsp_frame	1700EC		20
+0F6DC	23	hurt1A held1A	avsp_frame	1700D4		20
+0F6F0	19	hurt00 held00 hurt13 hurt1C hurt22 held13 held1C held22	avsp_frame	16F57C		20
+0F6FC	16	hurt00 held00 hurt13 hurt1C hurt21 held21 hurt22 held13 held1C held22	avsp_frame	16F3F0		19
+0F708	18	hurt00 held00 hurt14 held14	avsp_frame	16F594		21
+0F714	19	hurt00 held00	avsp_frame	16F614		22
+0F744	16	hurt00 held00	avsp_frame	16F62C		22
+0F76C	18	hurt00 held00	avsp_frame	16F650		22
+0F79C	19	hurt00 held00	avsp_frame	16F408		18
+0F7B8	16	hurt00 held00 hurt21 held21	avsp_frame	16F3F0		19
+0F7CC	18	hurt00 held00	avsp_frame	16F3CC		23
+0F7E8	23	attack00	avsp_frame	16F8EE		23
+0F7F4	27	attack00	avsp_frame	16F912		25
+0F810	25	attack00	avsp_frame	16F8EE		23
+0F824	24	attack01	avsp_frame	16F6C8		20
+0F840	23	attack01	avsp_frame	16F7EA		24
+0F854	21	attack02	avsp_frame	16F766		19
+0F864	23	attack02	avsp_frame	16F77E		22
+0F878	26	attack02	avsp_frame	16F79C		21
+0F88C	20	basic25 basic3F attack03 attack04 attack21 attack22 attack23 attack24 attack25 attack26 attack40 attack41 attack42 attack43 attack44 attack45 attack50 attack51 attack52	avsp_frame	17011C		20
+0F89C	19	basic25 basic3F attack03 attack04 attack21 attack22 attack23 attack24 attack25 attack26 attack40 attack41 attack42 attack43 attack44 attack45 attack50 attack51 attack52	avsp_frame	17013A		14
+0F8A8	25	basic25 basic3F attack03 attack50 attack51 attack52	avsp_frame	17016A		20
+0F8BC	24	basic25 attack04	avsp_frame	170152		19
+0F8C8	20	basic3F attack05 attack50 attack51 attack52	avsp_frame	16FA8C		18
+0F8D4	20	basic3F attack05 attack50 attack51 attack52	avsp_frame	16FACA		18
+0F8E4	18	basic3F attack05 attack50 attack51 attack52	avsp_frame	16FACA		18
+0F8F4	21	attack05	avsp_frame	16FAE2		20
+0F900	26	attack05	avsp_frame	16FAE2		20
+0F914	21	attack05	avsp_frame	16FAFA		19
+0F930	21	attack05	avsp_frame	16FAFA		19
+0F950	21	attack05	avsp_frame	16FB12		18
+0F974	20	attack05	avsp_frame	16FAB2		19
+0F984	20	attack06	avsp_frame	16F21A		18
+0F990	23	attack06	avsp_frame	17037A		26
+0F99C	27	attack06	avsp_frame	170344		27
+0F9B0	20	attack07	avsp_frame	16FA0E		21
+0F9C0	21	attack07	avsp_frame	16FA26		20
+0F9D0	25	attack07	avsp_frame	16FA74		23
+0F9E0	22	attack08	avsp_frame	16F6B0		20
+0FA04	21	attack08	avsp_frame	16F6C8		20
+0FA28	24	attack08	avsp_frame	16F6D6		24
+0FA4C	17	attack09 attack0A	avsp_frame	1701DC		19
+0FA58	16	attack09	avsp_frame	170200		18
+0FA64	18	attack09	avsp_frame	170218		23
+0FA70	17	attack0A	avsp_frame	1701C4		18
+0FAA0	13	attack0A	avsp_frame	170200		18
+0FAAC	22	attack0A	avsp_frame	170218		23
+0FAB8	12	attack0A	avsp_frame	170230		18
+0FAC4	17	attack0B	avsp_frame	170230		18
+0FAD0	19	attack0B	avsp_frame	1701DC		19
+0FADC	21	attack0B	avsp_frame	16FC0C		23
+0FAE8	14	attack0C attack12	avsp_frame	16FBE0		17
+0FAF4	17	attack0C attack11 attack12	avsp_frame	16FBE0		17
+0FB00	20	attack0C attack12	avsp_frame	16FBEE		19
+0FB0C	18	attack0D attack0E attack13 attack14	avsp_frame	17025A		25
+0FB20	19	basic2F attack0D attack0E attack13 attack14	avsp_frame	170278		26
+0FB34	22	attack0D attack0E attack13 attack14	avsp_frame	170296		22
+0FB44	16	attack15 attack16	avsp_frame	16FC60		17
+0FB50	17	attack15 attack16	avsp_frame	16FC78		21
+0FB5C	24	attack15 attack16	avsp_frame	16FC42		22
+0FB68	18	attack11	avsp_frame	16FC60		17
+0FB74	24	attack11	avsp_frame	16FC78		21
+0FB80	24	attack11	avsp_frame	16FC24		23
+0FB8C	17	attack0F attack10 attack17	avsp_frame	16FC60		17
+0FB98	25	attack0F attack17	avsp_frame	16FC78		21
+0FBA4	20	attack0F attack17	avsp_frame	16FC42		22
+0FBB0	23	attack10 attack17	avsp_frame	16FC78		21
+0FBC4	21	attack10 attack17	avsp_frame	16FC24		23
+0FBD8	23	attack18 attack19	avsp_frame	1702B4		24
+0FBE4	25	attack18 attack19 attack1A	avsp_frame	1702D8		25
+0FBF8	21	attack18 attack19 attack1A	avsp_frame	170344		27
+0FC04	25	attack18 attack19 attack1A	avsp_frame	17037A		26
+0FC10	27	basic3F attack21 attack23 attack25 attack40 attack42 attack44 attack50 attack51 attack52	avsp_frame	16F730		19
+0FC38	19	basic3F attack21 attack23 attack25 attack40 attack42 attack44 attack50 attack51 attack52	avsp_frame	16F748		23
+0FC64	26	basic3F attack21 attack23 attack25 attack40 attack42 attack44 attack50 attack51 attack52	avsp_frame	16F766		19
+0FC90	20	basic25 basic3F attack21 attack23 attack25 attack40 attack42 attack44 attack50 attack51 attack52	avsp_frame	16F77E		22
+0FCB8	26	basic3F attack21 attack23 attack25 attack40 attack42 attack44 attack50 attack51 attack52	avsp_frame	16F79C		21
+0FCC4	27	basic3F attack21 attack23 attack25 attack40 attack42 attack44 attack50 attack51 attack52	avsp_frame	16F7BA		18
+0FCF8	22	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F808		16
+0FD08	18	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F816		20
+0FD14	22	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F82E		21
+0FD20	23	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F84C		23
+0FD38	23	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F864		23
+0FD44	21	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F882		21
+0FD50	16	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F89A		21
+0FD5C	26	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F8B2		26
+0FD74	25	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F8B2		26
+0FD88	21	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F8D0		27
+0FD94	20	attack30 attack32 attack34 attack4C attack4D attack4E attack53 attack55 attack57	avsp_frame	16F38A		18
+0FDA8	23	attack27 attack29 attack2B attack46 attack47 attack48	avsp_frame	170194		18
+0FDB4	21	attack27 attack29 attack2B attack46 attack47 attack48	avsp_frame	1701AC		23
+0FDC0	19	attack27 attack29 attack2B attack46 attack47 attack48	avsp_frame	1701C4		18
+0FDCC	20	attack27 attack29 attack2B attack46 attack47 attack48	avsp_frame	1701DC		19
+0FDE0	24	attack27 attack29 attack2B attack46 attack47 attack48	avsp_frame	170248		19
+0FDEC	25	attack27 attack29 attack2B attack46 attack47 attack48	avsp_frame	170230		18
+0FDF8	22	attack27 attack29 attack2B attack46 attack47 attack48	avsp_frame	170218		23
+0FE0C	21	attack28 attack2A attack2C	avsp_frame	170218		23
+0FE18	19	attack27 attack28 attack29 attack2A attack2B attack2C attack46 attack47 attack48	avsp_frame	170200		18
+0FE24	21	attack27 attack28 attack29 attack2A attack2B attack2C attack46 attack47 attack48	avsp_frame	1701EE		16
+0FE30	18	attack27 attack28 attack29 attack2A attack2B attack2C attack46 attack47 attack48	avsp_frame	1701EE		16
+0FE3C	24	attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	16FFC4		22
+0FE48	19	attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	170CDA		22
+0FE54	19	attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	170C12		24
+0FE60	18	attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	170B5E		26
+0FE6C	17	attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	170B5E		26
+0FE78	24	attack1F attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	170B82		25
+0FE84	21	attack1F attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	170BA6		25
+0FE90	25	attack1F attack2D attack2E attack2F attack49 attack4A attack4B	avsp_frame	170C12		24
+0FEAC	20	attack1C attack1D	avsp_frame	16FC78		21
+0FEB8	22	attack1B	avsp_frame	16F42C		20
+0FEC8	23	attack1B	avsp_frame	16F408		18
+0FEE0	21	attack1B	avsp_frame	16FF52		25
+0FEF4	19	attack1B	avsp_frame	16FF8E		20
+0FF00	10	basic30	avsp_frame	16F4A4		14
+0FF0C	24	attack59	avsp_frame	16FFC4		22
+0FF18	24	attack59	avsp_frame	170A4A		24
+0FF24	19	attack59	avsp_frame	1709F2		26
+0FF30	19	attack59	avsp_frame	170A6E		28
+0FF3C	18	attack1F attack59	avsp_frame	170AF2		26
+0FF50	20	attack1F attack59	avsp_frame	170B5E		26
+0FF64	25	attack1F attack59	avsp_frame	170B82		25
+0FF88	26	attack5A attack5B attack5C attack5D attack5E attack5F	avsp_frame	170B82		25
+0FF94	22	attack5B attack5D attack5F	avsp_frame	170BA6		25
+0FFAC	18	attack1E attack1F	avsp_frame	1700EC		20
+0FFB8	25	attack1E	avsp_frame	1701DC		19
+0FFC4	13	attack1E	avsp_frame	170200		18
+0FFD0	22	attack1E	avsp_frame	16FC0C		23
+0FFDC	12	attack1E	avsp_frame	170230		18
+0FFE8	21	basic28 basic29 basic2C	avsp_frame	16FCFC		21
+0FFF4	23	basic29	avsp_frame	16FDBA		22
+10000	23	basic29	avsp_frame	16FDCC		21
+10014	23	basic28 basic29 basic2C	avsp_frame	16FD0A		21
+10028	23	basic28 basic2C	avsp_frame	16FD3A		21
+1003C	23	basic28 basic2C	avsp_frame	16FD52		21
+10050	6	shot26	empty			0
+1005C	7	shot27	empty			0
+10068	15	shot16	empty			0
+1007C	11	shot17	empty			0
+10088	12	shot18	empty			0
+10094	7	shot19	empty			0
+100A0	10	shot1A	empty			0
+100B0	8	shot1B	empty			0
+100BC	11	shot1C	empty			0
+100C8	10	shot1D	empty			0
+100DC	11	shot1E	empty			0
+100E8	9	shot1F	empty			0
+100F4	6	shot20	empty			0
+10100	4	shot21	empty			0
+1010C	13	shot22	empty			0
+10118	10	shot23	empty			0
+1012C	3	shot24	empty			0
+10138	5	shot25	empty			0
+1014C	16	shot28	empty			0
+10158	8	shot00 shot01 shot02	avsp_frame	087274		7
+10164	8	shot00 shot01 shot02	avsp_frame	087282		7
+10170	8	shot00 shot01 shot02	avsp_frame	087274		7
+1017C	8	shot00 shot01 shot02	avsp_frame	087282		7
+10188	8	shot00 shot01 shot02	avsp_frame	087274		7
+10194	8	shot00 shot01 shot02	avsp_frame	087282		7
+101A0	8	shot00 shot01 shot02	avsp_frame	087274		7
+101AC	8	shot00 shot01 shot02	avsp_frame	087282		7
+101B8	8	shot00 shot01 shot02	avsp_frame	087274		7
+101C4	8	shot00 shot01 shot02	avsp_frame	087282		7
+101D0	6	shot03	avsp_frame	093430		9
+101DC	9	shot03	avsp_frame	09343E		13
+101E8	11	shot03	avsp_frame	09344C		16
+101FC	16	shot03	avsp_frame	09345A		13
+1020C	16	shot03	avsp_frame	093472		5
+10218	16	shot03	avsp_frame	093472		5
+10224	8	shot04 shot05 shot06	avsp_frame	03026C		1
+10230	8	shot04 shot05 shot06	avsp_frame	03026C		1
+1023C	8	shot04 shot05 shot06	avsp_frame	03026C		1
+10248	8	shot04 shot05 shot06	avsp_frame	03026C		1
+10254	7	shot04 shot05 shot06	avsp_frame	03026C		1
+10260	9	shot04 shot05 shot06	avsp_frame	03026C		1
+1026C	8	shot04 shot05 shot06	avsp_frame	03026C		1
+10280	8	shot04 shot05 shot06	avsp_frame	03026C		1
+1028C	8	shot04 shot05 shot06	avsp_frame	03026C		1
+102A4	10	shot04 shot05 shot06	avsp_frame	03026C		1
+102B0	6	shot07	avsp_frame	093430		9
+102BC	9	shot07	avsp_frame	09343E		13
+102C8	12	shot07	avsp_frame	09344C		16
+102D4	15	shot07	avsp_frame	09345A		13
+102E8	15	shot07	avsp_frame	093472		5
+102F4	13	shot07	avsp_frame	093472		5
+10300	1	shot09	avsp_frame	09D28C		7
+1030C	2	shot0A	avsp_frame	09D29A		3
+10318	7	shot0B	avsp_frame	09D2A8		5
+10324	7	shot0C	avsp_frame	09D2B6		3
+10330	6	shot0D	avsp_frame	09D28C		7
+10344	4	shot0E	avsp_frame	09D29A		3
+10350	5	shot0F	avsp_frame	09D2A8		5
+10360	9	shot10	avsp_frame	09D2B6		3
+1036C	7	shot11 shot12	avsp_frame	09D28C		7
+10378	8	shot11 shot13	avsp_frame	09D29A		3
+10384	7	shot14	avsp_frame	09D2A8		5
+10390	7	shot15	avsp_frame	09D2B6		3
+1039C	26	shot2A shot2B shot2C shot2D shot2E	avsp_frame	08724A		15
+103A8	25	shot2A shot2B shot2C shot2D shot2E	avsp_frame	0934F0		9
+103CC	18	shot2A	avsp_frame	08724A		15
+103E0	18	shot2A	avsp_frame	0934FE		13
+103EC	18	shot2B	avsp_frame	08724A		15
+103F8	21	shot2B	avsp_frame	0934F0		9
+1040C	25	shot2B	avsp_frame	08724A		15
+10418	25	shot2C	avsp_frame	0934FE		13
+10424	27	shot2C	avsp_frame	08724A		15
+10440	11	shot2F	avsp_frame	093430		9
+1044C	13	shot30	avsp_frame	09343E		13
+1045C	16	shot31	avsp_frame	09344C		16
+10470	20	shot32	avsp_frame	09345A		13
+10490	25	shot33	avsp_frame	093472		5
+104B4	24	shot34	avsp_frame	093472		5
+104E4	20	shot35	avsp_frame	093472		5
+10510	18	shot2D shot2E	avsp_frame	08724A		15
+10538	18	shot2D shot2E	avsp_frame	0934FE		13
+10558	16	shot2D shot2E	avsp_frame	08724A		15
+10580	8	shot08 shot29	avsp_frame	0932A0		4
+1058C	8	shot08 shot29	avsp_frame	093368		3
+105A4	10	shot08 shot29	avsp_frame	0932A0		4

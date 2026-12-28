@@ -75,10 +75,10 @@ Verified from `SRC-001` Track 1 disassembly on 2026-12-27:
 | `+0x04` | `0x060A2E42` | `Z+0x00242` | Main fighter state machine |
 | `+0x08` | `0x060A3120` | `Z+0x00520` | Fighter sub-update / air or special hook (map in `LIN-002`) |
 | `+0x0C` | `0x060A2D7A` | `Z+0x0017A` | State helper (map in `LIN-002`) |
-| `+0x10` | `0x060AF768` | `Z+0x0CB68` | Hitbox / hurtbox / attack table 0 |
-| `+0x14` | `0x060AF868` | `Z+0x0CC68` | Hitbox / hurtbox / attack table 1 |
-| `+0x18` | `0x060AF9E8` | `Z+0x0CDE8` | Hitbox / hurtbox / attack table 2 |
-| `+0x1C` | `0x060AFAA8` | `Z+0x0CEA8` | Hitbox / hurtbox / attack table 3 |
+| `+0x10` | `0x060AF768` | `Z+0x0CB68` | Animation table: basic, 64 (`EXP-0127`) |
+| `+0x14` | `0x060AF868` | `Z+0x0CC68` | Animation table: attacks, 96 |
+| `+0x18` | `0x060AF9E8` | `Z+0x0CDE8` | Animation table: hurt, 48 |
+| `+0x1C` | `0x060AFAA8` | `Z+0x0CEA8` | Animation table: hurt, second case, 48 |
 | `+0x20` | `0x060A7484` | `Z+0x04884` | Shared handler / stub |
 | `+0x24` | `0x060A7618` | `Z+0x04A18` | **Throw-hold opponent offset table** (6 B per pose × opponent, [EXP-0121](../../../research/experiments/EXP-0121/README.md)) |
 | `+0x28` | `0x060A2D58` | `Z+0x00158` | State check helper |
