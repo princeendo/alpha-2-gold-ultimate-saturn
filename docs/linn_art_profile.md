@@ -2,6 +2,10 @@
 
 The quickest likeness test is to cover the ponytail. The short fringe, high cheek and close-set brow and lid should still identify Linn. Uncover the hair and the amber fastening should be visible above the ear. At sprite size the single blue shoulder shell and orange trousers take over.
 
+## Selected likeness
+
+Use ART-023 F for the shape of the jaw, spacing of the eyes, amber tie, single chestnut ponytail, lean arms and dark blue fingerless gloves. Follow the stock stills for pixel treatment. Let expression, gesture and lighting change with the story. At the pool retain the likeness and follow the yacht costume.
+
 ## How to draw her consistently
 
 **Face.** Follow the AvP select portrait. A broad forehead narrows at the temples. Keep the near cheek full above a short, tapered jaw. The upper lid is dark and nearly straight, with the brow angled down toward the nose. Leave a thin light wedge between them. Group the brown iris against the lid. Use a small wedge of warm shadow beneath the nose and one short stroke for the mouth. Keep the small visible ear and bare cheek. Leave out Cammy's scar and Chun-Li's hair ornaments.
@@ -45,8 +49,8 @@ The [four prompts](linn_ending_prompts.md) use the following local files. Each n
 | File stem | Original and region in native pixels (x, y, width, height) |
 | --- | --- |
 | face · intro | [EXP-0127](../research/experiments/EXP-0127/README.md) boot captures 1900 (15,158,95,52) and 1300 (220,76,104,100) |
-| uniform · blade | SRC-007 decoded frames 16F0F4 (44,32,72,96 on sheet 00) and 16F6D6 (1440,768,160,84 on sheet 00) |
-| lab · dawn · guests · turn | Full Gold stills 0A-M. Bison-02, 03-Charlie-01, 01-Ken-05 and 04-Chun-Li-02 |
+| uniform · blade (study only) | SRC-007 decoded frames 16F0F4 (44,32,72,96 on sheet 00) and 16F6D6 (1440,768,160,84 on sheet 00) |
+| lab · dawn · guests · turn (study only) | Full Gold stills 0A-M. Bison-02, 03-Charlie-01, 01-Ken-05 and 04-Chun-Li-02 |
 | pool | EXP-0100 kens2 (105,142,150,60) |
 
-Run `bash tools/linn_references.sh` on macOS from the project root with the local evidence, Gold stills, AvP set and FFmpeg available. The script decodes the ROM again and extracts 4× nearest-neighbour PNGs into `build/linn-shore-leave/`. The source colours are preserved. Apply the Gold grid to new illustrations only.
+Run `bash tools/linn_references.sh` on macOS from the project root with the local ART-023 impact files, evidence, Gold stills, AvP set and FFmpeg available. The script decodes the ROM again and extracts 4× nearest-neighbour PNGs into `build/linn-shore-leave-F/`. The F reference uses the RGB444 proof enlarged 4×. Folder 02 preserves the original ART-023 inputs in A, C, D, lab, AvP order. Its lab and identity sheets retain their original scales.

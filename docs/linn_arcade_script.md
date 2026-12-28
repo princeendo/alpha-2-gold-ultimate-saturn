@@ -56,11 +56,9 @@ Use the [stock Gold ending profile](ending_art_profile.md) throughout. Compose a
 | E03 | Linn | You can copy the body... |
 | E04 | Linn | But you can't manufacture / a warrior's soul. |
 
-**Picture.** Catch the instant after one draw cut. Linn's face is steady in the upper left. The blade leads down to the right through the red stripe. The upper half of the console slides sideways, splitting the last silhouette. A few white-hot sparks cross her cheek. Keep the ring behind her intact and dark. She has erased the plans and risked her ride home.
+**Selected picture F.** Looking up from inside the computer, Linn shouts and drives the katana down with both hands. Sparks jump at lower left and the striped vent cover flies to the right. Show that vent intact in picture 1. The gate is outside this shot. Picture 3 reveals that it survived.
 
-1. [Linn's poses](../build/EXP-0132/poses.png) for grip, blade length, shoulder and ponytail movement. The [archived AvP flyer biography](https://scrollboss.illmosis.net/sfile.php?char=alienvspredator-capcom_kurosawa) connects the sword to her soul.
-2. [Chun-Li 02](../build/endings/stills/04-Chun-Li-02.png) for the turn through the shoulders and strong facial silhouette.
-3. [Charlie 02](../build/endings/stills/03-Charlie-02.png) for a small, bright impact against warm shadow. Match the console to picture 1.
+See the [selected prompt and references](linn_ending_prompts.md#02--the-soul-of-a-warrior). The [AvP flyer biography](https://scrollboss.illmosis.net/sfile.php?char=alienvspredator-capcom_kurosawa) connects the sword to her soul.
 
 ### 3 · Three weeks
 

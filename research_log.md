@@ -4683,3 +4683,9 @@ Verified local `build/linn-impact-{prompts,full}.zip` archives. Compared four
 detail at rest and both peaks in a 60 fps mock-up. Clamped RGB sums to 255
 after an initial overflow. See the local README for timing and crop.
 The full-panel comparisons are stills. No hardware or emulator claim.
+
+## 2026-12-28 — Selected F and updated Shore Leave prompts (ART-024)
+
+Colin selected ART-023 F. Preserved the original and used its 4× proof for
+01, 03 and 04. Verified the original F prompt and five numbered inputs byte
+for byte. Rebuilt with `bash tools/linn_references.sh`. No dialogue or game change.
