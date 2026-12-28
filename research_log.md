@@ -4697,3 +4697,10 @@ and five ordered inputs unchanged. Verified both local linn-panel1 ZIPs.
 Area-resized 192 × 112 previews and undithered RGB444 proofs are separate.
 A–D proofs have 45/53/46/49 colours. D keeps the gate and vent clear.
 Check shoulder side and hilt placement before selection. No game change.
+
+## 2026-12-28 — Linn panel 01D revisions (ART-026)
+
+Two ImageGen passes. D1 replaces duplicate silhouettes with side, front and
+internal scan views. D2 restores some of Bison's scale while keeping the
+bruise and scuffs. Compared ART-025 style native proofs and verified local
+linn-01D-prompts.zip and linn-01D-full.zip. No approval or game change.
