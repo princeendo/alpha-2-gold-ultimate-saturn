@@ -772,7 +772,11 @@ def main() -> None:
     dramatic = (*CAMMY_ENDING, "course", "talk")
     parser.add_argument("--dramatic", choices=dramatic, default="off")
     parser.add_argument("--cammy-wav", type=Path, default=None)
+    parser.add_argument("--linn", choices=("on", "off"), default="off")  # EXP-0129
+    parser.add_argument("--avsp-rom", type=Path, default=None)
     args = parser.parse_args()
+    if args.linn == "on" and args.avsp_rom is None:
+        parser.error("--linn on needs --avsp-rom")
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
     portrait_flag = "--portrait-beret" if args.portrait_beret else "--select-cue"
     figure_flag = "--figure-colours" if args.figure_colours else "--select-cue"
@@ -809,6 +813,8 @@ def main() -> None:
     extra = ("OMAKE.Z",) if args.gallery else ()
     if args.branding == "ultimate":
         extra += ("OPENING.Z", "OPENING.BIN", "NOWLOAD.DOT", "NOWLOAD.MAP")
+    if args.linn == "on":
+        extra += ("PL040.Z", "PL041.Z")
     files = reader.disc_files(args.catalog, (*WANTED, *extra))
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
@@ -952,6 +958,11 @@ def main() -> None:
         merged[gallery.VIEWER] = gallery.patch_viewer(files[gallery.VIEWER])
         additions.append((gallery.FIRST, data[: gallery.SIZE], gallery.TEMPLATE))
         additions.append((gallery.ALL, data, gallery.TEMPLATE))
+
+    if args.linn == "on":
+        hers = import_module("research.experiments.EXP-0129.install")
+        merged[PROGRAM], data = hers.build(files | merged | grown, args.avsp_rom)
+        additions.append((hers.NAME, data, hers.TEMPLATE))
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

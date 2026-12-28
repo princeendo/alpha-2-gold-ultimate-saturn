@@ -1,0 +1,36 @@
+path	bytes	sha256
+local/evidence/EXP-0129/c1/both.mc0	2406084	217e80389e8df0d445d9b526867a90c30f3e11da9dbcce65430c0c5c06444cfc
+local/evidence/EXP-0129/c1/both.png	24090	4e6880f229a8399262b38410d58dd43171a6e96c0c363f3b298a3b705cabe84c
+local/evidence/EXP-0129/b1/fight.mc0	2553103	1438180e6b0ee33bd760f766c05fbe0848f9f67e4a401c84e1695a8d173c92dd
+local/evidence/EXP-0129/b1/f0.png	26183	5c2c9634352263198e76e2806c0feedfb468f65f6c6a82a033c08ace0b80978a
+local/evidence/EXP-0129/e-again/sel.png	13423	ccd19bd6d0e15ac8a0f216f48e1ab544cbbf56ce59d5810260ed154d27291965
+local/evidence/EXP-0129/e-again/mixed.png	24079	528da0fb70794d4d1be0e7ea161ff9d0112a15c51caab5ffa8f3f051dcfb546e
+local/evidence/EXP-0129/c1/mednafen.log	6888	25d625167e911d6418cd73bdc95c9319d97740d7ac89e038441c146095f84bee
+local/evidence/EXP-0129/b1/mednafen.log	5831	0938eb7062ec15ccfc0554f82533fd4d645fbdf287f57d01ff99751c9e086b8f
+local/evidence/EXP-0129/d-none/mednafen.log	6469	62d89d01af5759ff0f79e1b53d0f172cd291e09a056b3b8e010f6c401d7ffbec
+local/evidence/EXP-0129/d-1m/mednafen.log	6466	ea6ebef3369e902cda87fb2ee1a4bd5fd5376cb2effa51477835a420519f6b22
+local/evidence/EXP-0129/d-chun/mednafen.log	6482	c631381d59c169a128d39be1fbd9452ab8ed528bccae9e93f8df1f4276abfdf3
+local/evidence/EXP-0129/d-rel/mednafen.log	6471	3973174c7696f222ebaf6bbd01a771727eb0bf34c1836af4638011c2c998ec69
+local/evidence/EXP-0129/e-linn/mednafen.log	9186	046dec4548e8f6f18ae7256944f2d37a3f64b46a03fbc238bf93b78fd9b82032
+local/evidence/EXP-0129/e-again/mednafen.log	9834	3a46052f34299d7fb07f5a672cb16a40387e790a1bc29f6ea17e546c6a4a20e0
+local/evidence/EXP-0129/sheets/again.txt	290	62db5d544c57b1aed7b967f2dd21e322712cde064311857a216ab4612556af2f
+local/evidence/EXP-0129/sheets/d-1m.png	573286	1c22032ed3f1e20ecb1ba7252582468e1547b5e2c347b7e8d32c1694253915a3
+local/evidence/EXP-0129/sheets/d-1m.trace	3649	d8ed107770161293edcfdd4768511882b8a1946a8a04b57a4895817707656dbf
+local/evidence/EXP-0129/sheets/d-chun.png	573286	1c22032ed3f1e20ecb1ba7252582468e1547b5e2c347b7e8d32c1694253915a3
+local/evidence/EXP-0129/sheets/d-chun.trace	3649	d8ed107770161293edcfdd4768511882b8a1946a8a04b57a4895817707656dbf
+local/evidence/EXP-0129/sheets/d-linn.trace	3649	8050f089fe98c1960a6cf76e8c3c9be67a77e5e96dbd8547978b58606fcf0391
+local/evidence/EXP-0129/sheets/d-none.png	573286	1c22032ed3f1e20ecb1ba7252582468e1547b5e2c347b7e8d32c1694253915a3
+local/evidence/EXP-0129/sheets/d-none.trace	3649	d8ed107770161293edcfdd4768511882b8a1946a8a04b57a4895817707656dbf
+local/evidence/EXP-0129/sheets/d-rel.png	573286	1c22032ed3f1e20ecb1ba7252582468e1547b5e2c347b7e8d32c1694253915a3
+local/evidence/EXP-0129/sheets/d-rel.trace	3649	d8ed107770161293edcfdd4768511882b8a1946a8a04b57a4895817707656dbf
+local/evidence/EXP-0129/sheets/s1.png	495450	4905b1969a1dddcf1e1fb1b5a6122801f95ea1738be43a382223ee103234d22d
+local/evidence/EXP-0129/sheets/spout.txt	92	2cec4b88acea8981f7da1079cf7e83b07cd8e603f50e83a502d33360bdc78ae3
+local/evidence/EXP-0129/sheets/t1.png	642113	aa5b15b67fdad6ac2e8f2e3bc702822f19595f0f35c2c43d27f1c35663f7a403
+local/evidence/EXP-0129/sheets/t2.png	233540	7cdf72cdf196570fb83a9465c103702c1c09a28c71d848e03434e83057fcb79e
+local/evidence/EXP-0129/sheets/t3.png	254190	5619b27226143f758adb128f0e569e5e3515506e581a1701155668be8b37e8b9
+local/evidence/EXP-0129/sheets/t4.png	289303	bc74ffad84504787b55c03bb51bda8d37ae95618bddb2c65680c3d112accb52f
+local/evidence/EXP-0129/sheets/t5.png	528806	2335a54051e40b31cc967df200f0c559bc1ddb40f395815433b9fdf86f4c6fff
+local/evidence/EXP-0129/sheets/t6.png	384391	e0efa7a39b77356869d1987915900f2b48047564e84ce96a7e1bdad4c91caf0f
+local/evidence/EXP-0129/sheets/t7.png	348028	85a95c83a3f42837a203ba1c55c7d0915b46787e1acea749245db29f65e6fde7
+build/EXP-0129/four/Street Fighter Collection (USA) (Disc 2) (Track 1).bin	492894528	3c3de3f4761fae460398f9efbae596415b5c28d6485dfa047c92cb4d49b045dd
+build/EXP-0129/off/Street Fighter Collection (USA) (Disc 2) (Track 1).bin	492339456	2797e917b5f1211177b2098599b789bcf10d0b4d35abc548909bfaba401348f5

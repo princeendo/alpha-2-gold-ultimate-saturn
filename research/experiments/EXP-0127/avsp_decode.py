@@ -294,9 +294,17 @@ def main() -> None:
             parts = assembly(rom, at)[0]
             x0, y0, rows = draw(parts, gfx)
             w.writerow(
-                [f"{at:06X}", rom[at + 1], len(parts), x0, y0, len(rows[0]), len(rows)]
-                + [" ".join(f"{p.code:04X}" for p in parts)]
-                + [" ".join(sorted({f"{p.attr & 31:02X}" for p in parts}))]
+                [
+                    f"{at:06X}",
+                    rom[at + 1],
+                    len(parts),
+                    x0,
+                    y0,
+                    len(rows[0]),
+                    len(rows),
+                    " ".join(f"{p.code:04X}" for p in parts),
+                    " ".join(sorted({f"{p.attr & 31:02X}" for p in parts})),
+                ]
             )
     per = 60
     for page in range(0, len(hers), per):

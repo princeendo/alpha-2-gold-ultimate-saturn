@@ -18,6 +18,7 @@ usage: play.py RUN-DIR STEP...
                  speed of each; what comes between is logged as ``watch`` does
 ``watch N``      N frames without input: each new main state, and a picture of it
 ``as ID``        make P1 this fighter, before a fight loads
+``poke ADDR HEX`` write bytes; ADDR may be ``p1+N`` or ``p2+N``, N hexadecimal
 ``hooks``        print five of the addresses the mode changes in a fight
 ``idle N``, ``press NAMES``, ``snap NAME``, ``save NAME``, ``load NAME``, ``state``
 """
@@ -246,6 +247,10 @@ def main() -> None:
             play.watch(int(rest[0]))
         elif name == "as":
             play.agent.bus_write(P1 + 0xA2, bytes([int(rest[0], 16)]))
+        elif name == "poke":
+            slot, _, field = rest[0].rpartition("+")
+            at = {"": 0, "p1": P1, "p2": P2}[slot] + int(field, 16)
+            play.agent.bus_write(at, bytes.fromhex(rest[1]))
         elif name == "hooks":  # the literals the mode changes in a fight
             at = (0x0600E720, 0x0601F558, 0x060107AC, 0x0601BDB8, 0x0600BBBC)
             print(" ".join(play.agent.bus_read(a, 4).hex() for a in at), flush=True)

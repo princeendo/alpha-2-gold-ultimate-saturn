@@ -221,10 +221,15 @@ def main() -> None:
         for at, entry in entries.items():
             frame, ops = new[at]
             w.writerow(
-                [f"{at:05X}", entry.total]
-                + [" ".join(dict.fromkeys(users.get(at, []))) or "unused"]
-                + [kind(frame, ops), f"{frame:06X}" if frame else "", ops]
-                + [len(tiles(frame, ops)) if frame else 0]
+                [
+                    f"{at:05X}",
+                    entry.total,
+                    " ".join(dict.fromkeys(users.get(at, []))) or "unused",
+                    kind(frame, ops),
+                    f"{frame:06X}" if frame else "",
+                    ops,
+                    len(tiles(frame, ops)) if frame else 0,
+                ]
             )
     for start, frames in SEQUENCES.items():
         if len(frames.split()) != len(moves[start][1]):

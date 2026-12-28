@@ -4598,3 +4598,9 @@ One edited copy of Chun-Li's file can be written for both sides
 ([EXP-0128](research/experiments/EXP-0128/README.md)). Rejected: the plan's idea that entry
 `+0x44` reads the inputs. Entry `+0x40` does, from the game's own motion rows, so no new parser
 is needed.
+
+## 2026-12-28 — Linn in a fight (LIN-003)
+
+Linn plays on either side with a 4 MiB cartridge once the debugger marks Chun-Li's slot
+([EXP-0129](research/experiments/EXP-0129/README.md)). Rejected: the zeros at `0x0600B92C` as a
+place for code. The game clears its flags of loaded files over them.
