@@ -4746,3 +4746,7 @@ linn-04DB ZIPs. No approval or game change.
 Edited 04DB with ImageGen to cover Linn's torso with folded forearms and water
 while retaining her proportions. Checked the 192 × 112 RGB444 proof and both
 local 04DB2 ZIPs. No approval or game change.
+
+## 2026-12-28 — Linn panel 4 pose revisions (ART-033)
+
+Colin rejected 04DB2 because the water obscured Linn. Compared 04DB3-A (separate hands) and 04DB3-D (overlapping wrists) at 192×112 with simulated RGB444 palettes. Both preserve a visible midriff. Verified both local ZIPs with unzip -t. No in-game test or final selection.
