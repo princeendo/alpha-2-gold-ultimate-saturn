@@ -4760,3 +4760,7 @@ Input bytes and SHA-256
 - ENDING01.PAK 225280 b3ab3c224eaeb2e4f6b396c16336a9f56bee158c02e459252c422c2e1649f4fe
 - 01-Ken-scene2.png 11562 c4415122ec5a814e9fedac00609a7991a7e1cddaaf44c5b61bf32776a7c1b81a
 - clear-f032850.png 14359 a1720851b63f86dd7db1295d83de8a449eedb56dfbf8f0793a1975c236dbe692
+
+## 2026-12-28 — Shore Leave timing study
+
+Ran `./invenv.sh --with pillow python build/linn-timing/render.py` with original object illustrations and temporary type. Proposed 12 holds in cues.tsv, impact peaks at E03 frames 49 and 72. ffprobe reported 2940 frames at 60 fps, 352×224. Selected panels and game playback remain open.
