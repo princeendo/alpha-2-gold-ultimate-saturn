@@ -1,7 +1,12 @@
 # EXP-0139 — The 0.7.8 test disc
 
 Task: REL-017
-Status: DONE. Not yet run on a console.
+Status: DONE. Run on a console on 2026-12-27: M. Bison's teleport and supers are right and
+nothing tore on Sakura's stage. Evil Ryu, as the partner, does supers, and has his colours
+back after a burn. The line before each fight has P1's picture, a fault of this
+disc, fixed in [EXP-0140](../EXP-0140/README.md). An opponent
+M. Bison in black turns red when burnt, an older fault, fixed in
+[EXP-0141](../EXP-0141/README.md).
 Confidence: CONFIRMED for the checks below.
 
 ## The disc

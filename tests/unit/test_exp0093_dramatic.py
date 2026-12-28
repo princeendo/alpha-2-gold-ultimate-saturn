@@ -1,6 +1,8 @@
 """Dramatic Battle's patches, on synthetic data (EXP-0093)."""
 
+import ast
 import struct
+from collections import Counter
 from functools import partial
 from importlib import import_module
 from pathlib import Path
@@ -569,8 +571,22 @@ def note_object(freed: list[int], cpu: Cpu) -> None:
     freed.append(cpu.r[4])
 
 
+def test_no_constant_is_named_twice() -> None:
+    # A second HUMAN gave the opponents' lines P1's face (EXP-0140).
+    tree = ast.parse(Path(str(mode.__file__)).read_text())
+    names = [
+        name.id
+        for line in tree.body
+        if isinstance(line, ast.Assign)
+        for target in line.targets
+        for name in ast.walk(target)
+        if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store)
+    ]
+    assert [name for name, count in Counter(names).items() if count > 1] == []
+
+
 def test_the_opponent_is_the_human_only_while_the_talk_is_made() -> None:
-    who = mode.G + mode.HUMAN
+    who = 0x0604F39F  # the game's own address, read at 0x0600E2C0
     seen: list[tuple[int, int]] = []
     for i, stock in enumerate(mode.TALK_STEPS):
         cpu = talk_cpu(0x11)
@@ -1454,6 +1470,14 @@ def test_classic_cammys_cloak_goes_with_her_green_suit(
 OTHER_FIGHTER = 0x02
 
 
+def copy_row(cpu: Cpu) -> None:
+    """The game's 0x06028548: 32 bytes from r4 to r5, which both go on to the next."""
+    assert isinstance(cpu, Live)
+    poke(cpu.bytes_at, cpu.r[5], cpu.bytes(cpu.r[4], 32))
+    cpu.r[4] += 32
+    cpu.r[5] += 32
+
+
 @pytest.mark.parametrize(
     ("p1", "p1_set", "p2", "p2_set", "partner_set", "new_p2_set"),
     [
@@ -1478,14 +1502,18 @@ def test_the_partners_colours_are_fixed_and_the_opponents_give_way(
     poke(memory, mode.COLOURS, sets)
     poke(memory, mode.contact.P1_ROW, rows(p1, p1_set))
     poke(memory, mode.P2_ROW, rows(p2, p2_set))
+    poke(memory, 0x0609F302, rows(p2, p2_set)[:96])
     row = palette + 32 * mode.PARTNER_BANK
     with patch.object(mode.contact, "ROW", row):
         code = mode.extra({}, sets, KEN)
         a = Live(code, mode.EXTRA, memory)
         a.pr, a.r[15] = 0x06000000, 0x06010000
+        a.stubs[0x06028548] = copy_row
         a.run(paint_at(code), limit=2000)
     assert a.bytes(row, 32) == rows(KEN, partner_set)[:32]
     assert a.bytes(mode.P2_ROW, size) == rows(p2, new_p2_set)
+    # What the game puts back after a burn has to change with them (EXP-0141).
+    assert a.bytes(0x0609F302, 96) == rows(p2, new_p2_set)[:96]
     assert a.read(mode.P2 + mode.COLOUR, 1) == new_p2_set
 
 

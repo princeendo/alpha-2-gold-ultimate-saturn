@@ -60,8 +60,16 @@ colours in a partner's teleport (DRA-024 to DRA-027).
 They also asked why the partner seldom does super combos. That was a fault too, fixed in
 [EXP-0138](research/experiments/EXP-0138/README.md) (DRA-028).
 
-**Next step.** Colin's console check of the 0.7.8 test disc ([EXP-0139](research/experiments/EXP-0139/README.md)),
-which has all five fixes: DRA-024 to DRA-028.
+**Console check of the 0.7.8 test disc ([EXP-0139](research/experiments/EXP-0139/README.md)),
+2026-12-27.** With Ken and M. Bison against Sakura, Colin confirms Bison's teleport (DRA-027),
+that he spends the super meter more (DRA-028), and no tearing on her stage (DRA-014). Two
+faults, both fixed in Mednafen: the line before a fight came with P1's picture, not the
+opponent's, which 0.7.8 brought in ([EXP-0140](research/experiments/EXP-0140/README.md),
+DRA-029); and an opponent in other colours than the same fighter as the partner lost them
+when burnt ([EXP-0141](research/experiments/EXP-0141/README.md), DRA-030).
+
+**Next step.** A test disc with these fixes, when Colin wants one, and the rest of the 0.7.8
+check: DRA-024 to DRA-026.
 
 **Publishing.** Colin asked on 2026-12-24 to publish every version, 0.1.0 to 0.7.0, as
 history (REL-009). They are GitHub pre-releases, with notes in `release/notes/` and a
@@ -301,7 +309,7 @@ is tracked separately above.
 | REL-014 | DONE | REL-013, DRA-014, DRA-020, DRA-021, DRA-022 | [EXP-0120](research/experiments/EXP-0120/README.md): a 0.7.5 test disc, 0.7.4 with the fixes of EXP-0119 (Track 1 `7bbbd331…a36dd`, `RELEASE=0.7.5 release.sh build`). It is on the homelab. No patch or package. Run on a Saturn on 2026-12-26; the fault found is in EXP-0121. |
 | REL-015 | DONE | REL-014, DRA-023 | [EXP-0122](research/experiments/EXP-0122/README.md): a 0.7.6 test disc, 0.7.5 with the fix of EXP-0121 (Track 1 `3996a872…519d2`, `RELEASE=0.7.6 release.sh build`). It is on the homelab. No patch or package. Not yet run on a Saturn. |
 | REL-016 | DONE | REL-015, ULT-001, ULT-002, ULT-003 | [EXP-0126](research/experiments/EXP-0126/README.md): a 0.7.7 test disc, 0.7.6 with the "Ultimate" name (Track 1 `fed3887f…cebb`, `RELEASE=0.7.7 release.sh build`). It is on the homelab. No patch or package. Run on a Saturn on 2026-12-27; the faults found are in EXP-0137. |
-| REL-017 | DONE | REL-016, DRA-024, DRA-025, DRA-026, DRA-027, DRA-028 | [EXP-0139](research/experiments/EXP-0139/README.md): a 0.7.8 test disc, 0.7.7 with the fixes of EXP-0137 and EXP-0138 (Track 1 `428830b9…3354`, `RELEASE=0.7.8 release.sh build`). It is on the homelab. No patch or package. Not yet run on a Saturn. |
+| REL-017 | DONE | REL-016, DRA-024, DRA-025, DRA-026, DRA-027, DRA-028 | [EXP-0139](research/experiments/EXP-0139/README.md): a 0.7.8 test disc, 0.7.7 with the fixes of EXP-0137 and EXP-0138 (Track 1 `428830b9…3354`, `RELEASE=0.7.8 release.sh build`). It is on the homelab. No patch or package. Run on a Saturn on 2026-12-27; the faults found are in EXP-0140 and EXP-0141. |
 | REL-009 | DONE | REL-008 | [EXP-0109](research/experiments/EXP-0109/README.md): a verified patch of every version, 0.1.0 to 0.7.0, and a GitHub pre-release of each. |
 | DRA-012 | DONE | DRA-011 | [EXP-0105](research/experiments/EXP-0105/README.md): the faults of the first console run, fixed in Mednafen: the orange screen and partner, the wall at P1's body, the drawing order, the empty box, the partner's super combo (dimming and shades) and the win mark. |
 | DRA-013 | DONE | DRA-012 | [EXP-0107](research/experiments/EXP-0107/README.md): the partner speaks with their own voice, and P1, the opponent and the announcer keep theirs. Mednafen only; Ken was the partner heard. |
@@ -318,8 +326,10 @@ is tracked separately above.
 | DRA-024 | DONE | DRA-013 | [EXP-0137](research/experiments/EXP-0137/README.md): partner Cammy's "Come on" is whole. Its two sounds shared a channel. In Mednafen only. |
 | DRA-025 | DONE | DRA-022 | [EXP-0137](research/experiments/EXP-0137/README.md): M. Bison has his own colours in partner Cammy's salute. In Mednafen only. |
 | DRA-026 | DONE | DRA-009 | [EXP-0137](research/experiments/EXP-0137/README.md): the game no longer stops at the win quote after that salute. In Mednafen only. |
-| DRA-027 | DONE | DRA-007 | [EXP-0137](research/experiments/EXP-0137/README.md): partner M. Bison is teal for his whole teleport, as P1 is. In Mednafen only. |
-| DRA-028 | DONE | DRA-017 | [EXP-0138](research/experiments/EXP-0138/README.md): the partner was left on the CPU's mildest scripts, which the game sets for its own two fighters only. Now they get the opponent's, and our own AI tries supers more. In Mednafen only; supers rose from 1 in 5,820 frames to 10 in 8,610 against an opponent standing still. |
+| DRA-027 | DONE | DRA-007 | [EXP-0137](research/experiments/EXP-0137/README.md): partner M. Bison is teal for his whole teleport, as P1 is. Confirmed on a console with 0.7.8. |
+| DRA-028 | DONE | DRA-017 | [EXP-0138](research/experiments/EXP-0138/README.md): the partner was left on the CPU's mildest scripts, which the game sets for its own two fighters only. Now they get the opponent's, and our own AI tries supers more. In Mednafen supers rose from 1 in 5,820 frames to 10 in 8,610 against an opponent standing still. Confirmed on a console with 0.7.8, with M. Bison and, less often, Evil Ryu (our own AI). |
+| DRA-029 | DONE | DRA-011, DRA-028 | [EXP-0140](research/experiments/EXP-0140/README.md): the line before a fight has the opponent's picture again. DRA-028 had given a new constant the name of the one that the talk uses. In Mednafen only. |
+| DRA-030 | DONE | DRA-019 | [EXP-0141](research/experiments/EXP-0141/README.md): an opponent who looks different from the same fighter as the partner stays so after a burn. The game puts colours back from a copy that we had not changed. In Mednafen only. |
 | REL-004 | DONE | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set passes, including Training with chosen colours. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | REL-005 | DONE | REL-004, DRA-006, CAM-038 | [EXP-0097](research/experiments/EXP-0097/README.md) packages 0.3.0 plus Dramatic Battle and P2's map beret as 0.4.0 (Track 1 `d1b778ab…15078`, patch `24db5823…c8ca8`, ZIP `a538523f…4032a`). It replaces [EXP-0095](research/experiments/EXP-0095/README.md)'s candidate. The round trip, decoder faults and Mednafen release set pass, including Arcade as P2. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |

@@ -1,7 +1,10 @@
 # EXP-0138 — The partner spends the super meter
 
 Task: DRA-028
-Status: DONE in Mednafen. Not run on a console.
+Status: DONE. Colin confirmed it on a console with 0.7.8, with M. Bison as the partner.
+Evil Ryu, on our own AI, does supers too, but less often.
+Correction: this change broke the pictures of the opponents' lines; see
+[EXP-0140](../EXP-0140/README.md).
 Confidence: CONFIRMED for the cause and the counts below.
 
 Colin saw on a console that the partner seldom does super combos.

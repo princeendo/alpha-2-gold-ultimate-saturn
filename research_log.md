@@ -4543,3 +4543,16 @@ chosen and not done were the fault; they open with a kick or a jump that misses.
 
 0.7.7 with the fixes of EXP-0137 and EXP-0138, byte for byte the build tested there. On the
 homelab, checksums right ([EXP-0139](research/experiments/EXP-0139/README.md)).
+
+## 2026-12-27 — P1's face on the opponents' lines (DRA-029)
+
+Colin ran 0.7.8. Bison's teleport and supers are right and nothing tore on Sakura's stage,
+but the line before a fight had P1's picture. EXP-0138 had named a new constant `HUMAN`,
+which `dramatic.py` already used for another; the test used the name too, so it passed
+([EXP-0140](research/experiments/EXP-0140/README.md)). A test now refuses a constant named twice.
+
+## 2026-12-27 — A black M. Bison who turns red (DRA-030)
+
+Also from 0.7.8: the opponent M. Bison lost his black after a burn. The game restores a
+fighter's colours from its own copy, which the mode had not painted
+([EXP-0141](research/experiments/EXP-0141/README.md)).

@@ -137,6 +137,10 @@ SCREEN = 0x060FD200  # the text layer, 64 cells of a long a row
 BAR_END, FULL_CELL, EMPTY_CELL = SCREEN + 0x34C, 0x007D39B2, 0x007D399F
 REDRAW = 0x0605600E
 P2_ROW = 0x0605496C  # the opponent's colours
+# The game's own copy of three of their rows, which it puts back after a burn or a move
+# that paints them; not on a long's boundary. Its routine to copy a row, r4 to r5, which
+# leaves both at the next (EXP-0141).
+P2_USUAL, COPY_ROW = 0x0609F302, 0x06028548
 MENU_TEXT_ROW = 0x6A  # see MENU_ROW
 # A fighter has five colour rows: the body's, then four for effects such as fireballs.
 # The partner's effects take P1_BANK's five as they are drawn; these replace them. The
@@ -272,7 +276,7 @@ STRIKES, GROUND, SPECIAL_MOVE, LEVEL = 0x151, 0x70, 7, 48
 # human, which adds damage too; which 32 of a table's 96 random choices of a script; a
 # number the round's setup makes of the difficulty, 0 for a human; and the routine that
 # goes on to the next table as life or time runs out.
-ABILITY, SCRIPT_BANK, REACTIONS, HUMAN = 0xC7, 0x21A, 0x24F, 0x10
+ABILITY, SCRIPT_BANK, REACTIONS, HUMANS_ABILITY = 0xC7, 0x21A, 0x24F, 0x10
 SCRIPT_BAND = 0x0601CFF8
 NO_SCRIPTS = 0x15  # fighters from here on, and 13, have no CPU scripts
 CAMMY = 0x1E
@@ -1246,6 +1250,10 @@ def opponent_colours(a: Code, partner: int) -> None:
     longs(a, COLOUR_SET // 4)
     a.const(P2 + COLOUR, 1)
     a.mov_b_store(8, 1)  # for their portraits
+    a.const(P2_ROW, 4)
+    a.const(P2_USUAL, 5)
+    for _ in range(3):
+        a.call(COPY_ROW)
     a.branch("bra", "opponent_painted")
     a.nop()
     a.label("taken")
@@ -1777,7 +1785,7 @@ def supers(a: Code, one: int) -> None:
     a.label("ready")
     a.call(one)
     a.const(THIRD, 4)
-    a.mov_imm(HUMAN, 1)
+    a.mov_imm(HUMANS_ABILITY, 1)
     a.put("b", 1, ABILITY, 4)
     a.op(0x2891)  # mov.w r9,@r8
     a.pull(9, 8)
