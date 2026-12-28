@@ -4619,3 +4619,11 @@ not Cammy's 74.
 
 Every pose has a picture from the arcade, so no drawing was needed. Seven fighters throw her
 without a wrong pose, and six costumes work ([EXP-0132](research/experiments/EXP-0132/README.md)).
+
+## 2026-12-28 — Linn's Arcade story draft (LIN-009)
+
+[Shore Leave](docs/linn_arcade_script.md) proposes Charlie as the rival and places Linn
+at the pool ladder in the [verified Saturn capture](local/evidence/EXP-0100/kens/kens2.png)
+from EXP-0100. Secondary accounts support the pool guest over the two animated
+candidates from EXP-0127. This does not change costume C. Checked text widths and
+local references only. Rival placement, timing and in-game rendering remain open.
