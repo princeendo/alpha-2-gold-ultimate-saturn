@@ -4556,3 +4556,19 @@ which `dramatic.py` already used for another; the test used the name too, so it 
 Also from 0.7.8: the opponent M. Bison lost his black after a burn. The game restores a
 fighter's colours from its own copy, which the mode had not painted
 ([EXP-0141](research/experiments/EXP-0141/README.md)).
+
+## 2026-12-27 — Evil Ryu and Cammy spend the meter more (DRA-031)
+
+A higher chance alone did nothing for Evil Ryu: our AI sent the last "forward" and the punch
+in one frame, which gives a fireball ([EXP-0142](research/experiments/EXP-0142/README.md)).
+With his kick super he did twice as many as M. Bison, so his chance went down below the old
+one. Rejected: that his supers take only a kick. A control with Ryu failed the same way.
+
+## 2026-12-27 — A cursor for the partner (DRA-032)
+
+The game's own second cursor picks the partner now
+([EXP-0143](research/experiments/EXP-0143/README.md)). The first builds froze with some pairs:
+the second player's cursor outlived the screen and looped the draw list. Rejected on the way:
+that the figure alone was the cause, that hiding the cursor is enough, and that an object was
+freed twice. A later build left pad 2 dead in the fights: P1's whole pad record was copied
+over pad 2's, and its first long says what is plugged in. Only the buttons are copied now.

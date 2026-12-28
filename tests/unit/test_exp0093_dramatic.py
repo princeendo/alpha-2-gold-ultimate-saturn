@@ -479,71 +479,6 @@ def test_pad_2_is_no_challenger_in_the_mode(flag: int, slot: int, stock: bool) -
     assert cpu.r[4:6] == [mode.G, slot] and not cpu.stores
 
 
-def test_p1_picks_a_fighter_and_then_a_partner() -> None:
-    code, at = mode.resident(course=True, choose=True)
-    cursor, pick = 0x06051134, at["pick"]
-    fields = (mode.VARIANT, mode.CLASSIC, mode.FIGHTER, mode.COLOUR)
-    memory = {mode.G + mode.FLAG: mode.DRAMATIC, mode.G + 6: 0}
-    memory |= {mode.PAD_NEW: 0x84, mode.PAD_NEW + 1: 0x10}  # a direction and a button
-
-    def press(*values: int) -> dict[int, int]:
-        nonlocal code
-        for field, value in zip(fields, values, strict=True):
-            memory[mode.P1 + field] = value
-        cpu = Cpu(code, mode.CAVE, memory)
-        cpu.r[4], cpu.r[15], cpu.pr = cursor, 0x06001000, 0x06000000
-
-        def colour_of(cpu: Cpu) -> None:
-            cpu.r[0] = 1
-
-        cpu.stubs = {to: lambda cpu: None for to in (mode.WRITE, mode.SOUND)}
-        cpu.stubs |= {mode.COLOUR_OF: colour_of, mode.ROSTER: lambda cpu: None}
-        assert cpu.run(at["roster"], limit=300) == 0x06000000
-        assert cpu.stores[mode.PAD_NEW] == 0x0410  # the cursor stays
-        after = bytearray(code)
-        for address, value in cpu.stores.items():
-            if pick <= address < pick + 8:
-                size = 1 + (address in (pick, pick + 4))
-                start = address - mode.CAVE
-                after[start : start + size] = value.to_bytes(size)
-        code = bytes(after)
-        return cpu.stores
-
-    first = press(3, 1, 0x1E, 0)  # classic Cammy, to play
-    assert not any(mode.P1 + field in first for field in fields)
-    second = press(0, 0, 0x09, 0)  # and Rose
-    assert second[mode.P1 + mode.VARIANT] == 0x0301
-    assert second[mode.P1 + mode.FIGHTER] == 0x1E
-    assert second[mode.P1 + mode.COLOUR] == 1
-    assert code[pick - mode.CAVE :][:8] == bytes((3, 1, 0x1E, 1, 0, 0, 9, 0))
-
-
-@pytest.mark.parametrize(
-    ("flag", "over", "button"), [(1, 0, 4), (0, 0, 4), (2, 255, 4), (2, 0, 0x80)]
-)
-def test_other_modes_and_moves_go_to_the_stock_roster(
-    flag: int, over: int, button: int
-) -> None:
-    code, at = mode.resident(course=True, choose=True)
-    memory = {mode.G + mode.FLAG: flag, mode.G + 6: over}
-    memory |= {mode.PAD_NEW: button, mode.PAD_NEW + 1: 0}
-    cpu = Cpu(code, mode.CAVE, memory)
-    cpu.r[4], cpu.pr = 0x06051134, 0x06000000
-    assert cpu.run(at["roster"]) == mode.ROSTER and not cpu.stores
-    assert cpu.r[4] == 0x06051134 and cpu.pr == 0x06000000
-
-
-@pytest.mark.parametrize(("slot", "resets"), [(mode.P1, True), (mode.P2, False)])
-def test_only_p1s_cursor_starts_the_picks_again(slot: int, resets: bool) -> None:
-    code, at = mode.resident(course=True, choose=True)
-    cursor = 0x06051134
-    memory = {cursor + 64 + i: b for i, b in enumerate(slot.to_bytes(4))}
-    cpu = Cpu(code, mode.CAVE, memory)
-    cpu.r[4], cpu.pr = cursor, 0x06000000
-    assert cpu.run(at["cursor"]) == mode.CURSOR and cpu.r[4] == cursor
-    assert cpu.stores == ({at["pick"] + 7: 0} if resets else {})
-
-
 def test_the_talk_is_turned_on_before_every_fight_of_the_course() -> None:
     code, at = mode.resident(course=True, choose=True, talk=True)
     assert mode.CAVE + len(code) <= mode.CAVE_END
@@ -636,6 +571,81 @@ class Live(Cpu):
 
     def bytes(self, address: int, size: int) -> bytes:
         return bytes(self.bytes_at[address + i] for i in range(size))
+
+
+CURSOR_1, CURSOR_2 = 0x06051134, 0x060511B4
+
+
+def select_cpu(flag: int = mode.DRAMATIC) -> Live:
+    """The select screen, with P1 at Cammy and classic, and P2 at Rose."""
+    code, _ = mode.resident(course=True, choose=True)
+    memory = {mode.G + mode.FLAG: flag, mode.G + mode.PLAYING: 1}
+    memory |= {mode.G + mode.HUMAN: 0}
+    for cursor, slot in ((CURSOR_1, mode.P1), (CURSOR_2, mode.P2)):
+        poke(memory, cursor + 64, slot.to_bytes(4))
+    poke(memory, mode.PAD, bytes(range(24)))
+    poke(memory, mode.P1 + mode.VARIANT, bytes((3, 1)))
+    poke(memory, mode.P2 + mode.VARIANT, bytes((2, 1)))
+    memory |= {mode.P1 + mode.FIGHTER: 0x1E, mode.P2 + mode.FIGHTER: 9}
+    cpu = Live(code, mode.CAVE, memory)
+    cpu.stubs[mode.WRITE] = lambda c: None
+    return cpu
+
+
+def step(cpu: Live, label: str, cursor: int, picks: int = 0) -> int:
+    """Run a cursor's routine, in which the stock roster picks for ``picks``."""
+
+    def stock(c: Cpu) -> None:
+        assert c.r[4] == cursor
+        human = mode.G + mode.HUMAN
+        c.store(human, c.read(human, 1) | picks, 1)
+
+    at = mode.resident(course=True, choose=True)[1]
+    cpu.stubs[mode.ROSTER] = stock
+    cpu.r[4], cpu.r[15], cpu.pr = cursor, 0x06001000, 0x06000000
+    ends = (mode.PICKED, mode.BLINK, mode.VERSUS, mode.VERSUS + 0x30)
+    return cpu.run(at[label], limit=300, stops=ends)
+
+
+def test_p1_picks_a_fighter_and_then_a_partner_with_the_second_cursor() -> None:
+    cpu = select_cpu()
+    pick = mode.resident(course=True, choose=True)[1]["pick"]
+
+    def who() -> tuple[int, int]:
+        return cpu.read(mode.G + mode.PLAYING, 1), cpu.read(mode.G + mode.HUMAN, 1)
+
+    step(cpu, "roster", CURSOR_1)
+    assert who() == (1, 0)
+    step(cpu, "roster", CURSOR_1, picks=1)
+    assert who() == (3, 1)  # the second cursor appears
+    assert step(cpu, "picked", CURSOR_1) == mode.BLINK  # and the first one waits
+    step(cpu, "roster", CURSOR_2)
+    # Moved by pad 1. The first long says what is plugged in, and stays pad 2's own.
+    assert cpu.bytes(mode.PAD + 12, 12) == bytes((12, 13, 14, 15, *range(4, 12)))
+    assert who() == (3, 1)
+    step(cpu, "roster", CURSOR_2, picks=2)
+    assert who() == (1, 3)  # the partner's figure must see this once, to leave later
+    assert bytes(cpu.read(pick + i, 1) for i in range(3)) == bytes((2, 1, 9))
+    assert cpu.bytes(mode.P2 + mode.VARIANT, 2) == bytes(2)
+    assert cpu.bytes(mode.P1 + mode.VARIANT, 2) == bytes((3, 1))
+    assert step(cpu, "picked", CURSOR_1) == mode.PICKED  # on to style and speed
+    assert step(cpu, "picked", CURSOR_2) == 0x06000000
+    assert cpu.read(CURSOR_2 + 4, 1) == 2  # the game frees it
+    assert who() == (1, 1)  # one player again
+
+
+def test_the_select_screen_of_other_modes_is_stock() -> None:
+    at = mode.resident(course=True, choose=True)[1]
+    for flag in (0, 1):
+        for cursor in (CURSOR_1, CURSOR_2):
+            cpu = select_cpu(flag)
+            assert step(cpu, "picked", cursor) == mode.PICKED
+            cpu.pr = 0x06000000
+            del cpu.stubs[mode.ROSTER]
+            assert cpu.run(at["roster"], stops=(mode.ROSTER,)) == mode.ROSTER
+            assert cpu.r[4] == cursor and cpu.pr == 0x06000000 and not cpu.stores
+        assert step(select_cpu(flag), "versus", CURSOR_1) == mode.VERSUS
+    assert step(select_cpu(), "versus", CURSOR_1) == mode.VERSUS + 0x30
 
 
 CLIPS = [bytes([n]) * size for n, size in ((1, 600), (2, 3000), (3, 700))]
@@ -1180,6 +1190,27 @@ def test_the_partners_ai_tries_supers_close_too(distance: int, ever: bool) -> No
     assert (began > 0) == ever
 
 
+@pytest.mark.parametrize(
+    ("fighter", "least", "most"), [(0x1E, 0.35, 0.5), (ai.EVIL_RYU, 0.1, 0.25)]
+)
+def test_how_often_the_partners_ai_picks_a_super(
+    fighter: int, least: float, most: float
+) -> None:
+    cpu = thinker(fighter, FAR_LEFT + 0x30, 144)
+    data, starts = ai.scripts()
+    at = [cpu.code.index(data) + mode.EXTRA + start + 2 for start in starts]
+    mind = cpu.code.index(struct.pack(">3I", 0, 1, 0)) + mode.EXTRA
+    began: Counter[int] = Counter()
+    last = 0
+    for _ in range(6000):
+        thought(cpu)
+        now = cpu.read(mind, 4)
+        began[now] += now != last  # a first step can be held for some frames
+        last = now
+    supers = sum(began[at[ai.NAMES.index(name)]] for name in ("super k", "super p"))
+    assert least < supers / sum(began[start] for start in at) < most
+
+
 def test_the_partners_ai_guards_and_stops() -> None:
     guards = 0
     for wait in range(1, 41):
@@ -1557,3 +1588,10 @@ def test_whoever_falls_last_gives_the_losing_cry(
     cpu.r[4], cpu.r[6], cpu.r[15] = mode.P1, 0x61, 0x06010000
     cpu.run(mode.PARTNER_SLOTS["voice_a"], limit=60000)
     assert cpu.r[4] == mode.P1  # nothing else changes hands
+
+
+def test_a_punch_super_holds_forward_before_the_punch() -> None:
+    """With both in one frame the game sees a fireball (EXP-0142)."""
+    before, punch = ai.SCRIPTS["super p"][-3:-1]
+    assert before[0] == ai.FORWARD
+    assert punch[0] == ai.FORWARD | ai.HP

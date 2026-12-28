@@ -68,6 +68,11 @@ opponent's, which 0.7.8 brought in ([EXP-0140](research/experiments/EXP-0140/REA
 DRA-029); and an opponent in other colours than the same fighter as the partner lost them
 when burnt ([EXP-0141](research/experiments/EXP-0141/README.md), DRA-030).
 
+Colin then asked for two changes, both done in Mednafen: Evil Ryu and Cammy spend the super
+meter more ([EXP-0142](research/experiments/EXP-0142/README.md), DRA-031), and the partner
+has a cursor of their own on the select screen
+([EXP-0143](research/experiments/EXP-0143/README.md), DRA-032).
+
 **Next step.** A test disc with these fixes, when Colin wants one, and the rest of the 0.7.8
 check: DRA-024 to DRA-026.
 
@@ -330,6 +335,8 @@ is tracked separately above.
 | DRA-028 | DONE | DRA-017 | [EXP-0138](research/experiments/EXP-0138/README.md): the partner was left on the CPU's mildest scripts, which the game sets for its own two fighters only. Now they get the opponent's, and our own AI tries supers more. In Mednafen supers rose from 1 in 5,820 frames to 10 in 8,610 against an opponent standing still. Confirmed on a console with 0.7.8, with M. Bison and, less often, Evil Ryu (our own AI). |
 | DRA-029 | DONE | DRA-011, DRA-028 | [EXP-0140](research/experiments/EXP-0140/README.md): the line before a fight has the opponent's picture again. DRA-028 had given a new constant the name of the one that the talk uses. In Mednafen only. |
 | DRA-030 | DONE | DRA-019 | [EXP-0141](research/experiments/EXP-0141/README.md): an opponent who looks different from the same fighter as the partner stays so after a burn. The game puts colours back from a copy that we had not changed. In Mednafen only. |
+| DRA-031 | DONE | DRA-028 | [EXP-0142](research/experiments/EXP-0142/README.md): our AI entered punch supers with the last "forward" and the punch in one frame, which gives a fireball. "Forward" now comes first, and Evil Ryu does his kick super. Partners on our own AI try supers more. With full meters, in 1,000 frames: Evil Ryu 0.7 (was 0.2), Cammy 1.1 (0.9), M. Bison 1.1. In Mednafen only. |
+| DRA-032 | DONE | DRA-010 | [EXP-0143](research/experiments/EXP-0143/README.md): the partner is picked with the game's 2P cursor, moved by pad 1, with their own portrait on the right, while P1's fighter stays marked. In Mednafen only. |
 | REL-004 | DONE | REL-003, CAM-021 | [EXP-0087](research/experiments/EXP-0087/README.md) packages the default build with six colours for each Cammy as 0.3.0 (Track 1 `2fdc8f13…bf8c7`, patch `c08df05c…65916`, ZIP `d009681f…e4917`). The round trip and decoder faults pass. The Mednafen release set passes, including Training with chosen colours. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | REL-005 | DONE | REL-004, DRA-006, CAM-038 | [EXP-0097](research/experiments/EXP-0097/README.md) packages 0.3.0 plus Dramatic Battle and P2's map beret as 0.4.0 (Track 1 `d1b778ab…15078`, patch `24db5823…c8ca8`, ZIP `a538523f…4032a`). It replaces [EXP-0095](research/experiments/EXP-0095/README.md)'s candidate. The round trip, decoder faults and Mednafen release set pass, including Arcade as P2. Jab and Rose timing carry over from EXP-0035 by byte identity. Not published; no console run. |
 | CAM-002 | DONE | CAM-001, IMG-001 | [EXP-0025](research/experiments/EXP-0025/README.md) verifies no-cart Arcade selection, her first win, a WINNER screen built from her stock roster portrait and palette, the four supplied quotes, the map, and the opponent-two fight in Mednafen. It also verifies throws in both directions, Spiral Arrow and Cannon Spike hits and voice samples, the locked Bison control, and a stock Bison regression. The archive slots fit every Cammy pair without a cart. |

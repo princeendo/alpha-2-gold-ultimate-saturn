@@ -48,18 +48,20 @@ SCRIPTS: dict[str, Steps] = {
     "charge k": ((DB, 60), (FORWARD | HK, 4), REST),
     "charge up k": ((DB, 60), (UP | HK, 4), REST),
     "fast kicks": (*((LK, 2), (0, 2)) * 6, REST),
-    "super p": motion(*QCF, *QCF, button=HP, rest=40),
+    # Forward is held first: with the punch in the same frame it is a fireball.
+    "super p": motion(*QCF, *QCF, FORWARD, button=HP, rest=40),
     "super k": motion(*QCF, *QCF, button=HK, rest=40),
 }
 NAMES = list(SCRIPTS)
 
 # Against a jump, from afar, at mid range, close, and with a level of meter. Those
 # without supers have another special there.
+EVIL_RYU = 0x17
 SPECIALS = {
     0x13: ("uppercut", "walk", "sweep", "low kicks", "sweep"),  # Gen's other style
     0x15: ("uppercut", "jump in", "sweep", "circle p", "sweep"),  # classic Zangief
     0x16: ("uppercut", "qcf p", "hcb p", "hcb p", "qcf p"),  # classic Dhalsim
-    0x17: ("dp p", "qcf p", "qcb k", "dp p", "super p"),  # Evil Ryu
+    EVIL_RYU: ("dp p", "qcf p", "qcb k", "dp p", "super k"),
     0x18: ("uppercut", "charge p", "charge k", "charge up k", "charge p"),  # Bison
     0x19: ("dp p", "qcf p", "dp k", "dp p", "qcf p"),  # classic Sagat
     0x1A: ("dp p", "qcf p", "qcb k", "dp p", "qcf p"),  # classic Ken

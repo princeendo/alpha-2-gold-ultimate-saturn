@@ -282,16 +282,16 @@ NO_SCRIPTS = 0x15  # fighters from here on, and 13, have no CPU scripts
 CAMMY = 0x1E
 HERS = CAMMY * COLOUR_SET * COLOUR_SETS
 SUIT = (0xC735, 0xB2B1, 0xA22C, 0x9188, 0x8108)  # classic Cammy's (EXP-0047)
-# Choosing the partner on the select screen (EXP-0101). There r4 is P1's cursor.
-ROSTER, ROSTER_AT = 0x0606808E, 0x06082790  # each frame, while P1 may pick
-CURSOR, CURSOR_AT = 0x06067F18, 0x06082770  # until the cursor appears
-PAD_NEW, BUTTONS = 0x0605392C, 0x0770  # pad 1's new presses; those that pick
-COLOUR_OF, SOUND = 0x06016910, 0x06019160  # r5 the pad; r5 the side, r6 the sound
+# Choosing the partner on the select screen (EXP-0101, EXP-0143). There r4 is a cursor.
+ROSTER, ROSTER_AT = 0x0606808E, 0x06082790  # each frame, while its player may pick
+PICKED, PICKED_AT, BLINK = 0x060682A4, 0x06082794, 0x06068DEC  # after that; its look
+VERSUS, VERSUS_AT = 0x060694F8, 0x06082E84  # the letters, waiting for two players
+PLAYING = 7  # G + this: 1 for P1, 2 for P2; HUMAN has the same once they have picked
+PAD = 0x06053924  # pad 1's three longs, what it is and two of buttons; then pad 2's
 WRITE = 0x0601DBE4  # r4 column, r5 row, r6 colour, r7 text
 COLOUR, VARIANT, CLASSIC = 0xCC, 0x11E, 0x11F  # a slot's
 SUPERS = 0xD2  # a slot's: 2 for classic Cammy, who has none (EXP-0047)
-# "pick" holds P1's variant, classic, fighter and colour, then the partner's variant,
-# classic and fighter, then 1 once P1 has picked.
+# "pick" holds the partner's variant, classic and fighter.
 
 TITLES, ACTIONS = 0x0604CD4C, 0x0604CC64  # Mode Select's rows and what they start
 TITLE_RECORDS = 0x0604CCEC
@@ -353,85 +353,86 @@ def text(value: str, size: int) -> bytes:
 
 
 def choosing(a: Code) -> None:
-    """P1 picks twice: the fighter to play, then the partner."""
-    a.label("cursor")  # nothing is picked yet; P2's cursor waits here throughout
-    a.get("l", 64, 4, 2)
-    a.const(P1, 1)
-    a.cmp_eq(1, 2)
-    a.branch("bf", "stock_cursor")
-    a.mov_imm(0, 0)
-    a.const("pick", 1)
-    a.op(0x8017)  # mov.b r0,@(7,r1)
-    a.label("stock_cursor")
-    jump(a, CURSOR)
+    """P1 picks a fighter, then the partner with the game's second cursor (EXP-0143).
+
+    P2 counts as joined from the first pick to the second. P1's own cursor waits
+    before the menus of style and speed until then, and P2's never gets to them.
+    """
     a.label("roster")
     dramatic(a, "stock_roster")
-    a.const(G + 6, 1)  # time is up
-    a.mov_b_load(1, 0)
-    a.tst(0, 0)
-    a.branch("bf", "stock_roster")
-    a.const(PAD_NEW, 1)
-    a.op(0x6011)  # mov.w @r1,r0
-    a.const(BUTTONS, 2)
-    a.op(0x2029)  # and r2,r0
-    a.tst(0, 0)
-    a.branch("bt", "stock_roster")
     a.push_pr()
-    a.push(4, 8, 9)
-    a.const("pick", 8)
-    a.const(P1, 9)
-    a.op(0x2101)  # mov.w r0,@r1: no direction, so the cursor stays
-    a.op(0x8487)  # mov.b @(7,r8),r0
-    a.tst(0, 0)
-    a.branch("bf", "second")
-    a.mov(9, 4)
-    a.const(PAD_NEW - 8, 5)
-    a.call(COLOUR_OF)
-    a.op(0x8083)  # mov.b r0,@(3,r8)
-    a.get("b", FIGHTER, 9, 0)
-    a.op(0x8082)
-    a.get("w", VARIANT, 9, 0)
-    a.op(0x8180)  # mov.w r0,@(0,r8)
-    a.mov_imm(1, 0)
-    a.op(0x8087)
-    a.mov_imm(0, 4)
-    a.mov_imm(0, 5)
-    a.const(SOUND, 3)
-    a.jsr(3)
-    a.mov_imm(0x41, 6)  # as for a pick
-    a.const("whom", 7)
-    a.branch("bra", "roster_done")
-    a.nop()
-    a.label("second")  # give P1 their fighter back, for the game to pick
-    a.get("b", FIGHTER, 9, 0)
-    a.op(0x8086)
-    a.get("w", VARIANT, 9, 0)
-    a.op(0x8182)  # mov.w r0,@(4,r8)
-    a.op(0x8482)
-    a.mov(0, 1)
-    a.put("b", 1, FIGHTER, 9)
-    a.mov_imm(0, 0)
-    a.op(0x8087)
-    a.mov(0, 1)
-    a.put("b", 1, 101, 4)  # no random fighter
+    a.push(4)
+    a.const(PAD + 4, 4)  # pad 1's buttons move both cursors
+    a.const(PAD + 16, 5)  # not the long before: with that changed, pad 2 goes dead
+    longs(a, 2)
+    a.pull(4)
     a.call(ROSTER)
-    a.op(0x6181)  # mov.w @r8,r1
-    a.put("w", 1, VARIANT, 9)
-    a.op(0x8483)
-    a.mov(0, 1)
-    a.put("b", 1, COLOUR, 9)  # the first button's
+    a.const(G + HUMAN, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8803)  # cmp/eq #3,r0: both have picked
+    a.branch("bt", "both")
+    a.tst(0, 0)
+    a.branch("bt", "roster_done")
+    a.mov_imm(3, 0)
+    a.const("whom", 7)
+    a.branch("bra", "joined")
+    a.nop()
+    a.label("both")
+    a.const(P2, 2)
+    a.const("pick", 3)
+    a.get("b", FIGHTER, 2, 0)
+    a.op(0x8032)  # mov.b r0,@(2,r3)
+    a.get("w", VARIANT, 2, 0)
+    a.op(0x2301)  # mov.w r0,@r3
+    a.mov_imm(0, 4)  # not the opponent's
+    a.put("w", 4, VARIANT, 2)
+    a.mov_imm(1, 0)
     a.const("select_name", 7)
-    a.label("roster_done")  # show r7 where the select screen has the mode's name
-    a.mov_imm(30, 4)
+    a.label("joined")
+    a.const(G + PLAYING, 1)
+    a.mov_b_store(0, 1)
+    a.mov_imm(30, 4)  # show r7 where the select screen has the mode's name
     a.mov_imm(0, 5)
     a.const(0x801F, 6)
     a.call(WRITE)
-    a.pull(9, 8, 4)
+    a.label("roster_done")
     a.pop_pr()
     a.rts()
     a.nop()
     a.label("stock_roster")
     jump(a, ROSTER)
+
+    a.label("picked")
+    dramatic(a, "stock_picked")
+    a.get("l", 64, 4, 2)
+    a.const(P1, 1)
+    a.cmp_eq(1, 2)
+    a.branch("bt", "fighter_picked")
+    # One player again, a frame after the pick: the partner's figure leaves with the
+    # screen only if it has seen the pick. The game frees the cursor at this step; one
+    # that stayed looped the draw list, and the game froze.
+    a.mov_imm(2, 0)
+    a.op(0x8044)  # mov.b r0,@(4,r4)
+    a.mov_imm(1, 0)
+    a.const(G + HUMAN, 1)
+    a.rts()
+    a.mov_b_store(0, 1)
+    a.label("fighter_picked")  # P1's cursor blinks until the partner is picked
+    a.const(G + PLAYING, 1)
+    a.mov_b_load(1, 0)
+    a.op(0xC802)  # tst #2,r0
+    a.branch("bt", "stock_picked")
+    jump(a, BLINK)
+    a.label("stock_picked")
+    jump(a, PICKED)
+
+    a.label("versus")  # its letters come with a second player
+    a.const(VERSUS, 3)
+    dramatic(a, "stock_versus")
+    a.add_imm(0x30, 3)  # as if there were one player
+    a.label("stock_versus")
+    a.op(0x432B)  # jmp @r3
+    a.nop()
 
 
 def resident(
@@ -611,7 +612,7 @@ def resident(
     a.align4()
     if choose:
         a.label("pick")
-        a.data(bytes(8))
+        a.data(bytes(4))
         a.label("whom")
         a.data(text("PICK PARTNER ", 16))
     line = 16 if gallery else 19
@@ -721,7 +722,8 @@ def patch_select(data: bytes, at: dict[str, int]) -> bytes:
         (address, base.pack([stock]), base.pack([at[label]]))
         for address, stock, label in (
             (ROSTER_AT, ROSTER, "roster"),
-            (CURSOR_AT, CURSOR, "cursor"),
+            (PICKED_AT, PICKED, "picked"),
+            (VERSUS_AT, VERSUS, "versus"),
         )
         if label in at
     ]
@@ -1555,9 +1557,18 @@ def think(a: Code) -> None:
     a.mov(5, 0)
     a.op(0x8820)  # cmp/eq #32,r0: from afar
     a.branch("bt", "no_urge")
+    # Three times in eight, a super if there is one to spend. Evil Ryu's nearly all come
+    # off, so he tries one time in eight (EXP-0142).
+    a.mov_imm(0x30, 1)
+    a.get("b", FIGHTER, 8, 0)
+    a.op(0x8800 | ai.EVIL_RYU)  # cmp/eq #N,r0
+    a.branch("bf", "eager")
+    a.mov_imm(0x10, 1)
+    a.label("eager")
     a.mov(6, 0)
-    a.op(0xC830)  # tst #0x30,r0: one time in four, a super if there is one to spend
-    a.branch("bf", "no_urge")
+    a.op(0xC970)  # and #0x70,r0
+    a.cmp_hs(1, 0)
+    a.branch("bt", "no_urge")
     a.get("w", rules.METER, 8, 2)
     a.mov_imm(LEVEL, 3)
     a.op(0x3233)  # cmp/ge r3,r2
@@ -3202,7 +3213,7 @@ def build(
     to Mode Select, for the picture viewer (EXP-0112)."""
     code, labels = resident(course, choose, talk, gallery)
     if choose:
-        partner = labels["pick"] + 6
+        partner = labels["pick"] + 2
     return {
         PROGRAM: patch_program(files[PROGRAM], code, labels, gallery),
         SELECT: patch_select(files[SELECT], labels),
