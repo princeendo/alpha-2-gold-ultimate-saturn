@@ -92,14 +92,16 @@ def apply_gain(parts, gain_db, limiter=False, loops=None):
     return parts
 
 
-def render(wav, gain_db=0.0, limiter=False, cue=GEN):
+def render(wav, gain_db=0.0, limiter=False, cue=GEN, right_first=False):
     """Encode the intro and body payloads of ``cue`` (default Gen's).
 
     ``gain_db`` (BGM-003, EXP-0033) scales the resampled PCM before
     encoding. The default 0.0 reproduces the EXP-0006 payloads. Without
     ``limiter``, a gain that would put any rounded sample outside the 16-bit
     range raises Clipping. With it, peaks above CEILING are limited, the
-    body as a loop.
+    body as a loop. The game plays a file's first channel on the right
+    (LIN-007, EXP-0133), so ``right_first`` keeps the recording's sides. Gen's
+    and Cammy's released files are without it, and are mirrored.
     """
     wav_hash, wav_start, intro_blocks, body_blocks, wav_period = cue
     if identify_source(wav, "isolated cue").sha256 != wav_hash:
@@ -107,6 +109,8 @@ def render(wav, gain_db=0.0, limiter=False, cue=GEN):
     rate, samples = wavfile.read(wav)
     if rate != SOURCE_RATE or samples.dtype != np.int16 or samples.shape[1:] != (2,):
         raise ValueError("expected 48 kHz stereo PCM16")
+    if right_first:
+        samples = samples[:, ::-1]
     context = 2400
     split = intro_blocks * BLOCK
     length = body_blocks * BLOCK

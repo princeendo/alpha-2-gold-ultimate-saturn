@@ -77,3 +77,11 @@ def test_half_a_turn_keeps_the_middle() -> None:
     assert y + size / 2 == pytest.approx(0, abs=1)
     middle = size // 2
     assert rows[middle - 4][middle - 4] == 2 and rows[middle - 4][middle + 4] == 0
+
+
+def test_a_sounds_mark_is_not_a_shots_nor_a_motions() -> None:
+    assert kits.say(kits.FIRST_SOUND) - 1 == kits.SOUND
+    assert kits.say(0x76) < kits.MOTION
+    for sound in (kits.FIRST_SOUND - 1, 0x77):
+        with pytest.raises(ValueError):
+            kits.say(sound)

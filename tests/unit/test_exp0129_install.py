@@ -14,14 +14,17 @@ def program() -> bytearray:
     return out
 
 
-def test_the_pack_holds_what_its_first_part_copies() -> None:
-    one, two, art = b"\x01" * 6, b"\x02" * 6, b"\x03" * 5
-    data, checksum = m.pack(one, two, art)
+@pytest.mark.parametrize("tune", (False, True))
+def test_the_pack_holds_what_its_first_part_copies(tune: bool) -> None:
+    one, two, voice, art = b"\x01" * 6, b"\x02" * 6, b"\x04" * 8, b"\x03" * 5
+    data, checksum = m.pack(one, two, voice, (4, 2), art, tune)
     assert struct.unpack_from(">I", data, 4)[0] == checksum
-    assert data[m.HEAD :] == one + b"\0\0" + two + b"\0\0" + art
+    assert data[m.HEAD :] == one + b"\0\0" + two + b"\0\0" + voice + art
     head = data[: m.HEAD]
-    for value in (m.PACK + m.HEAD + 16, (m.PACK | m.UNCACHED) + m.HEAD + 8):
+    voices = (m.PACK | m.UNCACHED) + m.HEAD + 16
+    for value in (m.PACK + m.HEAD + 24, voices - 8, voices, m.AFTER_VOICES):
         assert struct.pack(">I", value) in head
+    assert (struct.pack(">I", m.FILE_NAMES) in head) is tune
 
 
 def test_the_hook_keeps_the_call_it_replaces() -> None:

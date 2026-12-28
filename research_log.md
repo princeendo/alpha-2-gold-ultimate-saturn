@@ -4645,3 +4645,11 @@ and references 01–05 in order. Originals and SHA-256 manifest are local in
 `build/linn-panel2/`. FFmpeg `scale=192:112:flags=area` previews show the
 offset stripe most clearly in C and D. Check the apparent second sweep of hair
 before approval. No palette conversion or in-game test.
+
+## 2026-12-28 — Linn's voice, weapons and theme (LIN-007)
+
+Linn has 13 clips of the arcade's and the tune of its first stage, at the stock level and
+without clipping ([EXP-0133](research/experiments/EXP-0133/README.md)). Rejected: cue `3F`, which
+the game refuses, and a fixed address for the call after the voices, which removed Rose's hook.
+The game plays a tune's first channel on the right, so the released arcade themes of Gen and
+Cammy are mirrored.

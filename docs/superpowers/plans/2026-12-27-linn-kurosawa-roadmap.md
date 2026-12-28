@@ -277,10 +277,10 @@ Every table below is capped at 30–34 entries today (`00`–`21` occupied, [EXP
 
 #### Task `LIN-007` (`EXP-0133`): `.SET` Voices/Weapon SFX & *AvP* BGM Stream (`S3F0`/`S3F1`)
 - **Depends on:** `LIN-001`, `LIN-005`
-- [ ] Build `.SET` repacker ([D-127](../../discoveries.md)) mapping *AvP* QSound voices, katana slashes, and pulse-pistol SFX to IDs `0x60`–`0x9F` (using `0x02780000` cart streaming per `EXP-0107` if clips exceed ~100 KiB SCSP RAM).
-- [ ] Capture *AvP* theme/stage cue via MAME 0.289, BS.1770 loudness-match with `-0.1 dBFS` peak limiter (`EXP-0033`), and encode stereo 32 kHz `S3F0.MUS` / `S3F1.MUS` (`EXP-0058`).
-- [ ] Verify offline Mednafen captures (emulated sound enabled): seamless loop across rounds/pause, SFX and voices intact across soundtrack switches and overlaps.
-- [ ] **Gate:** Offline capture checks match key-ons and loudness within `±1.0 LU`, zero clipping.
+- [x] Build `.SET` repacker ([D-127](../../discoveries.md)) mapping *AvP* QSound voices, katana slashes, and pulse-pistol SFX to IDs `0x60`–`0x9F` (using `0x02780000` cart streaming per `EXP-0107` if clips exceed ~100 KiB SCSP RAM).
+- [x] Capture *AvP* theme/stage cue via MAME 0.289, BS.1770 loudness-match with `-0.1 dBFS` peak limiter (`EXP-0033`), and encode stereo 32 kHz `S3F0.MUS` / `S3F1.MUS` (`EXP-0058`).
+- [x] Verify offline Mednafen captures (emulated sound enabled): seamless loop across rounds/pause, SFX and voices intact across soundtrack switches and overlaps.
+- [x] **Gate:** Offline capture checks match key-ons and loudness within `±1.0 LU`, zero clipping.
 
 ### Phase 5 — Dedicated Fighter ID `22`, CD Limit Expansion & 4 MiB Selection
 

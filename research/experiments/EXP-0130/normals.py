@@ -10,7 +10,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 kits = import_module("research.experiments.EXP-0130.kit")
-Shot = kits.Shot
+sounds = import_module("research.experiments.EXP-0133.sounds")
+Shot, KATANA, PISTOL = kits.Shot, sounds.KATANA, sounds.PISTOL
 
 # The hit of each attack: number, then the middle and half of each side.
 # Forward is negative; y is up from the feet.
@@ -85,9 +86,9 @@ def trails(guns: Any) -> dict[str, int]:
     slash = guns.animation([(2, p, 0) for p in level])
     blast = guns.animation([(2, p, 0) for p in flash])
     return {
-        "mid": guns.add(Shot(slash, 8, 40, still=True)),
-        "high": guns.add(Shot(slash, 4, 56, still=True)),
-        "low": guns.add(Shot(slash, 8, 34, still=True)),
+        "mid": guns.add(Shot(slash, 8, 40, still=True, sound=KATANA)),
+        "high": guns.add(Shot(slash, 4, 56, still=True, sound=KATANA)),
+        "low": guns.add(Shot(slash, 8, 34, still=True, sound=KATANA)),
         "flash": guns.add(Shot(blast, 62, 63, still=True)),
     }
 
@@ -96,7 +97,7 @@ def quick_draw(kit: Any, guns: Any, flash: int) -> int:
     """Forward with HP; its bolt crosses the screen in half a second."""
     box = guns.box(guns.hits[3], (16, 0, 23, 14))
     bolt = guns.animation([(1, p, box) for p in BOLT], 1)
-    shot = guns.add(Shot(bolt, 88, 63, 14))
+    shot = guns.add(Shot(bolt, 88, 63, 14, sound=PISTOL))
     return int(
         kit.animation(
             [

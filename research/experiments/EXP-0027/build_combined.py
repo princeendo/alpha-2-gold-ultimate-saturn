@@ -772,6 +772,7 @@ def main() -> None:
     dramatic = (*CAMMY_ENDING, "course", "talk")
     parser.add_argument("--dramatic", choices=dramatic, default="off")
     parser.add_argument("--cammy-wav", type=Path, default=None)
+    parser.add_argument("--linn-wav", type=Path, default=None)
     parser.add_argument("--linn", choices=("on", "off"), default="off")  # EXP-0129
     parser.add_argument("--avsp-rom", type=Path, default=None)
     args = parser.parse_args()
@@ -814,7 +815,7 @@ def main() -> None:
     if args.branding == "ultimate":
         extra += ("OPENING.Z", "OPENING.BIN", "NOWLOAD.DOT", "NOWLOAD.MAP")
     if args.linn == "on":
-        extra += ("PL040.Z", "PL041.Z")
+        extra += ("PL040.Z", "PL041.Z", "PL040.SET")
     files = reader.disc_files(args.catalog, (*WANTED, *extra))
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
@@ -961,8 +962,15 @@ def main() -> None:
 
     if args.linn == "on":
         hers = import_module("research.experiments.EXP-0129.install")
-        merged[PROGRAM], data = hers.build(files | merged | grown, args.avsp_rom)
+        merged[PROGRAM], data = hers.build(
+            files | merged | grown, args.avsp_rom, args.linn_wav is not None
+        )
         additions.append((hers.NAME, data, hers.TEMPLATE))
+        if args.linn_wav:
+            tune = hers.theme
+            render = import_module("research.experiments.EXP-0006.build_cue").render
+            streams = render(args.linn_wav, tune.GAIN_DB, True, tune.SOURCE, True)
+            additions += zip(tune.NAMES, streams, tune.TEMPLATES, strict=True)
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

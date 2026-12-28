@@ -52,6 +52,7 @@ AIR, STRENGTH, SPECIAL, SHOTS, SHOT = 0x45, 0x122, 0x152, 0x238, 0x144
 OWNER, FACING, SIDE = 0x3C, 0x0B, 0xA1
 TRAIL = 0x40  # a normal's step with mark 0x40 + n fires shot n
 MOTION = 0x40  # a special's step with mark 0x40 + n starts motion n
+SOUND, FIRST_SOUND = 0x3A, 0x72  # shot numbers from 0x3A on are sounds, from 72
 STOCK_HITS = 0x7F
 STATE, GROUND = 6, 0x70  # 7 in a special, 8 in a super; how low her feet can be
 # The game's routines
@@ -63,6 +64,7 @@ SHOW = 0x0601B906  # r4 shot: draw it, or say it is off the screen
 AGAIN = 0x06080F94  # r4: may the next move start already
 GET_OBJECT = 0x0601C0CE  # r0: an object, or 0
 METER = 0x060807AC  # r4, r5: how much
+SAY = 0x06019112  # r4 slot, r5 its side, r6 sound
 
 
 class Special(NamedTuple):
@@ -73,6 +75,7 @@ class Special(NamedTuple):
     landing: int = 0  # the animation after a motion through the air
     meter: int = 0
     super: bool = False
+    sound: int = 0  # as it starts; a super has the game's
 
 
 class Command(NamedTuple):
@@ -234,10 +237,11 @@ class Shot(NamedTuple):
     vy: float = 0  # and up
     life: int = 0x7F
     still: bool = False
+    sound: int = 0
 
     def row(self) -> bytes:
         return struct.pack(
-            ">iihhBBBx",
+            ">iihhBBBB",
             round(self.vx * 65536),
             round(self.vy * 65536),
             self.dx,
@@ -245,6 +249,7 @@ class Shot(NamedTuple):
             self.life,
             self.animation,
             self.still,
+            self.sound,
         )
 
 
@@ -277,6 +282,8 @@ class Armoury:
         return int(o.append(record) - SHOT_BOXES) // 16
 
     def add(self, shot: Shot) -> int:
+        if len(self.shots) >= SOUND:
+            raise ValueError("too many shots")
         self.shots.append(shot)
         return len(self.shots) - 1
 
@@ -295,8 +302,25 @@ class Armoury:
         return kit.code(new_shot)
 
 
+def say(sound: int) -> int:
+    """The mark of a special's step that makes a sound"""
+    if not 0 <= sound - FIRST_SOUND < MOTION - SOUND - 1:
+        raise ValueError(f"sound {sound:X} has no mark")
+    return SOUND + 1 + sound - FIRST_SOUND
+
+
 def new_shot(a: Any) -> None:
-    """r4 her slot, r5 the shot's number"""
+    """r4 her slot, r5 the shot's number, or a sound's"""
+    a.mov_imm(SOUND, 0)
+    a.cmp_hs(0, 5)
+    a.branch("bf", "shot")
+    a.mov(5, 6)
+    a.add_imm(FIRST_SOUND - SOUND, 6)
+    a.get("b", SIDE, 4, 5)
+    a.const(SAY, 3)
+    a.op(0x432B)  # jmp @r3
+    a.nop()
+    a.label("shot")
     a.push(14, 13)
     a.push_pr()
     a.mov(4, 14)
@@ -387,6 +411,13 @@ def start_shot(a: Any, rows: int, pair: int, fly: int) -> None:
     a.get("b", 13, 13, 5)
     a.mov(14, 4)
     a.call(PLAY_SHOT)
+    a.get("b", 15, 13, 6)
+    a.tst(6, 6)
+    a.branch("bt", "quiet")
+    a.get("l", OWNER, 14, 4)
+    a.get("b", SIDE, 4, 5)
+    a.call(SAY)
+    a.label("quiet")
     a.get("b", 14, 13, 1)
     a.tst(1, 1)
     a.const(fly, 3)
@@ -487,6 +518,12 @@ def runner(
     a.mov(14, 5)
     a.const(0x0604F384, 4)
     a.call(0x0601CE84)
+    a.get("b", 10, 13, 6)
+    a.tst(6, 6)
+    a.branch("bt", "start")
+    a.mov(14, 4)
+    a.get("b", SIDE, 14, 5)
+    a.call(SAY)
     a.label("start")
     a.mov_imm(0, 1)
     for field in (VX, VY, AX, AY):
@@ -728,7 +765,7 @@ def finish(kit: Kit, guns: Armoury) -> None:
     fire = guns.fire()
     numbers = range(max(kit.specials, default=-1) + 1)
     rows = b"".join(
-        struct.pack(">4hBBxxxxxx", *s.animations, s.landing, s.meter, s.super)
+        struct.pack(">4hBBBxxxxx", *s.animations, s.landing, s.meter, s.super, s.sound)
         for s in (kit.specials.get(n, Special((0, 0, 0))) for n in numbers)
     )
     table = at(o.append(rows))

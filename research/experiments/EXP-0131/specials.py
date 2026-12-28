@@ -14,6 +14,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 kits = import_module("research.experiments.EXP-0130.kit")
 normals = import_module("research.experiments.EXP-0130.normals")
+sounds = import_module("research.experiments.EXP-0133.sounds")
+PISTOL_SHOT, KATANA = sounds.PISTOL, sounds.KATANA
 Command, Shot, Special = kits.Command, kits.Shot, kits.Special
 pictures = normals.pictures
 
@@ -55,7 +57,7 @@ def bolt(guns: Any, stock: bytes, dy: int = 63, dx: int = 88, **change: Any) -> 
     art = [(f, "d" if climb else ops) for f, ops in normals.BOLT]
     box = guns.box(stock, (10, -10, 24, 24) if climb else (16, 0, 23, 12), **change)
     number = guns.animation([(1, p, box) for p in art], 1)
-    return int(guns.add(Shot(number, dx, dy, speed, climb))) + 1
+    return int(guns.add(Shot(number, dx, dy, speed, climb, sound=PISTOL_SHOT))) + 1
 
 
 def pistol(kit: Any, guns: Any, flash: int) -> Special:
@@ -100,7 +102,10 @@ def anti_air(kit: Any, guns: Any) -> Special:
 def slashes(kit: Any, hit: int, alert: int = SPECIAL) -> Steps:
     """One turn of the sword; ``hit`` is out while the blade is in front."""
     box, before = kit.box(STAND_BOX, alert, hit=hit), kit.box(STAND_BOX, alert)
-    return [(2, 0, p, before) for p in SPIN] + [
+    ring = kits.say(KATANA)
+    return [
+        (2, n and ring, p, before) for n, p in zip((0, 0, 1), SPIN, strict=True)
+    ] + [
         (3, 0, SLASH[0], box),
         (3, 0, SLASH[1], box),
         (2, 0, SLASH[2], before),
@@ -122,7 +127,7 @@ def senkuu_zan(kit: Any) -> Special:
         steps += [(10, stop, (0x16F7EA, ""), STAND_BOX)]
         steps += [(6, 0, (0x16F6D6, ""), STAND_BOX)]
         out.append(kit.animation([*steps, END]))
-    return Special(out, meter=2)
+    return Special(out, meter=2, sound=sounds.SPIN)
 
 
 def ground_cyclone(kit: Any) -> Special:
@@ -151,7 +156,7 @@ def ground_cyclone(kit: Any) -> Special:
         steps += [(9, stop, (0x1701DC, ""), CROUCH_BOX)]
         steps += [(6, 0, (0x16F816, ""), CROUCH_BOX)]
         out.append(kit.animation([*steps, END]))
-    return Special(out, meter=2)
+    return Special(out, meter=2, sound=sounds.CYCLONE)
 
 
 def flying_knee(kit: Any) -> Special:
@@ -176,7 +181,7 @@ def flying_knee(kit: Any) -> Special:
                 ]
             )
         )
-    return Special(out, landing=landing, meter=2)
+    return Special(out, landing=landing, meter=2, sound=sounds.LEAP)
 
 
 # Stock attacks of a super by level: a hit in the middle, and the last, which throws.
@@ -222,7 +227,7 @@ def hyper_senkuu_zan(kit: Any, guns: Any) -> Special:
                 serial=turns + n + 1,
             )
             wave = guns.animation([(60, (0x07FF8E, "r"), box)], 0)
-            mark = guns.add(Shot(wave, 40, 60, 5, 2)) + 1
+            mark = guns.add(Shot(wave, 40, 60, 5, 2, sound=KATANA)) + 1
             steps += [(6, mark, SLASH[0], STAND_BOX), (4, 0, SLASH[1], STAND_BOX)]
         steps += [(16, 0, (0x16F7EA, ""), STAND_BOX)]
         out.append(kit.animation([*steps, END]))
@@ -233,7 +238,13 @@ def cyber_rush(kit: Any, guns: Any) -> Special:
     """A dash, blows in turn, and the pistol against the other's chest."""
     burst = pictures("08724A", "0934F0", "0934FE", "09344C", "09345A", "093472")
     blast = guns.add(
-        Shot(guns.animation([(3, p, 0) for p in burst]), 78, 62, still=True)
+        Shot(
+            guns.animation([(3, p, 0) for p in burst]),
+            78,
+            62,
+            still=True,
+            sound=PISTOL_SHOT,
+        )
     )
     blows = pictures("16FBE0", "17013A", "16F77E/+07FF68@-6,-52", "17016A")
     out = []
