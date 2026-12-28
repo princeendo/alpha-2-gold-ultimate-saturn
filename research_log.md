@@ -4663,3 +4663,14 @@ were Samurai (Chun-Li 02, Ryu 03), Execution (Adon 03, Ryu 03), Flash
 ART-019 AvP face, uniform and blade. Checked FFmpeg area previews at 192 × 112.
 A emphasizes expression, D preserves the gate and shows the stolen scan.
 No selection, script change, palette conversion or game test.
+
+## 2026-12-28 — Linn 02B redraws (ART-022)
+
+Four ImageGen runs share five ordered files. Gold Bison 02, Charlie 01 and
+Chun-Li 02, Adon 03 and Ryu 03, AvP face and idle, then the grey ART-021
+Execution guide. Local `build/linn-redraw-prompts.zip` preserves prompts,
+inputs and comparison instructions. `build/linn-redraw-full.zip` adds originals,
+area previews, RGB444 proofs and two untouched stock controls. Verified both
+archives. Proofs have 48/45/50/46 colours. Only B kept the dark gloves.
+C shows the clearest contact. Review the grip and exaggerated blade width
+before selection. No professional blind test, game build or approval.

@@ -466,3 +466,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-019 · DONE** — [Linn profile](docs/linn_art_profile.md) and [four Shore Leave prompts](docs/linn_ending_prompts.md) with 17 numbered reference PNGs via `bash tools/linn_references.sh`. Illustration selection and LIN-009 integration remain open.
 - **ART-020 · DONE** — Four [panel 2](docs/linn_ending_prompts.md) candidates in `build/linn-panel2/`. Review 02A–D in reading order in `comparison.png`. Selection, palette conversion and integration remain open.
 - **ART-021 · DONE** — Four action studies for Linn panel 2 in `build/linn-action/`. Original ART-020 set preserved. Selection and palette work remain open.
+- **ART-022 · DONE** — Four overhead-strike redraws and generator comparison kit in `build/linn-redraw/`. See `comparison.png` for A/B, C/D and stock. Professional review, final art and integration remain open.
