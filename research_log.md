@@ -4572,3 +4572,8 @@ the second player's cursor outlived the screen and looped the draw list. Rejecte
 that the figure alone was the cause, that hiding the cursor is enough, and that an object was
 freed twice. A later build left pad 2 dead in the fights: P1's whole pad record was copied
 over pad 2's, and its first long says what is plugged in. Only the buttons are copied now.
+
+## 2026-12-28 — The 0.7.9 test disc (REL-018)
+
+0.7.8 with EXP-0140 to EXP-0143, for Colin's console check
+([EXP-0144](research/experiments/EXP-0144/README.md)).

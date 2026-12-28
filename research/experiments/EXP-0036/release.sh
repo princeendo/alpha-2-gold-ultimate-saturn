@@ -4,13 +4,13 @@
 # (REL-006, EXP-0102), 0.6.0 (REL-007, EXP-0104), 0.7.0 (REL-008, EXP-0108), 0.7.1
 # (REL-010, EXP-0110), 0.7.2 (REL-011, EXP-0113), 0.7.3 (REL-012, EXP-0116), 0.7.4
 # (REL-013, EXP-0118), 0.7.5 (REL-014, EXP-0120), 0.7.6 (REL-015, EXP-0122),
-# 0.7.7 (REL-016, EXP-0126) and 0.7.8 (REL-017, EXP-0139). From
+# 0.7.7 (REL-016, EXP-0126), 0.7.8 (REL-017, EXP-0139) and 0.7.9 (REL-018, EXP-0144). From
 # 0.7.2 on, ALPHA2_TRACK1 is needed too: the path of Track 1 of the 1996 Saturn Alpha 2,
 # for its pictures. The
 # partner code has changed since 0.4.0 and each test disc, so their build stage works only
 # from their own commits: 0.4.0 68d6ea8, 0.5.0 f5795c7, 0.6.0 79e0ecf, 0.7.0 e5c5f4b,
 # 0.7.1 fd90db4, 0.7.2 a37d511, 0.7.3 673eeab, 0.7.4 1167b34, 0.7.5 9391809, 0.7.6
-# and 0.7.7 6301227. The other stages work from here (EXP-0109).
+# and 0.7.7 6301227, 0.7.8 f060e10. The other stages work from here (EXP-0109).
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail
@@ -114,6 +114,13 @@ case "$version" in
         gallery=${ALPHA2_TRACK1:?the path of Track 1 of the 1996 Saturn Alpha 2}
         options=(--cammy-demo final --colours on --dramatic talk --gallery "$gallery" --branding ultimate)
         target=428830b97ea91769e4e3fab04518babc4341f0292c99d800d6aab6c38a9b3354
+        zip_hash=PENDING # as 0.7.2
+        ;;
+    0.7.9)
+        exp=EXP-0144
+        gallery=${ALPHA2_TRACK1:?the path of Track 1 of the 1996 Saturn Alpha 2}
+        options=(--cammy-demo final --colours on --dramatic talk --gallery "$gallery" --branding ultimate)
+        target=2797e917b5f1211177b2098599b789bcf10d0b4d35abc548909bfaba401348f5
         zip_hash=PENDING # as 0.7.2
         ;;
     *) echo "Unknown release: $version" >&2; exit 2 ;;

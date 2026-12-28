@@ -1,0 +1,10 @@
+path	bytes	sha256
+local/evidence/EXP-0144/arcade/mednafen.log	7715	13f6bf659089ce39f87209269c1f2760ebeb15d8f169cb2ae4d61873e1907163
+local/evidence/EXP-0144/nocart/mednafen.log	7698	5f7f409cf9ede59e6ef9ec9a7487c07e1deaad9aa6f945a781d42af7fb3f78b2
+local/evidence/EXP-0144/course/mednafen.log	56375	68983b7404ca5735e9658e666eea037f52de62a4b9ee29118999dfb07220d489
+local/evidence/EXP-0144/arcade/pick0-01.png	36904	6fe49733d0e94f77fbb25468526b3786aa1b578d8069a81fada46891a9cf08c6
+local/evidence/EXP-0144/nocart/pick0-01.png	36904	6fe49733d0e94f77fbb25468526b3786aa1b578d8069a81fada46891a9cf08c6
+local/evidence/EXP-0144/course/pick1-00+2.png	36434	0e58aefdc02052ff5132ba7d46c47bdc921d574b8f426c280e3f576e1ece0af9
+local/evidence/EXP-0144/arcade.txt	24	0f66e1873fc218212ec54ee69d69bfab639e5231fc650ab142440ab15f75989d
+local/evidence/EXP-0144/nocart.txt	24	0f66e1873fc218212ec54ee69d69bfab639e5231fc650ab142440ab15f75989d
+local/evidence/EXP-0144/course.txt	4318	5b3197b687c4906ea7d54d6001778564172df2c3f7efdc5b484b795c76772b36
