@@ -73,8 +73,8 @@ Verified from `SRC-001` Track 1 disassembly on 2026-12-27:
 | --- | --- | --- | --- |
 | `+0x00` | `0x060A2C00` | `Z+0x00000` | Round init & dispatch-table installer |
 | `+0x04` | `0x060A2E42` | `Z+0x00242` | Main fighter state machine |
-| `+0x08` | `0x060A3120` | `Z+0x00520` | Fighter sub-update / air or special hook (map in `LIN-002`) |
-| `+0x0C` | `0x060A2D7A` | `Z+0x0017A` | State helper (map in `LIN-002`) |
+| `+0x08` | `0x060A3120` | `Z+0x00520` | Fighter sub-update / air or special hook (see `EXP-0128`) |
+| `+0x0C` | `0x060A2D7A` | `Z+0x0017A` | State helper (see `EXP-0128`) |
 | `+0x10` | `0x060AF768` | `Z+0x0CB68` | Animation table: basic, 64 (`EXP-0127`) |
 | `+0x14` | `0x060AF868` | `Z+0x0CC68` | Animation table: attacks, 96 |
 | `+0x18` | `0x060AF9E8` | `Z+0x0CDE8` | Animation table: hurt, 48 |
@@ -82,14 +82,14 @@ Verified from `SRC-001` Track 1 disassembly on 2026-12-27:
 | `+0x20` | `0x060A7484` | `Z+0x04884` | Shared handler / stub |
 | `+0x24` | `0x060A7618` | `Z+0x04A18` | **Throw-hold opponent offset table** (6 B per pose × opponent, [EXP-0121](../../../research/experiments/EXP-0121/README.md)) |
 | `+0x28` | `0x060A2D58` | `Z+0x00158` | State check helper |
-| `+0x2C` | `0x060A77C0` | `Z+0x04BC0` | Fighter routine (map in `LIN-002`) |
-| `+0x30` | `0x060A7698` | `Z+0x04A98` | Fighter routine (map in `LIN-002`) |
-| `+0x34` | `0x060A76D0` | `Z+0x04AD0` | Fighter routine (map in `LIN-002`) |
-| `+0x38` | `0x060AFB68` | `Z+0x0CF68` | Data table (map in `LIN-002`) |
-| `+0x3C` | `0x060A5096` | `Z+0x02496` | Fighter routine (map in `LIN-002`) |
-| `+0x40` | `0x060A3424` | `Z+0x00824` | Fighter routine (map in `LIN-002`) |
-| `+0x44` | `0x060A3CBC` | `Z+0x010BC` | **Human command-input parser** (replace for `QCF`/`QCB`/`DP`) |
-| `+0x48` | `0x060A3CBC` | `Z+0x010BC` | Secondary command parser entry |
+| `+0x2C` | `0x060A77C0` | `Z+0x04BC0` | Fighter routine (see `EXP-0128`) |
+| `+0x30` | `0x060A7698` | `Z+0x04A98` | Fighter routine (see `EXP-0128`) |
+| `+0x34` | `0x060A76D0` | `Z+0x04AD0` | Fighter routine (see `EXP-0128`) |
+| `+0x38` | `0x060AFB68` | `Z+0x0CF68` | Data table (see `EXP-0128`) |
+| `+0x3C` | `0x060A5096` | `Z+0x02496` | Fighter routine (see `EXP-0128`) |
+| `+0x40` | `0x060A3424` | `Z+0x00824` | **Command recogniser**: motion rows to specials ([EXP-0128](../../../research/experiments/EXP-0128/disasm_notes.md)) |
+| `+0x44` | `0x060A3CBC` | `Z+0x010BC` | Runs the special chosen at `+0x152` ([EXP-0128](../../../research/experiments/EXP-0128/disasm_notes.md)) |
+| `+0x48` | `0x060A3CBC` | `Z+0x010BC` | Same |
 | `+0x4C` | `0x060AF868` | `Z+0x0CC68` | Table pointer (alias of `+0x14`) |
 | `+0x50` | `0x060A7484` | `Z+0x04884` | Shared handler / stub |
 | `+0x54` | `0x060AB714` | `Z+0x08B14` | Data table |
@@ -104,13 +104,13 @@ Verified from `SRC-001` Track 1 disassembly on 2026-12-27:
 | `+0x78` | `0x060A9550` | `Z+0x06950` | Animation / data pointer |
 | `+0x7C` | `0x060AAEAC` | `Z+0x082AC` | Animation / data pointer |
 | `+0x80` | `0x060AAE9C` | `Z+0x0829C` | Animation / data pointer |
-| `+0x84` | `0x060A3C2C` | `Z+0x0102C` | Fighter routine (map in `LIN-002`) |
-| `+0x88` | `0x060A5470` | `Z+0x02870` | Fighter routine (map in `LIN-002`) |
-| `+0x8C` | `0x060A583C` | `Z+0x02C3C` | Fighter routine (map in `LIN-002`) |
-| `+0x90` | `0x060A3CA8` | `Z+0x010A8` | **CPU AI command routine** (stock AI scaffolding kept & adapted) |
+| `+0x84` | `0x060A3C2C` | `Z+0x0102C` | Fighter routine (see `EXP-0128`) |
+| `+0x88` | `0x060A5470` | `Z+0x02870` | Fighter routine (see `EXP-0128`) |
+| `+0x8C` | `0x060A583C` | `Z+0x02C3C` | Fighter routine (see `EXP-0128`) |
+| `+0x90` | `0x060A3CA8` | `Z+0x010A8` | Same for a CPU fighter |
 | `+0x94` | `0x060A5096` | `Z+0x02496` | Alias of `+0x3C` |
-| `+0x98` | `0x060A3A1C` | `Z+0x00E1C` | Fighter routine (map in `LIN-002`) |
-| `+0x9C` | `0x060A3AC8` | `Z+0x00EC8` | Fighter routine (map in `LIN-002`) |
+| `+0x98` | `0x060A3A1C` | `Z+0x00E1C` | Fighter routine (see `EXP-0128`) |
+| `+0x9C` | `0x060A3AC8` | `Z+0x00EC8` | Fighter routine (see `EXP-0128`) |
 | `+0xA0` | `0x060AB7B8` | `Z+0x08BB8` | Data table |
 | `+0xA4` | `0x060A2D8E` | `Z+0x0018E` | Table slot (overwritten at init `0x060A2CCA..0x060A2CEE` with `0x060A5E60` = `Z+0x03260`) |
 | `+0xA8` | `0x060A2DA0` | `Z+0x001A0` | Table slot (overwritten at init with `0x060A5F7C` = `Z+0x0337C`) |
@@ -152,7 +152,7 @@ Verified from `SRC-001` Track 1 disassembly on 2026-12-27:
 | Block + `B, DB, D + P/K` | Alpha Counter | Quick katana slash / shot | `71`/`72` | Uses stock meter cost |
 | `LP+LK` / `MP+MK` / `HP+HK` | Custom Combo | Stock `PLAYER.Z` hook | — | Must stay compatible with weapon/bolt spawns |
 
-### 5 Custom Specials (`QCF` / `QCB` / `DP` Parser Replacing `Z+0x10BC` — Zero Mash/Charge)
+### 5 Custom Specials (`QCF` / `QCB` / `DP` rows in the recogniser `Z+0x0824` — Zero Mash/Charge)
 
 | Input | Move Name | Replaces | Behavior & Source Frames |
 | --- | --- | --- | --- |
@@ -260,7 +260,7 @@ Every table below is capped at 30–34 entries today (`00`–`21` occupied, [EXP
 #### Task `LIN-005` (`EXP-0131`): Custom `QCF`/`QCB`/`DP` Parser, 5 Specials & 3 Supers
 - **Depends on:** `LIN-004`
 - [ ] Assemble custom SH-2 routines inside the `31,465` B free tail of `PLxx0.Z` / `PLxx1.Z` via NWD SH-2 assembler (read-only).
-- [ ] Replace `+0x44` (`Z+0x10BC`) mash/charge gates with crisp `QCF`, `QCB`, `DP`, `QCF×2`, and `QCB×2` parsers.
+- [ ] Replace the mash/charge checks of `+0x40` (`Z+0x0824`) with crisp `QCF`, `QCB`, `DP`, `QCF×2`, and `QCB×2` parsers.
 - [ ] Implement all 5 specials and 3 supers (Section 3 table), verifying `+0xE4` super-KO arming ([D-060](../../discoveries.md)), stage dim/restore ([D-125](../../discoveries.md)), Custom Combo/Alpha Counter compatibility, and peak VDP1 commands `< 1,025`.
 - [ ] **Gate:** Every special and super works on P1, P2, mirror, and CPU AI with 4 MiB; zero stuck dims or leaked projectile slots.
 

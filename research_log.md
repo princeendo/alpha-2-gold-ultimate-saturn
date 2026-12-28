@@ -4591,3 +4591,10 @@ drawings are not needed to start ([EXP-0127](research/experiments/EXP-0127/READM
 the plan's facts were wrong: the four "hit box tables" are tables of animations, and the sound
 driver's first write of a start address has an old bank. Open: which guest on Ken's stage is
 Linn.
+
+## 2026-12-28 — A builder for Linn's fighter file (LIN-002)
+
+One edited copy of Chun-Li's file can be written for both sides
+([EXP-0128](research/experiments/EXP-0128/README.md)). Rejected: the plan's idea that entry
+`+0x44` reads the inputs. Entry `+0x40` does, from the game's own motion rows, so no new parser
+is needed.
