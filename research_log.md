@@ -4637,3 +4637,11 @@ The [prompt pack](docs/linn_ending_prompts.md) uses stock Gold rendering referen
 and EXP-0100's pool capture. Ran `bash tools/linn_references.sh` with FFmpeg 9.0.1.
 The local ZIP contains four prompts and 17 numbered PNGs with SHA-256 manifests.
 No generated ending artwork or game change.
+
+## 2026-12-28 — Shore Leave panel 2 candidates (ART-020)
+
+Four independent ImageGen calls used the unchanged ART-019 panel 02 prompt
+and references 01–05 in order. Originals and SHA-256 manifest are local in
+`build/linn-panel2/`. FFmpeg `scale=192:112:flags=area` previews show the
+offset stripe most clearly in C and D. Check the apparent second sweep of hair
+before approval. No palette conversion or in-game test.
