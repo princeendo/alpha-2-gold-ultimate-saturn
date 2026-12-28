@@ -4674,3 +4674,12 @@ area previews, RGB444 proofs and two untouched stock controls. Verified both
 archives. Proofs have 48/45/50/46 colours. Only B kept the dark gloves.
 C shows the clearest contact. Review the grip and exaggerated blade width
 before selection. No professional blind test, game build or approval.
+
+## 2026-12-28 — Linn impact variants (ART-023)
+
+Four ImageGen calls used ART-022 A/C/D proofs, Bison 02 and AvP art.
+Verified local `build/linn-impact-{prompts,full}.zip` archives. Compared four
+192 × 112 RGB444 proofs. F's detached vent reads clearly. Checked F's impact
+detail at rest and both peaks in a 60 fps mock-up. Clamped RGB sums to 255
+after an initial overflow. See the local README for timing and crop.
+The full-panel comparisons are stills. No hardware or emulator claim.

@@ -467,3 +467,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-020 · DONE** — Four [panel 2](docs/linn_ending_prompts.md) candidates in `build/linn-panel2/`. Review 02A–D in reading order in `comparison.png`. Selection, palette conversion and integration remain open.
 - **ART-021 · DONE** — Four action studies for Linn panel 2 in `build/linn-action/`. Original ART-020 set preserved. Selection and palette work remain open.
 - **ART-022 · DONE** — Four overhead-strike redraws and generator comparison kit in `build/linn-redraw/`. See `comparison.png` for A/B, C/D and stock. Professional review, final art and integration remain open.
+- **ART-023 · DONE** — A-based E–H studies, numbered prompt pack and blade-impact flash preview in `build/linn-impact/`. Full panels have static colour proofs. Selection and in-game effects remain open.
