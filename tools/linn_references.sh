@@ -1,8 +1,11 @@
 #!/bin/bash
 # Run from the checkout root. Inputs and outputs stay local.
 set -eu
-out=build/linn-shore-leave-D2-F
+out=build/linn-shore-leave-through-03
 impact=build/linn-impact
+third=build/linn-03D-edit
+echo "506a6d5103647df14b9e0c098239d6f91e21875b614d62ae525dcf411544eddb  $third/03D2.png" | shasum -a 256 -c -
+echo "158b24fbd32ed30a0ebfdc38cfe12eb9c8648d4f2e4b7ae832ee98291e82a2eb  $third/proof/03D2.png" | shasum -a 256 -c -
 edit=build/linn-01D-edit
 echo "a8b829b877b046a9b43a252926a5e3224145529b2e439df57f3c756ef787198d  $edit/01D2.png" | shasum -a 256 -c -
 echo "20c017ce816d21a112b1f70940564b83515b4900fa8c211eb4d4aac8c190d016  $edit/proof/01D2.png" | shasum -a 256 -c -
@@ -26,6 +29,7 @@ extract face "$boot/1900.png" crop=95:52:15:158
 extract intro "$boot/1300.png" crop=104:100:220:76
 extract uniform "$work/frames-00.png" crop=72:96:44:32
 extract 01D2 "$edit/proof/01D2.png" null
+extract 03D2 "$third/proof/03D2.png" null
 extract F "$impact/proof/F.png" null
 extract pool "$pool" crop=150:60:105:142
 extract lab "$gold/0A-M. Bison-02.png" null
@@ -47,7 +51,7 @@ pack() {
 }
 pack 01 lab face intro uniform F
 pack 03 dawn face guests 01D2 F
-pack 04 guests face pool F
+pack 04 guests face pool F 03D2
 
 # Preserve the original generation inputs, including the original lab scale.
 n=0
@@ -58,19 +62,19 @@ done
 pack 02 base casing sparks lab identity
 cmp "$impact/F.txt" "$out/02/prompt.txt"
 mkdir -p "$out/selected"
-cp "$edit/01D2.png" "$impact/originals/F.png" "$out/selected/"
+cp "$third/03D2.png" "$edit/01D2.png" "$impact/originals/F.png" "$out/selected/"
 cp docs/linn_{art_profile,ending_prompts,arcade_script}.md "$out/"
-sed -i '' 's|../build/linn-shore-leave-D2-F/||g' "$out/linn_ending_prompts.md"
+sed -i '' 's|../build/linn-shore-leave-through-03/||g' "$out/linn_ending_prompts.md"
 cat > "$out/README.txt" <<'EOF'
-Shore Leave · 01D2 and 02F selected
-Generate 03 and 04 separately. Start a fresh session per picture.
+Shore Leave · 01D2, 02F and 03D2 selected
+Generate only 04. Start a fresh session per candidate.
 Attach the numbered PNGs from one folder in order and paste its prompt.txt.
 Use a single opaque landscape image at 12:7. Record model, settings and seed.
-The last numbered PNG shows F at 4× native scale for likeness.
+In 04, image 4 shows 02F and image 5 shows 03D2 for the relaxed expression.
 Use the first reference to judge the disc finish at 192 × 112.
 01 is a reconstruction brief. 02 is an optional reproduction test only. Its fourth image sets the finish.
-Use selected/01D2.png and selected/F.png for the first two panels.
+03 preserves the pre-edit generation run. Use selected/01D2.png, selected/F.png and selected/03D2.png for panels 1–3.
 The accompanying project notes include links to local research outside this ZIP.
 EOF
 (cd "$out" && shasum -a 256 selected/*.png 0?/*.png 0?/prompt.txt > contents.sha256 &&
-    zip -q -FS ../linn-shore-leave-D2-F.zip selected/*.png 0?/*.png 0?/prompt.txt README.txt *.md *.sha256)
+    zip -q -FS ../linn-shore-leave-through-03.zip selected/*.png 0?/*.png 0?/prompt.txt README.txt *.md *.sha256)

@@ -1,12 +1,12 @@
 # Shore Leave · Four generation prompts
 
-Colin selected **01D2** and **02F**. Use the originals in `selected/`. Generate 03 and 04 separately with each folder's numbered PNGs in order. Image 1 sets the Gold finish and the final image sets Linn's likeness. Keep the new scene's expression and pose.
+Colin selected **01D2**, **02F** and **03D2**. Use the originals in `selected/`. Generate only 04 using its five numbered PNGs in order. Image 1 sets the Gold finish and the final image sets Linn's likeness. Keep the new scene's expression and pose.
 
 01 is an updated single-pass brief for the approved design. The actual two edit passes are preserved in `build/linn-01D-prompts.zip`. 02 retains F's exact prompt and inputs, with image 4 setting its finish.
 
 ### 01 · The perfect soldier
 
-[01-lab.png](../build/linn-shore-leave-D2-F/01/01-lab.png) · [02-face.png](../build/linn-shore-leave-D2-F/01/02-face.png) · [03-intro.png](../build/linn-shore-leave-D2-F/01/03-intro.png) · [04-uniform.png](../build/linn-shore-leave-D2-F/01/04-uniform.png) · [05-F.png](../build/linn-shore-leave-D2-F/01/05-F.png)
+[01-lab.png](../build/linn-shore-leave-through-03/01/01-lab.png) · [02-face.png](../build/linn-shore-leave-through-03/01/02-face.png) · [03-intro.png](../build/linn-shore-leave-through-03/01/03-intro.png) · [04-uniform.png](../build/linn-shore-leave-through-03/01/04-uniform.png) · [05-F.png](../build/linn-shore-leave-through-03/01/05-F.png)
 
 ```text
 Create one borderless Street Fighter Alpha 2 Gold Saturn ending still. Landscape 12:7, composed for 192 × 112 pixels. Fill the canvas. No captions, HUD, logos, borders or inset panels.
@@ -20,7 +20,7 @@ Draw hand-placed 1990s Capcom pixel art. Match image 1 at native scale. Use roug
 
 ### 02 · The soul of a warrior
 
-[01-base.png](../build/linn-shore-leave-D2-F/02/01-base.png) · [02-casing.png](../build/linn-shore-leave-D2-F/02/02-casing.png) · [03-sparks.png](../build/linn-shore-leave-D2-F/02/03-sparks.png) · [04-lab.png](../build/linn-shore-leave-D2-F/02/04-lab.png) · [05-identity.png](../build/linn-shore-leave-D2-F/02/05-identity.png)
+[01-base.png](../build/linn-shore-leave-through-03/02/01-base.png) · [02-casing.png](../build/linn-shore-leave-through-03/02/02-casing.png) · [03-sparks.png](../build/linn-shore-leave-through-03/02/03-sparks.png) · [04-lab.png](../build/linn-shore-leave-through-03/02/04-lab.png) · [05-identity.png](../build/linn-shore-leave-through-03/02/05-identity.png)
 
 ```text
 Edit image 1 as a single borderless 12:7 landscape pixel art ending still for Street Fighter Alpha 2 Gold on Saturn. Preserve its exact camera, anatomy, slender athletic arms, face size, fierce open-mouthed expression, single high ponytail, overhead two-handed grip, and broad triangular composition seen from inside a smashed computer. Keep the foreshortened katana pointing down toward the lower left. Keep the blue left shoulder dome, orange tiger trousers and slate lab. Use dark blue fingerless gloves like image 5 instead of red. Keep both hands visibly separate on the grip.
@@ -32,7 +32,9 @@ Image 4 is actual Saturn disc artwork. Match its authentic 192 by 112 pixel grid
 
 ### 03 · Three weeks
 
-[01-dawn.png](../build/linn-shore-leave-D2-F/03/01-dawn.png) · [02-face.png](../build/linn-shore-leave-D2-F/03/02-face.png) · [03-guests.png](../build/linn-shore-leave-D2-F/03/03-guests.png) · [04-01D2.png](../build/linn-shore-leave-D2-F/03/04-01D2.png) · [05-F.png](../build/linn-shore-leave-D2-F/03/05-F.png)
+The prompt below produced the original 03D. The approved 03D2 uses the D2 edit from `build/linn-03D-prompts.zip`. Keep the lens glint and slight nod. 03D1 remains a comparison for the simpler facial planes of the stock artwork.
+
+[01-dawn.png](../build/linn-shore-leave-through-03/03/01-dawn.png) · [02-face.png](../build/linn-shore-leave-through-03/03/02-face.png) · [03-guests.png](../build/linn-shore-leave-through-03/03/03-guests.png) · [04-01D2.png](../build/linn-shore-leave-through-03/03/04-01D2.png) · [05-F.png](../build/linn-shore-leave-through-03/03/05-F.png)
 
 ```text
 Create one borderless Street Fighter Alpha 2 Gold Saturn ending still. Landscape 12:7, composed for 192 × 112 pixels. Fill the canvas. No captions, HUD, logos, borders or inset panels.
@@ -46,14 +48,14 @@ Draw hand-placed 1990s Capcom pixel art. Match image 1 at native scale. Use roug
 
 ### 04 · Shore leave
 
-[01-guests.png](../build/linn-shore-leave-D2-F/04/01-guests.png) · [02-face.png](../build/linn-shore-leave-D2-F/04/02-face.png) · [03-pool.png](../build/linn-shore-leave-D2-F/04/03-pool.png) · [04-F.png](../build/linn-shore-leave-D2-F/04/04-F.png)
+[01-guests.png](../build/linn-shore-leave-through-03/04/01-guests.png) · [02-face.png](../build/linn-shore-leave-through-03/04/02-face.png) · [03-pool.png](../build/linn-shore-leave-through-03/04/03-pool.png) · [04-F.png](../build/linn-shore-leave-through-03/04/04-F.png) · [05-03D2.png](../build/linn-shore-leave-through-03/04/05-03D2.png)
 
 ```text
 Create one borderless Street Fighter Alpha 2 Gold Saturn ending still. Landscape 12:7, composed for 192 × 112 pixels. Fill the canvas. No captions, HUD, logos, borders or inset panels.
 
 A quiet night aboard Ken's yacht, viewed just above the pool deck. On the left third, adult Lt. Linn Kurosawa rests both forearms across the ladder rails, chin slightly lifted, eyes closed with a small, unguarded smile. Give her face the strongest contrast. Keep her high brown ponytail, amber band, simple gold swimwear and one olive-green guard on her left shoulder, viewer's right. Her body is mostly behind the rail and water. Just right of centre, Felicia's face and blue hair break the turquoise surface. Farther back at upper right, Pure in green sits on the edge with her feet in the water. Make the other two guests smaller and quieter. Warm deck light catches Linn's cheek. A curved rail and a few horizontal steps of reflected gold carry the eye across the pool. No weapons, combat uniform, additional guests or party signage.
 
-Image 1 sets the relaxed expressions, warm skin and pixel treatment. Exclude Ken and the blonde guest. Image 2 is Linn's face and hair only. Soften the brow while keeping her angular cheek and short tapered chin. Image 3 controls the exact left-to-right order, costume colours, ladder and waterline. Move closer while preserving that arrangement. Keep the swimsuit and shoulder plate understated. Image 4 is the selected combat picture. Keep her facial proportions, amber hair tie, single ponytail and lean arms. Relax the brows and hands. Use the green shoulder shell and gold swimwear from image 3. Leave out gloves, armour elsewhere, sword, lab and sparks.
+Image 1 sets the relaxed expressions, warm skin and pixel treatment. Exclude Ken and the blonde guest. Image 2 is Linn's face and hair only. Soften the brow while keeping her angular cheek and short tapered chin. Image 3 controls the exact left-to-right order, costume colours, ladder and waterline. Move closer while preserving that arrangement. Keep the swimsuit and shoulder plate understated. Image 4 is the selected combat picture. Keep her facial proportions, amber hair tie, single ponytail and lean arms. Image 5 shows the approved previous scene. Carry Linn's cheek shape, fringe and slight smile into a moment of rest with eyes closed and hands relaxed. Omit Charlie, the invitation, the gate and the hangar. Use the green shoulder shell and gold swimwear from image 3. Leave out gloves, armour elsewhere, sword, lab and sparks.
 
 Draw hand-placed 1990s Capcom pixel art. Match image 1 at native scale. Use roughly 50 muted colours on a 12-bit RGB444 grid, deep coloured shadows and off-white highlights up to #F0F0F0. Shape each material with four or five connected hard-edged tones. Break thin tinted outlines where adjacent planes separate cleanly. Keep lids, nose and mouth compact with clear skin between them. Use sparse checkerboard dither only in scenery. Show clean square pixels enlarged evenly, without smoothing, bloom, photographic texture or a black contour around every form.
 ```

@@ -70,7 +70,7 @@ See the [selected prompt and references](linn_ending_prompts.md#02--the-soul-of-
 | E08 | Charlie | A friend of mine is throwing / a party on his yacht tonight. |
 | E09 | Linn | I suppose I'm overdue / for some leave. |
 
-**Picture.** Dawn at the hangar doors. Charlie stands at left in a yellow vest and green trousers, his glasses catching the sunrise. He offers a cream envelope bearing a small gold K. At right Linn has just finished sheathing her sword. Her shoulders drop and one corner of her mouth lifts. Behind them a technician kneels inside the same unbroken ring. Keep the envelope low so the exchange of looks carries the shot.
+**Selected picture 03D2.** Dawn at the hangar doors. Charlie stands at left in a yellow vest and green trousers, his glasses catching the sunrise. He offers a cream envelope bearing a small gold K. At right Linn has just finished sheathing her sword. Her shoulders drop and one corner of her mouth lifts. Behind them a technician kneels inside the same unbroken ring. Keep the envelope low so the exchange of looks carries the shot.
 
 1. [Charlie 01](../build/endings/stills/03-Charlie-01.png) for sunrise, glasses and the over-the-shoulder composition. Relax his stance.
 2. [Ken 04](../build/endings/stills/01-Ken-04.png) for foreshortening a friendly gesture toward the viewer.

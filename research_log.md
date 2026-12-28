@@ -4720,3 +4720,9 @@ Edited 03D twice independently with stock Charlie 01 (crop 50×47 at 100,5,
 12× nearest neighbour). D1 emphasizes flat planes and opaque lenses, D2
 the nod and thin frames. Compared native RGB444 proofs and verified both
 local linn-03D ZIPs. No selection or game changes.
+
+## 2026-12-28 — Panel 03 selection (ART-029)
+
+Colin chose 03D2 and found 03D1 closer to the original art style. Kept D1
+for comparison. Rebuilt the three-selection pack with bash tools/linn_references.sh,
+verified both ZIPs and checked the original 03 inputs against ART-027.
