@@ -4799,3 +4799,7 @@ ART-041 completion. Attached linn-D-dialogue.zip (349446 bytes, SHA-256 f2e5e5ac
 ## LIN-009 — Shore Leave input package
 
 Staged the four approved panels, dialogue portrait D and 22 cues under assets/linn_ending. The ignored local/linn_ending/sources.tsv records original byte counts and SHA-256 identities. Conversion with ./invenv.sh --with pillow python assets/linn_ending/convert.py gave RGB channel RMS errors of 2.66, 4.24, 4.39, 5.31 and 2.92 respectively on a 0–255 scale. Kept the source approvals separate. Verified all four indexed panel decodes pixel-for-pixel against the conversion previews with the EXP-0083 loader. Verified build/LIN-009-Shore-Leave.zip in a temporary extraction with the bundled checksums and assets/linn_ending/verify.py. This is story preparation only. No builder edits, runtime test or change to LIN-009 status.
+
+## ART-042 — Select and VS studies
+
+Generated four local options using the approved dialogue D, Cammy select and VS captures, 03D2 and AvP intro. See build/linn-roster/sources.txt and prompt.txt. Trial 144 × 160 canvas with three 15-colour banks. Verified each indexed roundtrip and both ZIPs. Layout crops are composition checks only. Slot routing, fit and selection open.

@@ -486,3 +486,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-039 · DONE** — Five Charlie and five Bison dialogue previews in `build/linn-prefight/Both.mp4`. Temporary portraits and backgrounds. LIN-009 remains open.
 - **ART-040 · DONE** — Linn dialogue portraits A–D with disc opponents and captured stage backgrounds in `build/linn-cast/review.png`. Selection and tile banking open.
 - **ART-041 · DONE** — Colin selected D for both dialogue scenes. Selected prompt pack validated. Verified both native previews in `build/linn-D-preview/`.
+- **ART-042 · REVIEW** — LIN-009 select/VS A–D with dialogue D as reference. See `build/linn-roster/layout.png`. No selection yet.
