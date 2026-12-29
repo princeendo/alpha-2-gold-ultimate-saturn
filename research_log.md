@@ -4795,3 +4795,7 @@ Generated a four-up transparent sheet with five references. FFmpeg nearest 80×9
 Selected D for both exchanges. Verified the six-reference pack and ten 352×224 stills. The previous animation still uses temporary crops.
 
 ART-041 completion. Attached linn-D-dialogue.zip (349446 bytes, SHA-256 f2e5e5acc4803db49f90af4c76572d25030521146c6bc1913fb0b2211ec553e5). Ran ./invenv.sh --with pillow python build/linn-D-preview/render.py. Verified decoded frame counts and matched both ends of every cue to the supplied stills. Combined 2430 frames at 352×224 and 60 fps. Offline only.
+
+## LIN-009 — Shore Leave input package
+
+Staged the four approved panels, dialogue portrait D and 22 cues under assets/linn_ending. The ignored local/linn_ending/sources.tsv records original byte counts and SHA-256 identities. Conversion with ./invenv.sh --with pillow python assets/linn_ending/convert.py gave RGB channel RMS errors of 2.66, 4.24, 4.39, 5.31 and 2.92 respectively on a 0–255 scale. Kept the source approvals separate. Verified all four indexed panel decodes pixel-for-pixel against the conversion previews with the EXP-0083 loader. Verified build/LIN-009-Shore-Leave.zip in a temporary extraction with the bundled checksums and assets/linn_ending/verify.py. This is story preparation only. No builder edits, runtime test or change to LIN-009 status.

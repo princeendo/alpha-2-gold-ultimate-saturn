@@ -1,0 +1,244 @@
+{
+  "fps": 60,
+  "portrait": "D",
+  "rival": [
+    {
+      "id": "R1",
+      "speaker": "Charlie",
+      "lines": [
+        "Hold it! I saw you come out",
+        "of Bison's lab. Who are you?"
+      ],
+      "frames": 270
+    },
+    {
+      "id": "R2",
+      "speaker": "Linn",
+      "lines": [
+        "Lieutenant Linn Kurosawa.",
+        "13th Colonial Marines."
+      ],
+      "frames": 240
+    },
+    {
+      "id": "R3",
+      "speaker": "Charlie",
+      "lines": [
+        "Colonial Marines?",
+        "There's no such outfit!"
+      ],
+      "frames": 210
+    },
+    {
+      "id": "R4",
+      "speaker": "Linn",
+      "lines": [
+        "There will be."
+      ],
+      "frames": 150
+    },
+    {
+      "id": "R5",
+      "speaker": "Charlie",
+      "lines": [
+        "Then you can wait here",
+        "until they show up!"
+      ],
+      "frames": 210
+    }
+  ],
+  "final": [
+    {
+      "id": "B1",
+      "speaker": "Bison",
+      "lines": [
+        "Welcome back, Lieutenant!",
+        "How do you like the past?"
+      ],
+      "frames": 240
+    },
+    {
+      "id": "B2",
+      "speaker": "Linn",
+      "lines": [
+        "You dragged me here, Bison.",
+        "Now send me home."
+      ],
+      "frames": 240
+    },
+    {
+      "id": "B3",
+      "speaker": "Bison",
+      "lines": [
+        "I reached into the future",
+        "with my Psycho Power and found",
+        "the perfect soldier!"
+      ],
+      "frames": 360
+    },
+    {
+      "id": "B4",
+      "speaker": "Linn",
+      "lines": [
+        "Then you know what happens",
+        "if you get in my way."
+      ],
+      "frames": 240
+    },
+    {
+      "id": "B5",
+      "speaker": "Bison",
+      "lines": [
+        "Why settle for one Kurosawa",
+        "when I can have an army?!"
+      ],
+      "frames": 270
+    }
+  ],
+  "ending": [
+    {
+      "id": "E01",
+      "speaker": "Bison",
+      "lines": [
+        "Bison: You're too late! I've already",
+        "scanned every part of your body!"
+      ],
+      "frames": 270,
+      "panel": "01D2"
+    },
+    {
+      "id": "E02",
+      "speaker": "Bison",
+      "lines": [
+        "Bison: My men can build a thousand",
+        "just like you!"
+      ],
+      "frames": 210,
+      "panel": "01D2"
+    },
+    {
+      "id": "E03",
+      "speaker": "Linn",
+      "lines": [
+        "Linn: You can copy the body..."
+      ],
+      "frames": 180,
+      "panel": "02F"
+    },
+    {
+      "id": "E04",
+      "speaker": "Linn",
+      "lines": [
+        "Linn: But you can't manufacture",
+        "a warrior's soul."
+      ],
+      "frames": 240,
+      "panel": "02F"
+    },
+    {
+      "id": "E05",
+      "speaker": "Charlie",
+      "lines": [
+        "Charlie: You took quite a chance",
+        "with that sword, Lieutenant."
+      ],
+      "frames": 240,
+      "panel": "03D2"
+    },
+    {
+      "id": "E06",
+      "speaker": "Linn",
+      "lines": [
+        "Linn: Can you get me home?"
+      ],
+      "frames": 150,
+      "panel": "03D2"
+    },
+    {
+      "id": "E07",
+      "speaker": "Charlie",
+      "lines": [
+        "Charlie: The gate's still in one",
+        "piece. My crew can have it running",
+        "in three weeks."
+      ],
+      "frames": 330,
+      "panel": "03D2"
+    },
+    {
+      "id": "E08",
+      "speaker": "Charlie",
+      "lines": [
+        "Charlie: A friend of mine",
+        "is throwing a party",
+        "on his yacht tonight."
+      ],
+      "frames": 270,
+      "panel": "03D2"
+    },
+    {
+      "id": "E09",
+      "speaker": "Linn",
+      "lines": [
+        "Linn: I suppose I'm overdue",
+        "for some leave."
+      ],
+      "frames": 180,
+      "panel": "03D2"
+    },
+    {
+      "id": "E10",
+      "speaker": "Narrator",
+      "lines": [
+        "For the first time in years,",
+        "Lieutenant Kurosawa was enjoying",
+        "a little peace and quiet."
+      ],
+      "frames": 360,
+      "panel": "04DB3-D"
+    },
+    {
+      "id": "E11",
+      "speaker": "Narrator",
+      "lines": [
+        "It would be another three weeks",
+        "before she could return home."
+      ],
+      "frames": 270,
+      "panel": "04DB3-D"
+    },
+    {
+      "id": "E12",
+      "speaker": "Narrator",
+      "lines": [
+        "She wasn't complaining."
+      ],
+      "frames": 240,
+      "panel": "04DB3-D"
+    }
+  ],
+  "flash": {
+    "cue": "E03",
+    "region": "picture only",
+    "peaks": [
+      {
+        "frame": 49,
+        "rgb": [
+          120,
+          120,
+          120
+        ],
+        "falloff": 15
+      },
+      {
+        "frame": 72,
+        "rgb": [
+          30,
+          45,
+          75
+        ],
+        "falloff": 6
+      }
+    ]
+  }
+}
