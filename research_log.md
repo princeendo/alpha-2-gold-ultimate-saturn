@@ -4825,3 +4825,7 @@ Used C at native scale over the Cammy victory template. Generated four faces fro
 ## ART-043 — HUD A and victory C selected
 
 Rebuilt the private LIN-009 archive with both selected six-reference packs and placement previews. Checked the extracted manifest, source hashes, exact HUD RGBA roundtrip, C and A reference identities, ending panel decode and 22 cues. The HUD palette assignment, victory quote and live placement remain open.
+
+## ART-044 — LINN lettering review
+
+For SRC-001 USA Disc 2 SELECT.PAK (1241088 bytes, SHA-256 b94a2d86a2fb4dec1c8e77e54c45f12d9019a4778507d9651aba9e329eeadb75), used 4bpp tiles at 0xC780 (last four columns), 0xC7A0 (first six) and 0xC720 twice. The 26×8 silhouettes match both small CHUN-LI labels. Preserved the separate select and HUD colours from EXP-0134/c1/pick0-01+2.png and EXP-0132/r3/t0A.png. For VS used EXP-0134/c1/tr1.png LI at (97,201) 22×16 and N at (70,201) 16×16 twice. VS/HUD storage locations remain unconfirmed. From build/linn-name ran ../../invenv.sh --with pillow python letters.py then bash compose.sh. Input identities in sources.txt. Checked opaque pixels in each 352×224 composition and tested the review ZIP. No game modifications.
