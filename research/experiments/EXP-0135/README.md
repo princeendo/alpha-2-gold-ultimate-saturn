@@ -83,7 +83,7 @@ The runs were won by setting life before each hit, as in EXP-0093's `win`.
 
 - A console.
 - Her winning quotes are Chun-Li's. The script has none for her.
-- The ranking shows the figure it shows for Chun-Li in 0.7.9 too, with odd colours.
+- The ranking after a clear shows Chun-Li, in the costume of the button Linn was picked with.
 - 1 MiB and no cartridge, and the other modes with this build: LIN-010.
 
 ## Reproduction

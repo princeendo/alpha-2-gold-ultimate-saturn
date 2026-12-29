@@ -1,0 +1,72 @@
+# Linn on a Saturn: test sheet (LIN-010)
+
+For Colin, with a Saturn, a Satiator or other way to start a copy, a **4 MiB** cartridge, a
+1 MiB one if there is one, and two pads. Every expected result was seen in Mednafen 1.32.1
+([README](README.md)). None of it has been seen on a console. Work from top to bottom; about
+45 minutes. A phone video with sound helps a lot.
+
+## The disc
+
+Folder `build/EXP-0136/SFA2G-LIN-010/`: copy it to the card as it is, then compare with
+`SHA256SUMS`. It holds arcade graphics and sound from your own files, so keep it private.
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `… (Track 1).bin` | 511,738,752 | `de13924111ecf8d87f212e6e917053ccee1f49442fee1354e1999cbb13aa6cb4` |
+| `… (Track 2).bin` | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
+| `….cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
+
+| Setup | |
+|---|---|
+| Date, console and region | |
+| Loader and firmware | |
+| Cartridge, and its 1M/4M switch | |
+| Recording: where | |
+
+## Choosing her
+
+On Ken's square press **Start twice**. The name turns to `LINN`.
+
+## Her moves (facing right)
+
+| Move | Input |
+|---|---|
+| Quick-Draw Shot | forward + HP, not close |
+| Pulse Pistol · Anti-Air Pulse Shot | `QCF` + P · `DP` + P |
+| Senkuu Zan · Ground Cyclone · Flying Knee | `QCB` + P · `QCB` + K · `QCF` + K |
+| Pulse Barrage · Hyper Senkuu Zan · Cyber Rush | `QCF` twice + P · `QCB` twice + P · `QCF` twice + K |
+
+## A. Without 4 MiB
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| A1 | No cartridge: Arcade, Ken, Start twice | Ken's two versions only, no Linn | |
+| A2 | Win one fight as Chun-Li | as always | |
+| A3 | 1 MiB, if there is one: as A1 | as A1 | |
+
+## B. With 4 MiB
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| B1 | Arcade: choose Linn | portrait, small figure and `LINN`, no broken tiles; about as fast as for others | |
+| B2 | First fight | VS picture, face and `LINN` by the bar; no flicker or wrong tiles as she moves | |
+| B3 | Each move above, all three strengths | right pictures and sounds, her own voice | |
+| B4 | A super against a jumping opponent | no slowdown beyond Chun-Li's supers, nothing missing | |
+| B5 | Her stage, two minutes | her music from both sides, and it goes round without a gap | |
+| B6 | Lose, then continue | dim figure in her colours; the roster opens on her | |
+| B7 | Fight 7 | Charlie, after a talk of five lines | |
+| B8 | Fight 8 | Bison, after a talk (or Shin Akuma first, if you earn him) | |
+| B9 | Win | four pictures, twelve messages, two flashes in the second picture, credits, ranking, title | |
+| B10 | Arcade again on pad 2 alone, first fight | the same on the right side | |
+| B11 | Versus: Linn and Linn (Start twice on `KEN` in the list), all moves | two colours, right names, no fault | |
+| B12 | Versus: Linn and Chun-Li, both shoot at once, many times | each her own shots and voice, no fault | |
+| B13 | Versus: Linn and Dhalsim, shots against fire | no fault | |
+| B14 | Dramatic Battle: Ryu with Linn, two fights | `LINN` and `RYU` by the bar, no fault | |
+| B15 | Training, Survival: one fight each | she is there as in B2 | |
+| B16 | Gallery from the option or menu as before, then Arcade as Classic Cammy | as in 0.7.9 | |
+
+If it stops, resets or shows garbage: which case, what was on the screen, what you pressed,
+and whether it happens again. Please don't go on without a power cycle.
+
+Known, no need to report: her winning quotes are Chun-Li's; the ranking shows
+Chun-Li in her place.
