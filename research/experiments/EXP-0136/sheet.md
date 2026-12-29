@@ -7,14 +7,17 @@ For Colin, with a Saturn, a Satiator or other way to start a copy, a **4 MiB** c
 
 ## The disc
 
-Folder `build/EXP-0136/SFA2G-LIN-010/`: copy it to the card as it is, then compare with
+Folder `build/EXP-0136/SFA2G-LIN-010-R2/`: copy it to the card as it is, then compare with
 `SHA256SUMS`. It holds arcade graphics and sound from your own files, so keep it private.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `… (Track 1).bin` | 511,738,752 | `de13924111ecf8d87f212e6e917053ccee1f49442fee1354e1999cbb13aa6cb4` |
+| `… (Track 1).bin` | 511,738,752 | `4ead0ebdfa23a90f931fcaa3a9c5f9517ebccde90623162656e7abc2b8dbab96` |
 | `… (Track 2).bin` | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
 | `….cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
+
+The first folder, `SFA2G-LIN-010`, has the same game but Gen's arcade theme with left and right
+exchanged. If you have tested that one already, its results count; say which it was.
 
 | Setup | |
 |---|---|

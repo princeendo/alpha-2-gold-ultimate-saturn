@@ -11,7 +11,7 @@ hold up in every mode with it?
 
 ## Answer
 
-In Mednafen, yes. The console run is Colin's: the disc is in `build/EXP-0136/SFA2G-LIN-010/`
+In Mednafen, yes. The console run is Colin's: the disc is in `build/EXP-0136/SFA2G-LIN-010-R2/`
 and the steps are in [sheet.md](sheet.md).
 
 The options are in `build_combined.py`: `--linn {on,off}` (off by default), `--avsp-rom` and
@@ -21,7 +21,10 @@ bytes first, so a clash with another option stops the build.
 
 ## Result
 
-Mednafen 1.32.1, image `EXP-0135/a9`, Track 1 `de139241…6cb4`.
+Mednafen 1.32.1, image `EXP-0135/a9`, Track 1 `de139241…6cb4`. The test disc is
+`EXP-0145/on`, `4ead0ebd…ab96`: 455 of the 457 files are the same, in the same places, and the
+other two are Gen's theme, turned the right way round and checked in
+[EXP-0145](../EXP-0145/README.md). The runs below were not repeated on it.
 
 | Cartridge | Check | Result |
 |---|---|---|
