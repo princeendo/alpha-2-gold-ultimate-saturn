@@ -4817,3 +4817,7 @@ Generated four local options using the approved dialogue D, Cammy select and VS 
 ## ART-042 — Roster C selected
 
 Colin selected C for select and VS. Kept D for dialogue. Verified the rebuilt LIN-009 archive and C prompt pack. The 90-cell canvas is provisional.
+
+## ART-043 — Victory and HUD studies
+
+Used C at native scale over the Cammy victory template. Generated four faces from C, D, Saturn HUD references and the AvP face. Local build/linn-hud/sources.txt records inputs. FFmpeg area reduction, 15 visible colours and transparency at 48×33. Mirrored into P2 on EXP-0132 r3/t0A.png. Checked all five 352×224 previews and both ZIPs. Placeholder quote and name. No runtime changes.
