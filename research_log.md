@@ -4829,3 +4829,7 @@ Rebuilt the private LIN-009 archive with both selected six-reference packs and p
 ## ART-044 — LINN lettering review
 
 For SRC-001 USA Disc 2 SELECT.PAK (1241088 bytes, SHA-256 b94a2d86a2fb4dec1c8e77e54c45f12d9019a4778507d9651aba9e329eeadb75), used 4bpp tiles at 0xC780 (last four columns), 0xC7A0 (first six) and 0xC720 twice. The 26×8 silhouettes match both small CHUN-LI labels. Preserved the separate select and HUD colours from EXP-0134/c1/pick0-01+2.png and EXP-0132/r3/t0A.png. For VS used EXP-0134/c1/tr1.png LI at (97,201) 22×16 and N at (70,201) 16×16 twice. VS/HUD storage locations remain unconfirmed. From build/linn-name ran ../../invenv.sh --with pillow python letters.py then bash compose.sh. Input identities in sources.txt. Checked opaque pixels in each 352×224 composition and tested the review ZIP. No game modifications.
+
+## ART-044 — LIN-009 nameplates accepted
+
+Select and HUD approved 26×8, VS 54×16. Read EXP-0135 screens.py without changing its worktree. Ran assets/linn_ending/nameplates.py against SRC-001 0.BIN and STDEMO.PAK. VS matched, small names 29 px with 52 differing mask pixels on either side. The package's spacing.diff applied to a temporary copy gave zero mask differences across both small treatments on both sides and VS. The actual parallel code was left alone. Placement and palette review remain open. Preserved native stills of stance and confirmation from EXP-0135/s1/t1.png and t2.png, cropped by eight lines at each edge. Verified the archive after extraction.

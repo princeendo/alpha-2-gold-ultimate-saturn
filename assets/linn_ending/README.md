@@ -12,6 +12,16 @@ From the repository root run `./invenv.sh python assets/linn_ending/verify.py`. 
 - Use `dialogue/D.txt` for Linn in both pre-fight scenes. Same text convention, three RGB555 banks, 5 × 6 tiles, index zero transparent. Pad each palette to 16 slots with a leading transparent slot for packing. Refer to EXP-0042 demo_pack.py and EXP-0043 for layout runs, speaker tables and five-turn records. Source Charlie and Bison from the target disc. Do not bake in the review backgrounds.
 - The JSON lines are literal screen text. Use the speaker field to select the upper box for Linn and the lower box for the opponent. Keep the ending prefixes exactly once. The three yacht cues have no prefix. Hold counts are 60 fps preview targets. For each picture-only flash, subtract falloff times absolute distance from the cue-relative zero-based peak frame from each RGB increment, floor at zero, then add to the base picture and saturate at 255. Test palette isolation from the text and backdrop before enabling the effect.
 
+## Approved LINN lettering · ART-044
+
+Select and HUD use the same 26 × 8 silhouette with separate shading. VS uses 54 × 16. Transparent originals are under `local/linn_ending/nameplates/` in the private package. Preserve the existing game buffers and align the visible pixels inside them. The mockup coordinates refer to the visible ink. Use the role and mark from LIN-008 instead of assuming a new slot.
+
+EXP-0135 already routes the select, VS and HUD names. Its VS silhouette matches. The initial small-letter routine included three extra columns. The compact cuts relative to the first lit CHUN-LI column are LI [34,44) and N [22,30) twice. Keep side-specific colour assignment. The matching helper is in `nameplates.py`. The private `nameplates/spacing.diff` targets only the spacing in the parallel worktree snapshot. Check the current implementation before applying any patch.
+
+With EXP-0135 present and the extracted disc files available, run `./invenv.sh --with pillow python assets/linn_ending/nameplates.py`. It reports the live mask differences and tests compact spacing in memory. A nonzero exit means integration still needs attention. Also inspect screen placement and shading in Mednafen.
+
+The private `review/select-captures.zip` contains two 352 × 224 stills from EXP-0135/s1, before the spacing adjustment. They show stance and confirmation with a menu. The existing STANCE and PICKED mappings own the mini-sprite. Keep these separate from the static roster portrait.
+
 ## Review and recovery
 
 The indexed conversions reduce colours to fit the bank budgets. The original approvals are unchanged. [Comparison](../../build/LIN-009/comparison.png) shows approvals on the left and conversions on the right. The private archive preserves the repository paths. Keep the supplied `local/linn_ending/` tree ignored. Its `native/` and `masters/` hold the original artwork, `review/` the previously approved previews and pre-fight stills, and `prompts/` the generator records. The current script and story.json supersede older text inside prompt archives. The videos show the original approvals.
@@ -20,4 +30,4 @@ For optional regeneration from the local originals run `./invenv.sh --with pillo
 
 ## Remaining LIN-009 work
 
-Confirm LIN-008 integration first. Resolve the live pack mapping, select, VS and victory placement, HUD palette and sprite layout, victory quotes, name tiles, course and rival triggers. Preserve the generic Shin Akuma exchange. Test the Charlie and Bison routes, all four ending transitions, picture-only flash, lettering and credits for P1 and P2 in 4 MiB Mednafen. Recheck Cammy and stock paths. Record hardware results separately. Portrait D remains exclusive to dialogue.
+Confirm LIN-008 integration first. Resolve the live pack mapping, select, VS and victory placement, HUD palette and sprite layout, victory quotes, nameplate placement, course and rival triggers. Preserve the generic Shin Akuma exchange. Test the Charlie and Bison routes, all four ending transitions, picture-only flash, lettering and credits for P1 and P2 in 4 MiB Mednafen. Recheck Cammy and stock paths. Record hardware results separately. Portrait D remains exclusive to dialogue.

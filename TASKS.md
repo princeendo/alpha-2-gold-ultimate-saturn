@@ -488,4 +488,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-041 · DONE** — Colin selected D for both dialogue scenes. Selected prompt pack validated. Verified both native previews in `build/linn-D-preview/`.
 - **ART-042 · DONE** — LIN-009 select/VS A–D with dialogue D as reference. Colin selected [C](assets/linn_ending/roster/C.txt) for both. Layout integration remains open.
 - **ART-043 · DONE** — Colin selected roster C for victory and HUD A. [LIN-009 package](assets/linn_ending/README.md) updated. In-game fit remains open.
-- **ART-044 · REVIEW** — LIN-009 select, VS and HUD lettering in `build/linn-nameplates.zip`. Nameplate selection and runtime placement open.
+- **ART-044 · DONE** — LINN approved for select, VS and HUD. [Spacing and integration check](assets/linn_ending/README.md#approved-linn-lettering--art-044). Runtime placement remains in LIN-009.
