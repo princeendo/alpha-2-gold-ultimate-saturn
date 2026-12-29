@@ -4780,3 +4780,7 @@ Ran `./invenv.sh --with pillow python build/linn-timing/layouts.py` with standal
 ## ART-038 — Selected Shore Leave dialogue layout
 
 Ran `./invenv.sh --with pillow python build/linn-timing/approved.py` on ART-035 inputs with ART-037 prefix breaks for panels 1–3 and original panel 4 screens. Verified 12 cues, 36×3 limits, 2940 decoded frames and reviewed E09–E12. Offline preview only.
+
+## ART-039 — Linn pre-fight dialogue previews
+
+Ran `./invenv.sh --with pillow python build/linn-prefight/render.py` using ART-035 attached artwork E07/E01 and ART-034 font inputs. Compared the EXP-0066 Cammy upper and lower boxes. Used mirrored portrait crops, temporary backdrops, active borders and proposed holds. Inspected all ten screens at 352×224, validated 32 columns and three rows, checked decoded counts and ZIP. No game changes.
