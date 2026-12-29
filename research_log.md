@@ -4772,3 +4772,7 @@ User-supplied linn-dialogue.zip (473596 bytes, SHA-256 6d96936b60e233e2aebbfd27c
 ## 2026-12-28 — ART-036 speaker tabs
 
 Ran `./invenv.sh --with pillow python build/linn-timing/speakers.py` using ART-035 inputs and script speaker assignments. Reviewed all four names, verified unchanged dialogue pixels before encoding and counted 2940 decoded frames. Original preview preserved.
+
+## ART-037 — In-box speaker cues
+
+Ran `./invenv.sh --with pillow python build/linn-timing/layouts.py` with standalone and prefix using ART-035 inputs. Verified wording, 36×3 limits and 2940 decoded frames per preview. Standalone divides E07 and E10 across two screens each. Prefix preserves all 12 holds. No game changes.
