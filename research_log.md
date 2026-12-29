@@ -4793,3 +4793,5 @@ Generated a four-up transparent sheet with five references. FFmpeg nearest 80×9
 ## ART-041 — Dialogue portrait D
 
 Selected D for both exchanges. Verified the six-reference pack and ten 352×224 stills. The previous animation still uses temporary crops.
+
+ART-041 completion. Attached linn-D-dialogue.zip (349446 bytes, SHA-256 f2e5e5acc4803db49f90af4c76572d25030521146c6bc1913fb0b2211ec553e5). Ran ./invenv.sh --with pillow python build/linn-D-preview/render.py. Verified decoded frame counts and matched both ends of every cue to the supplied stills. Combined 2430 frames at 352×224 and 60 fps. Offline only.
