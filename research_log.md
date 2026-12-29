@@ -4768,3 +4768,7 @@ Ran `./invenv.sh --with pillow python build/linn-timing/render.py` with original
 ## 2026-12-28 — ART-035 selected panel preview
 
 User-supplied linn-dialogue.zip (473596 bytes, SHA-256 6d96936b60e233e2aebbfd27c5c323ebe54b561a1d79d9f43389675e18c729c8). Ran `./invenv.sh --with pillow python build/linn-timing/selected.py` with the original cues.tsv. Checked flash bounds before encoding and inspected decoded frames including both peaks. ffprobe decoded 2940 frames at 352×224, 60 fps. Proposed timing only.
+
+## 2026-12-28 — ART-036 speaker tabs
+
+Ran `./invenv.sh --with pillow python build/linn-timing/speakers.py` using ART-035 inputs and script speaker assignments. Reviewed all four names, verified unchanged dialogue pixels before encoding and counted 2940 decoded frames. Original preview preserved.
