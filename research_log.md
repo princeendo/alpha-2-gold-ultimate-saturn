@@ -4784,3 +4784,8 @@ Ran `./invenv.sh --with pillow python build/linn-timing/approved.py` on ART-035 
 ## ART-039 — Linn pre-fight dialogue previews
 
 Ran `./invenv.sh --with pillow python build/linn-prefight/render.py` using ART-035 attached artwork E07/E01 and ART-034 font inputs. Compared the EXP-0066 Cammy upper and lower boxes. Used mirrored portrait crops, temporary backdrops, active borders and proposed holds. Inspected all ten screens at 352×224, validated 32 columns and three rows, checked decoded counts and ZIP. No game changes.
+
+## ART-040 — Pre-fight portrait review
+
+USA Disc 2 SRC-001 from EXP-0073. Local build/linn-cast/bytes and sources.sha256 identify disc inputs. Used EXP-0041 split_packs and EXP-0042 render_crop on BDMUS03, 0A, 09 and 0D. Mirrored Bison matches EXP-0066 final-m01 at (272,120). Charlie faces left without mirroring. The separate Chun-Li layout 0104 was excluded because the renderer expects type 6. Used shaded Mednafen intro captures from EXP-0066 cammy-none rather than incomplete isolated stage layers. clear-f022611.png 20311 bytes 20643eda4352faea1c694a8a60a8fbb9843b6388693982a1f1e6fc895ed17684 and clear-f025553.png 24860 bytes 26cd66f848250f9cd8a365aa5e0a7b9dff1da338083b49c140d5317962e802a2.
+Generated a four-up transparent sheet with five references. FFmpeg nearest 80×96, 45 opaque colours maximum. Ran ./invenv.sh --with pillow python build/linn-cast/proof.py and verified both ZIPs. Static mockups only.
