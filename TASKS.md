@@ -487,4 +487,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-040 · DONE** — Linn dialogue portraits A–D with disc opponents and captured stage backgrounds in `build/linn-cast/review.png`. Selection and tile banking open.
 - **ART-041 · DONE** — Colin selected D for both dialogue scenes. Selected prompt pack validated. Verified both native previews in `build/linn-D-preview/`.
 - **ART-042 · DONE** — LIN-009 select/VS A–D with dialogue D as reference. Colin selected [C](assets/linn_ending/roster/C.txt) for both. Layout integration remains open.
-- **ART-043 · REVIEW** — Roster C victory study and HUD A–D in `build/linn-hud/`. Selection and game fit open.
+- **ART-043 · DONE** — Colin selected roster C for victory and HUD A. [LIN-009 package](assets/linn_ending/README.md) updated. In-game fit remains open.

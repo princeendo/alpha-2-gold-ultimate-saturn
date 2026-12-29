@@ -4821,3 +4821,7 @@ Colin selected C for select and VS. Kept D for dialogue. Verified the rebuilt LI
 ## ART-043 — Victory and HUD studies
 
 Used C at native scale over the Cammy victory template. Generated four faces from C, D, Saturn HUD references and the AvP face. Local build/linn-hud/sources.txt records inputs. FFmpeg area reduction, 15 visible colours and transparency at 48×33. Mirrored into P2 on EXP-0132 r3/t0A.png. Checked all five 352×224 previews and both ZIPs. Placeholder quote and name. No runtime changes.
+
+## ART-043 — HUD A and victory C selected
+
+Rebuilt the private LIN-009 archive with both selected six-reference packs and placement previews. Checked the extracted manifest, source hashes, exact HUD RGBA roundtrip, C and A reference identities, ending panel decode and 22 cues. The HUD palette assignment, victory quote and live placement remain open.

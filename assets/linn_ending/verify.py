@@ -49,6 +49,19 @@ def validate():
         "panel order",
     )
     check(data["fps"] == 60 and data["portrait"] == "D", "preview settings")
+    check(
+        data["art"] == {"select": "C", "vs": "C", "victory": "C", "hud": "A"},
+        "selected art",
+    )
+    hud = (BASE / "hud/A.txt").read_text().splitlines()
+    check(len(hud) == 34, "HUD height")
+    palette = hud[0].split()
+    check(1 <= len(palette) <= 15, "HUD colour count")
+    check(all(re.fullmatch("[0-9A-F]{6}", c) for c in palette), "HUD RGB")
+    for line in hud[1:]:
+        check(
+            len(line) == 48 and all(int(c, 16) <= len(palette) for c in line), "HUD row"
+        )
     for name in [*panels, "D", "C"]:
         portrait = name in ("C", "D")
         banks, tiles, folder = (3, 30, "dialogue") if portrait else (19, 84, "four")
@@ -80,7 +93,7 @@ def validate():
             hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == digest,
             relative,
         )
-    print("Verified 4 panels, portraits C and D, 22 cues and source checksums.")
+    print("Verified 4 panels, portraits C and D, HUD A, 22 cues and source checksums.")
 
 
 if __name__ == "__main__":

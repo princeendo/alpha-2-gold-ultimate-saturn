@@ -2,9 +2,13 @@
 
 The quickest likeness test is to cover the ponytail. The short fringe, high cheek and close-set brow and lid should still identify Linn. Uncover the hair and the amber fastening should be visible above the ear. At sprite size the single blue shoulder shell and orange trousers take over.
 
-## Character select and VS
+## Character select, VS and victory
 
-Use [roster C](../local/linn_ending/native/C.png) for both screens. Keep the raised fist beside her collar, lowered chin and slight smirk. See the [selected prompt and six references](../local/linn_ending/prompts/roster-C.zip) and [indexed source](../assets/linn_ending/roster/C.txt). Victory and HUD art remain open.
+Use [roster C](../local/linn_ending/native/C.png) for all three screens. Keep the raised fist beside her collar, lowered chin and slight smirk. See the [selected prompt and six references](../local/linn_ending/prompts/roster-C.zip) and [indexed source](../assets/linn_ending/roster/C.txt). The [victory preview](../local/linn_ending/review/victory-C.png) retains Cammy’s placeholder quote and stats.
+
+## HUD
+
+Use [HUD A](../local/linn_ending/native/A.png) at 48 × 33. Keep the tilted head and slight smirk. Mirror the left-facing source for [P2](../local/linn_ending/review/hud-A.png). See the [selected prompt pack](../local/linn_ending/prompts/hud-A.zip) and [indexed source](../assets/linn_ending/hud/A.txt).
 
 ## Pre-fight dialogue
 
