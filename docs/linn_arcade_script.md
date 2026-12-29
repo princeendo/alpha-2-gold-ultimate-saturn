@@ -6,7 +6,7 @@ Story and art draft for [LIN-009](../TASKS.md). The time travel and yacht invita
 
 Use Charlie as the rival immediately before Bison, in the existing Charlie fight. This revises the [roadmap's rival shortlist](superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md). Check that the rival trigger can fire there without a second Charlie fight. Keep the optional Shin Akuma encounter on its stock script.
 
-Each row is one advance. A slash marks a screen line break. Speaker labels are directions only. Follow [Cammy's five-turn scenes](cammy_arcade_scripts.md) and [four-picture ending](../research/experiments/EXP-0083/README.md). The ending has twelve messages, grouped 2, 2, 5 and 3. Test the reading time of the last picture in game.
+Each row is one advance. A slash marks a screen line break. The Speaker column is for direction only. Display the Screen text exactly as written, including the speaker prefixes in E01–E09. E10–E12 are unlabelled narration. Follow [Cammy's five-turn scenes](cammy_arcade_scripts.md) and [four-picture ending](../research/experiments/EXP-0083/README.md). The ending has twelve messages, grouped 2, 2, 5 and 3. Test the reading time of the last picture in game.
 
 ### Rival · Charlie
 
@@ -40,8 +40,8 @@ Use the [stock Gold ending profile](ending_art_profile.md) throughout. Compose a
 
 | Cue | Speaker | Screen text |
 | --- | --- | --- |
-| E01 | Bison | You're too late! I've already / scanned every part of your body! |
-| E02 | Bison | My men can build a thousand / just like you! |
+| E01 | Bison | Bison: You're too late! I've already / scanned every part of your body! |
+| E02 | Bison | Bison: My men can build a thousand / just like you! |
 
 **Selected picture 01D2.** Low angle from beside the fallen Bison. His grin fills the lower right. Linn's shoulder and the guard of her sheathed sword frame the left. Between them, a cold blue monitor shows her side profile, a frontal scan and an internal circuit diagram. Give the terminal a distinctive red stripe. A circular gate stands farther back, visibly separate. Bison looks at the screen. Linn follows his gaze.
 
@@ -53,8 +53,8 @@ Use the [stock Gold ending profile](ending_art_profile.md) throughout. Compose a
 
 | Cue | Speaker | Screen text |
 | --- | --- | --- |
-| E03 | Linn | You can copy the body... |
-| E04 | Linn | But you can't manufacture / a warrior's soul. |
+| E03 | Linn | Linn: You can copy the body... |
+| E04 | Linn | Linn: But you can't manufacture / a warrior's soul. |
 
 **Selected picture F.** Looking up from inside the computer, Linn shouts and drives the katana down with both hands. Sparks jump at lower left and the striped vent cover flies to the right. Show that vent intact in picture 1. The gate is outside this shot. Picture 3 reveals that it survived.
 
@@ -64,11 +64,11 @@ See the [selected prompt and references](linn_ending_prompts.md#02--the-soul-of-
 
 | Cue | Speaker | Screen text |
 | --- | --- | --- |
-| E05 | Charlie | You took quite a chance / with that sword, Lieutenant. |
-| E06 | Linn | Can you get me home? |
-| E07 | Charlie | The gate's still in one piece. / My crew can have it running / in three weeks. |
-| E08 | Charlie | A friend of mine is throwing / a party on his yacht tonight. |
-| E09 | Linn | I suppose I'm overdue / for some leave. |
+| E05 | Charlie | Charlie: You took quite a chance / with that sword, Lieutenant. |
+| E06 | Linn | Linn: Can you get me home? |
+| E07 | Charlie | Charlie: The gate's still in one / piece. My crew can have it running / in three weeks. |
+| E08 | Charlie | Charlie: A friend of mine / is throwing a party / on his yacht tonight. |
+| E09 | Linn | Linn: I suppose I'm overdue / for some leave. |
 
 **Selected picture 03D2.** Dawn at the hangar doors. Charlie stands at left in a yellow vest and green trousers, his glasses catching the sunrise. He offers a cream envelope bearing a small gold K. At right Linn has just finished sheathing her sword. Her shoulders drop and one corner of her mouth lifts. Behind them a technician kneels inside the same unbroken ring. Keep the envelope low so the exchange of looks carries the shot.
 

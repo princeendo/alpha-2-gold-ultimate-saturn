@@ -482,3 +482,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-035 · DONE** — Selected panels and all twelve cues with two impact flashes in `build/linn-timing/Shore-Leave.mp4`. Offline preview only.
 - **ART-036 · DONE** — Speaker tabs for all 12 cues in `build/linn-timing/Shore-Leave-speakers.mp4`. Preview only.
 - **ART-037 · DONE** — Two in-box speaker layouts in `build/linn-timing/`. Choice and integration open.
+- **ART-038 · DONE** — Selected inline names on E01–E09 and plain narration on E10–E12. See [script](docs/linn_arcade_script.md) and `build/linn-timing/Shore-Leave-approved.mp4`.

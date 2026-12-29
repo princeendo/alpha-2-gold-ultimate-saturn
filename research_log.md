@@ -4776,3 +4776,7 @@ Ran `./invenv.sh --with pillow python build/linn-timing/speakers.py` using ART-0
 ## ART-037 — In-box speaker cues
 
 Ran `./invenv.sh --with pillow python build/linn-timing/layouts.py` with standalone and prefix using ART-035 inputs. Verified wording, 36×3 limits and 2940 decoded frames per preview. Standalone divides E07 and E10 across two screens each. Prefix preserves all 12 holds. No game changes.
+
+## ART-038 — Selected Shore Leave dialogue layout
+
+Ran `./invenv.sh --with pillow python build/linn-timing/approved.py` on ART-035 inputs with ART-037 prefix breaks for panels 1–3 and original panel 4 screens. Verified 12 cues, 36×3 limits, 2940 decoded frames and reviewed E09–E12. Offline preview only.
