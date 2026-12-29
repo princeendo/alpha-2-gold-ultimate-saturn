@@ -2,6 +2,10 @@
 
 The quickest likeness test is to cover the ponytail. The short fringe, high cheek and close-set brow and lid should still identify Linn. Uncover the hair and the amber fastening should be visible above the ear. At sprite size the single blue shoulder shell and orange trousers take over.
 
+## Character select and VS
+
+Use [roster C](../local/linn_ending/native/C.png) for both screens. Keep the raised fist beside her collar, lowered chin and slight smirk. See the [selected prompt and six references](../local/linn_ending/prompts/roster-C.zip) and [indexed source](../assets/linn_ending/roster/C.txt). Victory and HUD art remain open.
+
 ## Pre-fight dialogue
 
 Use [portrait D](../build/linn-cast/native/D.png) for both Charlie and Bison. Preserve the slight head tilt, raised brow and closed-mouth smirk. The [selected prompt pack](../build/linn-portrait-D-prompts.zip) includes the 80 × 96 reference as image 6. See [all ten screens](../build/linn-cast/D/all.png) for placement.

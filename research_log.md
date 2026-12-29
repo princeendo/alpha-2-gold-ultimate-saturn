@@ -4803,3 +4803,7 @@ Staged the four approved panels, dialogue portrait D and 22 cues under assets/li
 ## ART-042 — Select and VS studies
 
 Generated four local options using the approved dialogue D, Cammy select and VS captures, 03D2 and AvP intro. See build/linn-roster/sources.txt and prompt.txt. Trial 144 × 160 canvas with three 15-colour banks. Verified each indexed roundtrip and both ZIPs. Layout crops are composition checks only. Slot routing, fit and selection open.
+
+## ART-042 — Roster C selected
+
+Colin selected C for select and VS. Kept D for dialogue. Verified the rebuilt LIN-009 archive and C prompt pack. The 90-cell canvas is provisional.

@@ -49,9 +49,11 @@ def validate():
         "panel order",
     )
     check(data["fps"] == 60 and data["portrait"] == "D", "preview settings")
-    for name in [*panels, "D"]:
-        portrait = name == "D"
+    for name in [*panels, "D", "C"]:
+        portrait = name in ("C", "D")
         banks, tiles, folder = (3, 30, "dialogue") if portrait else (19, 84, "four")
+        if name == "C":
+            banks, tiles, folder = 3, 90, "roster"
         path = BASE / folder / f"{name}.txt"
         lines = path.read_text().splitlines()
         check(len(lines) == banks + tiles, name)
@@ -78,7 +80,7 @@ def validate():
             hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == digest,
             relative,
         )
-    print("Verified 4 panels, portrait D, 22 cues and source checksums.")
+    print("Verified 4 panels, portraits C and D, 22 cues and source checksums.")
 
 
 if __name__ == "__main__":
