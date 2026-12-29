@@ -291,6 +291,7 @@ PAD = 0x06053924  # pad 1's three longs, what it is and two of buttons; then pad
 WRITE = 0x0601DBE4  # r4 column, r5 row, r6 colour, r7 text
 COLOUR, VARIANT, CLASSIC = 0xCC, 0x11E, 0x11F  # a slot's
 LINN, LINN_SIZES = 2, 0x02600008  # as CLASSIC; tones and songs of her voice (EXP-0134)
+LINN_NAME = 0x22700010  # writes her name to NAME_VRAM (EXP-0135)
 SUPERS = 0xD2  # a slot's: 2 for classic Cammy, who has none (EXP-0047)
 # "pick" holds the partner's variant, classic and fighter.
 
@@ -2401,7 +2402,7 @@ def voices(a: Code, partner: int, linn: bool) -> None:
     a.long(0xFF000000)
 
 
-def own_life(a: Code, partner: int) -> None:
+def own_life(a: Code, partner: int, linn: bool) -> None:
     """Each partner has their own life. One bar shows whoever was hit last, and a
     round is lost when both are out."""
     a.label("life")  # after each update and hit test; r8 is P1, r9 the third
@@ -2677,6 +2678,15 @@ def own_life(a: Code, partner: int) -> None:
     a.tst(0, 0)
     a.branch("bf", "name_loaded")
     a.mov_l_store(1, 1)
+    if linn:
+        a.const(partner - 1, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | LINN)
+        a.branch("bf", "stock_name")
+        a.call(LINN_NAME)
+        a.branch("bra", "name_loaded")
+        a.nop()
+        a.label("stock_name")
     who(a, partner, 0)
     a.op(0x4008)  # shll2 r0
     a.const(NAME_ROWS, 1)
@@ -2885,7 +2895,7 @@ def extra(
         prepare_partner(a, partner)
         a.flush()
         objects(a)
-        own_life(a, partner)
+        own_life(a, partner, linn)
         a.flush()
         supers(a, one)
         turns(a)

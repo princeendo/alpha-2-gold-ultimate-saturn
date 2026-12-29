@@ -44,8 +44,11 @@ def test_a_square_gives_a_fighter_and_a_mark(
     poke(memory, m.CURRENT, slot)
     poke(memory, STACK, 0x1234)
     cpu = Cpu(m.chooser(AT), AT, memory)
+    named: list[bool] = []
+    cpu.stubs[m.NAMES] = lambda _: named.append(True)
     cpu.r[5], cpu.r[6], cpu.r[15], cpu.pr = TABLE, 4, STACK, BACK
     assert cpu.run(AT) == BACK
+    assert named == [True] * (cartridge == m.FOUR_MIB)
     assert cpu.r[0] == fighter and cpu.r[14] == 0x1234
     want = {slot + m.MARK: mark}
     if playing != 3 and not training:
@@ -99,3 +102,20 @@ def test_linns_cursor_is_on_kens_square() -> None:
         assert cpu.r[2] == square  # for its shape
     with pytest.raises(ValueError):
         m.cursor(new)
+
+
+@pytest.mark.parametrize("fighter, mark", ((4, 2), (4, 0), (1, 0), (0x0A, 1)))
+def test_a_new_cursor_is_on_her_square_only_with_her_mark(
+    fighter: int, mark: int
+) -> None:
+    linn = (fighter, mark) == (m.CHUN_LI, m.LINN)
+    square, cursor = m.KEN if linn else fighter, 0x06070000
+    memory = {m.P1 + m.MARK: mark, m.PLACES + 2 * square: 3}
+    memory[m.PLACES + 2 * square + 1] = 1
+    poke(memory, m.CURRENT, m.P1)
+    cpu = Cpu(m.place(AT), AT, memory)
+    cpu.r[4], cpu.r[5], cpu.pr = cursor, fighter, BACK
+    assert cpu.run(AT) == BACK
+    presses = 2 if linn else 0
+    assert cpu.stores == {cursor + 96: 3, cursor + 97: 1, cursor + 100: presses}
+    assert len(m.jump_to(m.PLACE, AT)) <= len(bytes.fromhex(m.PLACE_WAS))

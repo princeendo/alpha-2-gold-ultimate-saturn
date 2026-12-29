@@ -4833,3 +4833,18 @@ For SRC-001 USA Disc 2 SELECT.PAK (1241088 bytes, SHA-256 b94a2d86a2fb4dec1c8e77
 ## ART-044 — LIN-009 nameplates accepted
 
 Select and HUD approved 26×8, VS 54×16. Read EXP-0135 screens.py without changing its worktree. Ran assets/linn_ending/nameplates.py against SRC-001 0.BIN and STDEMO.PAK. VS matched, small names 29 px with 52 differing mask pixels on either side. The package's spacing.diff applied to a temporary copy gave zero mask differences across both small treatments on both sides and VS. The actual parallel code was left alone. Placement and palette review remain open. Preserved native stills of stance and confirmation from EXP-0135/s1/t1.png and t2.png, cropped by eight lines at each edge. Verified the archive after extraction.
+
+## EXP-0135 — Linn's pictures, name and story (LIN-009)
+
+One file in the cartridge, `LINS.Z`, serves a marked Chun-Li her own pictures, name, course,
+talks and ending by changing constants that the game's calls read. Rejected on the way:
+moving the course on by writing the fight's number (it is counted from the beaten
+opponents), and the stock conditions for Charlie as a rival (her ending needs him met).
+A review of the continue path found three faults, all fixed: the dimmed figure's colours,
+her name on the roster, and the cursor's square. Confirmed in Mednafen; no console.
+[EXP-0135](research/experiments/EXP-0135/README.md)
+
+## EXP-0136 — Linn's build against every cartridge and mode (LIN-010)
+
+The Mednafen matrix on the final image, the test disc and the sheet for a physical Saturn.
+The physical run is open. [EXP-0136](research/experiments/EXP-0136/README.md)

@@ -1,0 +1,807 @@
+"""Linn's pictures and names outside the fight (LIN-009, EXP-0135).
+
+She is a marked Chun-Li, so every screen looks Chun-Li's pictures up. ``LINS.Z`` goes
+to the cartridge as the select screen or the Versus list loads, stays there, and swaps
+them as they are drawn. Its first part is code:
+
+    0       ``install``: send three of the game's routines here
+    4       checksum
+    8       ``hud``: her face and name over Chun-Li's as a fight is set up
+    12      ``chosen``: her name on the select screen
+
+The game draws the pictures of these screens by type through a list of routines. Type 4
+(select, VS) finds a picture through the base of its records, a table of cells and the
+cells themselves, each at a pointer; type 3 (the winner) through one base, with raw
+cells in VDP1's memory. ``pictures`` and ``winner`` point these at hers for one call.
+"""
+
+from __future__ import annotations
+
+import struct
+import zlib
+from collections import Counter
+from importlib import import_module
+from pathlib import Path
+from typing import Any
+
+linn = import_module("research.experiments.EXP-0129.linn")
+install = import_module("research.experiments.EXP-0129.install")
+story = import_module("research.experiments.EXP-0135.story")
+Code = import_module("research.experiments.EXP-0130.kit").Code
+codec, encode_layout = linn.codec, linn.m.hooks.encode_layout
+
+NAME, TEMPLATE = "LINS.Z", "ST01.Z;1"
+SCREENS, UNCACHED, LIMIT = 0x02700000, 0x20000000, 0x100000
+HEAD = 0x800
+HUD = linn.ROOT / "assets/linn_ending/hud/A.txt"
+ROSTER = linn.ROOT / "assets/linn_ending/roster/C.txt"
+P1, P2, FIGHTER, MARK, COSTUME = 0x0604F584, 0x0604F984, 0xA2, 0x11F, 0xCC
+CHUN_LI, LINN = 4, 2
+WINNER = 0x0604F3FC  # the slot that won
+
+# The list of drawing routines by type, and the two that are wrapped
+DRAW = 0x0604655C
+PICTURES, WINNER_PICTURE = 0x06011464, 0x060113F2
+RECORDS, TABLE, CELLS = 0x0605E068, 0x0605E070, 0x0605E06C  # type 4's pointers
+WINNER_RECORDS = 0x0605E058
+WINNER_CELLS, WINNER_ROOM = 0x05C58000, 0x3000
+PORTRAIT_KIND = 0x17
+# The game's copy of colour memory, the copy fades make of it, and "send it"
+SHADOW, SHADOW_GAP, UPLOAD = 0x06053C0C, 0x1000, 0x06053C07
+PORTRAIT_BANK, FIGURE_BANK = 0x62, 0x60
+# Chun-Li's records on these screens, and what is drawn for her: (record, picture, kind)
+PLAIN, PORTRAIT, FIGURE = 0, 1, 2
+SELECT_BASE, VS_BASE = 0x0607AB00, 0x05C5A104
+# (x, y) of the portrait's canvas from the middle of the object
+SELECT_AT, VS_AT, WINNER_AT = (-96, -80), (-80, -80), (-96, -80)
+STANCE = {0x1300: "16F0F4", 0x130C: "16F0F4/s1", 0x132C: "16F0F4/s2"}
+PICKED = {0x1340: "16FFEA", 0x1354: "16FFF8", 0x1360: "170014"}
+
+# Names as text: a record is column, row, two words and the string.
+PRINT = 0x0601DD6A
+PRINTERS = 0x060143B4, 0x0601475C, 0x060157B8  # literals
+NAME_TABLES = (0x06046D70, 0x060477FC), (0x06046DE8, 0x06047878)  # by side
+# The select screen's names are three characters each, listed by side and fighter. Hers
+# go where all its screens leave VDP2's memory clear.
+SELECT_NAMES = 0x06082B54 + 12 * CHUN_LI, 0x06082CCC + 12 * CHUN_LI
+STOCK_NAMES = 0x7B0A34, 0x7B0B0C  # the first, and 4 more for each of the next
+CHARACTERS, VDP2 = 0x17800, 0x25E00000
+# The VS screen's pack, and in it the letters
+VS_PACK, VS_CHUNKS = "STDEMO.PAK", 0x06045DB0
+NAMES = 0x0604C844, 0x0604C7A4  # by fighter: which pictures; two longs each
+HUD_FACE, HUD_CHIN = (0x42F68, 0x43468), (0x43280, 0x43780)
+HUD_NAME = 0x42B00, 0x42C80
+THIRD_NAME = 0x42D40  # EXP-0093 dramatic.NAME_VRAM
+VDP1 = 0x25C00000
+
+# 0.BIN: the end of the space Dramatic Battle's code is in, which it leaves (D-105)
+STUB, STUB_END = 0x0600B768, 0x0600B808
+LOADER = 0x060169FE
+VERSUS_LOAD, VERSUS_LOADS = 0x06014DE4, 0x0600DF6C  # literal, routine
+SELECT_LOAD, SELECT_LOADS = (0x06066230, 0x06066754), 0x0600E304
+BASES = {"0.BIN": 0x06008000, "SELECT.Z": 0x06066000}
+
+Pixels = list[list[int]]
+
+
+def u32(data: bytes, at: int) -> int:
+    return int.from_bytes(data[at : at + 4], "big")
+
+
+def tile(pixels: Pixels, x: int, y: int) -> bytes:
+    out = bytearray()
+    for line in pixels[y : y + 16]:
+        row = line[x : x + 16]
+        out += bytes(a << 4 | b for a, b in zip(row[::2], row[1::2], strict=True))
+    return bytes(out)
+
+
+# --- pictures
+
+
+def roster() -> tuple[bytes, list[tuple[int, int, int, bytes]]]:
+    """(three rows of colours, cells as x, y, row of colours and tile)"""
+    lines = ROSTER.read_text().split("\n")
+    rows = b"".join(
+        struct.pack(">16H", 0, *(int(w, 16) for w in line.split()))
+        for line in lines[:3]
+    )
+    tiles = [
+        (int(bank), bytes.fromhex(pixels))
+        for bank, pixels in (line.split() for line in lines[3:93])
+    ]
+    cells = []
+    for y in range(10):
+        row = tiles[9 * y : 9 * y + 9]
+        used = [x for x in range(9) if any(row[x][1])]
+        for x in range(used[0], used[-1] + 1):  # a layout has no gaps in a row
+            cells.append((16 * x, 16 * y, *row[x]))
+    return rows, cells
+
+
+def costumes(rows: bytes) -> bytes:
+    """The portrait's colours for each costume: her top, which is purple, takes the
+    armour's colours of the costume in a fight, and the belt the cloth's."""
+    out = b""
+    for costume in linn.COSTUMES:
+        words = list(struct.unpack(">48H", rows))
+        if costume:
+            ramp = [bytes.fromhex(c) for c in costume.split()]
+            for i, word in enumerate(words):
+                r, g, b = ((word >> s & 31) * 255 // 31 for s in (0, 5, 10))
+                if i % 16 and (b > r or b > g + 24):
+                    # From the outline, which stays dark, to the top's lightest
+                    words[i] = shade(ramp[4:], ((r + g + b) / 3 - 40) / 110)
+                elif i % 16 and r > 200 and b < 40:
+                    words[i] = shade(ramp[:4], (r + g + b) / 3 / 130)
+        out += struct.pack(">48H", *words)
+    return out
+
+
+def shade(ramp: list[bytes], light: float) -> int:
+    """A colour of ``ramp``, lightest first and then black, by lightness."""
+    ramp = [*ramp, bytes(3)]
+    at = (1 - min(1.0, max(0.0, light))) * (len(ramp) - 1)
+    i = min(int(at), len(ramp) - 2)
+    mixed = bytes(
+        round(a + (b - a) * (at - i)) for a, b in zip(ramp[i], ramp[i + 1], strict=True)
+    )
+    return int(linn.rgb555(mixed))
+
+
+def vs_name(program: bytes, pack: bytes) -> list[bytes]:
+    """The tiles of LINN, 64 by 16, in the letters of the VS screen's CHUN-LI."""
+    chunks = vs_chunks(program, pack)
+    records, cells = chunks[0x05C44000], chunks[0x05C5B000]
+    table = records[0x05C58BA0 - 0x05C44000 :]
+    at = VS_BASE + 0x8CC - 0x05C44000
+    count, kind, _, first = struct.unpack_from(">HHIH", records, at)
+    if (count, kind) != (6, 0xC04):
+        raise ValueError("unexpected record of Chun-Li's name")
+    rows: Pixels = [[] for _ in range(16)]
+    for n in range(first, first + count):
+        data = codec.decode_cell(cells, int.from_bytes(table[3 * n : 3 * n + 3], "big"))
+        for y in range(16):
+            rows[y] += unpack(data[8 * y : 8 * y + 8])
+    ell, i, n = slice(73, 88), slice(89, 95), slice(46, 62)
+    out = []
+    for row in rows:
+        line = row[ell] + [0] + row[i] + 2 * row[n]
+        out.append([0] * 5 + line + [0] * (59 - len(line)))
+    return [tile(out, x, 0) for x in (0, 16, 32, 48)]
+
+
+def unpack(data: bytes) -> list[int]:
+    return [v for b in data for v in (b >> 4, b & 15)]
+
+
+def vs_chunks(program: bytes, pack: bytes) -> dict[int, bytes]:
+    out, at, entry = {}, 0, VS_CHUNKS - BASES["0.BIN"]
+    while at < len(pack):
+        size, target = u32(program, entry), u32(program, entry + 4) & 0x7FFFFFFF
+        out[target] = pack[at : at + size]
+        at, entry = at + -(-size // 2048) * 2048, entry + 8
+    return out
+
+
+def hud_names(program: bytes, pack: bytes) -> list[bytes]:
+    """LINN over the life bar for each side, 48 by 8. A letter's colours change with
+    its place, so its shape is taken from CHUN-LI and its colours from every name."""
+    letters = vs_chunks(program, pack)[0x06002000]
+    base = BASES["0.BIN"]
+    names: list[list[Pixels]] = [[], []]
+    for fighter in range(18):
+        which = u32(program, NAMES[0] + 4 * fighter - base) & 0xFFFF
+        at = u32(program, NAMES[1] + 8 * which + 4 - base) - base
+        for side in range(2):
+            wide, high, *tiles = struct.unpack_from(">5H", program, at + 10 * side)
+            if (wide, high) != (3, 1):
+                raise ValueError("unexpected picture of a name")
+            names[side].append(
+                [
+                    [v for t in tiles for v in unpack(letters[128 * t + 8 * y :][:8])]
+                    for y in range(8)
+                ]
+            )
+    out = []
+    for side in range(2):
+        seen: list[list[Counter[int]]] = [
+            [Counter() for _ in range(48)] for _ in range(8)
+        ]
+        for name in names[side]:
+            for y, row in enumerate(name):
+                for x, v in enumerate(row):
+                    if v > 1:
+                        seen[y][x][v] += 1
+        chun = names[side][CHUN_LI]
+        lit = [x for x in range(48) if any(row[x] for row in chun)]
+        word = letter_shapes(chun, lit[0])
+        width = len(word[0])
+        start = lit[-1] + 1 - width if side == 0 else lit[0]
+        rows: Pixels = [[0] * 48 for _ in range(8)]
+        for y, row in enumerate(word):
+            for x, v in enumerate(row, start):
+                if v:
+                    rows[y][x] = 1 if v == 1 else colour(seen, y, x)
+        out.append(
+            bytes(
+                a << 4 | b for r in rows for a, b in zip(r[::2], r[1::2], strict=True)
+            )
+        )
+    return out
+
+
+def letter_shapes(name: Pixels, first: int) -> Pixels:
+    """LI, N and N cut from CHUN-LI, as close together as Colin chose (ART-044)."""
+    rows = [row[first:] for row in name]
+    return [row[34:44] + 2 * row[22:30] for row in rows]
+
+
+def colour(seen: list[list[Counter[int]]], y: int, x: int) -> int:
+    for reach in range(48):
+        for at in (x - reach, x + reach):
+            if 0 <= at < 48 and seen[y][at]:
+                return seen[y][at].most_common(1)[0][0]
+    raise ValueError("no colour for a letter")
+
+
+class Pictures:
+    """Type 4's cells, table and records for her."""
+
+    def __init__(self, art: Any) -> None:
+        self.art = art
+        self.records = bytearray()
+        self.links: list[int] = []
+        self.list: list[tuple[int, int, int]] = []
+
+    def add(self, stock: int, kind: int, head: bytes, layout: bytes) -> None:
+        """``head`` is a record with no layout yet"""
+        place = len(self.records)
+        self.records += layout.ljust(-(-len(layout) // 4) * 4, b"\0")
+        self.list.append((stock, len(self.records), kind))
+        self.links.append(len(self.records) + 4)
+        record = bytearray(head)
+        record[4:8] = place.to_bytes(4, "big")
+        self.records += record.ljust(-(-len(record) // 4) * 4, b"\0")
+
+    def cells(self, tiles: list[bytes]) -> int:
+        first = len(self.art.offsets)
+        for data in tiles:
+            self.art.offsets.append(len(self.art.data))
+            self.art.data += codec.encode_cell(data)
+        return first
+
+
+def runs(first: int, banks: list[int]) -> bytes:
+    """Type 6: a run of cells of one row of colours after another"""
+    out: list[list[int]] = []
+    for n, bank in enumerate(banks, first):
+        if out and out[-1][1] == bank:
+            out[-1][2] += 1
+        else:
+            out.append([n, bank, 0])
+    head = struct.pack(">HHI", len(banks), 6, 0)
+    return head + b"".join(struct.pack(">3H", *run) for run in out)
+
+
+def pictures(files: dict[str, bytes], program: bytes, art: Any) -> Pictures:
+    out = Pictures(art)
+    _, cells = roster()
+    first = out.cells([data for *_, data in cells])
+    banks = [2 + bank for _, _, bank, _ in cells]
+    for stock, (dx, dy) in (
+        (SELECT_BASE + 0x1EC, SELECT_AT),
+        (VS_BASE + 0x1EC, VS_AT),
+    ):
+        layout = encode_layout([(x + dx, y + dy) for x, y, *_ in cells])
+        out.add(stock, PORTRAIT, runs(first, banks), layout)
+    for offset, name in (STANCE | PICKED).items():
+        frame, _, ops = name.partition("/")
+        first, count, _, layout = art.picture(int(frame, 16), ops)
+        head = struct.pack(">HHIHH", count, 4, 0, first, count - 1)
+        out.add(SELECT_BASE + offset, FIGURE, head, layout)
+    letters = vs_name(program, files[VS_PACK])
+    first = out.cells(letters)
+    layout = encode_layout([(x, -8) for x in (-32, -16, 0, 16)])
+    head = struct.pack(">HHIHH", 4, 0xC04, 0, first, 3)
+    out.add(VS_BASE + 0x8CC, PLAIN, head, layout)
+    return out
+
+
+def face(rom: bytes) -> bytes:
+    """Face A in the first seven colours of a fighter, which it shares a row with."""
+
+    def distance(word: int, colour: bytes) -> int:
+        ours = (word >> 5 * i & 31 for i in range(3))
+        return sum((a * 255 // 31 - b) ** 2 for a, b in zip(ours, colour, strict=True))
+
+    colours, *lines = HUD.read_text().split("\n")
+    row = struct.unpack_from(">16H", linn.colours(rom))
+    to = "0" + "".join(
+        str(min(range(1, 8), key=lambda i: distance(row[i], bytes.fromhex(colour))))
+        for colour in colours.split()
+    )
+    return bytes.fromhex("".join(to[int(v, 16)] for line in lines for v in line))
+
+
+# --- code
+
+
+def hers(a: Any, slot: int, other: str) -> None:
+    """Go to ``other`` unless register ``slot`` has her. Uses r0."""
+    for field, value in ((FIGHTER, CHUN_LI), (MARK, LINN)):
+        a.get("b", field, slot, 0)
+        a.op(0x8800 | value)
+        a.branch("bf", other)
+
+
+def draw_pictures(a: Any) -> None:
+    """r4 an object of type 4."""
+    a.label("pictures")
+    a.op(0x5046)  # mov.l @(24,r4),r0: its animation's record
+    a.op(0x8502)  # mov.w @(4,r0),r0
+    a.mov(0, 7)
+    a.const(RECORDS, 1)
+    a.mov_l_load(1, 1)
+    a.add(1, 0)  # the picture
+    a.const("list", 2)
+    a.label("look")
+    a.mov_l_load(2, 1, post=True)
+    a.tst(1, 1)
+    a.branch("bt", "not hers")
+    a.cmp_eq(1, 0)
+    a.branch("bt/s", "found")
+    a.mov_l_load(2, 5, post=True)  # her record
+    a.branch("bra", "look")
+    a.add_imm(4, 2)
+    a.label("not hers")
+    a.const(PICTURES, 1)
+    a.op(0x412B)  # jmp @r1
+    a.nop()
+    a.label("found")
+    a.mov_l_load(2, 6)  # what kind
+    # Whose it is: the VS screen's pictures do not say, but P1's are on the left.
+    a.get("l", 0x40, 4, 3)
+    a.const(P1, 1)
+    a.cmp_eq(1, 3)
+    a.branch("bt", "owner")
+    a.const(P2, 1)
+    a.cmp_eq(1, 3)
+    a.branch("bt", "owner")
+    a.mov(1, 3)
+    a.op(0x8548)  # mov.w @(16,r4),r0: across
+    a.mov(0, 1)
+    a.const(176, 0)
+    a.op(0x3103)  # cmp/ge r0,r1
+    a.branch("bt", "owner")
+    a.const(P1, 3)
+    a.label("owner")
+    hers(a, 3, "not hers")
+    a.push(8, 9, 10, 11, 12, 13)
+    a.push_pr()
+    for n, at in ((8, RECORDS), (9, TABLE), (10, CELLS)):
+        a.const(at, 1)
+        a.mov_l_load(1, n)
+    a.mov(4, 11)
+    a.mov(3, 12)
+    a.mov(6, 13)
+    a.op(0x3578)  # sub r7,r5
+    a.const(RECORDS, 1)
+    a.mov_l_store(5, 1)
+    for value, at in (("table", TABLE), ("cells", CELLS)):
+        a.const(value, 0)
+        a.const(at, 1)
+        a.mov_l_store(0, 1)
+    a.const(PICTURES, 1)
+    a.jsr(1)
+    a.nop()
+    for n, at in ((8, RECORDS), (9, TABLE), (10, CELLS)):
+        a.const(at, 1)
+        a.mov_l_store(n, 1)
+    a.tst(13, 13)
+    a.branch("bt", "coloured")
+    a.mov(13, 0)
+    a.op(0x8800 | FIGURE)
+    a.branch("bt", "figure")
+    a.call("portrait colours")
+    a.branch("bra", "coloured")
+    a.nop()
+    a.label("figure")
+    a.get("b", 13, 11, 5)  # the side
+    a.const(FIGURE_BANK, 0)
+    a.add(0, 5)
+    a.const("figure rows", 4)
+    a.mov_imm(8, 6)
+    a.mov_imm(1, 7)
+    a.call("colours")
+    a.call("chosen")
+    a.label("coloured")
+    a.pop_pr()
+    a.pull(13, 12, 11, 10, 9, 8)
+    a.rts()
+    a.nop()
+
+    a.label("portrait colours")  # r11 the object, r12 the slot
+    a.get("b", 13, 11, 5)  # rows of colours to go up, from the stock record's
+    a.const(PORTRAIT_BANK, 0)
+    a.add(0, 5)
+    a.const("portrait rows", 4)
+    a.mov_imm(24, 6)
+    a.mov_imm(3, 7)
+    # and on: r4 rows for each costume, r5 the first row, r6 longs, r7 rows a costume
+    a.label("colours")
+    a.get("b", COSTUME, 12, 0)
+    a.extu_b(0, 0)
+    a.op(0x0707)  # mul.l r0,r7
+    a.op(0x001A)  # sts macl,r0
+    for n in (0, 5):
+        a.op(0x4008 | n << 8)  # shll2: 32 bytes a row
+        a.op(0x4008 | n << 8)
+        a.shll(n)
+    a.add(0, 4)
+    a.const(SHADOW, 0)
+    a.add(0, 5)
+    a.const(SHADOW_GAP, 7)
+    a.add(5, 7)
+    a.label("colour")
+    a.mov_l_load(4, 0, post=True)
+    a.mov_l_load(5, 1)
+    a.cmp_eq(1, 0)
+    a.branch("bt", "same colour")
+    a.mov_l_store(0, 5)
+    a.mov_l_store(0, 7)
+    a.const(UPLOAD, 1)
+    a.mov_imm(1, 0)
+    a.mov_b_store(0, 1)
+    a.label("same colour")
+    a.add_imm(4, 5)
+    a.dt(6)
+    a.branch("bf/s", "colour")
+    a.add_imm(4, 7)
+    a.rts()
+    a.nop()
+    a.flush()
+
+
+def draw_winner(a: Any) -> None:
+    """r4 an object of type 3."""
+    a.label("winner")
+    a.op(0x8442)  # mov.b @(2,r4),r0: its kind
+    a.op(0x8800 | PORTRAIT_KIND)
+    a.branch("bf", "not the winner")
+    a.const(WINNER, 3)
+    a.mov_l_load(3, 3)
+    hers(a, 3, "not the winner")
+    a.push(8, 11, 12)
+    a.push_pr()
+    a.mov(4, 11)
+    a.mov(3, 12)
+    # Her cells, once: the clear cell says if they are there.
+    a.const(WINNER_CELLS | UNCACHED, 5)
+    a.const("winner cells", 4)
+    a.const(WINNER_ROOM // 4, 6)
+    a.mov_l_load(4, 0)
+    a.mov_l_load(5, 1)
+    a.cmp_eq(1, 0)
+    a.branch("bt", "winner's there")
+    a.label("winner cell")
+    a.mov_l_load(4, 0, post=True)
+    a.mov_l_store(0, 5)
+    a.dt(6)
+    a.branch("bf/s", "winner cell")
+    a.add_imm(4, 5)
+    a.label("winner's there")
+    a.const(WINNER_RECORDS, 1)
+    a.mov_l_load(1, 8)
+    a.mov(11, 4)
+    a.op(0x5046)  # mov.l @(24,r4),r0
+    a.op(0x8502)  # mov.w @(4,r0),r0
+    a.const("winner record", 2)
+    a.op(0x3208)  # sub r0,r2
+    a.mov_l_store(2, 1)
+    a.const(WINNER_PICTURE, 1)
+    a.jsr(1)
+    a.nop()
+    a.const(WINNER_RECORDS, 1)
+    a.mov_l_store(8, 1)
+    a.call("portrait colours")
+    a.pop_pr()
+    a.pull(12, 11, 8)
+    a.rts()
+    a.nop()
+    a.label("not the winner")
+    a.const(WINNER_PICTURE, 1)
+    a.op(0x412B)  # jmp @r1
+    a.nop()
+    a.flush()
+
+
+def print_name(a: Any) -> None:
+    """r4 a text record. If it is Chun-Li's name for a side with her, print hers."""
+    a.label("print")
+    for side, tables in enumerate(NAME_TABLES):
+        for table in tables:
+            a.const(table + 4 * CHUN_LI, 1)
+            a.mov_l_load(1, 1)
+            a.cmp_eq(1, 4)
+            a.branch("bt", f"name {side}")
+    a.label("print it")
+    a.const(PRINT, 1)
+    a.op(0x412B)  # jmp @r1
+    a.nop()
+    for side, slot in enumerate((P1, P2)):
+        a.label(f"name {side}")
+        a.const(slot, 3)
+        hers(a, 3, "print it")
+        a.branch("bra", "her name")
+        a.nop()
+    a.label("her name")
+    a.const("text", 5)
+    for _ in range(2):
+        a.mov_l_load(4, 0, post=True)
+        a.mov_l_store(0, 5)
+        a.add_imm(4, 5)
+    a.const("text", 4)
+    a.branch("bra", "print it")
+    a.nop()
+    a.flush()
+    a.label("text")
+    a.long(0)
+    a.long(0)
+    a.long("letters")
+    a.label("letters")
+    a.data(b"\0 LINN@\0")
+
+
+def draw_hud(a: Any) -> None:
+    a.label("hud")
+    for side in range(2):
+        install.if_linn(a, side, f"hud {side}")
+        words = install.words
+        face_at, chin, name = (VDP1 + t[side] for t in (HUD_FACE, HUD_CHIN, HUD_NAME))
+        words(a, f"face {side}", "face", face_at, 48 * 33 // 4)
+        a.const(chin, 2)
+        a.mov_imm(0, 0)
+        a.mov_imm(16, 3)
+        a.label(f"chin {side}")
+        a.mov_l_store(0, 2)
+        a.dt(3)
+        a.branch("bf/s", f"chin {side}")
+        a.add_imm(4, 2)
+        words(a, f"name of {side}", f"hud name {side}", name, 48 * 8 // 4)
+        a.flush_over(f"hud {side}")
+    a.rts()
+    a.nop()
+    a.flush()
+
+
+def name_third(a: Any) -> None:
+    """Dramatic Battle's partner is she"""
+    a.label("third's name")
+    install.words(a, "name of third", "hud name 0", VDP1 + THIRD_NAME, 48 * 8 // 4)
+    a.rts()
+    a.nop()
+    a.flush()
+
+
+def chosen(a: Any) -> None:
+    a.label("chosen")
+    for side, slot in enumerate((P1, P2)):
+        first = CHARACTERS + 0x200 * side
+        a.const(slot + MARK, 1)
+        a.mov_b_load(1, 0)
+        a.const(STOCK_NAMES[side], 4)
+        a.op(0x8800 | LINN)
+        a.branch("bf", f"entry {side}")
+        a.const(STOCK_NAMES[side] & 0xFFFF0000 | first // 32, 4)
+        a.const(VDP2 + first, 2)
+        a.const(f"characters {side}", 1)
+        a.mov_imm(3 * 128 // 4, 3)
+        a.label(f"character {side}")
+        a.mov_l_load(1, 0, post=True)
+        a.mov_l_store(0, 2)
+        a.dt(3)
+        a.branch("bf/s", f"character {side}")
+        a.add_imm(4, 2)
+        a.label(f"entry {side}")
+        a.const(SELECT_NAMES[side], 1)
+        for _ in range(3):
+            a.mov_l_store(4, 1)
+            a.add_imm(4, 4)
+            a.add_imm(4, 1)
+    a.rts()
+    a.nop()
+    a.flush()
+
+
+def characters(name: bytes) -> bytes:
+    """A name's 48 by 8 as three characters of 16 by 16"""
+    out = b""
+    for x in range(0, 24, 8):
+        for half in (0, 4):
+            out += b"".join(name[24 * y + x + half :][:4] for y in range(8))
+        out += bytes(64)
+    return out
+
+
+def start(a: Any, story: Any) -> None:
+    """Runs from the uncached address, as the loader leaves the cache alone."""
+    a.label("install")
+    for address, name in (
+        (DRAW + 4 * 3, "winner"),
+        (DRAW + 4 * 4, "pictures"),
+        *((at, "print") for at in PRINTERS),
+    ):
+        a.const(name, 0)
+        a.const(address, 1)
+        a.mov_l_store(0, 1)
+    story.install(a)
+    # A continue opens the roster on her and writes her name first. Loading then clears
+    # its characters, which come back with her figure. The Versus list may have other
+    # things here than SELECT.Z.
+    a.const(SELECT_NAMES[0], 1)
+    a.op(0x6011)  # mov.w @r1,r0
+    a.op(0x8800 | STOCK_NAMES[0] >> 16)
+    a.branch("bf", "no roster")
+    a.branch("bra", "chosen")
+    a.nop()
+    a.label("no roster")
+    a.rts()
+    a.nop()
+    a.flush()
+
+
+def pack(
+    files: dict[str, bytes], program: bytes, rom: bytes, gfx: bytes
+) -> tuple[bytes, int]:
+    """(LINS.Z, its checksum)"""
+    art = linn.Art(rom, gfx)
+    shown = pictures(files, program, art)
+    rows, cells = roster()
+    winner = b"LINN".ljust(128, b"\0") + b"".join(data for *_, data in cells)
+    if len(winner) > WINNER_ROOM:
+        raise ValueError("the portrait does not fit the winner's screen")
+    layout = encode_layout([(x + WINNER_AT[0], y + WINNER_AT[1]) for x, y, *_ in cells])
+    record = runs(1, [2 + bank for _, _, bank, _ in cells])
+    names = hud_names(program, files[VS_PACK])
+    fighting = linn.colours(rom)[: 32 * len(linn.COSTUMES)]
+    tale = story.Story(files, costumes, fighting)
+
+    def build(checksum: int) -> bytes:
+        a = Code(SCREENS)
+        a.branch("bra", "install")
+        a.nop()
+        a.long(checksum)
+        a.branch("bra", "hud")
+        a.nop()
+        a.branch("bra", "chosen")
+        a.nop()
+        a.branch("bra", "third's name")
+        a.nop()
+        start(a, tale)
+        draw_pictures(a)
+        draw_winner(a)
+        print_name(a)
+        a.flush()
+        draw_hud(a)
+        name_third(a)
+        chosen(a)
+        tale.code(a, hers)
+        a.align4()
+        a.label("list")
+        for stock, at, kind in shown.list:
+            a.long(stock)
+            a.long(records + at)
+            a.long(kind)
+        a.long(0)
+        a.label("portrait rows")
+        a.data(costumes(rows))
+        a.label("figure rows")
+        a.data(fighting)
+        a.label("face")
+        a.data(face(rom))
+        for side, name in enumerate(names):
+            a.label(f"hud name {side}")
+            a.data(name)
+            a.label(f"characters {side}")
+            a.data(characters(name))
+        a.label("winner record")
+        out = bytearray(record)
+        out[4:8] = (a.pc + -(-len(record) // 4) * 4).to_bytes(4, "big")
+        a.data(bytes(out).ljust(-(-len(out) // 4) * 4, b"\0"))
+        a.data(layout.ljust(-(-len(layout) // 4) * 4, b"\0"))
+        a.label("table")
+        a.data(art.table())
+        a.align4()
+        a.label("winner cells")
+        a.data(winner.ljust(WINNER_ROOM, b"\0"))
+        assert a.pc <= records, hex(a.pc)
+        a.data(bytes(records - a.pc))
+        body = bytearray(shown.records)
+        for at in shown.links:
+            struct.pack_into(">I", body, at, u32(body, at) + records)
+        a.data(bytes(body))
+        a.label("cells")
+        a.data(bytes(art.data))
+        tale.data(a)
+        return bytes(a.finish())
+
+    records = SCREENS + 0x6000
+    checksum = zlib.crc32(build(0))
+    data = build(checksum)
+    if len(data) > LIMIT:
+        raise ValueError("over the screens' part of the cartridge")
+    return data, checksum
+
+
+# --- the game's files
+
+
+def stub(checksum: int) -> bytes:
+    """The two routines that load the select screen and the Versus list come here."""
+    a = Code(STUB)
+    a.const(VERSUS_LOADS, 0)
+    a.branch("bra", "load")
+    a.nop()
+    assert a.pc == STUB + 6
+    a.const(SELECT_LOADS, 0)
+    a.label("load")
+    a.push(0)
+    a.push_pr()
+    a.const(install.CARTRIDGE, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | install.FOUR_MIB)
+    a.branch("bf", "stock")
+    a.const(SCREENS | UNCACHED, 5)
+    a.op(0x5051)  # mov.l @(4,r5),r0
+    a.const(checksum, 1)
+    a.cmp_eq(1, 0)
+    a.branch("bt", "loaded")
+    a.const("file", 4)
+    a.const(SCREENS, 5)
+    a.call(LOADER)
+    a.label("loaded")
+    a.const(SCREENS | UNCACHED, 1)
+    a.jsr(1)
+    a.nop()
+    a.label("stock")
+    a.pop_pr()
+    a.pull(1)
+    a.op(0x412B)  # jmp @r1
+    a.nop()
+    a.flush()
+    a.label("file")
+    a.data(NAME.encode() + b"\0")
+    return bytes(a.finish())
+
+
+def patch(files: dict[str, bytes], checksum: int) -> dict[str, bytes]:
+    out = {name: bytearray(files[name]) for name in BASES}
+
+    def put(name: str, address: int, old: bytes, new: bytes) -> None:
+        at = address - BASES[name]
+        if out[name][at : at + len(old)] != old:
+            raise ValueError(f"{name} {address:08X} is not as expected")
+        out[name][at : at + len(new)] = new
+
+    code = stub(checksum)
+    if STUB + len(code) > STUB_END:
+        raise ValueError(f"the loader is {len(code)} bytes")
+    put("0.BIN", STUB, bytes(len(code)), code)
+    put("0.BIN", VERSUS_LOAD, VERSUS_LOADS.to_bytes(4, "big"), STUB.to_bytes(4, "big"))
+    for at in SELECT_LOAD:
+        put(
+            "SELECT.Z",
+            at,
+            SELECT_LOADS.to_bytes(4, "big"),
+            (STUB + 6).to_bytes(4, "big"),
+        )
+    return {name: bytes(data) for name, data in out.items()}
+
+
+def build(
+    files: dict[str, bytes], patched: dict[str, bytes], arcade: Path
+) -> dict[str, bytes]:
+    """``files`` are the disc's own, ``patched`` as the other parts leave them"""
+    data, checksum = pack(files, files["0.BIN"], *linn.avsp.load(arcade))
+    return patch(patched, checksum) | {NAME: data}

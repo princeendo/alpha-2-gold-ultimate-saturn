@@ -20,6 +20,9 @@ CAMMY, CHUN_LI, KEN = 0x1E, 4, 1
 FIGHTER, MARK, LINN, CLASSIC = 0xA2, 0x11F, 2, 1
 CODE = LINN << 5 | CHUN_LI  # in a list: the mark and the fighter
 CARTRIDGE, FOUR_MIB = 0x24FFFFFF, 0x5C
+NAMES = (
+    0x2270000C  # her name on the select screen, for the marks as they are (EXP-0135)
+)
 G, P1, P2 = 0x0604F384, 0x0604F584, 0x0604F984
 PLAYING, TRAINING = G + 7, G + 0x30
 PROGRAM, SELECT, PLAYER = "0.BIN", "SELECT.Z", "PLAYER.Z"
@@ -41,6 +44,10 @@ CURSOR = """
 CURSOR_NOW = """
     63e2 9000 023c 707d 003c 8802 8b00 e201 622c 6023 4008 340c 6041 81d8 8541 81da 0009
 """
+# Puts a new cursor on its fighter's square: r4 the cursor, r5 the fighter. It has the
+# column, the row and the presses of Start at 96, 97 and 100.
+PLACE, PLACES = 0x06068E8C, 0x06082870
+PLACE_WAS = "d323 e060 655c 4500 353c 6254 0424 e061 6150 e200 0414 e064 000b 0424"
 # 0.BIN
 VERSUS, OTHER_VERSUS = 0x06047B44, 0x06047B90  # four entries for each row
 KEN_ENTRY, OTHER_KEN_ENTRY = VERSUS + 4 * KEN + 2, OTHER_VERSUS + 4 * KEN + 1
@@ -96,9 +103,49 @@ def chooser(at: int) -> bytes:
     a.label("alone")
     a.mov_b_store(6, 1)
     a.label("done")
+    a.const(CARTRIDGE, 3)
+    a.mov_b_load(3, 0)
+    a.op(0x8800 | FOUR_MIB)
+    a.branch("bf", "no names")
+    a.push(2)
+    a.push_pr()
+    a.call(NAMES)
+    a.pop_pr()
+    a.pull(2)
+    a.label("no names")
     a.mov(2, 0)
     a.rts()
     a.op(0x6EF6)  # mov.l @r15+,r14
+    return bytes(a.finish())
+
+
+def place(at: int) -> bytes:
+    """As the game's, but Linn is on Ken's square, after two presses."""
+    a = Code(at)
+    a.extu_b(5, 5)
+    a.mov_imm(0, 7)
+    a.mov(5, 0)
+    a.op(0x8800 | CHUN_LI)
+    a.branch("bf", "placed")
+    a.const(CURRENT, 1)
+    a.mov_l_load(1, 1)
+    a.const(MARK, 0)
+    a.op(0x001C)  # mov.b @(r0,r1),r0
+    a.op(0x8800 | LINN)
+    a.branch("bf", "placed")
+    a.mov_imm(KEN, 5)
+    a.mov_imm(2, 7)
+    a.label("placed")
+    a.const(PLACES, 3)
+    a.shll(5)
+    a.add(3, 5)
+    for field in (96, 97):
+        a.mov_imm(field, 0)
+        a.op(0x6254)  # mov.b @r5+,r2
+        a.op(0x0424)  # mov.b r2,@(r0,r4)
+    a.mov_imm(100, 0)
+    a.rts()
+    a.op(0x0474)  # mov.b r7,@(r0,r4)
     return bytes(a.finish())
 
 
@@ -172,9 +219,18 @@ def build(files: dict[str, bytes]) -> dict[str, bytes]:
     select += bytes(-len(select) % 4)
     end = BASES[SELECT] + len(select)
     code = chooser(end)
+    code += bytes(-len(code) % 4)
+    placing = end + len(code)
+    code += place(placing)
     if end + len(code) > SELECT_END:
         raise ValueError("SELECT.Z has no more room")
     select += code
+    put(
+        SELECT,
+        PLACE,
+        bytes.fromhex(PLACE_WAS),
+        jump_to(PLACE, placing).ljust(28, b"\0"),
+    )
     for square in SQUARES:
         put(SELECT, square, bytes([KEN]), bytes([CODE]))
     # EXP-0047's chooser begins with extu.b r6,r0 and mov.b @(r0,r5),r0.

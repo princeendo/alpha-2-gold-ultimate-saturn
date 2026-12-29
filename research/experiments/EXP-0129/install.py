@@ -37,6 +37,7 @@ PACK, UNCACHED, LIMIT = 0x02600000, 0x20000000, 0x200000
 P1, NEXT = 0x0604F584, 0x400
 FIGHTER, MARK, CHUN_LI, LINN = 0xA2, 0x11F, 4, 2
 COMPUTER = 0xC5
+HUD = 0x22700008  # LINS.Z's (EXP-0135), there since she was chosen
 # A side's art, three times. The second goes back over the first in Dramatic Battle.
 ART = (0x06053710, 0x06053714, 0x0604F35C), (0x06053718, 0x0605371C, 0x0604F360)
 P2_FILES = 34
@@ -351,6 +352,7 @@ def starter(
         a.mov_imm(CHUN_LI + side * P2_FILES, 4)
         a.label(f"next{side}")
     partner(a, sizes, PACK | UNCACHED | voice - SET_SIZE, hers, art)
+    a.call(HUD)
     a.pop_pr()
     a.rts()
     a.nop()

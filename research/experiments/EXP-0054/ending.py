@@ -485,11 +485,7 @@ def patch_ending(
         module = import_module("research.experiments.EXP-0083.four")
         module.check_routine(ending[ROUTINE - ENDING_BASE : ROUTINE_END - ENDING_BASE])
         code = module.transition(code)
-        # Initial setup/wait, two middle setup/wait pairs, final setup,
-        # final wait and hold. Only the final wait enters credits.
-        substeps = b"".join(
-            substeps[4 * i : 4 * i + 4] for i in (0, 1, 2, 3, 2, 3, 2, 5, 6)
-        )
+        substeps = b"".join(substeps[4 * i : 4 * i + 4] for i in module.SUBSTEPS)
     out.data += code
     if out.add(step_table(ending, STEPS, STEP_COUNT, delta)) != steps_address:
         raise AssertionError("step table moved")

@@ -298,15 +298,17 @@ Every table below is capped at 30–34 entries today (`00`–`21` occupied, [EXP
 
 #### Task `LIN-009` (`EXP-0135`): Portraits, HUD Face, Arcade Course, Demos & 4-Panel Ending
 - **Depends on:** `LIN-008`
-- [ ] Build 45-colour (3 × 16-colour bank) select/VS/`CDMWUS22`/`BDMUS22` portraits, `48×33` HUD face, `LINN` nameplate tiles, and animated select mini-sprite.
-- [ ] Add 16 Arcade course rows ending in Charlie and M. Bison, 5-record Rival dialogue (Ken or Chun-Li/Cammy) in `BDMUS22.PAK` (`EXP-0042`/`EXP-0043`), Shin Akuma compatibility (`EXP-0066`), and Bison final exchange.
-- [ ] Add 4-panel `192×112` Arcade ending (`EXP-0083` format, credits/ranking return to title) keeping stock endings byte-identical.
-- [ ] **Gate:** Full P1 and P2 Arcade clears reach ending, credits, ranking, and title in Mednafen (4 MiB) with zero exceptions.
+- **As built:** by the mark on Chun-Li, not ID `22`, so one file `LINS.Z` holds it all; the rival is Charlie ([EXP-0135](../../../research/experiments/EXP-0135/README.md)).
+- [x] Build 45-colour (3 × 16-colour bank) select/VS/`CDMWUS22`/`BDMUS22` portraits, `48×33` HUD face, `LINN` nameplate tiles, and animated select mini-sprite.
+- [x] Add 16 Arcade course rows ending in Charlie and M. Bison, 5-record Rival dialogue (Ken or Chun-Li/Cammy) in `BDMUS22.PAK` (`EXP-0042`/`EXP-0043`), Shin Akuma compatibility (`EXP-0066`), and Bison final exchange.
+- [x] Add 4-panel `192×112` Arcade ending (`EXP-0083` format, credits/ranking return to title) keeping stock endings byte-identical.
+- [x] **Gate:** Full P1 and P2 Arcade clears reach ending, credits, ranking, and title in Mednafen (4 MiB) with zero exceptions.
 
 #### Task `LIN-010` (`EXP-0136`): Combined Build Integration, Regression Matrix & Physical Saturn Gate
 - **Depends on:** `LIN-009`
-- [ ] Wire `--avsp-rom PATH` and `--linn {on,off}` into `research/experiments/EXP-0027/build_combined.py` with ownership conflict checks (`off` byte-identical to prior release Track 1 hash).
-- [ ] Run full Mednafen matrix: no cart & 1 MiB (clean refusal + stock parity); 4 MiB (Arcade clear with rival/Shin Akuma/continue, Versus P1/P2/mirror, Training full moveset, Survival, Dramatic Battle, Gallery coexistence, audio captures).
+- **As built:** disc and [sheet](../../../research/experiments/EXP-0136/sheet.md) are ready; the physical run is Colin's ([EXP-0136](../../../research/experiments/EXP-0136/README.md)).
+- [x] Wire `--avsp-rom PATH` and `--linn {on,off}` into `research/experiments/EXP-0027/build_combined.py` with ownership conflict checks (`off` byte-identical to prior release Track 1 hash).
+- [x] Run full Mednafen matrix: no cart & 1 MiB (clean refusal + stock parity); 4 MiB (Arcade clear with rival/Shin Akuma/continue, Versus P1/P2/mirror, Training full moveset, Survival, Dramatic Battle, Gallery coexistence, audio captures).
 - [ ] Build Satiator + 4 MiB Action Replay physical Saturn test disc and checklist for Colin; record emulator vs. hardware results separately.
 - [ ] **Gate:** Mednafen matrix green, unit tests pass, physical Saturn check sheet completed and logged.
 

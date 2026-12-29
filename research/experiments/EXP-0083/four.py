@@ -8,32 +8,40 @@ IDS = ("01B", "02D", "03C", "04D")
 ORIGINS = ((96, 800), (96, 32), (96, 288), (96, 544))
 
 
+# Initial setup/wait, two middle setup/wait pairs, final setup, final wait and
+# hold. Only the final wait enters credits.
+SUBSTEPS = (0, 1, 2, 3, 2, 3, 2, 5, 6)
+
+
 def panels(classic: bool = False):
-    """19 RGB555 banks, followed by 84 row-major 16x16 tiles per source."""
-    result = []
-    for name in IDS:
-        suffix = "-classic" if classic and name != "02D" else ""
-        lines = (ART / f"{name}{suffix}.txt").read_text().splitlines()
-        palettes = [[int(w, 16) for w in row.split()] for row in lines[:19]]
-        if len(lines) != 19 + 84 or any(not 1 <= len(p) <= 15 for p in palettes):
-            raise ValueError(f"bad panel geometry: {name}")
-        if any(not 0x8000 <= w <= 0xFFFF or w & 0x421 for p in palettes for w in p):
-            raise ValueError(f"bad RGB444 colour: {name}")
-        choices, indices = [], []
-        for row in lines[19:]:
-            bank, data = row.split()
-            b = int(bank)
-            pixels = [int(c, 16) for c in data]
-            if not (
-                0 <= b < 19
-                and len(pixels) == 256
-                and 1 <= min(pixels) <= max(pixels) <= len(palettes[b])
-            ):
-                raise ValueError(f"bad tile: {name}")
-            choices.append(b)
-            indices.append(pixels)
-        result.append((palettes, choices, indices))
-    return result
+    return [
+        read(ART / f"{name}{'-classic' if classic and name != '02D' else ''}.txt")
+        for name in IDS
+    ]
+
+
+def read(path: Path):
+    """19 RGB555 banks, followed by 84 row-major 16x16 tiles."""
+    lines = path.read_text().splitlines()
+    palettes = [[int(w, 16) for w in row.split()] for row in lines[:19]]
+    if len(lines) != 19 + 84 or any(not 1 <= len(p) <= 15 for p in palettes):
+        raise ValueError(f"bad panel geometry: {path.name}")
+    if any(not 0x8000 <= w <= 0xFFFF or w & 0x421 for p in palettes for w in p):
+        raise ValueError(f"bad RGB444 colour: {path.name}")
+    choices, indices = [], []
+    for row in lines[19:]:
+        bank, data = row.split()
+        b = int(bank)
+        pixels = [int(c, 16) for c in data]
+        if not (
+            0 <= b < 19
+            and len(pixels) == 256
+            and 1 <= min(pixels) <= max(pixels) <= len(palettes[b])
+        ):
+            raise ValueError(f"bad tile: {path.name}")
+        choices.append(b)
+        indices.append(pixels)
+    return palettes, choices, indices
 
 
 def check_routine(code: bytes) -> None:

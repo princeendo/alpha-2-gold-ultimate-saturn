@@ -808,6 +808,8 @@ def main() -> None:
         parser.error("--four-panels on needs --ending-palettes on")
     if args.colours is None:
         args.colours = default_colours(args)
+    if args.linn == "on" and args.four_panels != "on":
+        parser.error("--linn on needs --four-panels on: their endings share a load")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
@@ -817,7 +819,7 @@ def main() -> None:
     if args.branding == "ultimate":
         extra += ("OPENING.Z", "OPENING.BIN", "NOWLOAD.DOT", "NOWLOAD.MAP")
     if args.linn == "on":
-        extra += ("PL040.Z", "PL041.Z", "PL040.SET")
+        extra += ("PL040.Z", "PL041.Z", "PL040.SET", "BDMUS03.PAK")
     files = reader.disc_files(args.catalog, (*WANTED, *extra))
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
         raise ValueError("0.BIN does not match the pinned program")
@@ -975,6 +977,13 @@ def main() -> None:
             files | merged | grown, args.avsp_rom, args.linn_wav is not None, partner
         )
         additions.append((hers.NAME, data, hers.TEMPLATE))
+        screens = import_module("research.experiments.EXP-0135.screens")
+        built = screens.build(files, files | merged | grown, args.avsp_rom)
+        for name, data in built.items():
+            if name == screens.NAME:
+                additions.append((name, data, screens.TEMPLATE))
+            else:
+                (grown if name in grown else merged)[name] = data
         if args.linn_wav:
             tune = hers.theme
             render = import_module("research.experiments.EXP-0006.build_cue").render
