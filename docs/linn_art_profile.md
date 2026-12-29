@@ -2,6 +2,10 @@
 
 The quickest likeness test is to cover the ponytail. The short fringe, high cheek and close-set brow and lid should still identify Linn. Uncover the hair and the amber fastening should be visible above the ear. At sprite size the single blue shoulder shell and orange trousers take over.
 
+## Pre-fight dialogue
+
+Use [portrait D](../build/linn-cast/native/D.png) for both Charlie and Bison. Preserve the slight head tilt, raised brow and closed-mouth smirk. The [selected prompt pack](../build/linn-portrait-D-prompts.zip) includes the 80 × 96 reference as image 6. See [all ten screens](../build/linn-cast/D/all.png) for placement.
+
 ## Selected likeness
 
 Use approved 03D2 for the relaxed face and smile. Use approved 01D2 for the rear silhouette, lab and gate. Use ART-023 F for the shape of the jaw, spacing of the eyes, amber tie, single chestnut ponytail, lean arms and dark blue fingerless gloves. Follow the stock stills for pixel treatment. Let expression, gesture and lighting change with the story. At the pool retain the likeness and follow the yacht costume.
