@@ -100,8 +100,8 @@ def render(wav, gain_db=0.0, limiter=False, cue=GEN, right_first=False):
     ``limiter``, a gain that would put any rounded sample outside the 16-bit
     range raises Clipping. With it, peaks above CEILING are limited, the
     body as a loop. The game plays a file's first channel on the right
-    (LIN-007, EXP-0133), so ``right_first`` keeps the recording's sides. Gen's
-    and Cammy's released files are without it, and are mirrored.
+    (LIN-007, EXP-0133), so ``right_first`` keeps the recording's sides. The
+    builder uses it for every theme since EXP-0145; discs up to 0.7.9 are mirrored.
     """
     wav_hash, wav_start, intro_blocks, body_blocks, wav_period = cue
     if identify_source(wav, "isolated cue").sha256 != wav_hash:

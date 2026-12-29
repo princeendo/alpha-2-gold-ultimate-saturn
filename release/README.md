@@ -187,7 +187,8 @@ RELEASE=0.4.0 bash research/experiments/EXP-0036/release.sh
 ```
 
 `RELEASE` defaults to 0.1.0 and takes any version up to 0.7.0. The `build` stage of
-0.5.0 and 0.6.0 works only from commits f5795c7 and 79e0ecf. The builder's own default leaves Dramatic Battle out; the wrapper
+each version works only from its own commit, which the head of the script lists: since EXP-0145
+no older disc can be built from the current code. The builder's own default leaves Dramatic Battle out; the wrapper
 turns it on for 0.4.0.
 The five stages are `build`, `patch`, `fresh`, `check` and `faults`.
 The wrapper also requires the exact prototype conflict, compares two

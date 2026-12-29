@@ -392,13 +392,15 @@ def music(
         files[PROGRAM], files["OPTION.Z"], cammy
     )
     code, _ = selector.assemble_selector(files["OPTION.Z"], cammy)
-    payloads = pair.arcade.render(wav, gain_db, limiter)
+    payloads = pair.arcade.render(wav, gain_db, limiter, right_first=True)
     templates = [name.decode() for name in pair.LAST_MUSIC]
     names = [name.decode().split(";")[0] for name in pair.NEW_MUSIC]
     additions = list(zip(names, payloads, templates, strict=True))
     if cammy:
         theme = import_module("research.experiments.EXP-0058.cammy_cue")
-        cammy_payloads = pair.arcade.render(cammy_wav, theme.GAIN_DB, True, theme.CUE)
+        cammy_payloads = pair.arcade.render(
+            cammy_wav, theme.GAIN_DB, True, theme.CUE, right_first=True
+        )
         additions += zip(theme.NAMES, cammy_payloads, theme.TEMPLATES, strict=True)
     return Component(
         "music",

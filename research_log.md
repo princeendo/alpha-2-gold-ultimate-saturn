@@ -4848,3 +4848,12 @@ her name on the roster, and the cursor's square. Confirmed in Mednafen; no conso
 
 The Mednafen matrix on the final image, the test disc and the sheet for a physical Saturn.
 The physical run is open. [EXP-0136](research/experiments/EXP-0136/README.md)
+
+## EXP-0145 — Gen's and Cammy's themes the right way round (BGM-004)
+
+Both arcade themes were written left first, and the game plays the first channel on the right
+(D-170). They are written right first now. Each file is the old one with its channels
+exchanged; no other file changed. In Mednafen both sides fit the arcade recording and the level
+is the same. The options of 0.7.9 now give Track 1 `36a838da…7a1b`, so 0.1.0, 0.2.0, 0.3.0 and
+0.7.9 are built from `6796454` or earlier. No console, no release.
+[EXP-0145](research/experiments/EXP-0145/README.md)

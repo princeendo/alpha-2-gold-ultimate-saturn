@@ -205,14 +205,15 @@ BUILT = {
     "AZ200.SET": "2759a63285371e2d0b6551a82c7476b1fc42850953b3f62f25f56863010e0bd6",
     "BDMUS1E.PAK": "a1051e3d3833ce8d588a57eeae3d060d126d3e32ca952c318871fd31717020de",
     "CDMWUS1E.PAK": "c7c3a514a44113efd1772e4a6cdd60da22528ba4d86b683288e45304b8a0a1b6",
-    "S3D0.MUS": "4ddc24720f3ed15d5290dacb36fa31fdfc41e25c67f0059ddc2004748879ae8c",
-    "S3D1.MUS": "0a218c5ac7c2f7fba66f6b854cc66d686b3dd07abfde2c3aa498ce6dc25aa4d2",
+    "S3D0.MUS": "688463abea127f2f72d7d0c2fb72e1ee4027584157c9f1e2870537cad330c5f4",
+    "S3D1.MUS": "86b70f41cde22c68b264383a9ee07d6da36221adc74913160647f62454b6d5e0",
     "PL1E_CHA.BIN": "3721bfbc311f26a9973b6600a3480545f99f1499cd1ff0bd6674c1d3e24d6230",
 }
 
 
 def test_the_default_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """main() on the real disc makes every changed file of the EXP-0069 image.
+    """main() on the real disc makes every changed file of the EXP-0069 image, with
+    the later changes: S3D0 and S3D1 are EXP-0145's, with their sides turned.
 
     The ending art is off (it needs Pillow): its two files are left out and its
     pointers in 0.BIN differ from the image. After an intended change, run the new

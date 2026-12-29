@@ -10,7 +10,8 @@
 # partner code has changed since 0.4.0 and each test disc, so their build stage works only
 # from their own commits: 0.4.0 68d6ea8, 0.5.0 f5795c7, 0.6.0 79e0ecf, 0.7.0 e5c5f4b,
 # 0.7.1 fd90db4, 0.7.2 a37d511, 0.7.3 673eeab, 0.7.4 1167b34, 0.7.5 9391809, 0.7.6
-# and 0.7.7 6301227, 0.7.8 f060e10. The other stages work from here (EXP-0109).
+# and 0.7.7 6301227, 0.7.8 f060e10. EXP-0145 turned Gen's theme, so 0.1.0, 0.2.0, 0.3.0 and 0.7.9 build
+# from 6796454. The other stages work from here (EXP-0109).
 # usage: [RELEASE=0.4.0] release.sh [STAGE ...]
 # Run stages once in order, in a fresh build tree.
 set -euo pipefail

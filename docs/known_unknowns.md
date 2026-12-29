@@ -55,4 +55,4 @@
 | LIN-009 (EXP-0135) | Should Linn have winning quotes of her own? They are Chun-Li's, as the script has none. | A few lines from Colin, then the winner's table for the mark. |
 | LIN-009 (EXP-0135) | Can the ranking after a clear show Linn? It shows Chun-Li, as its record has the fighter's ID and costume but no mark. | Trace where the ranking takes its figure and colours (with EXP-0108's question). |
 | LIN-010 (EXP-0136) | Does Linn work on a physical Saturn with a 4 MiB cartridge: loading times, speed, art, sound? | Colin's run of the [sheet](../research/experiments/EXP-0136/sheet.md). |
-| LIN-007 follow-up (EXP-0133) | Gen's and Cammy's arcade themes play with left and right exchanged (D-170). Should the next release turn them? | `right_first=True` in both calls of `render` in EXP-0027, then EXP-0133's `level.py`. It changes the hash of the disc. |
+| BGM-004 (EXP-0145) | Are Gen's and Cammy's arcade themes the right way round on a console? They are in Mednafen since EXP-0145. | Listen on a Saturn with the next test disc, GEN MUSIC on ARCADE. |
