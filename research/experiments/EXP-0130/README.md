@@ -48,6 +48,11 @@ boxes and the trails of the sword are new.
 The effects use colour rows `71` (flash) and `72` (arcs and bolts) for P1, `6C` and `6D` for
 P2. The roadmap had them the other way round.
 
+## Corrected later
+
+Her shots now have kinds of their own (`22`, `23`), and `+0x9C` of a shot is `FF`. With
+Chun-Li's kinds and `7F` they could reset the console ([EXP-0134](../EXP-0134/README.md)).
+
 ## Not covered
 
 A cancel of each normal into each special, and other opponents than Linn and Chun-Li.

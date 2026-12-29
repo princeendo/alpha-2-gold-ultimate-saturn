@@ -290,6 +290,7 @@ PLAYING = 7  # G + this: 1 for P1, 2 for P2; HUMAN has the same once they have p
 PAD = 0x06053924  # pad 1's three longs, what it is and two of buttons; then pad 2's
 WRITE = 0x0601DBE4  # r4 column, r5 row, r6 colour, r7 text
 COLOUR, VARIANT, CLASSIC = 0xCC, 0x11E, 0x11F  # a slot's
+LINN, LINN_SIZES = 2, 0x02600008  # as CLASSIC; tones and songs of her voice (EXP-0134)
 SUPERS = 0xD2  # a slot's: 2 for classic Cammy, who has none (EXP-0047)
 # "pick" holds the partner's variant, classic and fighter.
 
@@ -440,8 +441,10 @@ def resident(
     choose: bool = False,
     talk: bool = False,
     gallery: bool = False,
+    versus: tuple[int, ...] = (),
 ) -> tuple[bytes, dict[str, int]]:
-    """The code that stays in memory. Labels are the hooks and the tables."""
+    """The code that stays in memory. Labels are the hooks and the tables. ``versus`` is
+    a byte and where to put it with 4 MiB, twice (EXP-0134)."""
     a = Code(CAVE)
     # Mode Select.
     a.label("akuma")
@@ -487,6 +490,13 @@ def resident(
     for i in range(3):
         a.op(0x5010 | i)  # mov.l @(i*4,r1),r0
         a.op(0x1200 | i)  # mov.l r0,@(i*4,r2)
+    if versus:
+        value, first, second = versus
+        a.mov_imm(value, 0)
+        a.const(first, 1)
+        a.mov_b_store(0, 1)
+        a.add_imm(second - first, 1)
+        a.mov_b_store(0, 1)
     a.label("printing")
     jump(a, PRINT)
     a.label("move")  # without 4 MiB, the cursor passes over the row
@@ -995,7 +1005,7 @@ def prepare_partner(a: Code, partner: int) -> None:
     a.op(0x044E)  # mov.l @(r0,r4),r4
 
 
-def setup_partner(a: Code, partner: int) -> None:
+def setup_partner(a: Code, partner: int, linn: bool) -> None:
     """The game's own round setup for the third, whose fighter is not P1's.
 
     It moves the slot, calls the fighter's code and fills the function table."""
@@ -1019,6 +1029,10 @@ def setup_partner(a: Code, partner: int) -> None:
         a.const(partner - 1, 1)
         a.mov_b_load(1, 1)
         a.put("b", 1, CLASSIC, 9)
+        if linn:
+            a.mov(1, 0)
+            a.op(0x8800 | LINN)
+            a.branch("bt", "has_supers")
         a.tst(1, 1)
         a.branch("bt", "has_supers")
         a.mov_imm(2, 1)
@@ -1426,7 +1440,7 @@ def credit(a: Code) -> None:
     jump(a, 0x0600BBA0)
 
 
-def beret(a: Code) -> None:
+def beret(a: Code, linn: bool) -> None:
     """Draw classic Cammy's beret red as the partner too. r8 is the part's cell, r12
     the next drawing command; only r0 to r2 are free."""
     a.label("beret")
@@ -1446,6 +1460,9 @@ def beret(a: Code) -> None:
     a.label("partners_beret")
     a.const(THIRD + CLASSIC, 1)
     a.mov_b_load(1, 0)
+    if linn:
+        a.op(0x8800 | LINN)
+        a.branch("bt", "beret_done")
     a.tst(0, 0)
     a.branch("bt", "beret_done")
     a.mov(12, 2)
@@ -1929,7 +1946,7 @@ def turns(a: Code) -> None:
     a.flush()
 
 
-def voices(a: Code, partner: int) -> None:
+def voices(a: Code, partner: int, linn: bool) -> None:
     """The partner's voice, from their own sound file."""
     a.label("voice_b")
     a.const(SAY["voice_b"], 7)
@@ -2006,6 +2023,14 @@ def voices(a: Code, partner: int) -> None:
     a.const(SOUND_SIZES, 2)
     a.add(2, 1)
     a.mov_l_load(1, 1)
+    if linn:
+        a.const(THIRD + CLASSIC, 2)
+        a.mov_b_load(2, 2)
+        a.mov_imm(LINN, 3)
+        a.cmp_eq(2, 3)
+        a.branch("bf", "own_sizes")
+        a.const(LINN_SIZES, 1)
+        a.label("own_sizes")
     a.mov_l_load(1, 9, post=True)
     a.mov_l_load(1, 10)
     a.const(0x7FF, 11)  # the rows start the next sector of the file
@@ -2810,6 +2835,7 @@ def extra(
     partner: int | None = None,
     talk: bool = False,
     one: int = base.ONE,
+    linn: bool = False,
 ) -> bytes:
     """The cartridge code. ``hooks`` maps an address to its stock and new long."""
     a = Code(EXTRA)
@@ -2865,10 +2891,10 @@ def extra(
         turns(a)
         lines(a)
         credit(a)
-        beret(a)
+        beret(a, linn)
         think(a)
         recolour(a)
-        voices(a, partner)
+        voices(a, partner, linn)
         a.label("push")
         a.data(contact.even(contact.pushing(a.pc, separate=True)))
 
@@ -2938,7 +2964,7 @@ def extra(
     a.call("mine")
     contact.restart(a, AREA)
     if partner is not None:
-        setup_partner(a, partner)
+        setup_partner(a, partner, linn)
         a.call("load_name")
     a.call("paint")
     a.pop_pr()
@@ -3124,6 +3150,7 @@ def payload(
     partner: int | None = None,
     label: int | None = None,
     talk: bool = False,
+    linn: bool = False,
 ) -> bytes:
     """``label`` is the text that a fight shows in place of PRESS START."""
     bank, row = drawing.BANK, contact.ROW
@@ -3132,7 +3159,7 @@ def payload(
         # the body's too, and those after 1E are the stage's (EXP-0119).
         bank, row = P1_BANK, drawing.PALETTE + PARTNER_BANK * 32
     with patch.object(drawing, "BANK", bank), patch.object(contact, "ROW", row):
-        return payload_code(program, player, table, partner, label, talk)
+        return payload_code(program, player, table, partner, label, talk, linn)
 
 
 def payload_code(
@@ -3142,6 +3169,7 @@ def payload_code(
     partner: int | None,
     label: int | None,
     talk: bool,
+    linn: bool,
 ) -> bytes:
     ram, new, one = area(partner)
     assert set(new) == set(STOCK)
@@ -3175,7 +3203,7 @@ def payload_code(
             raise ValueError(f"unexpected bytes at {at:#010x}")
 
     colours = all_colours(program, table)
-    cart = extra(hooks, colours, partner, talk, one)
+    cart = extra(hooks, colours, partner, talk, one, linn)
     a = Code(base.P2_CODE)
     parts = [("ram", base.FREE[0], ram), ("cart", EXTRA, cart)]
     if partner is not None:
@@ -3205,13 +3233,14 @@ def build(
     choose: bool = False,
     talk: bool = False,
     gallery: bool = False,
+    versus: tuple[int, ...] = (),
 ) -> dict[str, bytes]:
     """``partner`` is the fighter who joins P1; None makes a copy of P1. ``course``
     plays P1's eight Arcade opponents in place of one match with M. Bison. With
     ``choose``, P1 picks the partner on the select screen. With ``course`` and
     ``talk``, each opponent says a line before the fight. ``gallery`` adds a ninth row
     to Mode Select, for the picture viewer (EXP-0112)."""
-    code, labels = resident(course, choose, talk, gallery)
+    code, labels = resident(course, choose, talk, gallery, versus)
     if choose:
         partner = labels["pick"] + 2
     return {
@@ -3224,5 +3253,6 @@ def build(
             partner,
             labels["fight_name"] if course else None,
             talk,
+            bool(versus),
         ),
     }

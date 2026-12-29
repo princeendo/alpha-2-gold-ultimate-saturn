@@ -5,7 +5,7 @@
 where it stays, and its first part puts her over that side's Chun-Li:
 
     0       code, with the pack's checksum at 4
-    HEAD    her fighter file for P1, then for P2, then her voice, then her art
+    HEAD    her fighter file for P1, then for P2, her voice, Chun-Li's, and her art
 
 The game loads the voices and asks for the music later. The code sends a call after
 each of those, once, to its own part for it (LIN-007, EXP-0133).
@@ -16,7 +16,9 @@ from __future__ import annotations
 import struct
 import zlib
 from importlib import import_module
+from itertools import product
 from pathlib import Path
+from typing import NamedTuple
 
 linn = import_module("research.experiments.EXP-0129.linn")
 sounds = import_module("research.experiments.EXP-0133.sounds")
@@ -34,9 +36,14 @@ CARTRIDGE, FOUR_MIB = 0x24FFFFFF, 0x5C
 PACK, UNCACHED, LIMIT = 0x02600000, 0x20000000, 0x200000
 P1, NEXT = 0x0604F584, 0x400
 FIGHTER, MARK, CHUN_LI, LINN = 0xA2, 0x11F, 4, 2
-ART = (0x06053710, 0x0604F35C), (0x06053718, 0x0604F360)  # a side's art, twice
+COMPUTER = 0xC5
+# A side's art, three times. The second goes back over the first in Dramatic Battle.
+ART = (0x06053710, 0x06053714, 0x0604F35C), (0x06053718, 0x0605371C, 0x0604F360)
 P2_FILES = 34
-HEAD = 0x400
+HEAD = 0x800
+# Of Dramatic Battle (EXP-0093): its flag, and what the third fighter has.
+DRAMATIC, THIRD_CODE, THIRD_ART = 0x0604F3B8, 0x02480000, 0x060A00D8
+THIRD_VOICE, COLOUR_SETS, SET_SIZE = 0x02540000, 0x02570000, 3 * 160
 # Literals with the routine that is called: how many voices there are (or Rose's hook,
 # EXP-0014), the music (r5 the cue), and the names of its two files (r4 the cue, r5
 # which; EXP-0021's own code).
@@ -45,9 +52,11 @@ MODES = 0x0604F3B3  # not 0 in Versus, and the next in Training
 SOUND_RAM, BANKS = 0x25A00000, (0x46000, 0x5F000)
 SOUND_MAP = 0x25A00510  # of a side's bank: where and how long its tones and songs are
 SOUND_ROWS = 0x060489E4 + 0x300, 0x060489E4 + 0x900
+LOADED_VOICES = 0x060635CC  # a byte for each side; FF is none
 
 
-def stub(back: int, checksum: int) -> bytes:
+def stub(back: int, checksum: int, partner: int) -> bytes:
+    """``partner`` is where Dramatic Battle keeps its partner's mark."""
     a = Code(STUB)
     a.const(CARTRIDGE, 1)
     a.mov_b_load(1, 0)
@@ -60,6 +69,10 @@ def stub(back: int, checksum: int) -> bytes:
     a.mov_imm(NEXT >> 8, 0)
     a.shll8(0)
     a.op(0x002C)  # mov.b @(r0,r2),r0
+    a.op(0x8800 | LINN)
+    a.branch("bt", "marked")
+    a.const(partner, 2)
+    a.mov_b_load(2, 0)
     a.op(0x8800 | LINN)
     a.branch("bf", "stock")
     a.label("marked")
@@ -91,10 +104,11 @@ def stub(back: int, checksum: int) -> bytes:
     return bytes(code) + NAME.encode() + b"\0"
 
 
-def if_linn(a: Code, side: int, name: str) -> None:
-    """Go on if the side's fighter is she, or else to ``name``."""
+def if_linn(a: Code, side: int, name: str, mark: int = LINN) -> None:
+    """Go on if the side's fighter is she, or else to ``name``. Without the mark, if it
+    is Chun-Li."""
     slot = P1 + side * NEXT
-    for field, value in ((FIGHTER, CHUN_LI), (MARK, LINN)):
+    for field, value in ((FIGHTER, CHUN_LI), (MARK, mark)):
         a.const(slot + field, 1)
         a.mov_b_load(1, 0)
         a.op(0x8800 | value)
@@ -179,17 +193,35 @@ def names(a: Code) -> None:
     go_on(a, "names")
 
 
-def voices(a: Code, at: int, lengths: tuple[int, int]) -> None:
+class Voice(NamedTuple):
+    data: bytes  # a sound file
+    tones: int
+    songs: int
+
+    @property
+    def rows(self) -> int:
+        return -(-(self.tones + self.songs) // sounds.SECTOR) * sounds.SECTOR
+
+
+def voices(a: Code, at: int, hers: Voice, stock: Voice) -> None:
     """For each side of hers: her bank over the stock one, where the sound driver finds
-    it, and the rows of her sounds. ``at`` is where her sound file is."""
+    it, and the rows of her sounds. ``at`` is where the two sound files are.
+
+    The game gives Linn and Chun-Li one bank, as two of a kind, so Chun-Li gets her own
+    too. The next fight must load both sides' voices again."""
     a.push(4)
     back(a, AFTER_VOICES, "voices")
-    tones, songs = lengths
-    rows = at + -(-(tones + songs) // sounds.SECTOR) * sounds.SECTOR
-    for side, bank in enumerate(BANKS):
-        if_linn(a, side, f"after {side}")
-        words(a, f"bank {side}", at, SOUND_RAM + bank, (tones + songs + 1) // 2)
-        words(a, f"rows {side}", rows + 0x100 * side, SOUND_ROWS[side], 0x80)
+    a.const(LOADED_VOICES, 1)
+    a.mov_imm(-1, 0)
+    a.op(0x2101)  # mov.w r0,@r1
+    both = (LINN, at, hers), (0, at + len(hers.data), stock)
+    for (side, bank), (mark, start, voice) in product(enumerate(BANKS), both):
+        name = f"{side} {mark}"
+        tones, songs = voice.tones, voice.songs
+        if_linn(a, side, f"after {name}", mark)
+        words(a, f"bank {name}", start, SOUND_RAM + bank, (tones + songs + 1) // 2)
+        rows = start + voice.rows + 0x100 * side
+        words(a, f"rows {name}", rows, SOUND_ROWS[side], 0x80)
         a.const(SOUND_MAP + 16 * side, 2)
         tag = side + 1 << 24
         for value in (
@@ -204,27 +236,98 @@ def voices(a: Code, at: int, lengths: tuple[int, int]) -> None:
         if side:
             a.mov_imm(3, 0)  # the banks in use: 2 for two of a kind in the game
             a.op(0x2F02)  # mov.l r0,@r15
-        a.flush_over(f"after {side}")
+        a.flush_over(f"after {name}")
     a.pull(4)
     go_on(a, "voices")
+
+
+def unmark(a: Code) -> None:
+    """The computer's Chun-Li is Chun-Li, whoever a player was on that side before. In
+    Versus and Training a player chose her."""
+    a.const(MODES, 1)
+    a.mov_b_load(1, 0)
+    a.add_imm(1, 1)
+    a.mov_b_load(1, 2)
+    a.op(0x202B)  # or r2,r0
+    a.tst(0, 0)
+    a.branch("bf", "marked")
+    for side in range(2):
+        a.const(P1 + side * NEXT + COMPUTER, 1)
+        a.mov_b_load(1, 0)
+        a.tst(0, 0)
+        a.branch("bt/s", f"player {side}")
+        a.mov_imm(0, 0)
+        a.const(P1 + side * NEXT + MARK, 1)
+        a.mov_b_store(0, 1)
+        a.label(f"player {side}")
+    a.label("marked")
+
+
+def partner(a: Code, sizes: int, at: int, voice: Voice, art: int) -> None:
+    """Dramatic Battle has just made its third fighter of Chun-Li's files. Put hers in
+    their place, and her first costumes over Chun-Li's. ``at`` is where they are, with
+    her voice after them."""
+    a.const(DRAMATIC, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8802)  # cmp/eq #2,r0
+    a.branch("bf", "no partner")
+    a.const("partner's", 1)
+    a.mov_l_load(1, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | LINN)
+    a.branch("bf", "no partner")
+    # An address in the file is SLOT higher in P2's than in P1's.
+    slot = linn.overlay.SLOT
+    a.const(PACK | UNCACHED | HEAD, 1)
+    a.const(PACK | UNCACHED | HEAD + sizes, 2)
+    a.const(THIRD_CODE, 3)
+    a.const(sizes // 4, 4)
+    a.const(slot, 5)
+    a.const(THIRD_CODE - linn.overlay.BASES[0], 6)
+    a.label("third")
+    a.mov_l_load(1, 0, post=True)
+    a.mov_l_load(2, 7, post=True)
+    a.op(0x3708)  # sub r0,r7
+    a.cmp_eq(5, 7)
+    a.branch("bf", "no address")
+    a.add(6, 0)
+    a.label("no address")
+    a.mov_l_store(0, 3)
+    a.dt(4)
+    a.branch("bf/s", "third")
+    a.add_imm(4, 3)
+    a.const(PACK + art, 0)
+    a.const(THIRD_ART, 1)
+    a.mov_l_store(0, 1)
+    words(a, "her sets", at, COLOUR_SETS + CHUN_LI * SET_SIZE, SET_SIZE // 2)
+    start = at + SET_SIZE
+    words(a, "her voice", start, THIRD_VOICE, len(voice.data) // 2)
+    a.label("no partner")
 
 
 def starter(
     sizes: int,
     voice: int,
-    lengths: tuple[int, int],
+    hers: Voice,
+    stock: Voice,
     art: int,
     checksum: int,
     tune: bool,
+    mark: int = 0,
 ) -> bytes:
     """For each side with a marked Chun-Li: her file, her art, and forget what the
-    game thinks it has loaded there."""
+    game thinks it has loaded there. ``mark`` is where the partner's mark is."""
     a = Code(PACK | UNCACHED)
     a.branch("bra", "start")
     a.nop()
     a.long(checksum)
+    a.long(hers.tones)  # for the partner's voice, as the game has them for a fighter
+    a.long(hers.songs)
+    a.label("partner's")
+    a.long(mark)
     a.label("start")
     a.push_pr()
+    unmark(a)
     send(a, AFTER_VOICES, "voices")
     if tune:
         send(a, MUSIC, "music")
@@ -247,12 +350,13 @@ def starter(
         a.jsr(3)
         a.mov_imm(CHUN_LI + side * P2_FILES, 4)
         a.label(f"next{side}")
+    partner(a, sizes, PACK | UNCACHED | voice - SET_SIZE, hers, art)
     a.pop_pr()
     a.rts()
     a.nop()
     a.flush()
     a.label("voices")
-    voices(a, PACK | UNCACHED | voice, lengths)
+    voices(a, PACK | UNCACHED | voice, hers, stock)
     if tune:
         a.flush()
         a.label("music")
@@ -268,18 +372,22 @@ def starter(
 def pack(
     one: bytes,
     two: bytes,
-    voice: bytes,
-    lengths: tuple[int, int],
+    hers: Voice,
+    stock: Voice,
     art: bytes,
     tune: bool,
+    sets: bytes = bytes(SET_SIZE),
+    mark: int = 0,
 ) -> tuple[bytes, int]:
     """(LINN.Z, its checksum)"""
     size = -(-len(one) // 4) * 4
-    body = one.ljust(size, b"\0") + two.ljust(size, b"\0") + voice + art
-    at = HEAD + 2 * size
+    body = one.ljust(size, b"\0") + two.ljust(size, b"\0")
+    body += sets + hers.data + stock.data + art
+    at = HEAD + 2 * size + SET_SIZE
 
     def start(checksum: int) -> bytes:
-        return starter(size, at, lengths, at + len(voice), checksum, tune)
+        end = at + len(hers.data) + len(stock.data)
+        return starter(size, at, hers, stock, end, checksum, tune, mark)
 
     checksum = zlib.crc32(start(0) + body)
     data = start(checksum) + body
@@ -288,10 +396,10 @@ def pack(
     return data, checksum
 
 
-def patch_program(program: bytes, checksum: int) -> bytes:
+def patch_program(program: bytes, checksum: int, mark: int) -> bytes:
     out = bytearray(program)
     call, at = CALL - PROGRAM_BASE, STUB - PROGRAM_BASE
-    code = stub(int.from_bytes(out[call : call + 4], "big"), checksum)
+    code = stub(int.from_bytes(out[call : call + 4], "big"), checksum, mark)
     if len(code) > STUB_END - STUB:
         raise ValueError(f"the hook is {len(code)} bytes")
     if any(out[at : at + len(code)]):
@@ -301,9 +409,18 @@ def patch_program(program: bytes, checksum: int) -> bytes:
     return bytes(out)
 
 
-def build(files: dict[str, bytes], arcade: Path, tune: bool) -> tuple[bytes, bytes]:
-    """(0.BIN, LINN.Z). ``tune``: her theme is on the disc."""
+def build(
+    files: dict[str, bytes], arcade: Path, tune: bool, mark: int
+) -> tuple[bytes, bytes]:
+    """(0.BIN, LINN.Z). ``tune``: her theme is on the disc. ``mark``: where Dramatic
+    Battle keeps its partner's mark."""
     one, two, art, _ = linn.build(files, arcade)
-    voice, lengths = sounds.build(files["PL040.SET"], arcade)
-    data, checksum = pack(one, two, voice, lengths, art, tune)
-    return patch_program(files["0.BIN"], checksum), data
+    chun_li = files["PL040.SET"]
+    voice, lengths = sounds.build(chun_li, arcade)
+    stock = Voice(chun_li, sounds.STOCK_SONGS, sounds.STOCK_SONGS_SIZE)
+    rows = linn.colours(linn.avsp.load(arcade)[0])
+    body, effects = rows[: 32 * len(linn.COSTUMES)], rows[32 * len(linn.COSTUMES) :]
+    sets = b"".join(body[32 * i : 32 * i + 32] + effects for i in range(3))
+    hers = Voice(voice, *lengths)
+    data, checksum = pack(one, two, hers, stock, art, tune, sets, mark)
+    return patch_program(files["0.BIN"], checksum, mark), data

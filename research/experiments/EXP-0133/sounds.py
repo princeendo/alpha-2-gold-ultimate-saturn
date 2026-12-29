@@ -24,7 +24,7 @@ qsound = import_module("research.experiments.EXP-0127.avsp_qsound")
 
 VOICE, SECOND = 0x36, 0x23A  # the two tones: a header of 4 bytes, and rows of 32
 FIRST_KEY, KEYS, SECOND_KEYS = 0x3C, 16, 2
-CLIPS, STOCK_SONGS = 0x27E, 0x17C0A
+CLIPS, STOCK_SONGS, STOCK_SONGS_SIZE = 0x27E, 0x17C0A, 0x60E
 TOTAL = 0x19000  # a side's share of sound memory
 SECTOR = 0x800
 ECHO = 0x0F  # Chun-Li's song of the losing cry

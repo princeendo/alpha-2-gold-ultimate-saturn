@@ -111,6 +111,8 @@ class Play:
             fighter = int(square, 16)
             # The partner is picked with the second cursor since EXP-0143.
             slot = P2 if self.byte(G + 7) & 2 else P1
+            if self.byte(G + 0x30):  # Training: P2's comes after P1's
+                slot = P2 if self.byte(G + 27) & 1 else P1
             for move in range(48):
                 if self.byte(slot + 0xA2) == fighter:
                     break

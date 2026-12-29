@@ -14,7 +14,7 @@ a2 = import_module("research.experiments.EXP-0127.option_a2")
 
 def kit() -> Any:
     base = overlay.BASES
-    size = kits.ANIMATIONS + 0x1000
+    size = 0xF000
     one, two = (struct.pack(">I", b) + bytes(size - 4) for b in base)
     pictures = {(1, ""): 0x10, (1, "h"): 0x20}
     frames = SimpleNamespace(
@@ -67,7 +67,15 @@ def test_motions_and_shots_are_in_pixels() -> None:
     assert struct.unpack(">4i", k.motions[1]) == (0x20000, -0x8000, 0x70000, -0x4000)
     row = kits.Shot(60, 88, 63, 14).row()
     assert len(row) == 16
-    assert struct.unpack(">iihhBBBx", row) == (14 << 16, 0, 88, 63, 0x7F, 60, 0)
+    assert struct.unpack(">iihhBBBx", row) == (
+        14 << 16,
+        0,
+        88,
+        63,
+        kits.KEEP_PICTURE,
+        60,
+        0,
+    )
 
 
 def test_half_a_turn_keeps_the_middle() -> None:
@@ -85,3 +93,25 @@ def test_a_sounds_mark_is_not_a_shots_nor_a_motions() -> None:
     for sound in (kits.FIRST_SOUND - 1, 0x77):
         with pytest.raises(ValueError):
             kits.say(sound)
+
+
+def test_her_shots_have_kinds_of_their_own() -> None:
+    k = kit()
+    data = k.o.data
+    address = k.o.address
+    for at, value in (
+        (kits.TABLE + 0x54, address(kits.SHOT_ANIMATIONS)),
+        (0xE834, address(0x2EFC)),
+        (0xE840, address(0x3038)),
+        (0x14C, 0x0600C210),
+        (0x154, 0x0600C254),
+    ):
+        struct.pack_into(">I", data, at, value)
+    for i in range(54):
+        struct.pack_into(">I", data, kits.SHOT_ANIMATIONS + 4 * i, address(0))
+    data[0x16D6:0x16D8], data[0x205A:0x205C] = b"\xe0\x04", b"\xe0\x15"
+    fire = kits.Armoury(k).fire() - address(0)
+    assert struct.unpack_from(">I", data, 0x14C)[0] == 0x0600C200 + 4 * 0x22
+    assert struct.unpack_from(">I", data, 0x154)[0] == 0x0600C200 + 4 * 0x23
+    assert (data[0x16D7], data[0x205B]) == (0x22, 0x23)
+    assert b"\xe1\x22" in data[fire:] and b"\xe1\x04" not in data[fire : fire + 0x60]

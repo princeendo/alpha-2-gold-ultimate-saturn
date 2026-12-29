@@ -778,6 +778,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.linn == "on" and args.avsp_rom is None:
         parser.error("--linn on needs --avsp-rom")
+    if args.linn == "on" and args.dramatic not in ("course", "talk"):
+        parser.error("--linn on needs --dramatic course or talk")
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
     portrait_flag = "--portrait-beret" if args.portrait_beret else "--select-cue"
     figure_flag = "--figure-colours" if args.figure_colours else "--select-cue"
@@ -947,6 +949,11 @@ def main() -> None:
             extras["talk"] = True
         if args.gallery:
             extras["gallery"] = True
+        if args.linn == "on":
+            hers = import_module("research.experiments.EXP-0134.choose")
+            both = hers.KEN_ENTRY, hers.OTHER_KEN_ENTRY
+            extras["versus"] = (hers.CODE, *both)
+        partner = mode.resident(**extras)[1]["pick"] + 1 if course else 0
         for name, data in mode.build(files | merged | grown, **extras).items():
             if name == mode.PAYLOAD:
                 additions.append((name, data, "PL000.Z;1"))
@@ -961,9 +968,11 @@ def main() -> None:
         additions.append((gallery.ALL, data, gallery.TEMPLATE))
 
     if args.linn == "on":
+        for name, data in hers.build(files | merged | grown).items():
+            (grown if name in grown else merged)[name] = data
         hers = import_module("research.experiments.EXP-0129.install")
         merged[PROGRAM], data = hers.build(
-            files | merged | grown, args.avsp_rom, args.linn_wav is not None
+            files | merged | grown, args.avsp_rom, args.linn_wav is not None, partner
         )
         additions.append((hers.NAME, data, hers.TEMPLATE))
         if args.linn_wav:

@@ -4790,6 +4790,16 @@ Ran `./invenv.sh --with pillow python build/linn-prefight/render.py` using ART-0
 USA Disc 2 SRC-001 from EXP-0073. Local build/linn-cast/bytes and sources.sha256 identify disc inputs. Used EXP-0041 split_packs and EXP-0042 render_crop on BDMUS03, 0A, 09 and 0D. Mirrored Bison matches EXP-0066 final-m01 at (272,120). Charlie faces left without mirroring. The separate Chun-Li layout 0104 was excluded because the renderer expects type 6. Used shaded Mednafen intro captures from EXP-0066 cammy-none rather than incomplete isolated stage layers. clear-f022611.png 20311 bytes 20643eda4352faea1c694a8a60a8fbb9843b6388693982a1f1e6fc895ed17684 and clear-f025553.png 24860 bytes 26cd66f848250f9cd8a365aa5e0a7b9dff1da338083b49c140d5317962e802a2.
 Generated a four-up transparent sheet with five references. FFmpeg nearest 80×96, 45 opaque colours maximum. Ran ./invenv.sh --with pillow python build/linn-cast/proof.py and verified both ZIPs. Static mockups only.
 
+## 2026-12-28 — EXP-0134, choosing Linn (LIN-008)
+
+Linn is chosen with two presses of Start on Ken, and is Chun-Li with a mark. ID `22` was not used. Long random fights found what the planned checks did not:
+
+- Dramatic Battle: P1's art pointer has a third copy (D-175).
+- Versus and Dramatic Battle against Chun-Li: one list of shot code for both sides (D-173).
+- A bolt that meets Dhalsim's fire: a byte that EXP-0130 took for the shot's life is a picture number (D-174).
+
+Rejected: that the last one came from the new shot kinds. Their list entries were filled in the crashing match, and the reset went away with the other byte alone.
+
 ## ART-041 — Dialogue portrait D
 
 Selected D for both exchanges. Verified the six-reference pack and ten 352×224 stills. The previous animation still uses temporary crops.

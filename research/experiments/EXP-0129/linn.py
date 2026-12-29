@@ -24,6 +24,7 @@ Code = import_module("research.experiments.EXP-0093.dramatic").Code
 
 CELL_TABLE, CELL_TABLE_END = 0x120F4, 0x15517
 SIDE, COSTUME = 0xA1, 0xCC  # a slot's
+MARK = 0x11F  # 2 for her
 COLOURS = 0x06053C0C  # the game's copy of colour memory
 ROWS = {0: 0x70, 1: 0x6B}  # a side's first of five rows
 # Arcade palette -> which of the five rows, as an entry's flag word has it.
@@ -181,6 +182,9 @@ def paint(o: overlay.Overlay, rows: bytes) -> None:
     """Put her colours in the side's five rows as a round is set up. The game loads
     Chun-Li's before that, and keeps its own copy of three rows after it."""
     a = Code(o.address(-(-len(o.data) // 4) * 4))
+    a.get("b", MARK, 4, 1)  # not yet there for Dramatic Battle's partner, who has
+    a.tst(1, 1)  # P1's side but not those rows
+    a.branch("bt", "painted")
     a.get("b", SIDE, 4, 1)
     a.const(COLOURS + 32 * ROWS[0], 2)
     a.tst(1, 1)
@@ -208,6 +212,7 @@ def paint(o: overlay.Overlay, rows: bytes) -> None:
     a.dt(3)
     a.branch("bf/s", "copy")
     a.add_imm(4, 2)
+    a.label("painted")
     # The set-up's first 12 bytes, which jump here.
     a.push(14)
     a.mov(4, 14)

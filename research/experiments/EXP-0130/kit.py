@@ -50,6 +50,14 @@ Step = tuple[int, int, Picture, int]
 STEP, VX, VY, AX, AY = 7, 0x4C, 0x50, 0x54, 0x58
 AIR, STRENGTH, SPECIAL, SHOTS, SHOT = 0x45, 0x122, 0x152, 0x238, 0x144
 OWNER, FACING, SIDE = 0x3C, 0x0B, 0xA1
+# One list holds the code of every shot by kind, for both sides: with Chun-Li's kinds
+# hers would run for Chun-Li's shots too (EXP-0134). No fighter's file has these two.
+# (its stock kind, the new kind, where the list's address is, where the kind is set)
+SHOT_LIST = 0x0600C200
+OWN_KINDS = ((0x04, 0x22, 0x14C, 0x16D6), (0x15, 0x23, 0x154, 0x205A))
+# +9C: the picture a shot changes to when it meets another. A number past the table
+# resets the console (EXP-0134).
+KEEP_PICTURE = 0xFF
 TRAIL = 0x40  # a normal's step with mark 0x40 + n fires shot n
 MOTION = 0x40  # a special's step with mark 0x40 + n starts motion n
 SOUND, FIRST_SOUND = 0x3A, 0x72  # shot numbers from 0x3A on are sounds, from 72
@@ -235,7 +243,6 @@ class Shot(NamedTuple):
     dy: int = 0  # above her feet
     vx: float = 0  # pixels a frame, forward
     vy: float = 0  # and up
-    life: int = 0x7F
     still: bool = False
     sound: int = 0
 
@@ -246,7 +253,7 @@ class Shot(NamedTuple):
             round(self.vy * 65536),
             self.dx,
             self.dy,
-            self.life,
+            KEEP_PICTURE,
             self.animation,
             self.still,
             self.sound,
@@ -299,6 +306,10 @@ class Armoury:
         kit.point(0xE834, o.address(0x2EFC), spawn)
         end = kit.code(lambda a: forget_kind(a, rows, o.address(0x3038)))
         kit.point(0xE840, o.address(0x3038), end)
+        for old, new, listed, made in OWN_KINDS:
+            stock, own = (struct.pack(">I", SHOT_LIST + 4 * k) for k in (old, new))
+            o.patch(listed, stock, own)
+            o.patch(made, bytes((0xE0, old)), bytes((0xE0, new)))
         return kit.code(new_shot)
 
 
@@ -331,7 +342,7 @@ def new_shot(a: Any) -> None:
     a.mov(0, 4)
     a.mov_imm(1, 1)
     a.mov_b_store(1, 4)
-    a.mov_imm(4, 1)
+    a.mov_imm(OWN_KINDS[0][1], 1)
     a.put("b", 1, 2, 4)
     a.put("b", 13, 3, 4)
     a.mov_imm(0, 1)

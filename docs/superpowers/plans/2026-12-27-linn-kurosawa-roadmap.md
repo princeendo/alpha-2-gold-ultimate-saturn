@@ -285,12 +285,14 @@ Every table below is capped at 30–34 entries today (`00`–`21` occupied, [EXP
 ### Phase 5 — Dedicated Fighter ID `22`, CD Limit Expansion & 4 MiB Selection
 
 #### Task `LIN-008` (`EXP-0134`): Fighter ID `22`, `LINN.PAK` / CD Table Expansion & 4 MiB UI
+> **Done another way (2026-12-28).** Linn has no ID of her own: she is Chun-Li `04` with the mark 2 at `+0x11F`. No per-ID table moved, and her files are `LINN.Z` and the build's, not `LINN.PAK`. She is on Ken's square. Read "ID `22`" below, and in Section 4 and `LIN-009`, as "`04` with the mark 2". See [EXP-0134](../../../research/experiments/EXP-0134/README.md).
+
 - **Depends on:** `LIN-006`, `LIN-007`
-- [ ] Build `LINN.PAK` sector-aligned container (and widen `0x060169BC` if needed for `S3F0`/`S3F1` alongside Gallery).
-- [ ] Relocate/extend all per-ID tables listed in Section 4 (auditing Task-4 stack remainder against `EXP-0086`) and widen `ID & 0x1F` (`0x06046FB4`) to accept `22` without disturbing `1F`–`21`.
-- [ ] Add 4 MiB-gated selection in `SELECT.Z` (Start-press slot on Ken's cell — matching her `STAGE01` cameo — or Guy's cell) and `LINN` Versus list row (`0x06047B44`), dimmed/refused when `0x24FFFFFF != 0x5C`.
-- [ ] Verify Dramatic Battle (`EXP-0098`/`EXP-0115`): P1 Linn + stock partner, stock P1 + Linn partner, Linn + Linn (checking `0x02600000` vs `0x024A0000` isolation and `0x0607A5D0` throw-hold alignment).
-- [ ] **Gate:** ID `22` boots cleanly across Arcade, Versus (P1/P2/mirror), Training, Survival, and Dramatic Battle with 4 MiB; cleanly refused on no cart / 1 MiB; zero regressions on `00`–`21`.
+- [x] Build `LINN.PAK` sector-aligned container (and widen `0x060169BC` if needed for `S3F0`/`S3F1` alongside Gallery).
+- [x] Relocate/extend all per-ID tables listed in Section 4 (auditing Task-4 stack remainder against `EXP-0086`) and widen `ID & 0x1F` (`0x06046FB4`) to accept `22` without disturbing `1F`–`21`.
+- [x] Add 4 MiB-gated selection in `SELECT.Z` (Start-press slot on Ken's cell — matching her `STAGE01` cameo — or Guy's cell) and `LINN` Versus list row (`0x06047B44`), dimmed/refused when `0x24FFFFFF != 0x5C`.
+- [x] Verify Dramatic Battle (`EXP-0098`/`EXP-0115`): P1 Linn + stock partner, stock P1 + Linn partner, Linn + Linn (checking `0x02600000` vs `0x024A0000` isolation and `0x0607A5D0` throw-hold alignment).
+- [x] **Gate:** ID `22` boots cleanly across Arcade, Versus (P1/P2/mirror), Training, Survival, and Dramatic Battle with 4 MiB; cleanly refused on no cart / 1 MiB; zero regressions on `00`–`21`.
 
 ### Phase 6 — Presentation, Arcade Story & Hardware Sign-off
 
