@@ -184,6 +184,9 @@ instructions and verify hashes before reusing any checkpoint.
 
 | ID | Status | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
+| DRA-033 | BACKLOG | DRA-008, DRA-032 | [Dramatic Survival](docs/superpowers/plans/2026-12-30-dramatic-variants.md). Trace stock recovery, then verify Classic and partner runs, both KO orders and fallback. |
+| DRA-034 | BACKLOG | DRA-009, DRA-028 | [Go Solo](docs/superpowers/plans/2026-12-30-dramatic-variants.md). One human against two CPUs, both KO orders, eight fights and continue. Preserve Team Up. |
+| DRA-035 | CANDIDATE | DRA-033, DRA-034 | [Optional Go Solo Survival](docs/superpowers/plans/2026-12-30-dramatic-variants.md). Verify one advance per pair, solo recovery and Classic record isolation. |
 | QA-003 | DONE | REL-001 | ZIP checks require fresh scratch space separate from inputs. Sentinel tests cover existing, nested and ancestor paths. See tests/unit/test_release_zips.py. |
 | ENV-003 | DONE | ENV-001 | Clean Windows export passed pytest (327 passed, 24 skips), Ruff, formatting and strict mypy. With the pinned sibling SH-2 tools, 601 passed and one private integration test skipped. [Reproduction](docs/setup_audit.md#verification-after-remediation). |
 | QA-006 | BACKLOG | CAM-023 | Compare voices, effects and transitions under both settings on the same optional music build with matched inputs and validated audio logging. |

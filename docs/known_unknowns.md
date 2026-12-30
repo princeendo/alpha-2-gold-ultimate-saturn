@@ -2,6 +2,7 @@
 
 | Task | Open question | First check |
 | --- | --- | --- |
+| DRA-033, DRA-034 | How does Survival restore life and can pad 1 control the lone fighter against two CPUs? | [Trace stock progression and test one fixed matchup separately](superpowers/plans/2026-12-30-dramatic-variants.md). |
 | ART-009 follow-up | Why did Birdie’s streak positions vary when the dump began earlier? Both arrangements are explained by their own object lists. | Isolate the effect of the read windows from snapshot timing. [EXP-0080](../research/experiments/EXP-0080/README.md) |
 | `HW-001`, release exception (EXP-0035) | How does the native Rose audio build behave across more stages, modes, repeated matches, and physical Saturn configurations? | Test the confirmed match in the grouped hardware batch. Record loading time, the stock fallback, and normal round and match transitions. [EXP-0014](../research/experiments/EXP-0014/README.md). |
 | release exception (EXP-0035) | HW-001 ran the combined image on hardware (D-040), and HW-002 the default image (D-050), both by eye and ear only. Does the 4 MiB jab show six poses on hardware, and does a capture confirm the Rose mirror samples? Which other cues should the Gen Music option cover? | Record the next hardware batch with a sound capture and step through the H4 jab frame by frame. Keep the stock cue table for stages outside the prototype. [EXP-0028](../research/experiments/EXP-0028/README.md#physical-results-2026-12-04) · [EXP-0034](../research/experiments/EXP-0034/README.md#physical-results-2026-12-06). |

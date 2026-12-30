@@ -4857,3 +4857,7 @@ exchanged; no other file changed. In Mednafen both sides fit the arcade recordin
 is the same. The options of 0.7.9 now give Track 1 `36a838da…7a1b`, so 0.1.0, 0.2.0, 0.3.0 and
 0.7.9 are built from `6796454` or earlier. No console, no release.
 [EXP-0145](research/experiments/EXP-0145/README.md)
+
+## 2026-12-30 · Dramatic variants (planning only)
+
+[Plan](docs/superpowers/plans/2026-12-30-dramatic-variants.md) adds DRA-033 and DRA-034 to the backlog. DRA-035 remains optional. No experiment or image change.
