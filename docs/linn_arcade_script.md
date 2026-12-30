@@ -32,6 +32,26 @@ Fight. Let the joke land without an extra explanation. Charlie's change of heart
 | B4 | Linn | Then you know what happens / if you get in my way. |
 | B5 | Bison | Why settle for one Kurosawa / when I can have an army?! |
 
+## Win quotes · Draft for review
+
+The game holds four quotes for each fighter and shows one after a win. Linn still has Chun-Li's. These four are original to this project and follow Chun-Li's shape of one or two centred lines.
+
+| Cue | Screen text |
+| --- | --- |
+| W1 | At ease. / This fight's over. |
+| W2 | I've fought things with acid / for blood. You're not so tough. |
+| W3 | Don't feel bad. My sword / was made for bigger game. |
+| W4 | You'd make a good Marine. / Too bad we don't exist yet. |
+
+Spares:
+
+| Cue | Screen text |
+| --- | --- |
+| S1 | Threat neutralized. / Who's next? |
+| S2 | You can stay down. / That's an order. |
+
+W4 picks up R4, "There will be." W2 and W3 point to the monsters she hunts at home without naming them. Not in the game yet.
+
 ## Ending · Four 192 × 112 illustrations
 
 Use the [stock Gold ending profile](ending_art_profile.md) throughout. Compose at 12:7, judge at native size, keep text in the game's lower band. Use clean stepped shadows, coloured outlines and small hard highlights. Carry Linn's high ponytail, face and shoulder plate through all four pictures. Use the [AvP sprite study](../research/experiments/EXP-0127/README.md) for her design and [Gold costume study](../research/experiments/EXP-0132/README.md) for the fighting palette. The numbered links below open local evidence and generated stills in a populated checkout.
