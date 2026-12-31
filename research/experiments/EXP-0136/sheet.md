@@ -2,23 +2,23 @@
 
 For Colin, with a Saturn, a Satiator or other way to start a copy, a **4 MiB** cartridge, a
 1 MiB one if there is one, and two pads. Every expected result was seen in Mednafen 1.32.1
-([README](README.md), [EXP-0146](../EXP-0146/README.md)). This build has not been seen on a
+([README](README.md), [EXP-0146](../EXP-0146/README.md), [EXP-0147](../EXP-0147/README.md)). This build has not been seen on a
 console. Work from top to bottom; about
 45 minutes. A phone video with sound helps a lot.
 
 ## The disc
 
-Folder `build/EXP-0146/SFA2G-LIN-011/`: copy it to the card as it is, then compare with
+Folder `build/EXP-0147/SFA2G-LIN-012/`: copy it to the card as it is, then compare with
 `SHA256SUMS`. It holds arcade graphics and sound from your own files, so keep it private.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `… (Track 1).bin` | 511,701,120 | `0d18e5a7c404b6dda423cd09187942eaf404d312364699cffb95d37bd66698e1` |
+| `… (Track 1).bin` | 519,058,176 | `dcda47c2a9577eca11f0b331bb8af0ab1f012decbeae82ad04cccce132b3a460` |
 | `… (Track 2).bin` | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
 | `….cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
 
-It replaces `SFA2G-LIN-010` and `SFA2G-LIN-010-R2`, which can reset in Akuma Mode. Rows you
-have done on those need no second run, except the ones marked **new**.
+It replaces `SFA2G-LIN-010` and `SFA2G-LIN-010-R2`, which can reset in Akuma Mode, and
+`SFA2G-LIN-011`, which has Ken's tune in her ending. Rows you have done on those need no second run, except the ones marked **new**.
 
 | Setup | |
 |---|---|
@@ -60,7 +60,7 @@ On **Chun-Li's** square press **Start three times**. The name turns to `LINN`.
 | B6 | Lose, then continue | dim figure in her colours; the roster opens on her. **New:** her own cry as you press Start | |
 | B7 | Fight 7 | Charlie, after a talk of five lines | |
 | B8 | Fight 8 | Bison, after a talk (or Shin Akuma first, if you earn him) | |
-| B9 | Win | four pictures, twelve messages, two flashes in the second picture, credits, ranking, title. **New:** a bright tune (Ken's), and Linn in the ranking | |
+| B9 | Win | four pictures, twelve messages, two flashes in the second picture, credits, ranking, title. **New:** her own tune, with a hit on each flash of the sword, and Linn in the ranking | |
 | B10 | Arcade again on pad 2 alone, first fight | the same on the right side | |
 | B11 | Versus: Linn and Linn (Start three times on `CHUN-LI` in the list), all moves | two colours, right names, no fault | |
 | B12 | Versus: Linn and Chun-Li, both shoot at once, many times | each her own shots and voice, no fault | |

@@ -4871,3 +4871,10 @@ alone decide what a block costs (byte 20 does), and that clip `9B` or a line of 
 screen is her comeback cry (it is *AvP*'s `AD`). An odd address in `LINS.Z` reset all new builds
 before `b7` after a win; only a full Arcade run showed it. The new build has not been on a
 console. [EXP-0146](research/experiments/EXP-0146/README.md)
+
+## EXP-0147 — Linn's own ending tune (LIN-012)
+
+*Across the Gate* plays in Linn's ending as `S400.MUS`, by the way of EXP-0133 (D-171) with Ryu's
+cue `20` as the one asked for. Rejected: that the tune would keep time by the script's frames
+alone; the game's changes of picture add about 20 frames each. Not heard on a console.
+[EXP-0147](research/experiments/EXP-0147/README.md)

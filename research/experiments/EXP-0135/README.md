@@ -4,6 +4,8 @@ Task: LIN-009
 Status: DONE
 Confidence: CONFIRMED in Mednafen; not run on a console
 
+> **Her ending's tune: [EXP-0147](../EXP-0147/README.md).**
+>
 > **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: she has
 > winning quotes, the tune of Ken's ending, and her own place in the ranking. Her square is
 > Chun-Li's.

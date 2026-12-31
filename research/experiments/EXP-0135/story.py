@@ -30,6 +30,7 @@ dd = import_module("research.experiments.EXP-0042.demo_data")
 dp = import_module("research.experiments.EXP-0042.demo_pack")
 credits = import_module("research.experiments.EXP-0054.ending")
 four = import_module("research.experiments.EXP-0083.four")
+tune = import_module("research.experiments.EXP-0147.ending_tune")
 
 ART = Path(__file__).resolve().parents[3] / "assets/linn_ending"
 BASE = 0x06008000
@@ -223,9 +224,10 @@ def flash(colours: bytes) -> tuple[int, bytes, list[int]]:
     return first, out, [SHADOW + 32 * bank for bank in banks]
 
 
-def ending_text(address: int) -> tuple[bytes, int, int]:
+def ending_text(address: int, change: int = 0) -> tuple[bytes, int, int]:
     """(lines, records and times to go to ``address``, where the list of messages is,
-    where the list of times is)"""
+    where the list of times is). ``change`` frames less for the last message of each
+    picture but the last: what the game takes for the next picture."""
     messages = json.loads((ART / "story.json").read_text())["ending"]
     out = bytearray()
 
@@ -246,6 +248,8 @@ def ending_text(address: int) -> tuple[bytes, int, int]:
         last = n == len(scenes)
         if last:
             waits[-1] -= credits.HOLD  # which the routine adds
+        else:
+            waits[-1] -= change
         end = 0x8000 if last else 0xFFFF
         times.append(add(struct.pack(f">{len(waits) + 1}H", *waits, end)))
     return (
@@ -255,9 +259,9 @@ def ending_text(address: int) -> tuple[bytes, int, int]:
     )
 
 
-def ending_routine(ending: bytes, address: int) -> tuple[bytes, int]:
+def ending_routine(ending: bytes, address: int, change: int) -> tuple[bytes, int]:
     """(her text and her copy of the routine to go to ``address``, the routine)"""
-    text, messages, times = ending_text(address)
+    text, messages, times = ending_text(address, change)
     routine = address + len(text)
     size = credits.ROUTINE_END - credits.ROUTINE
     if (routine - credits.ROUTINE) % 4:
@@ -469,8 +473,10 @@ def find_scene(a: Any, hers: Any, where: Any) -> None:
     a.flush()
 
 
-def load_ending(a: Any, hers: Any, parts: list[tuple[int, bytes]], sound: int) -> None:
-    """r4 the fighter, r14 the game's state"""
+def load_ending(
+    a: Any, hers: Any, parts: list[tuple[int, bytes]], sound: int, own: bool
+) -> None:
+    """r4 the fighter, r14 the game's state. ``own``: the tune's file is hers."""
     a.label("ending")
     a.get("l", HUMAN, 14, 3)
     hers(a, 3, "stock ending")
@@ -488,11 +494,29 @@ def load_ending(a: Any, hers: Any, parts: list[tuple[int, bytes]], sound: int) -
     a.mov_l_load(1, 1)
     a.const(sound, 0)
     a.op(0x8100 | 1 << 4 | CHUN_LI)  # mov.w r0,@(8,r1)
+    if own:
+        install.send(a, install.FILE_NAMES, "tune")
     a.pop_pr()
     a.rts()
     a.nop()
     a.label("stock ending")
     install.go_on(a, "ending")
+
+
+def name_tune(a: Any) -> None:
+    """r4 the cue whose file is to be named. The first other one, the staff roll's, ends
+    this. It changes r0 to r3, as the game's own code does."""
+    a.label("tune")
+    a.mov(4, 0)
+    a.op(0x8800 | tune.ASKED)
+    a.branch("bf", "other tune")
+    a.mov_imm(tune.CUE, 4)
+    a.branch("bra", "tune named")
+    a.nop()
+    a.label("other tune")
+    install.back(a, install.FILE_NAMES, "tune")
+    a.label("tune named")
+    install.go_on(a, "tune")
 
 
 def place_message(a: Any) -> None:
@@ -601,9 +625,12 @@ def wait_figure(a: Any, hers: Any) -> None:
 class Story:
     """Her code and data, for ``LINS.Z``."""
 
-    def __init__(self, files: dict[str, bytes], colours: Any, fighting: bytes) -> None:
-        self.waiting = dimmed(fighting)
-        """``files`` are the disc's own, ``colours`` as in ``talk``."""
+    def __init__(
+        self, files: dict[str, bytes], colours: Any, fighting: bytes, own: bool
+    ) -> None:
+        """``files`` are the disc's own, ``colours`` as in ``talk``, ``own`` as in
+        ``load_ending``."""
+        self.waiting, self.own = dimmed(fighting), own
         self.files, program = files, files["0.BIN"]
         *self.talk, self.where = talk(files, colours)
         self.tables = tables(program, self.talk[2], self.where)
@@ -614,9 +641,10 @@ class Story:
             for at, data in credits.panel_chunks(split, pictures(), True)
         ]
         self.flash = flash(self.ending[2][1])
-        # The tune of Ken's ending, which is bright; Bison's was grim (EXP-0146)
+        # Without her own, Ken's, which is bright; Bison's was grim (EXP-0146)
         at = credits.SOUNDS + 2 * KEN - BASE
-        self.sound = int.from_bytes(program[at : at + 2], "big")
+        kens = int.from_bytes(program[at : at + 2], "big")
+        self.sound = tune.ASKED if own else kens
 
     def install(self, a: Any) -> None:
         """Only once, as ``send`` finds a call that is sent already."""
@@ -630,8 +658,11 @@ class Story:
         cells, colours, text = self.talk
         load_talk(a, hers, (len(cells), len(colours), len(text)), len(self.tables))
         find_scene(a, hers, self.where)
-        load_ending(a, hers, self.ending, self.sound)
+        load_ending(a, hers, self.ending, self.sound, self.own)
         a.flush()
+        if self.own:
+            name_tune(a)
+            a.flush()
         place_message(a)
         a.flush()
         wait_figure(a, hers)
@@ -661,7 +692,9 @@ class Story:
         a.label("flash rows")
         for at in self.flash[2]:
             a.long(at)
-        data, routine = ending_routine(self.files["ENDING.Z"], a.pc)
+        data, routine = ending_routine(
+            self.files["ENDING.Z"], a.pc, tune.CHANGE if self.own else 0
+        )
         at = routine - a.pc
         a.data(data[:at])
         a.label("ending routine")

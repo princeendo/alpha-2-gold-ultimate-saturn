@@ -63,6 +63,8 @@ of X-Men vs. Street Fighter cue 1C (pinned in ``EXP-0058/cammy_cue.py``),
 adds it as ``S3E0``/``S3E1`` and makes Gen Music's Arcade setting swap
 Cammy's cue ``3C`` for ``3E`` as well as Gen's ``12`` for ``3D``. Without
 it the image is unchanged.
+``--linn-ending-wav WAV`` (LIN-012, EXP-0147) gives Linn's ending a tune of one's own,
+as ``S400``. Without it she has Ken's.
 ``--classic-cammy on`` (the default with ``--cammy-demo final``) adds
 classic Cammy (CAM-015, EXP-0048): the EXP-0047 hooks in ``0.BIN``,
 ``SELECT.Z`` and ``PLAYER.Z``, applied inside the cammy component after
@@ -775,6 +777,7 @@ def main() -> None:
     parser.add_argument("--dramatic", choices=dramatic, default="off")
     parser.add_argument("--cammy-wav", type=Path, default=None)
     parser.add_argument("--linn-wav", type=Path, default=None)
+    parser.add_argument("--linn-ending-wav", type=Path, default=None)  # EXP-0147
     parser.add_argument("--linn", choices=("on", "off"), default="off")  # EXP-0129
     parser.add_argument("--avsp-rom", type=Path, default=None)
     args = parser.parse_args()
@@ -980,12 +983,18 @@ def main() -> None:
         )
         additions.append((hers.NAME, data, hers.TEMPLATE))
         screens = import_module("research.experiments.EXP-0135.screens")
-        built = screens.build(files, files | merged | grown, args.avsp_rom)
+        own = args.linn_ending_wav
+        built = screens.build(
+            files, files | merged | grown, args.avsp_rom, own is not None
+        )
         for name, data in built.items():
             if name == screens.NAME:
                 additions.append((name, data, screens.TEMPLATE))
             else:
                 (grown if name in grown else merged)[name] = data
+        if own:
+            tune = import_module("research.experiments.EXP-0147.ending_tune")
+            additions.append((tune.NAME, tune.render(own), tune.TEMPLATE))
         if args.linn_wav:
             tune = hers.theme
             render = import_module("research.experiments.EXP-0006.build_cue").render

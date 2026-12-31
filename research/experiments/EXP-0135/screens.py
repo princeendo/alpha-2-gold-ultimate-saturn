@@ -764,7 +764,7 @@ def start(a: Any, story: Any) -> None:
 
 
 def pack(
-    files: dict[str, bytes], program: bytes, rom: bytes, gfx: bytes
+    files: dict[str, bytes], program: bytes, rom: bytes, gfx: bytes, tune: bool
 ) -> tuple[bytes, int]:
     """(LINS.Z, its checksum)"""
     art = linn.Art(rom, gfx)
@@ -778,7 +778,7 @@ def pack(
     names = hud_names(program, files[VS_PACK])
     face_row, face_cells = rank_face()
     fighting = linn.colours(rom)[: 32 * len(linn.COSTUMES)]
-    tale = story.Story(files, costumes, fighting)
+    tale = story.Story(files, costumes, fighting, tune)
 
     def build(checksum: int) -> bytes:
         a = Code(SCREENS)
@@ -925,8 +925,9 @@ def patch(files: dict[str, bytes], checksum: int) -> dict[str, bytes]:
 
 
 def build(
-    files: dict[str, bytes], patched: dict[str, bytes], arcade: Path
+    files: dict[str, bytes], patched: dict[str, bytes], arcade: Path, tune: bool = False
 ) -> dict[str, bytes]:
-    """``files`` are the disc's own, ``patched`` as the other parts leave them"""
-    data, checksum = pack(files, files["0.BIN"], *linn.avsp.load(arcade))
+    """``files`` are the disc's own, ``patched`` as the other parts leave them,
+    ``tune``: the disc has a tune for her ending."""
+    data, checksum = pack(files, files["0.BIN"], *linn.avsp.load(arcade), tune)
     return patch(patched, checksum) | {NAME: data}
