@@ -93,5 +93,24 @@ evidence and tracked showcase media. Check the ledger before retiring a build.
 Move only reproducible, superseded scratch outputs to recoverable Trash.
 For material worth keeping, verify the private project archive against a
 full file list and SHA-256 hashes before retiring a local copy. If access
-or verification fails, retain the files and report the gap. Flag obsolete
-remote copies for review. Never empty Trash during routine cleanup.
+or verification fails, retain the files and report the gap. Never empty
+Trash during routine cleanup.
+
+At the same closeout, automatically remove verified redundant copies of
+generated builds, staging files and captures in this project's homelab
+archive without a separate prompt. Follow the local access guidance.
+Nextcloud and host paths can point to the same files and direct deletion
+can bypass Trash.
+
+1. Choose a permanent keeper in the project archive before deleting anything.
+   Exclude all keepers from the deletion batch. Preserve the items above and
+   any path needed by a handoff, script, share or archive manifest.
+2. Verify distinct underlying files, matching sizes and fresh SHA-256 hashes
+   on both sides. For folders require identical relative paths and file types
+   throughout, including hidden entries. Check any supplied checksums too.
+   Skip links, special files, active writes and uncertain matches.
+3. Recheck for changes immediately before removal. Remove only the verified
+   redundant files and then empty directories. Verify the keeper afterward.
+   Log the removed and retained paths, bytes, checks and restore steps
+   privately. Run the homelab health check. Report failures and leave
+   unverified candidates untouched.

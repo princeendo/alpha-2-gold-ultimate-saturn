@@ -4919,3 +4919,9 @@ its sibling `homelab/Street*/` disc by `diff -qr` and the retained package passe
 
 To undo, from each affected experiment directory with no existing release
 folder, run `cp -a homelab/Street*/ release` and `diff -qr homelab/Street*/ release`.
+
+## 2026-12-31 — Recurring homelab cleanup
+
+Extended the session closeout rule to cover verified redundant generated
+files on the homelab. Reviewed the rule against the six prior disc copies
+and the shared Nextcloud and host paths. No files on the server changed.
