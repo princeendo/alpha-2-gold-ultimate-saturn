@@ -53,6 +53,5 @@
 | EXP-0108 | Can the score ranking after an Arcade clear show Classic Cammy, and the chosen colour? It shows the first Cammy in blue, on 0.4.0 and 0.7.0. | EXP-0146 traced the ranking and changed it for Linn; the same can be done for Cammy, if Colin wants it. |
 | EXP-0124 | Should a cleared Dramatic Battle course show the credits? Our hook on the clear's fade step skips them, after the ending. Seen with Ryu. | If Colin wants them, limit the hook to the clears without an ending, and watch the credits, ranking and title. |
 | LIN-001 (EXP-0127) | Which guest on Ken's stage is Linn Kurosawa: frames `23`–`2D` or `2E`–`36` of `ST01.Z`? | The artbook's list of guests, or Colin. |
-| LIN-011 (EXP-0146) | Should Alpha 2's select screen call Linn's name? The arcade's announcer does, in clip `06`, and the game calls nobody's. | Colin's choice. |
 | LIN-010 (EXP-0136) | Does Linn work on a physical Saturn with a 4 MiB cartridge: loading times, speed, art, sound? | Colin's run of the [sheet](../research/experiments/EXP-0136/sheet.md). |
 | BGM-004 (EXP-0145) | Are Gen's and Cammy's arcade themes the right way round on a console? They are in Mednafen since EXP-0145. | Listen on a Saturn with the next test disc, GEN MUSIC on ARCADE. |
