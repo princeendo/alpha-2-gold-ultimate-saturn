@@ -184,7 +184,7 @@ instructions and verify hashes before reusing any checkpoint.
 
 | ID | Status | Depends on | Acceptance criteria |
 | --- | --- | --- | --- |
-| DRA-033 | BACKLOG | DRA-008, DRA-032 | [Dramatic Survival](docs/superpowers/plans/2026-12-30-dramatic-variants.md). Trace stock recovery, then verify Classic and partner runs, both KO orders and fallback. (`EXP-0154` static trace paused while answering `DRA-037` hardware feedback.) |
+| DRA-033 | IN_PROGRESS | DRA-008, DRA-032 | [Dramatic Survival](docs/superpowers/plans/2026-12-30-dramatic-variants.md). Step 1 (`EXP-0154`) DONE: stock recovery, carry-over, opponent queue, and ranking tables `0x06046404`/`0x060463B4` mapped and verified live. Next: Step 2 (Dramatic Survival two-fight prototype with fixed partner, both KO orders, recovery, and handoff). |
 | DRA-034 | BACKLOG | DRA-009, DRA-028 | [Go Solo](docs/superpowers/plans/2026-12-30-dramatic-variants.md). One human against two CPUs, both KO orders, eight fights and continue. Preserve Team Up. |
 | DRA-035 | CANDIDATE | DRA-033, DRA-034 | [Optional Go Solo Survival](docs/superpowers/plans/2026-12-30-dramatic-variants.md). Verify one advance per pair, solo recovery and Classic record isolation. |
 | QA-003 | DONE | REL-001 | ZIP checks require fresh scratch space separate from inputs. Sentinel tests cover existing, nested and ancestor paths. See tests/unit/test_release_zips.py. |

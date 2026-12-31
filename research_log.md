@@ -4980,3 +4980,14 @@ tables (with `r6 ^= 1` collision fallback and P1 Classic beret guard). Built
 (`linn-alpha-x`, `linn-alpha-a`, `linn-classic-x`, `linn-classic-a`, `versus-linn`, 0 exceptions)
 and full suite (`pytest` 1,363 passed, `ruff`, `mypy`, `verify.py`). Not seen on a console.
 [EXP-0155](research/experiments/EXP-0155/README.md)
+
+## EXP-0154 — Stock Survival mode static & live trace (DRA-033 Step 1)
+
+Traced untouched stock *Street Fighter Alpha 2 Gold* (USA) Survival Mode (`G+0x33 = 1`) statically
+and live in Mednafen 1.32.1 (`GOLD_CART=none`, `-sound.volume 0`, 0 exceptions across all 5 legs).
+Confirmed carry-over (`+0x5C→+0xF4`, `+0xBE→+0xF6` via `0x0601FCEA` / `PLAYER.Z` `0x06076264`),
+recovery formula `0x06023128` (`base+time_bonus` from `G+0x49` seconds left, `finish_bonus`,
+`combo_bonus`; tick loop capped at `144`), 3 opponent permutations at `0x0604B428`, no-Continue
+loss exit clearing `slot+0xE9`, and separate Survival ranking tables `0x06046404` (score) and
+`0x060463B4` (win count). Ready for `DRA-033` Step 2 (Dramatic Survival two-fight prototype).
+[EXP-0154](research/experiments/EXP-0154/README.md)
