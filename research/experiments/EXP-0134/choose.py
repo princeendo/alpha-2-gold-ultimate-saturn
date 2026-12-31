@@ -5,8 +5,8 @@ with the mark 1 (EXP-0047). ``build`` takes the finished files and changes:
 
 - SELECT.Z: Start three times on Chun-Li's square (Ken's until EXP-0146).
   The lists of fighters have her as ``CODE``.
-- 0.BIN: the same on Chun-Li's row of the Versus list. Her entry there stays FF, the
-  end of the row, until Mode Select has seen a 4 MiB cartridge (``dramatic.resident``).
+- 0.BIN: an entry of the Versus list can have her too. She has a row of her own there
+  (EXP-0150); until then she was on Chun-Li's, after three presses.
 - SELECT.Z again: what the score ranking copies from a slot as the costume also says if
   she is Linn (EXP-0146).
 - PLAYER.Z: a round's setup kept the mark for Cammy only.
@@ -54,10 +54,6 @@ LAST_TIME, COMPUTER, COSTUME = 0x0604F3A0, 0xC5, 0xCC
 HERS = LINN << 4
 # 0.BIN
 VERSUS, OTHER_VERSUS = 0x06047B44, 0x06047B90  # four entries for each row
-ENTRY, OTHER_ENTRY = VERSUS + 4 * CHUN_LI + 3, OTHER_VERSUS + 4 * CHUN_LI + 2
-# The list counts presses to 2, so the fourth entry of a row was never read. All others
-# there are FF, which goes back to the first.
-COUNT, COUNT_WAS, COUNT_IS = 0x06015522, "E203", "E204"  # mov #n,r2
 CAMMY_ENTRIES = VERSUS + 4 * 18 + 1, OTHER_VERSUS + 4 * 18 + 1
 OLD_CLASSIC = 0x5E
 CAVE, CAVE_SIZE, RESUME = 0x0600B9A4, 32, 0x060155DC
@@ -304,7 +300,6 @@ def build(files: dict[str, bytes]) -> dict[str, bytes]:
     for places, old, new in (SHOT_SEEN, SHOTS_MEET):
         for at in places:
             put(PLAYER, at, bytes.fromhex(old), bytes.fromhex(new))
-    put(PROGRAM, COUNT, bytes.fromhex(COUNT_WAS), bytes.fromhex(COUNT_IS))
 
     here, room = keep()
     put(PLAYER, KEEP, bytes.fromhex("27690E74"), here)

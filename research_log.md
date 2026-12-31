@@ -4891,3 +4891,11 @@ console. [EXP-0148](research/experiments/EXP-0148/README.md)
 *Across the Gate* is played by GeneralUser GS 2.0.3 through FluidSynth now, Colin's choice of three
 recordings. Not chosen: macOS's instruments and MuseScore_General. Only `S400.MUS` changed, and the
 ending keeps time. Not heard on a console. [EXP-0149](research/experiments/EXP-0149/README.md)
+
+## EXP-0150 — Linn's own row on the Versus list (LIN-015)
+
+`LINN` is the 20th row, on the line that was empty above TOTAL, and Chun-Li's fourth version is
+gone. Fights count by the fighter's number, which the two share; her counts change places with
+Chun-Li's while a cursor is on her row. Rejected: that the list starts with both cursors on Ryu.
+It keeps them after a fight, and the first build then showed Linn's win on Chun-Li's row too. Not
+seen on a console. [EXP-0150](research/experiments/EXP-0150/README.md)

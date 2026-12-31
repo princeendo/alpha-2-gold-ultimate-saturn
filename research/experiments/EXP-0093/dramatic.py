@@ -442,10 +442,8 @@ def resident(
     choose: bool = False,
     talk: bool = False,
     gallery: bool = False,
-    versus: tuple[int, ...] = (),
 ) -> tuple[bytes, dict[str, int]]:
-    """The code that stays in memory. Labels are the hooks and the tables. ``versus`` is
-    a byte and where to put it with 4 MiB, twice (EXP-0134)."""
+    """The code that stays in memory. Labels are the hooks and the tables."""
     a = Code(CAVE)
     # Mode Select.
     a.label("akuma")
@@ -491,13 +489,6 @@ def resident(
     for i in range(3):
         a.op(0x5010 | i)  # mov.l @(i*4,r1),r0
         a.op(0x1200 | i)  # mov.l r0,@(i*4,r2)
-    if versus:
-        value, first, second = versus
-        a.mov_imm(value, 0)
-        a.const(first, 1)
-        a.mov_b_store(0, 1)
-        a.add_imm(second - first, 1)
-        a.mov_b_store(0, 1)
     a.label("printing")
     jump(a, PRINT)
     a.label("move")  # without 4 MiB, the cursor passes over the row
@@ -3243,14 +3234,14 @@ def build(
     choose: bool = False,
     talk: bool = False,
     gallery: bool = False,
-    versus: tuple[int, ...] = (),
+    linn: bool = False,
 ) -> dict[str, bytes]:
     """``partner`` is the fighter who joins P1; None makes a copy of P1. ``course``
     plays P1's eight Arcade opponents in place of one match with M. Bison. With
     ``choose``, P1 picks the partner on the select screen. With ``course`` and
     ``talk``, each opponent says a line before the fight. ``gallery`` adds a ninth row
     to Mode Select, for the picture viewer (EXP-0112)."""
-    code, labels = resident(course, choose, talk, gallery, versus)
+    code, labels = resident(course, choose, talk, gallery)
     if choose:
         partner = labels["pick"] + 2
     return {
@@ -3263,6 +3254,6 @@ def build(
             partner,
             labels["fight_name"] if course else None,
             talk,
-            bool(versus),
+            linn,
         ),
     }

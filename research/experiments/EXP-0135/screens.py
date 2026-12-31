@@ -31,6 +31,7 @@ linn = import_module("research.experiments.EXP-0129.linn")
 install = import_module("research.experiments.EXP-0129.install")
 story = import_module("research.experiments.EXP-0135.story")
 choose = import_module("research.experiments.EXP-0134.choose")
+versus_row = import_module("research.experiments.EXP-0150.versus_row")
 Code = import_module("research.experiments.EXP-0130.kit").Code
 codec, encode_layout = linn.codec, linn.m.hooks.encode_layout
 
@@ -771,6 +772,7 @@ def start(a: Any, story: Any) -> None:
         a.const(address, 1)
         a.mov_l_store(0, 1)
     story.install(a)
+    versus_row.install(a)
     # A continue opens the roster on her and writes her name first. Loading then clears
     # its characters, which come back with her figure. The Versus list may have other
     # things here than SELECT.Z.
@@ -793,8 +795,9 @@ def pack(
     gfx: bytes,
     tune: bool,
     partner: int,
+    finished: bytes,
 ) -> tuple[bytes, int]:
-    """(LINS.Z, its checksum)"""
+    """(LINS.Z, its checksum). ``program`` is the disc's own 0.BIN."""
     art = linn.Art(rom, gfx)
     shown = pictures(files, program, art)
     rows, cells = roster()
@@ -829,6 +832,8 @@ def pack(
         name_third(a)
         chosen(a)
         tale.code(a, hers)
+        a.flush()
+        versus_row.code(a, finished)
         a.align4()
         a.label("list")
         for stock, at, kind in shown.list:
@@ -961,5 +966,7 @@ def build(
 ) -> dict[str, bytes]:
     """``files`` are the disc's own, ``patched`` as the other parts leave them,
     ``tune``: the disc has a tune for her ending, ``partner`` as for draw_pictures."""
-    data, checksum = pack(files, files["0.BIN"], *linn.avsp.load(arcade), tune, partner)
-    return patch(patched, checksum) | {NAME: data}
+    program = versus_row.patch(patched["0.BIN"])
+    rom, gfx = linn.avsp.load(arcade)
+    data, checksum = pack(files, files["0.BIN"], rom, gfx, tune, partner, program)
+    return patch({**patched, "0.BIN": program}, checksum) | {NAME: data}

@@ -956,11 +956,8 @@ def main() -> None:
             extras["talk"] = True
         if args.gallery:
             extras["gallery"] = True
-        if args.linn == "on":
-            hers = import_module("research.experiments.EXP-0134.choose")
-            both = hers.ENTRY, hers.OTHER_ENTRY
-            extras["versus"] = (hers.CODE, *both)
         partner = mode.resident(**extras)[1]["pick"] + 1 if course else 0
+        extras["linn"] = args.linn == "on"
         for name, data in mode.build(files | merged | grown, **extras).items():
             if name == mode.PAYLOAD:
                 additions.append((name, data, "PL000.Z;1"))
@@ -975,6 +972,7 @@ def main() -> None:
         additions.append((gallery.ALL, data, gallery.TEMPLATE))
 
     if args.linn == "on":
+        hers = import_module("research.experiments.EXP-0134.choose")
         for name, data in hers.build(files | merged | grown).items():
             (grown if name in grown else merged)[name] = data
         hers = import_module("research.experiments.EXP-0129.install")
