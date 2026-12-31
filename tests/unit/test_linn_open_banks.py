@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[2] / "assets/linn_ending/music")
 )
-import open_banks
+open_banks = import_module("open_banks")
 
 
 def test_events_keep_their_sample_and_the_file_its_length() -> None:
