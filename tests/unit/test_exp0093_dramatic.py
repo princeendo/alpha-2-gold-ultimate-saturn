@@ -1445,12 +1445,13 @@ def test_the_bison_cammy_salutes_keeps_his_colours() -> None:
     assert draw(cpu, 3, 3) == [0x3000 | mode.PARTNER_BANK << 4, 0x3710, 0x3740]
 
 
-def test_a_repaint_of_the_partner_lasts_until_it_is_undone() -> None:
+@pytest.mark.parametrize("p1_word0", [0x9333, 0x8000, 0x0000])
+def test_a_repaint_of_the_partner_lasts_until_it_is_undone(p1_word0: int) -> None:
     # Bison's teleport paints him once at its start and once at its end (EXP-0137).
+    # p1_word0=0x0000 reproduces Linn's palette row 0 (DRA-037).
     contact = mode.contact
-    usual, flash, p1 = (
-        struct.pack(">16H", *[n] * 16) for n in (0x9111, 0x9222, 0x9333)
-    )
+    usual, flash = (struct.pack(">16H", *[n] * 16) for n in (0x9111, 0x9222))
+    p1 = struct.pack(">16H", p1_word0, *[0x9333] * 15)
     code, entry = contact.frame(False, 0x06000000, mode.AREA, 0x06000000, True)
     memory: dict[int, int] = {}
     for at, row in (
@@ -1618,3 +1619,145 @@ def test_a_punch_super_holds_forward_before_the_punch() -> None:
     before, punch = ai.SCRIPTS["super p"][-3:-1]
     assert before[0] == ai.FORWARD
     assert punch[0] == ai.FORWARD | ai.HP
+
+
+@pytest.mark.parametrize(
+    ("flag", "substep", "owner", "playing", "wipe", "jumps", "new_step"),
+    [
+        (0, 1, mode.P2, 1, 0xB1, True, 0),  # non-Dramatic
+        (2, 0, mode.P2, 1, 0xB1, True, 0),  # nameplate not yet initialized
+        (2, 1, mode.P1, 1, 0xB1, True, 0),  # P1 nameplate stays stock
+        (2, 1, mode.P2, 3, 0xB1, True, 0),  # partner still being picked
+        (2, 1, mode.P2, 1, 0xB0, False, 0),  # locked in, wipe not done
+        (2, 1, mode.P2, 1, 0xB1, False, 1),  # locked in, wipe advances step
+    ],
+)
+def test_nameplate_guard_freezes_p2_name_after_partner_pick(
+    flag: int,
+    substep: int,
+    owner: int,
+    playing: int,
+    wipe: int,
+    jumps: bool,
+    new_step: int,
+) -> None:
+    addr = 0x0608C000
+    obj = 0x06050000
+    code = mode.nameplate_guard(addr)
+    memory: dict[int, int] = {
+        mode.G + mode.FLAG: flag,
+        mode.G + mode.PLAYING: playing,
+        obj + 4: 0,
+        obj + 5: substep,
+    }
+    poke(memory, obj + 64, struct.pack(">I", owner))
+    poke(memory, mode.WIPE_STATE + 20, struct.pack(">H", wipe))
+    cpu = Live(code, addr, memory)
+    cpu.r[4], cpu.pr, cpu.r[15] = obj, 0x06000000, 0x06010000
+    target = cpu.run(addr, limit=200)
+    assert target == (mode.NAMEPLATE if jumps else 0x06000000)
+    assert cpu.read(obj + 4, 1) == new_step
+
+
+def indirect_paint_at(code: bytes) -> int:
+    """Locate paint() when partner is read indirectly from pick[2]."""
+    tail = bytes((0x60, 0x00, 0x62, 0x03, 0x40, 0x18))
+    at = code.index(tail)
+    assert code[at - 4 : at - 2] == bytes((0x4F, 0x22))
+    return int(mode.EXTRA) + at - 4
+
+
+@pytest.mark.parametrize(
+    (
+        "classic",
+        "choice",
+        "p1_fighter",
+        "p1_classic",
+        "p1_suit0",
+        "want_suit",
+        "want_cloak_set",
+        "want_beret",
+    ),
+    [
+        (0, 0, KEN, 0, 0, "alpha0", 0, None),  # X = stock blue, red cloak (set 0)
+        (0, 1, KEN, 0, 0, "alpha1", 1, None),  # A = stock teal, blue cloak (set 1)
+        (0, 4, KEN, 0, 0, 4, 0, None),  # Z = pink, red cloak (set 0)
+        (0, 0, mode.CAMMY, 0, "alpha0", "alpha1", 1, None),  # P1 wears X -> flips to A
+        (1, 0, KEN, 0, 0, 0, 1, 0),  # Classic X = green suit + red beret
+        (1, 1, KEN, 0, 0, 1, 1, 1),  # Classic A = white suit + pink beret
+        (1, 0, mode.CAMMY, 0, 0, 1, 1, 1),  # Classic X colliding with P1 -> flips to A
+        (1, 0, mode.CAMMY, 1, 0, 1, 1, None),  # P1 Classic too -> BERET_ROW untouched
+    ],
+)
+def test_chosen_partner_cammy_uses_picked_colour(
+    classic: int,
+    choice: int,
+    p1_fighter: int,
+    p1_classic: int,
+    p1_suit0: int | str,
+    want_suit: int | str,
+    want_cloak_set: int,
+    want_beret: int | None,
+) -> None:
+    fc = mode.fight_colours
+    sets = bytearray(b"".join(struct.pack(">H", n) * 16 for n in range(15 * 31)))
+    alpha0 = struct.pack(">6H", 0xFB0C, 0xE28C, 0xCA08, 0xB184, 0xA100, 0x815E)
+    alpha1 = struct.pack(">6H", 0xBBD2, 0x9B0E, 0x9A8A, 0x9206, 0x8942, 0x80DE)
+    sets[mode.HERS + 16 : mode.HERS + 28] = alpha0
+    sets[mode.HERS + mode.COLOUR_SET + 16 : mode.HERS + mode.COLOUR_SET + 28] = alpha1
+    pick_addr = 0x0600B558
+    partner = pick_addr + 2
+    sent_beret = struct.pack(">5H", 0x8111, 0x8222, 0x8333, 0x8444, 0x8555)
+
+    def suit_bytes(spec: int | str, is_classic: int) -> bytes:
+        if spec == "alpha0":
+            return alpha0
+        if spec == "alpha1":
+            return alpha1
+        assert isinstance(spec, int)
+        table = fc.CLASSIC if is_classic else fc.REGULAR
+        return struct.pack(">6H", *table[spec])
+
+    p1_row = bytearray(160)
+    if p1_suit0 != 0:
+        p1_row[16:28] = suit_bytes(p1_suit0, p1_classic)
+    elif p1_fighter == mode.CAMMY and classic == 1:
+        p1_row[16:28] = struct.pack(">6H", *fc.CLASSIC[0])
+
+    memory: dict[int, int] = {
+        mode.P1 + mode.FIGHTER: p1_fighter,
+        mode.P1 + mode.CLASSIC: p1_classic,
+        mode.P2 + mode.FIGHTER: KEN,
+        mode.THIRD + mode.CLASSIC: classic,
+        pick_addr: choice,
+        pick_addr + 1: classic,
+        partner: mode.CAMMY,
+    }
+    poke(memory, mode.contact.P1_ROW, bytes(p1_row))
+    poke(memory, mode.COLOURS, bytes(sets))
+    for beret_row in (mode.BERET_ROW, mode.BERET_ROW + 0x1000):
+        poke(memory, beret_row, sent_beret)
+
+    row = mode.drawing.PALETTE + 32 * mode.PARTNER_BANK
+    with patch.object(mode.contact, "ROW", row):
+        code = mode.extra({}, bytes(sets), partner)
+        cpu = Live(code, mode.EXTRA, memory)
+        cpu.pr, cpu.r[15] = 0x06000000, 0x06010000
+        cpu.run(indirect_paint_at(code), limit=2000)
+
+    assert cpu.bytes(row + 16, 12) == suit_bytes(want_suit, classic)
+    if want_beret is not None:
+        expected_beret = struct.pack(">5H", *fc.berets(want_beret))
+        for beret_row in (mode.BERET_ROW, mode.BERET_ROW + 0x1000):
+            assert cpu.bytes(beret_row, 10) == expected_beret
+    elif classic == 1:
+        for beret_row in (mode.BERET_ROW, mode.BERET_ROW + 0x1000):
+            assert cpu.bytes(beret_row, 10) == sent_beret
+    cpu.store(mode.NEXT_COMMAND, 0, 2)
+    cpu.store(COMMAND + 6, 0x3720, 2)
+    cpu.run(mode.PARTNER_SLOTS["body_open"], limit=200)
+    cpu.store(mode.NEXT_COMMAND, 1, 2)
+    cpu.run(mode.PARTNER_SLOTS["body_close"], limit=2000)
+    cloak_at = mode.drawing.PALETTE + 32 * mode.EFFECT_BANKS[0]
+    cloak_off = mode.HERS + want_cloak_set * mode.COLOUR_SET + 64
+    assert cpu.bytes(cloak_at, 32) == bytes(sets[cloak_off : cloak_off + 32])

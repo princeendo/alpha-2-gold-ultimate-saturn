@@ -4948,7 +4948,7 @@ Fight 1). Added `choose_first_course()` and hooked both (guarding `0x060669F0` a
 Verified in Mednafen (`linn`, forced `row1` → Gen → Dhalsim → Birdie, `chunli`, `versus`, 0
 exceptions). Not seen on a console. [EXP-0152](research/experiments/EXP-0152/README.md)
 
-## EXP-0153 — Skip Cammy's P1 `SUIT_CAVE` for Dramatic Battle partner & mask `CLASSIC & 1` (DRA-033)
+## EXP-0153 — Skip Cammy's P1 `SUIT_CAVE` for Dramatic Battle partner & mask `CLASSIC & 1` (DRA-036)
 
 On `SFA2G-LIN-017`, Dramatic Battle with Linn (P1) and Alpha Cammy (partner) reset to the Satiator
 menu as Match 1 loaded (SH-2 illegal instruction at `0x06036EB4` in Mednafen). `EXP-0086`'s
@@ -4960,3 +4960,23 @@ masked `CLASSIC & 1` in `credit()` and `show_meter()` so Linn (mark `2`) retains
 fill, `SHOW_METER` active). `--linn off` Track 1 updated to
 `3b152c812a38dc603a1064daf0258826da909e30fdec857972243719af1eaff0`. Not seen on a console.
 [EXP-0153](research/experiments/EXP-0153/README.md)
+
+## EXP-0155 — Fix four real-Saturn bugs reported on `SFA2G-DRA-033` (DRA-037)
+
+On `SFA2G-DRA-033`, Colin reported four issues: (1) Dramatic Battle 2P nameplate briefly changed
+to Match 1's opponent right before the select screen closed; (2) Linn's HUD portrait faced away from
+her opponent; (3) partner Cammy stayed burnt after fire when paired with P1 Linn; (4) partner Alpha
+Cammy picked with `X` wore pink instead of her `X` blue. Fixed all four: appended `nameplate_guard`
+to `SELECT.Z` (`0x06082E80` → wrapper freezing P2 once `G+PLAYING == 1` while running the
+`0x06053538+20 > 0xB0` exit check) and ensured `build_combined.py` relocates grown `SELECT.Z`;
+mirrored Linn's HUD face right with `HUD_SHIFT = 8` (and `splitlines()` instead of `split("\n")`)
+plus mirrored `rank_face()` (`[12:44]`) in `screens.py`; changed `contact.py:one`'s sentinel from
+`0x0000` to `0x0001` so Linn's `STORED[0] == 0x0000` unburns her partner; and updated
+`dramatic.py:extra()` to pick chosen partner Cammy's suit/beret from `pick[0]` using `EXP-0086`
+tables (with `r6 ^= 1` collision fallback and P1 Classic beret guard). Built
+`build/EXP-0155/SFA2G-DRA-037/` (Track 1
+`e57a6ee21866e9c6be3fd307275b5b65197277c2fc3873b4ddd34a850021d61d`; `--linn off` Track 1 updated to
+`a790f39320c011da47edfa24b983816c98b695928efbb616bcd2c5752e6aa95c`). Verified in Mednafen
+(`linn-alpha-x`, `linn-alpha-a`, `linn-classic-x`, `linn-classic-a`, `versus-linn`, 0 exceptions)
+and full suite (`pytest` 1,363 passed, `ruff`, `mypy`, `verify.py`). Not seen on a console.
+[EXP-0155](research/experiments/EXP-0155/README.md)

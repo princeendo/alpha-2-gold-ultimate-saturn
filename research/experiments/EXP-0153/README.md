@@ -1,6 +1,6 @@
 # EXP-0153 — Skip Cammy's P1 `SUIT_CAVE` for Dramatic Battle partner & mask `CLASSIC & 1`
 
-Task: DRA-033
+Task: DRA-036
 Status: DONE
 Confidence: CONFIRMED in Mednafen 1.32.1 (4 MiB, icache on); not yet seen on a console
 

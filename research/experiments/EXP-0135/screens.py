@@ -74,6 +74,7 @@ RANK_POSE = 0x170014
 FACE_LAYOUT = 0x06079E88  # the game's, four cells for 32 by 32
 FACE_CELLS, FACE_BASE = 0x05C5B800, 0x05C08000
 FACE_LEFT = 4  # her face over the life bar is 48 wide
+HUD_SHIFT = 8  # shift left after mirroring so the timer never hides her face
 
 # Names as text: a record is column, row, two words and the string.
 PRINT = 0x0601DD6A
@@ -340,26 +341,34 @@ def pictures(files: dict[str, bytes], program: bytes, art: Any) -> Pictures:
 
 
 def face(rom: bytes) -> bytes:
-    """Face A in the first seven colours of a fighter, which it shares a row with."""
+    """Face A in the first seven colours of a fighter, which it shares a row with.
+
+    A.txt faces left; stock HUD textures face right (VDP1 H-flips P2). Mirror and
+    shift left by HUD_SHIFT so her face sits clear of the timer digits.
+    """
 
     def distance(word: int, colour: bytes) -> int:
         ours = (word >> 5 * i & 31 for i in range(3))
         return sum((a * 255 // 31 - b) ** 2 for a, b in zip(ours, colour, strict=True))
 
-    colours, *lines = HUD.read_text().split("\n")
+    colours, *lines = HUD.read_text().splitlines()
     row = struct.unpack_from(">16H", linn.colours(rom))
     to = "0" + "".join(
         str(min(range(1, 8), key=lambda i: distance(row[i], bytes.fromhex(colour))))
         for colour in colours.split()
     )
-    return bytes.fromhex("".join(to[int(v, 16)] for line in lines for v in line))
+    shifted = [line[::-1][HUD_SHIFT:] + "0" * HUD_SHIFT for line in lines]
+    return bytes.fromhex("".join(to[int(v, 16)] for line in shifted for v in line))
 
 
 def rank_face() -> tuple[bytes, bytes]:
-    """(a row of colours, four cells): face A, cut to the shape the others have."""
-    colours, *lines = HUD.read_text().split("\n")
+    """(a row of colours, four cells): face A, mirrored right and cut to shape."""
+    colours, *lines = HUD.read_text().splitlines()
     words = [linn.rgb555(bytes.fromhex(c)) for c in colours.split()]
-    pixels = [[int(v, 16) for v in line[FACE_LEFT:][:32]] for line in lines[:32]]
+    pixels = [
+        [int(v, 16) for v in line[::-1][len(line) - FACE_LEFT - 32 :][:32]]
+        for line in lines[:32]
+    ]
     for y, line in enumerate(pixels):
         cut = max(0, 7 - y, y - 24)  # the lower right corner, and the upper left
         if y < 7:

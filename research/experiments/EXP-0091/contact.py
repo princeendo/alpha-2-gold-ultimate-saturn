@@ -342,8 +342,8 @@ def frame(
     a.pull(4)
     a.push(4)
     a.const(P1_ROW, 4)
-    a.mov_imm(0, 0)
-    a.op(0x2401)  # mov.w r0,@r4: the first colour is never seen, and now shows a write
+    a.mov_imm(1, 0)
+    a.op(0x2401)  # mov.w r0,@r4: unseen; 1 differs from both 0x0000 and 0x8000
     a.const(KEPT, 5)
     a.call("row")
     a.pull(4)

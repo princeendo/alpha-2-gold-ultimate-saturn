@@ -71,6 +71,35 @@ def test_the_rankings_face_fits_its_row_and_shape() -> None:
     assert cells[0] >> 4 == 0 and cells[-1] & 15 == 0  # the two cut corners
 
 
+def test_hud_face_faces_right_and_clears_timer() -> None:
+    from unittest.mock import patch
+
+    _colours, *lines = m.HUD.read_text().splitlines()
+    fake_row = struct.pack(">16H", 0x8000, *range(0x8001, 0x8010))
+    with patch.object(m.linn, "colours", return_value=fake_row):
+        data = m.face(b"")
+    assert len(data) == 48 * 33 // 2
+    # Rightmost HUD_SHIFT columns must be transparent (0) on every row.
+    for y in range(33):
+        row_nibbles = [v for b in data[y * 24 : (y + 1) * 24] for v in (b >> 4, b & 15)]
+        assert row_nibbles[48 - m.HUD_SHIFT :] == [0] * m.HUD_SHIFT
+        # Non-zero pixel positions match mirrored A.txt shifted left by HUD_SHIFT.
+        expected_nz = [
+            x
+            for x, ch in enumerate(lines[y][::-1][m.HUD_SHIFT :] + "0" * m.HUD_SHIFT)
+            if ch != "0"
+        ]
+        actual_nz = [x for x, v in enumerate(row_nibbles) if v != 0]
+        assert actual_nz == expected_nz
+    # rank_face uses mirrored slice [12:44] with the two cut corners intact.
+    _, cells = m.rank_face()
+    top_right_row0 = [
+        v for b in cells[128 : 128 + 8] for v in (b >> 4, b & 15)
+    ]  # x=16..31, y=0
+    mirrored = [int(ch, 16) for ch in lines[0][::-1][12:44]]
+    assert top_right_row0 == mirrored[16:32]
+
+
 def test_dialogue_portrait_crops_roster_d() -> None:
     roster_rows, _ = m.roster()
     rows, cells = story.portrait()

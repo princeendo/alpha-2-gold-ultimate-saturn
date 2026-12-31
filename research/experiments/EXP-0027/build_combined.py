@@ -961,8 +961,11 @@ def main() -> None:
         for name, data in mode.build(files | merged | grown, **extras).items():
             if name == mode.PAYLOAD:
                 additions.append((name, data, "PL000.Z;1"))
+            elif name in grown or len(data) > len(files[name]):
+                grown[name] = data
+                merged.pop(name, None)
             else:
-                (grown if name in grown else merged)[name] = data
+                merged[name] = data
 
     if args.gallery:
         gallery = import_module("research.experiments.EXP-0111.gallery")

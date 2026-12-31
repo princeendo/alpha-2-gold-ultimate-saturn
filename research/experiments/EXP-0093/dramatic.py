@@ -28,6 +28,7 @@ from lines import LINES  # noqa: E402
 contact = rules.contact
 drawing, base = contact.drawing, contact.base
 P1, P2, THIRD, G = contact.P1, contact.P2, contact.THIRD, contact.G
+fight_colours = import_module("research.experiments.EXP-0086.fight_colours")
 
 PROGRAM, SELECT, PAYLOAD = "0.BIN", "SELECT.Z", "DRAMA.Z"
 PROGRAM_BASE, SELECT_BASE = 0x06008000, 0x06066000
@@ -288,6 +289,9 @@ SUIT = (0xC735, 0xB2B1, 0xA22C, 0x9188, 0x8108)  # classic Cammy's (EXP-0047)
 ROSTER, ROSTER_AT = 0x0606808E, 0x06082790  # each frame, while its player may pick
 PICKED, PICKED_AT, BLINK = 0x060682A4, 0x06082794, 0x06068DEC  # after that; its look
 VERSUS, VERSUS_AT = 0x060694F8, 0x06082E84  # the letters, waiting for two players
+NAMEPLATE, NAMEPLATE_AT = 0x060695FA, 0x06082E80  # nameplate update; owner at +64
+WIPE_STATE = 0x06053538  # +20 holds the closing wipe timer (> 0xB0 advances object+4)
+SELECT_END = 0x0608F2C0  # end of relocated SELECT.Z region
 PLAYING = 7  # G + this: 1 for P1, 2 for P2; HUMAN has the same once they have picked
 PAD = 0x06053924  # pad 1's three longs, what it is and two of buttons; then pad 2's
 WRITE = 0x0601DBE4  # r4 column, r5 row, r6 colour, r7 text
@@ -719,6 +723,44 @@ def patch_program(
     return bytes(data)
 
 
+def nameplate_guard(address: int) -> bytes:
+    """Keep P2's select nameplate frozen on the partner once picked in Dramatic Battle.
+
+    When P1 finishes the style/speed menus, 0x060231C6 writes Match 1's opponent into
+    P2+0xA2. Stock 0x060695FA (at 0x06069698) sees the mismatch and redraws P2's
+    nameplate. Once G+PLAYING == 1 (partner already locked in), skip straight to the
+    closing-wipe timer check from 0x06069722.
+    """
+    a = Code(address)
+    dramatic(a, "stock")
+    a.op(0x8445)  # mov.b @(5,r4),r0
+    a.tst(0, 0)
+    a.branch("bt", "stock")
+    a.get("l", 64, 4, 2)
+    a.const(P2, 1)
+    a.cmp_eq(1, 2)
+    a.branch("bf", "stock")
+    a.const(G + PLAYING, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8801)  # cmp/eq #1,r0: partner already picked (3 while picking)
+    a.branch("bf", "stock")
+    a.const(WIPE_STATE, 1)
+    a.op(0x851A)  # mov.w @(20,r1),r0
+    a.const(0x00B0, 2)
+    a.op(0x3027)  # cmp/gt r2,r0
+    a.branch("bf", "done")
+    a.op(0x8444)  # mov.b @(4,r4),r0
+    a.add_imm(1, 0)
+    a.op(0x8044)  # mov.b r0,@(4,r4)
+    a.label("done")
+    a.rts()
+    a.nop()
+    a.label("stock")
+    jump(a, NAMEPLATE)
+    a.flush()
+    return a.finish()
+
+
 def patch_select(data: bytes, at: dict[str, int]) -> bytes:
     out = bytearray(data)
     name = at["select_name"]
@@ -731,6 +773,18 @@ def patch_select(data: bytes, at: dict[str, int]) -> bytes:
         )
         if label in at
     ]
+    if "roster" in at:
+        guard_bytes = bytes(out[NAMEPLATE_AT - SELECT_BASE :][:4])
+        expected = base.pack([NAMEPLATE])
+        if guard_bytes != expected:
+            raise ValueError(f"unexpected bytes at {NAMEPLATE_AT:#010x}")
+        out += bytes(-len(out) % 4)
+        guard_at = SELECT_BASE + len(out)
+        guard = nameplate_guard(guard_at)
+        if guard_at + len(guard) > SELECT_END:
+            raise ValueError("SELECT.Z has no more room")
+        out += guard
+        choose.append((NAMEPLATE_AT, expected, base.pack([guard_at])))
     for address, old, new in (
         *choose,
         (0x060663BC, struct.pack(">I", 0x0606C2F4), struct.pack(">I", name)),
@@ -3067,42 +3121,46 @@ def extra(
     a.const(contact.P1_ROW if partner is None else "cammy_row", 4)
     a.const(contact.ROW, 5)
     longs(a, 8)
-    if partner is not None:
-        a.const(THIRD + CLASSIC, 1)
-        a.mov_b_load(1, 0)
-        a.tst(0, 0)
-        a.branch("bt", "modern")
-        for row in (BERET_ROW, BERET_ROW + 0x1000):  # as the game keeps them, twice
-            a.const("beret_red", 4)
-            a.const(row, 5)
-            longs(a, 2)
-            a.op(0x6041)  # mov.w @r4,r0
-            a.op(0x2501)  # mov.w r0,@r5
-        a.const("suit_colours", 4)
+    if partner is not None and partner >= 0x100:
+        a.branch("bra", "cammy_chosen")
+        a.nop()
+    else:
+        if partner is not None:
+            a.const(THIRD + CLASSIC, 1)
+            a.mov_b_load(1, 0)
+            a.tst(0, 0)
+            a.branch("bt", "modern")
+            for row in (BERET_ROW, BERET_ROW + 0x1000):  # as the game keeps them, twice
+                a.const("beret_red", 4)
+                a.const(row, 5)
+                longs(a, 2)
+                a.op(0x6041)  # mov.w @r4,r0
+                a.op(0x2501)  # mov.w r0,@r5
+            a.const("suit_colours", 4)
+            a.const(contact.P1_ROW + 16, 5)
+            a.mov_l_load(4, 0)
+            a.mov_l_load(5, 1)
+            a.cmp_eq(0, 1)
+            a.branch("bf", "pink_free")
+            a.label("modern")
+        a.const("pink", 4)
         a.const(contact.P1_ROW + 16, 5)
         a.mov_l_load(4, 0)
         a.mov_l_load(5, 1)
         a.cmp_eq(0, 1)
         a.branch("bf", "pink_free")
-        a.label("modern")
-    a.const("pink", 4)
-    a.const(contact.P1_ROW + 16, 5)
-    a.mov_l_load(4, 0)
-    a.mov_l_load(5, 1)
-    a.cmp_eq(0, 1)
-    a.branch("bf", "pink_free")
-    a.const("green", 4)
-    a.label("pink_free")
-    if partner is not None:  # her cloak is of the green set, but with the pink
-        a.const("pink", 1)
-        a.cmp_eq(1, 4)
-        a.branch("bt", "red_cloak")
-        a.const(COLOURS + HERS + COLOUR_SET, 0)
-        a.const("partner_set", 1)
-        a.mov_l_store(0, 1)
-        a.label("red_cloak")
-    a.const(contact.ROW + 16, 5)
-    longs(a, 3)
+        a.const("green", 4)
+        a.label("pink_free")
+        if partner is not None:  # her cloak is of the green set, but with the pink
+            a.const("pink", 1)
+            a.cmp_eq(1, 4)
+            a.branch("bt", "red_cloak")
+            a.const(COLOURS + HERS + COLOUR_SET, 0)
+            a.const("partner_set", 1)
+            a.mov_l_store(0, 1)
+            a.label("red_cloak")
+        a.const(contact.ROW + 16, 5)
+        longs(a, 3)
     a.label("painted")
     a.const(contact.ROW, 4)
     a.const(contact.PLAIN, 5)
@@ -3129,21 +3187,123 @@ def extra(
     a.label("differs")
     a.rts()
     a.nop()
+    if partner is not None and partner >= 0x100:
+        # Kept after same_row so opponent_colours' conditional branches reach painted.
+        a.label("cammy_chosen")
+        # Use the button choice saved at pick[0] (0..5 = X, A, Y, B, Z, C).
+        a.const(partner - 2, 1)
+        a.mov_b_load(1, 6)
+        a.extu_b(6, 6)
+        a.mov_imm(6, 0)
+        a.cmp_hs(0, 6)
+        a.branch("bf", "cammy_choice_ok")
+        a.mov_imm(0, 6)
+        a.label("cammy_choice_ok")
+        a.const(THIRD + CLASSIC, 1)
+        a.mov_b_load(1, 0)
+        a.tst(0, 0)
+        a.branch("bt", "cammy_alpha")
+        # Classic Cammy partner: pick suit + beret from EXP-0086 tables.
+        a.const("classic_suits", 7)
+        a.call("cammy_pick_suit")
+        # Leave P1's beret bank alone if P1 is also Classic Cammy.
+        a.const(P1 + FIGHTER, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | CAMMY)
+        a.branch("bf", "cammy_set_beret")
+        a.const(P1 + CLASSIC, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8801)  # cmp/eq #1,r0
+        a.branch("bt", "cammy_classic_cloak")
+        a.label("cammy_set_beret")
+        a.mov(6, 7)
+        a.op(0x4708)  # shll2 r7: 4 * r6
+        a.mov(7, 0)
+        a.shll(0)  # 8 * r6
+        a.add(0, 7)  # 12 * r6
+        a.const("classic_berets", 3)
+        a.add(7, 3)
+        for row in (BERET_ROW, BERET_ROW + 0x1000):  # as the game keeps them, twice
+            a.mov(3, 4)
+            a.const(row, 5)
+            longs(a, 2)
+            a.op(0x6041)  # mov.w @r4,r0
+            a.op(0x2501)  # mov.w r0,@r5
+        a.label("cammy_classic_cloak")
+        a.const(COLOURS + HERS + COLOUR_SET, 0)
+        a.const("partner_set", 1)
+        a.mov_l_store(0, 1)
+        a.branch("bra", "painted")
+        a.nop()
+        a.label("cammy_alpha")
+        a.const("alpha_suits", 7)
+        a.call("cammy_pick_suit")
+        a.mov(6, 0)
+        a.op(0xC801)  # tst #1,r0: A/B/C take set 1 cloak; X/Y/Z keep set 0
+        a.branch("bt", "cammy_alpha_done")
+        a.const(COLOURS + HERS + COLOUR_SET, 0)
+        a.const("partner_set", 1)
+        a.mov_l_store(0, 1)
+        a.label("cammy_alpha_done")
+        a.branch("bra", "painted")
+        a.nop()
+        a.label("cammy_pick_suit")  # r7 = 6x12-byte table, r6 = choice; writes ROW+16
+        a.mov(6, 4)
+        a.op(0x4408)  # shll2 r4
+        a.mov(4, 0)
+        a.shll(0)
+        a.add(0, 4)
+        a.add(7, 4)
+        a.const(contact.P1_ROW + 16, 5)
+        a.mov_l_load(4, 0)
+        a.mov_l_load(5, 1)
+        a.cmp_eq(0, 1)
+        a.branch("bf", "cammy_suit_ok")
+        a.mov_imm(1, 0)
+        a.op(0x260A)  # xor r0,r6: flip 0<->1, 2<->3, 4<->5
+        a.mov(6, 4)
+        a.op(0x4408)  # shll2 r4
+        a.mov(4, 0)
+        a.shll(0)
+        a.add(0, 4)
+        a.add(7, 4)
+        a.label("cammy_suit_ok")
+        a.push(6)
+        a.const(contact.ROW + 16, 5)
+        longs(a, 3)
+        a.pull(6)
+        a.rts()
+        a.nop()
     a.flush()
 
     a.label("hooks")
     for address, (stock, new) in hooks.items():
         a.data(base.pack([address, stock, new]))
-    a.label("pink")
-    a.data(drawing.PINK)
-    a.label("green")
-    a.data(colours[HERS + 16 : HERS + 28])
+    if partner is not None and partner >= 0x100:
+        a.align4()
+        a.label("alpha_suits")
+        a.data(colours[HERS + 16 : HERS + 28])
+        a.data(colours[HERS + COLOUR_SET + 16 : HERS + COLOUR_SET + 28])
+        for choice in range(2, 6):
+            a.data(struct.pack(">6H", *fight_colours.REGULAR[choice]))
+        a.label("classic_suits")
+        for choice in range(6):
+            a.data(struct.pack(">6H", *fight_colours.CLASSIC[choice]))
+        a.label("classic_berets")
+        for choice in range(6):
+            a.data(struct.pack(">6H", *fight_colours.berets(choice), 0))
+    else:
+        a.label("pink")
+        a.data(drawing.PINK)
+        a.label("green")
+        a.data(colours[HERS + 16 : HERS + 28])
+        if partner is not None:
+            a.label("suit_colours")
+            a.data(struct.pack(">5H", *SUIT))
+            a.data(colours[HERS + 26 : HERS + 28])
+            a.label("beret_red")
+            a.data(struct.pack(">6H", *BERET_RED, 0))
     if partner is not None:
-        a.label("suit_colours")
-        a.data(struct.pack(">5H", *SUIT))
-        a.data(colours[HERS + 26 : HERS + 28])
-        a.label("beret_red")
-        a.data(struct.pack(">6H", *BERET_RED, 0))
         a.label("cammy_row")
         a.data(colours[HERS : HERS + 32])
     if partner is None:
