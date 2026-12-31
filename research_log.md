@@ -4885,3 +4885,9 @@ Portrait D replaces C on the select, VS and winner screens. Dramatic Battle's pa
 drawn as Chun-Li after the pick, on earlier discs too: the mode clears the mark in P2's slot
 then. Rejected: to clear it later, for a computer's Chun-Li could then have it. Not seen on a
 console. [EXP-0148](research/experiments/EXP-0148/README.md)
+
+## EXP-0149 — Linn's ending tune with open instruments (LIN-014)
+
+*Across the Gate* is played by GeneralUser GS 2.0.3 through FluidSynth now, Colin's choice of three
+recordings. Not chosen: macOS's instruments and MuseScore_General. Only `S400.MUS` changed, and the
+ending keeps time. Not heard on a console. [EXP-0149](research/experiments/EXP-0149/README.md)

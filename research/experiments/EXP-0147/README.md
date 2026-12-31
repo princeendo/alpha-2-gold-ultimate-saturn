@@ -35,6 +35,8 @@ Composed for this ending; the tune and all its code are in
 `compose_candidates.py`, and only the key and tempo look to the staff roll. macOS's
 `gs_instruments.dls` plays it. `across_the_gate.wav`, 9,600,044 bytes, SHA-256
 `ae763d04cc05e8fde2d3163e734850b98f03b0c33aa8b130e96997345ab2b3b5`.
+Since [EXP-0149](../EXP-0149/README.md) the file is another recording of the same notes; this one is
+in commit `8eace10`.
 
 ## Changes to the game
 

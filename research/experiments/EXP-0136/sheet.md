@@ -8,12 +8,12 @@ console. Work from top to bottom; about
 
 ## The disc
 
-Folder `build/EXP-0148/SFA2G-LIN-013/`: copy it to the card as it is, then compare with
+Folder `build/EXP-0149/SFA2G-LIN-014/`: copy it to the card as it is, then compare with
 `SHA256SUMS`. It holds arcade graphics and sound from your own files, so keep it private.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `… (Track 1).bin` | 519,060,528 | `bec6544a8db6b71a9c822a3ee631a0b6084bc57efd6dbc14be1c91a021b52009` |
+| `… (Track 1).bin` | 519,060,528 | `941e7f45569e403d5302e345034df740d909d2a81b1e077dca5e8eeafe752ec9` |
 | `… (Track 2).bin` | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
 | `….cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
 
