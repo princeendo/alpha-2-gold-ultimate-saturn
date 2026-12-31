@@ -14,9 +14,19 @@ def test_the_portrait_is_whole_and_starts_with_clear_colours() -> None:
     rows, cells = m.roster()
     assert len(rows) == 96 and all(rows[n : n + 2] == b"\0\0" for n in (0, 32, 64))
     assert all(len(tile) == 128 for *_, tile in cells)
+    assert len(cells) <= 95  # the winner's screen has room for 96 with her name
+    assert all(0 <= x < 192 and 0 <= y < 160 for x, y, *_ in cells)
+    assert not any(b & 0x21 for b in rows[1::2]) and not any(b & 4 for b in rows[::2])
     everyone = m.costumes(rows)
     sets = [everyone[n : n + 96] for n in range(0, len(everyone), 96)]
     assert sets[0] == rows and len(set(sets)) == 6
+    # Skin, eyes and hair keep their colours: more red than blue, but not the collar's
+    for at in range(0, 96, 2):
+        r, g, b = (
+            int.from_bytes(rows[at : at + 2], "big") >> s & 31 for s in (0, 5, 10)
+        )
+        if r > b and b <= g + 2 and not (r > 24 and b < 5):
+            assert len({s[at : at + 2] for s in sets}) == 1
 
 
 def test_shade_goes_from_the_ramp_to_black() -> None:

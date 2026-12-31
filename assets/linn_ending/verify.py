@@ -50,7 +50,7 @@ def validate():
     )
     check(data["fps"] == 60 and data["portrait"] == "D", "preview settings")
     check(
-        data["art"] == {"select": "C", "vs": "C", "victory": "C", "hud": "A"},
+        data["art"] == {"select": "D", "vs": "D", "victory": "D", "hud": "A"},
         "selected art",
     )
     hud = (BASE / "hud/A.txt").read_text().splitlines()
@@ -62,12 +62,10 @@ def validate():
         check(
             len(line) == 48 and all(int(c, 16) <= len(palette) for c in line), "HUD row"
         )
-    for name in [*panels, "D", "C"]:
-        portrait = name in ("C", "D")
-        banks, tiles, folder = (3, 30, "dialogue") if portrait else (19, 84, "four")
-        if name == "C":
-            banks, tiles, folder = 3, 90, "roster"
-        path = BASE / folder / f"{name}.txt"
+    sources = [(f"four/{name}", 19, 84) for name in panels]
+    for name, banks, tiles in [*sources, ("dialogue/D", 3, 30), ("roster/D", 3, 120)]:
+        clear = not name.startswith("four")  # colour 0 is clear in a portrait
+        path = BASE / f"{name}.txt"
         lines = path.read_text().splitlines()
         check(len(lines) == banks + tiles, name)
         sizes = []
@@ -77,14 +75,14 @@ def validate():
                 1 <= len(words) <= 15 and all(0x8000 <= w <= 0xFFFF for w in words),
                 name,
             )
-            check(portrait or not any(w & 0x421 for w in words), name)
+            check(name == "dialogue/D" or not any(w & 0x421 for w in words), name)
             sizes.append(len(words))
         for row in lines[banks:]:
             bank, chars = row.split()
             b = int(bank)
             check(0 <= b < banks and len(chars) == 256, name)
             check(
-                all((0 if portrait else 1) <= int(c, 16) <= sizes[b] for c in chars),
+                all((0 if clear else 1) <= int(c, 16) <= sizes[b] for c in chars),
                 name,
             )
     for row in (BASE / "checksums.sha256").read_text().splitlines():
@@ -93,7 +91,7 @@ def validate():
             hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == digest,
             relative,
         )
-    print("Verified 4 panels, portraits C and D, HUD A, 22 cues and source checksums.")
+    print("Verified 4 panels, two portraits D, HUD A, 22 cues and source checksums.")
 
 
 if __name__ == "__main__":

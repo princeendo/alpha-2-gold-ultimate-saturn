@@ -29,7 +29,7 @@ and ending. The source art and the script are Colin's, in
 
 | Where | Hers |
 |---|---|
-| Select, VS, winner | portrait C, its top and belt in the colours of the six costumes |
+| Select, VS, winner | portrait C, its top and belt in the colours of the six costumes ([EXP-0148](../EXP-0148/README.md): D) |
 | Life bar | face A (P2's mirrored), `LINN`; also as Dramatic Battle's partner |
 | Names | `LINN` from the game's own letters, spaced as in ART-044 (0 pixels differ) |
 | Continue screen | her figure with dimmed fight colours |

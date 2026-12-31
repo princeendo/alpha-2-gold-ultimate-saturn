@@ -2,18 +2,18 @@
 
 For Colin, with a Saturn, a Satiator or other way to start a copy, a **4 MiB** cartridge, a
 1 MiB one if there is one, and two pads. Every expected result was seen in Mednafen 1.32.1
-([README](README.md), [EXP-0146](../EXP-0146/README.md), [EXP-0147](../EXP-0147/README.md)). This build has not been seen on a
+([README](README.md), [EXP-0146](../EXP-0146/README.md), [EXP-0147](../EXP-0147/README.md), [EXP-0148](../EXP-0148/README.md)). This build has not been seen on a
 console. Work from top to bottom; about
 45 minutes. A phone video with sound helps a lot.
 
 ## The disc
 
-Folder `build/EXP-0147/SFA2G-LIN-012/`: copy it to the card as it is, then compare with
+Folder `build/EXP-0148/SFA2G-LIN-013/`: copy it to the card as it is, then compare with
 `SHA256SUMS`. It holds arcade graphics and sound from your own files, so keep it private.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `… (Track 1).bin` | 519,058,176 | `dcda47c2a9577eca11f0b331bb8af0ab1f012decbeae82ad04cccce132b3a460` |
+| `… (Track 1).bin` | 519,060,528 | `bec6544a8db6b71a9c822a3ee631a0b6084bc57efd6dbc14be1c91a021b52009` |
 | `… (Track 2).bin` | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
 | `….cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
 

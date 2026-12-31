@@ -4,7 +4,7 @@ The quickest likeness test is to cover the ponytail. The short fringe, high chee
 
 ## Character select, VS and victory
 
-Use [roster C](../local/linn_ending/native/C.png) for all three screens. Keep the raised fist beside her collar, lowered chin and slight smirk. See the [selected prompt and six references](../local/linn_ending/prompts/roster-C.zip) and [indexed source](../assets/linn_ending/roster/C.txt). The [victory preview](../local/linn_ending/review/victory-C.png) retains Cammy’s placeholder quote and stats.
+Use [roster D](../assets/linn_ending/roster/D.txt) for all three screens (LIN-013; C before it). It is a bust on the game's own 192 × 160 canvas, in colours of the arcade's grid: three-quarter face with a slight smile, gloved fist at the left, steel-blue armour with the shoulder shell at the right, orange collar. The armour and the collar take each costume's colours; skin, eyes and hair stay. Originals: `local/linn_ending/roster_d/`.
 
 ## HUD
 

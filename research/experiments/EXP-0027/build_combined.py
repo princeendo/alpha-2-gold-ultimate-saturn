@@ -985,7 +985,7 @@ def main() -> None:
         screens = import_module("research.experiments.EXP-0135.screens")
         own = args.linn_ending_wav
         built = screens.build(
-            files, files | merged | grown, args.avsp_rom, own is not None
+            files, files | merged | grown, args.avsp_rom, own is not None, partner
         )
         for name, data in built.items():
             if name == screens.NAME:

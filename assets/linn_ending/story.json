@@ -1,7 +1,7 @@
 {
   "fps": 60,
   "portrait": "D",
-  "art": {"select": "C", "vs": "C", "victory": "C", "hud": "A"},
+  "art": {"select": "D", "vs": "D", "victory": "D", "hud": "A"},
   "rival": [
     {
       "id": "R1",

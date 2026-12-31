@@ -38,10 +38,12 @@ NAME, TEMPLATE = "LINS.Z", "ST01.Z;1"
 SCREENS, UNCACHED, LIMIT = 0x02700000, 0x20000000, 0x100000
 HEAD = 0x800
 HUD = linn.ROOT / "assets/linn_ending/hud/A.txt"
-ROSTER = linn.ROOT / "assets/linn_ending/roster/C.txt"
+ROSTER = linn.ROOT / "assets/linn_ending/roster/D.txt"
 P1, P2, FIGHTER, MARK, COSTUME = 0x0604F584, 0x0604F984, 0xA2, 0x11F, 0xCC
 CHUN_LI, LINN = 4, 2
 WINNER = 0x0604F3FC  # the slot that won
+# 1, 1 on the select screen; 2 in Dramatic Battle; 1 with only P1 left to choose
+MAIN, FLAG, PLAYING = 0x0604F364, 0x0604F3B8, 0x0604F38B
 
 # The list of drawing routines by type, and the two that are wrapped
 DRAW = 0x0604655C
@@ -57,7 +59,7 @@ PORTRAIT_BANK, FIGURE_BANK = 0x62, 0x60
 PLAIN, PORTRAIT, FIGURE = 0, 1, 2
 SELECT_BASE, VS_BASE = 0x0607AB00, 0x05C5A104
 # (x, y) of the portrait's canvas from the middle of the object
-SELECT_AT, VS_AT, WINNER_AT = (-96, -80), (-80, -80), (-96, -80)
+SELECT_AT = VS_AT = WINNER_AT = (-96, -80)
 STANCE = {0x1300: "16F0F4", 0x130C: "16F0F4/b1", 0x132C: "16F0F4/b2"}
 PICKED = {0x1340: "16FFEA", 0x1354: "16FFF8", 0x1360: "170014"}
 
@@ -122,7 +124,8 @@ def tile(pixels: Pixels, x: int, y: int) -> bytes:
 
 
 def roster() -> tuple[bytes, list[tuple[int, int, int, bytes]]]:
-    """(three rows of colours, cells as x, y, row of colours and tile)"""
+    """(three rows of colours, cells as x, y, row of colours and tile). The canvas is
+    12 cells by 10, as the game's own are."""
     lines = ROSTER.read_text().split("\n")
     rows = b"".join(
         struct.pack(">16H", 0, *(int(w, 16) for w in line.split()))
@@ -130,20 +133,21 @@ def roster() -> tuple[bytes, list[tuple[int, int, int, bytes]]]:
     )
     tiles = [
         (int(bank), bytes.fromhex(pixels))
-        for bank, pixels in (line.split() for line in lines[3:93])
+        for bank, pixels in (line.split() for line in lines[3:123])
     ]
     cells = []
     for y in range(10):
-        row = tiles[9 * y : 9 * y + 9]
-        used = [x for x in range(9) if any(row[x][1])]
+        row = tiles[12 * y : 12 * y + 12]
+        used = [x for x in range(12) if any(row[x][1])] or [0, -1]
         for x in range(used[0], used[-1] + 1):  # a layout has no gaps in a row
             cells.append((16 * x, 16 * y, *row[x]))
     return rows, cells
 
 
 def costumes(rows: bytes) -> bytes:
-    """The portrait's colours for each costume: her top, which is purple, takes the
-    armour's colours of the costume in a fight, and the belt the cloth's."""
+    """The portrait's colours for each costume: her armour and top, steel blue,
+    take the armour's colours of the costume in a fight, and the orange collar the
+    cloth's."""
     out = b""
     for costume in linn.COSTUMES:
         words = list(struct.unpack(">48H", rows))
@@ -376,8 +380,9 @@ def hers(a: Any, slot: int, other: str) -> None:
         a.branch("bf", other)
 
 
-def draw_pictures(a: Any) -> None:
-    """r4 an object of type 4."""
+def draw_pictures(a: Any, partner: int) -> None:
+    """r4 an object of type 4. ``partner`` is where Dramatic Battle has its partner's
+    mark: it takes it from P2's slot at the pick, with the partner still shown."""
     a.label("pictures")
     a.op(0x8442)  # mov.b @(2,r4),r0
     a.op(0x8800 | FIRST_PLACE)
@@ -433,6 +438,24 @@ def draw_pictures(a: Any) -> None:
     a.branch("bt", "owner")
     a.const(P1, 3)
     a.label("owner")
+    if partner:
+        a.const(P2, 1)
+        a.cmp_eq(1, 3)
+        a.branch("bf", "her mark")
+        a.const(MAIN, 1)
+        a.mov_l_load(1, 0)
+        a.const(0x00010001, 1)
+        a.cmp_eq(1, 0)
+        a.branch("bf", "her mark")
+        for at, value in ((FLAG, 2), (PLAYING, 1), (partner, LINN)):
+            a.const(at, 1)
+            a.mov_b_load(1, 0)
+            a.op(0x8800 | value)
+            a.branch("bf", "her mark")
+        a.get("b", FIGHTER, 3, 0)
+        a.op(0x8800 | CHUN_LI)
+        a.branch("bt", "swap")
+        a.label("her mark")
     hers(a, 3, "not hers")
     a.label("swap")
     a.push(8, 9, 10, 11, 12, 13)
@@ -764,7 +787,12 @@ def start(a: Any, story: Any) -> None:
 
 
 def pack(
-    files: dict[str, bytes], program: bytes, rom: bytes, gfx: bytes, tune: bool
+    files: dict[str, bytes],
+    program: bytes,
+    rom: bytes,
+    gfx: bytes,
+    tune: bool,
+    partner: int,
 ) -> tuple[bytes, int]:
     """(LINS.Z, its checksum)"""
     art = linn.Art(rom, gfx)
@@ -793,7 +821,7 @@ def pack(
         a.nop()
         a.labels["first place"] = records + shown.first_place
         start(a, tale)
-        draw_pictures(a)
+        draw_pictures(a, partner)
         draw_winner(a)
         print_name(a)
         a.flush()
@@ -925,9 +953,13 @@ def patch(files: dict[str, bytes], checksum: int) -> dict[str, bytes]:
 
 
 def build(
-    files: dict[str, bytes], patched: dict[str, bytes], arcade: Path, tune: bool = False
+    files: dict[str, bytes],
+    patched: dict[str, bytes],
+    arcade: Path,
+    tune: bool = False,
+    partner: int = 0,
 ) -> dict[str, bytes]:
     """``files`` are the disc's own, ``patched`` as the other parts leave them,
-    ``tune``: the disc has a tune for her ending."""
-    data, checksum = pack(files, files["0.BIN"], *linn.avsp.load(arcade), tune)
+    ``tune``: the disc has a tune for her ending, ``partner`` as for draw_pictures."""
+    data, checksum = pack(files, files["0.BIN"], *linn.avsp.load(arcade), tune, partner)
     return patch(patched, checksum) | {NAME: data}

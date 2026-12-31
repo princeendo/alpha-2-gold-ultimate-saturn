@@ -4878,3 +4878,10 @@ console. [EXP-0146](research/experiments/EXP-0146/README.md)
 cue `20` as the one asked for. Rejected: that the tune would keep time by the script's frames
 alone; the game's changes of picture add about 20 frames each. Not heard on a console.
 [EXP-0147](research/experiments/EXP-0147/README.md)
+
+## EXP-0148 — Linn's portrait D (LIN-013)
+
+Portrait D replaces C on the select, VS and winner screens. Dramatic Battle's partner Linn was
+drawn as Chun-Li after the pick, on earlier discs too: the mode clears the mark in P2's slot
+then. Rejected: to clear it later, for a computer's Chun-Li could then have it. Not seen on a
+console. [EXP-0148](research/experiments/EXP-0148/README.md)
