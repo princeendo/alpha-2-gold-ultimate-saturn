@@ -4925,3 +4925,16 @@ folder, run `cp -a homelab/Street*/ release` and `diff -qr homelab/Street*/ rele
 Extended the session closeout rule to cover verified redundant generated
 files on the homelab. Reviewed the rule against the six prior disc copies
 and the shared Nextcloud and host paths. No files on the server changed.
+
+## EXP-0151 — Linn's dialogue portrait from roster D and standard rival rules (LIN-016)
+
+Linn's pre-fight dialogue now crops `(5, 1)` (5 × 6 cells) from `assets/linn_ending/roster/D.txt`
+with dynamic costume recolouring, matching stock fighters and Cammy. Charlie (`03`) is replaced by
+Gen (`11`) in her course rows and triggers only via the unmodified stock rival check (5 super-combo
+KOs, 0 rounds lost, 0 continues). Verified in Mednafen (0 exceptions): no-super clear skips Charlie
+and reaches Ryu → Shin Akuma → Bison; unpoked *Pulse Barrage* KOs increment `P1+0xE4` `0 → 5`,
+trigger Charlie at fight 4 (`scene=19 demo=01`), and resume cleanly to Bison. Also checked the
+reported Capcom logo (`NEW_LOGO.CPK`) boot sound: files are byte-identical to stock and Mednafen
+A/B audio matches (`0.9995+` correlation, only a `+1.07 s` seek delay from the moved root
+directory); the user retracted that concern. Not seen on a console.
+[EXP-0151](research/experiments/EXP-0151/README.md)

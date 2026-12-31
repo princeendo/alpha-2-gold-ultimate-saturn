@@ -69,3 +69,61 @@ def test_the_rankings_face_fits_its_row_and_shape() -> None:
     assert (len(row), len(cells)) == (32, 4 * 128)
     assert all(int.from_bytes(row[i : i + 2], "big") >> 15 for i in range(0, 32, 2))
     assert cells[0] >> 4 == 0 and cells[-1] & 15 == 0  # the two cut corners
+
+
+def test_dialogue_portrait_crops_roster_d() -> None:
+    roster_rows, _ = m.roster()
+    rows, cells = story.portrait()
+    assert rows == roster_rows
+    assert len(rows) == 96 and all(rows[n : n + 2] == b"\0\0" for n in (0, 32, 64))
+    assert len(cells) == 30
+    positions = [(x, y) for x, y, *_ in cells]
+    assert positions == [(x * 16, y * 16) for y in range(6) for x in range(5)]
+    assert all(bank in (0, 1, 2) and len(tile) == 128 for _, _, bank, tile in cells)
+    everyone = m.costumes(rows)
+    sets = [everyone[n : n + 96] for n in range(0, len(everyone), 96)]
+    assert len(set(sets)) == 6
+
+
+def test_rows_replaces_charlie_with_gen_and_keeps_ryu_and_bison() -> None:
+    base_rows = bytes(
+        [
+            0x01, 0x0E, 0x09, 0x10, 0x0B, 0x0F, 0x00, 0x0A,
+            0x03, 0x0F, 0x08, 0x0D, 0x05, 0x0E, 0x00, 0x0A,
+        ]
+        * 8
+    )  # fmt: skip
+    fake = bytearray(0x50000)
+    off = story.ROWS - story.BASE
+    fake[off : off + 0x80] = base_rows
+    stock, hers = story.rows(bytes(fake))
+    assert stock == base_rows
+    assert len(hers) == 0x80
+    for i in range(0, 0x80, 8):
+        row = hers[i : i + 8]
+        assert story.CHARLIE not in row
+        assert row[6:] == bytes([story.RYU, story.BISON])
+        assert len(set(row)) == 8
+    assert story.GEN in hers[8:16]
+
+    bad_gen = bytearray(fake)
+    bad_gen[off] = story.GEN
+    with pytest.raises(ValueError):
+        story.rows(bytes(bad_gen))
+
+    bad_tail = bytearray(fake)
+    bad_tail[off + 6] = story.CHARLIE
+    with pytest.raises(ValueError):
+        story.rows(bytes(bad_tail))
+
+
+def test_decide_rival_only_sets_rival_entry() -> None:
+    code_cls = import_module("research.experiments.EXP-0130.kit").Code
+    a = code_cls(0x02700000)
+    story.decide_rival(a, m.hers)
+    code = bytes(a.finish())
+    assert bytes((0xE0, story.GEN)) in code  # mov #0x11,r0
+    assert bytes((0xE0, story.CHARLIE)) in code  # mov #0x03,r0
+    # Must not spoof LOST (0xD3), FINISHES (0xE4), or CONTINUES (0x1C)
+    assert bytes((0xE1, 5)) not in code  # mov #5,r1
+    assert struct.pack(">I", story.RIVAL_ENTRY) in code

@@ -4,7 +4,7 @@ Story and art draft for [LIN-009](../TASKS.md). The time travel and yacht invita
 
 ## Arcade route
 
-Use Charlie as the rival immediately before Bison, in the existing Charlie fight. This revises the [roadmap's rival shortlist](superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md). Check that the rival trigger can fire there without a second Charlie fight. Keep the optional Shin Akuma encounter on its stock script.
+Since `LIN-016` ([EXP-0151](../research/experiments/EXP-0151/README.md)), Charlie follows the game's standard rival rules: he is absent from Linn's 16 course rows (replaced by Gen) and appears only as the inserted mid-boss after 5 super-combo KOs with no round lost and no continue. The optional Shin Akuma encounter stays on its stock script. (Earlier `LIN-009` builds forced him at fight 7.)
 
 Each row is one advance. A slash marks a screen line break. The Speaker column is for direction only. Display the Screen text exactly as written, including the speaker prefixes in E01–E09. E10–E12 are unlabelled narration. Follow [Cammy's five-turn scenes](cammy_arcade_scripts.md) and [four-picture ending](../research/experiments/EXP-0083/README.md). The ending has twelve messages, grouped 2, 2, 5 and 3. Test the reading time of the last picture in game.
 

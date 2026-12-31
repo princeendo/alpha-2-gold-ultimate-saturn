@@ -12,7 +12,7 @@ Use [HUD A](../local/linn_ending/native/A.png) at 48 × 33. Keep the tilted head
 
 ## Pre-fight dialogue
 
-Use [portrait D](../build/linn-cast/native/D.png) for both Charlie and Bison. Preserve the slight head tilt, raised brow and closed-mouth smirk. The [selected prompt pack](../build/linn-portrait-D-prompts.zip) includes the 80 × 96 reference as image 6. See [all ten screens](../build/linn-cast/D/all.png) for placement.
+Since `LIN-016` ([EXP-0151](../research/experiments/EXP-0151/README.md)), pre-fight dialogue (Charlie, Shin Akuma, and Bison) crops a 5 × 6 (80 × 96) head-and-shoulders window at `(5, 1)` directly from [roster D](../assets/linn_ending/roster/D.txt), matching stock fighter and Cammy behavior and keeping all six costume colours. The earlier standalone [portrait D](../build/linn-cast/native/D.png) (`assets/linn_ending/dialogue/D.txt`) is preserved for reference.
 
 ## Selected likeness
 

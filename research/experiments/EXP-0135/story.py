@@ -4,12 +4,14 @@ All of it is looked up by the fighter's ID, and hers is Chun-Li's. So the parts 
 run as the game gets to each of them, and put her entries, or Chun-Li's own, into the
 game's tables for ID ``04``:
 
-- ``course`` as the opponents are chosen: her rows, which end with Charlie and Bison.
-- ``rival`` as a fight's rival is decided: Charlie talks when his turn has come, and
-  only then. A stock rival wants five super finishes and no lost round, and may come in
-  early; her ending needs the player to have met him.
-- ``talk`` as the pictures of a talk load: hers, and Charlie's as a rival, from the
-  cartridge. The pack is made from Charlie's, which has Bison's and Shin Akuma's.
+- ``course`` as the opponents are chosen: her rows, with Charlie replaced by Gen so
+  Charlie only appears as the inserted rival.
+- ``rival`` as a fight's rival is decided: sets the rival entry to Charlie for Linn
+  and leaves the stock rival check (five super finishes, no lost round, no continue)
+  unmodified.
+- ``talk`` as the pictures of a talk load: her dialogue portrait cropped from roster D,
+  and Charlie's as a rival, from the cartridge. The pack is made from Charlie's, which
+  has Bison's and Shin Akuma's.
 - ``scene`` as a talk's text is looked up.
 - ``message`` as an ending shows one: three lines start a row higher than two.
 - ``ending`` as the pictures of the ending load: Cammy's load, as they share a routine
@@ -34,10 +36,11 @@ tune = import_module("research.experiments.EXP-0147.ending_tune")
 
 ART = Path(__file__).resolve().parents[3] / "assets/linn_ending"
 BASE = 0x06008000
-CHUN_LI, CHARLIE, BISON, CAMMY, RYU, KEN = 4, 3, 0xA, 0x1E, 0, 1
+CHUN_LI, CHARLIE, BISON, CAMMY, RYU, KEN, GEN = 4, 3, 0xA, 0x1E, 0, 1, 0x11
+DIALOGUE_CROP = (5, 1)  # 5x6 cells in roster/D.txt's 12x10 grid (cols 5..9, rows 1..6)
 G, P1, P2 = 0x0604F384, 0x0604F584, 0x0604F984
-PLAYING, OPPONENT_SIDE = 0x1B, 0x400
-CONTINUES, LOST, FINISHES, FIGHTER, HUMAN = 0x1C, 0xD3, 0xE4, 0xA2, 0x78
+PLAYING = 0x1B
+HUMAN = 0x78
 COSTUME = 0xCC
 # Literals of calls that are sent here
 COURSE_CALL, RIVAL_CALL, TALK_CALL = 0x060204B4, 0x0601EABC, 0x0601EADC
@@ -96,15 +99,19 @@ def layouts(program: bytes, pack: bytes, fighter: int) -> tuple[list[Any], Any]:
 
 
 def portrait() -> tuple[bytes, list[tuple[int, int, int, bytes]]]:
-    """Portrait D: (three rows of colours, 5 by 6 cells)"""
-    lines = (ART / "dialogue/D.txt").read_text().splitlines()
+    """Dialogue portrait cropped from roster D: (three rows of colours, 5 by 6 cells)"""
+    lines = (ART / "roster/D.txt").read_text().splitlines()
     rows = b"".join(
-        bytes(2) + bytes.fromhex(line).ljust(30, b"\0") for line in lines[:3]
+        struct.pack(">16H", 0, *(int(w, 16) for w in line.split()))
+        for line in lines[:3]
     )
+    grid = [line.split() for line in lines[3:123]]
+    cx, cy = DIALOGUE_CROP
     cells = []
-    for n, line in enumerate(lines[3:33]):
-        bank, pixels = line.split()
-        cells.append((n % 5 * 16, n // 5 * 16, int(bank), bytes.fromhex(pixels)))
+    for y in range(6):
+        for x in range(5):
+            bank, pixels = grid[12 * (cy + y) + (cx + x)]
+            cells.append((x * 16, y * 16, int(bank), bytes.fromhex(pixels)))
     return rows, cells
 
 
@@ -167,15 +174,15 @@ def tables(program: bytes, text: bytes, where: Any) -> list[tuple[int, int, int]
 
 
 def rows(program: bytes) -> tuple[bytes, bytes]:
-    """(Chun-Li's course rows, hers): the first six of Chun-Li's, with Ryu for Charlie,
-    whose turn is the seventh. Ryu is seventh in all of hers."""
+    """(Chun-Li's course rows, hers): Chun-Li's rows with Gen in place of Charlie, so
+    Charlie appears only as the inserted rival under stock rules."""
     stock = program[ROWS - BASE : ROWS - BASE + 0x80]
     out = b""
     for i in range(0, len(stock), 8):
         row = stock[i : i + 8]
-        if row[6:] != bytes([RYU, BISON]) or RYU in row[:6]:
+        if row[6:] != bytes([RYU, BISON]) or GEN in row:
             raise ValueError("unexpected course of Chun-Li's")
-        out += row[:6].replace(bytes([CHARLIE]), bytes([RYU])) + bytes([CHARLIE, BISON])
+        out += row.replace(bytes([CHARLIE]), bytes([GEN]))
     return stock, out
 
 
@@ -353,52 +360,17 @@ def choose_course(a: Any, hers: Any) -> None:
 
 
 def decide_rival(a: Any, hers: Any) -> None:
-    """r3 a routine the game passes, r4 the game's state. Charlie's turn passes the
-    stock check's conditions, and any other fight does not."""
+    """r3 a routine the game passes, r4 the game's state. Sets Chun-Li's rival entry to
+    Charlie for Linn (or Gen for stock Chun-Li) and runs the stock rival check."""
     a.label("rival")
     a.mov(3, 7)
     a.const(RIVAL_ENTRY, 2)
-    a.mov_imm(0x11, 0)  # Chun-Li's
+    a.mov_imm(GEN, 0)  # Chun-Li's stock rival
     a.mov_b_store(0, 2)
     human(a, "rival's human")
     hers(a, 3, "no change")
-    a.push(8, 9, 10, 11, 12, 13)
-    a.push_pr()
     a.mov_imm(CHARLIE, 0)
     a.mov_b_store(0, 2)
-    a.mov(3, 8)
-    for n, field in ((9, LOST), (10, FINISHES)):
-        a.get("b", field, 8, n)
-    a.get("b", CONTINUES, 4, 11)
-    a.mov(4, 12)
-    a.const(P1, 1)
-    a.const(P2, 2)
-    a.cmp_eq(1, 8)
-    a.branch("bt", "opponent")
-    a.mov(1, 2)
-    a.label("opponent")
-    a.get("b", FIGHTER, 2, 0)
-    a.mov_imm(0, 1)
-    a.op(0x8800 | CHARLIE)
-    a.branch("bf", "not his turn")
-    a.put("b", 1, LOST, 8)
-    a.put("b", 1, CONTINUES, 4)
-    a.mov_imm(5, 1)
-    a.label("not his turn")
-    a.put("b", 1, FINISHES, 8)
-    a.mov(7, 1)
-    a.const("rival was", 2)
-    a.mov_l_load(2, 2)
-    a.mov(1, 3)
-    a.jsr(2)
-    a.nop()
-    a.put("b", 9, LOST, 8)
-    a.put("b", 10, FINISHES, 8)
-    a.put("b", 11, CONTINUES, 12)
-    a.pop_pr()
-    a.pull(13, 12, 11, 10, 9, 8)
-    a.rts()
-    a.nop()
     a.label("no change")
     a.const("rival was", 2)
     a.mov_l_load(2, 2)
