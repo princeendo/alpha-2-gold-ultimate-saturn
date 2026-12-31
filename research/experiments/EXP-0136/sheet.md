@@ -2,18 +2,18 @@
 
 For Colin, with a Saturn, a Satiator or other way to start a copy, a **4 MiB** cartridge, a
 1 MiB one if there is one, and two pads. Every expected result was seen in Mednafen 1.32.1
-([README](README.md), [EXP-0146](../EXP-0146/README.md), [EXP-0147](../EXP-0147/README.md), [EXP-0148](../EXP-0148/README.md), [EXP-0150](../EXP-0150/README.md), [EXP-0151](../EXP-0151/README.md), [EXP-0152](../EXP-0152/README.md)). This build has not been seen on a
+([README](README.md), [EXP-0146](../EXP-0146/README.md), [EXP-0147](../EXP-0147/README.md), [EXP-0148](../EXP-0148/README.md), [EXP-0150](../EXP-0150/README.md), [EXP-0151](../EXP-0151/README.md), [EXP-0152](../EXP-0152/README.md), [EXP-0153](../EXP-0153/README.md)). This build has not been seen on a
 console. Work from top to bottom; about
 45 minutes. A phone video with sound helps a lot.
 
 ## The disc
 
-Folder `build/EXP-0152/SFA2G-LIN-017/`: copy it to the card as it is, then compare with
+Folder `build/EXP-0153/SFA2G-DRA-033/`: copy it to the card as it is, then compare with
 `SHA256SUMS`. It holds arcade graphics and sound from your own files, so keep it private.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `… (Track 1).bin` | 519,060,528 | `1dd8350554ee5103d70ff1c106dac7dfc42344b9251b47b02a6fa52934c83924` |
+| `… (Track 1).bin` | 519,060,528 | `7789e4d6d7c9b6c2633cbce799ac66e846c975d73bb14e8f22899a82e89f37dc` |
 | `… (Track 2).bin` | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
 | `….cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
 
@@ -66,7 +66,7 @@ On **Chun-Li's** square press **Start three times**. The name turns to `LINN`.
 | B11b | Versus, no cartridge: the list | ends with `CAMMY`, no `LINN` | |
 | B12 | Versus: Linn and Chun-Li, both shoot at once, many times | each her own shots and voice, no fault | |
 | B13 | Versus: Linn and Dhalsim, shots against fire | no fault | |
-| B14 | Dramatic Battle: Ryu with Linn, two fights | `LINN` and `RYU` by the bar, no fault | |
+| B14 | **New:** Dramatic Battle: Ryu with Linn, **and** Linn with Alpha/Classic Cammy (also Classic Cammy P1 + Linn partner), two fights | `LINN` and `RYU` / `CAMMY` by the bar, no reset; Linn fills the super meter, and Classic Cammy + Linn shows the shared meter | |
 | B15 | Training, Survival: one fight each | she is there as in B2 | |
 | B16 | **New:** Akuma Mode, five fights or ten minutes, many shots on both sides | no reset | |
 | B17 | **New:** win a few fights | her own quote each time, four in all | |

@@ -93,8 +93,8 @@ PARTNER_SLOTS |= {"threw_first": EXTRA + 100}
 PARTNER_SLOTS |= {"think": EXTRA + 104, "lines": EXTRA + 108}
 PARTNER_SLOTS |= {"credit": EXTRA + 112, "beret": EXTRA + 116}
 PARTNER_SLOTS |= {"body_open": EXTRA + 120, "body_close": EXTRA + 124}
-PARTNER_SLOTS |= {"held_p2": EXTRA + 128}
-SHOTS = EXTRA + 132
+PARTNER_SLOTS |= {"held_p2": EXTRA + 128, "suit": EXTRA + 132}
+SHOTS = EXTRA + 136
 PARTNER_LISTS = {"shots": SHOTS, "rest": SHOTS + 4 * KINDS["shots"][0]}
 TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 # Classic Cammy's beret has parts of its own in the colours of bank 510 (EXP-0051),
@@ -102,6 +102,7 @@ TALK = PARTNER_LISTS["rest"] + 4 * KINDS["rest"][0]
 BERET, BERET_LITERAL, BERET_CELLS = 0x060498DC, 0x06011E98, 5921
 BERET_BANK, BERET_ROW = 0x510, 0x06053C0C + 2 * 0x510 + 16
 BERET_RED = (0x801F, 0x801A, 0x8015, 0x8010, 0x800A)  # as EXP-0047's
+SUIT_LITERAL, SUIT_CAVE = 0x06076560, 0x06049F6C
 PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x0601C430: (COPY, "objects"),
     0x0601C4D4: (COPY, "others"),
@@ -119,6 +120,7 @@ PARTNER_HOOKS = {  # literal: stock value and the routine in its place
     0x0600F43C: (0x06023D42, "lines"),
     0x060807B4: (0x0600BBA0, "credit"),
     BERET_LITERAL: (BERET, "beret"),
+    SUIT_LITERAL: (SUIT_CAVE, "suit"),
 }
 # While a super combo starts, the game dims the stage and only that fighter moves. It
 # asks this byte of its two slots. Trails replay a side's last 32 places and poses.
@@ -1423,8 +1425,9 @@ def credit(a: Code) -> None:
     a.get("b", FIGHTER, 14, 1)
     a.const(NO_SUPERS, 0)
     a.op(0x011C)  # mov.b @(r0,r1),r1
-    a.get("b", CLASSIC, 14, 2)  # classic Cammy has Cammy's number
-    a.or_(2, 1)
+    a.get("b", CLASSIC, 14, 0)  # classic Cammy (1) only; Linn (2) has supers
+    a.op(0xC901)  # and #1,r0
+    a.or_(0, 1)
     a.tst(1, 1)
     a.branch("bt", "may_fill")
     a.mov_imm(0, 5)
@@ -1467,6 +1470,26 @@ def beret(a: Code, linn: bool) -> None:
     a.op(0x2201)  # mov.w r0,@r2
     a.label("beret_done")
     a.rts()
+    a.nop()
+
+
+def suit(a: Code) -> None:
+    """Skip Cammy's P1/P2 six-colour paint for the partner (r14 == THIRD).
+
+    EXP-0086's ``SUIT_CAVE`` jumps into P1's fighter code at ``0x060BD678``, which
+    P1 overwrites whenever its file exceeds ``0x1AA78`` bytes (Linn, Rose, Zangief,
+    Gen, Evil Ryu, Shin Akuma). Partner Cammy is coloured by ``paint``. Keeps r1,
+    r2, r5, and r14.
+    """
+    a.label("suit")
+    a.const(THIRD, 0)
+    a.cmp_eq(0, 14)
+    a.branch("bf", "stock_suit")
+    a.rts()
+    a.nop()
+    a.label("stock_suit")
+    a.const(SUIT_CAVE, 0)
+    a.op(0x402B)  # jmp @r0
     a.nop()
 
 
@@ -1712,9 +1735,11 @@ def show_meter(a: Code, partner: int) -> None:
         a.mov_b_load(1, 0)
         a.const(NO_SUPERS, 1)
         a.op(0x001C)  # mov.b @(r0,r1),r0
+        a.mov(0, 2)
         a.const(classic, 1)
-        a.mov_b_load(1, 1)
-        a.or_(1, 0)
+        a.mov_b_load(1, 0)
+        a.op(0xC901)  # and #1,r0: classic Cammy (1) only, not Linn (2)
+        a.or_(2, 0)
         a.tst(0, 0)
         a.branch(mixed, "meter_as_it_was")
     for at, (_, new) in SHOW_METER.items():
@@ -2857,6 +2882,7 @@ def extra(
             "lines",
             "credit",
             "beret",
+            "suit",
             "body_open",
             "body_close",
             "name",
@@ -2893,6 +2919,7 @@ def extra(
         lines(a)
         credit(a)
         beret(a, linn)
+        suit(a)
         think(a)
         recolour(a)
         voices(a, partner, linn)
@@ -3051,7 +3078,7 @@ def extra(
             longs(a, 2)
             a.op(0x6041)  # mov.w @r4,r0
             a.op(0x2501)  # mov.w r0,@r5
-        a.const("suit", 4)
+        a.const("suit_colours", 4)
         a.const(contact.P1_ROW + 16, 5)
         a.mov_l_load(4, 0)
         a.mov_l_load(5, 1)
@@ -3112,7 +3139,7 @@ def extra(
     a.label("green")
     a.data(colours[HERS + 16 : HERS + 28])
     if partner is not None:
-        a.label("suit")
+        a.label("suit_colours")
         a.data(struct.pack(">5H", *SUIT))
         a.data(colours[HERS + 26 : HERS + 28])
         a.label("beret_red")

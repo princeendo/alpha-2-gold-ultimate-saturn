@@ -4947,3 +4947,16 @@ after Fight 1) and missed `0x060231C6` (`0.BIN` `0x06014B44` and `SELECT.Z` `0x0
 Fight 1). Added `choose_first_course()` and hooked both (guarding `0x060669F0` against Versus).
 Verified in Mednafen (`linn`, forced `row1` → Gen → Dhalsim → Birdie, `chunli`, `versus`, 0
 exceptions). Not seen on a console. [EXP-0152](research/experiments/EXP-0152/README.md)
+
+## EXP-0153 — Skip Cammy's P1 `SUIT_CAVE` for Dramatic Battle partner & mask `CLASSIC & 1` (DRA-033)
+
+On `SFA2G-LIN-017`, Dramatic Battle with Linn (P1) and Alpha Cammy (partner) reset to the Satiator
+menu as Match 1 loaded (SH-2 illegal instruction at `0x06036EB4` in Mednafen). `EXP-0086`'s
+`SUIT_CAVE` (`0x06076560` → `0x06049F6C`) jumped to `0x060BD678` (`PL1E0.Z + 0x1AA78`) for side-0
+partner Cammy, which any P1 file over `0x1AA78` bytes (Linn, Rose, Zangief, Gen, Evil Ryu, Shin
+Akuma) overwrites. Added `PARTNER_SLOTS["suit"]` to skip `SUIT_CAVE` when `r14 == THIRD`, and
+masked `CLASSIC & 1` in `credit()` and `show_meter()` so Linn (mark `2`) retains supers. Verified
+`linn-alpha`, `linn-classic`, `rose-alpha`, and `classic-linn` in Mednafen (0 exceptions, meters
+fill, `SHOW_METER` active). `--linn off` Track 1 updated to
+`3b152c812a38dc603a1064daf0258826da909e30fdec857972243719af1eaff0`. Not seen on a console.
+[EXP-0153](research/experiments/EXP-0153/README.md)

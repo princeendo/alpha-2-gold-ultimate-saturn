@@ -1057,17 +1057,38 @@ def test_only_a_fighter_with_supers_fills_the_meter(
 
 
 @pytest.mark.parametrize("slot", [mode.P1, mode.THIRD])
-@pytest.mark.parametrize(("classic", "gain"), [(0, 6), (1, 0)])
+@pytest.mark.parametrize(("classic", "gain"), [(0, 6), (1, 0), (2, 6)])
 def test_classic_cammy_does_not_fill_the_meter(
     slot: int, classic: int, gain: int
 ) -> None:
-    # She has Cammy's number, and a mark of her own.
+    # She has Cammy's number, and a mark of her own (1); Linn (2) keeps supers.
     memory = {slot + mode.FIGHTER: mode.CAMMY, slot + mode.CLASSIC: classic}
     memory |= {mode.NO_SUPERS + mode.CAMMY: 0, mode.PARTNERS_HIT: 0}
     cpu = Machine(mode.extra({}, bytes(480 * 31), KEN), mode.EXTRA, memory)
     cpu.r[14], cpu.r[5] = slot, 6
     assert cpu.run(mode.PARTNER_SLOTS["credit"]) == 0x0600BBA0
     assert cpu.r[5] == gain
+
+
+@pytest.mark.parametrize(
+    ("slot", "expected"),
+    [
+        (mode.THIRD, 0x06000000),  # partner Cammy skips P1's six-colour paint
+        (mode.P1, mode.SUIT_CAVE),
+        (mode.P2, mode.SUIT_CAVE),
+    ],
+)
+def test_partners_cammy_skips_p1_suit_cave(slot: int, expected: int) -> None:
+    cpu = Machine(mode.extra({}, bytes(480 * 31), KEN), mode.EXTRA, {})
+    cpu.pr = 0x06000000
+    cpu.r[1], cpu.r[2], cpu.r[5], cpu.r[14] = 0x0607CFB4, 0, 0x0609F2B2, slot
+    assert cpu.run(mode.PARTNER_SLOTS["suit"]) == expected
+    assert (cpu.r[1], cpu.r[2], cpu.r[5], cpu.r[14]) == (
+        0x0607CFB4,
+        0,
+        0x0609F2B2,
+        slot,
+    )
 
 
 @pytest.mark.parametrize(
@@ -1340,6 +1361,8 @@ def test_the_partners_cpu_is_as_able_as_the_opponents(cpu_plays: bool) -> None:
     [
         (0x1A, 0, 0x0C, 0, True),  # classic Ken with Dan
         (0x1E, 1, 0x0C, 0, True),  # classic Cammy with Dan
+        (0x1E, 1, 0x04, 2, True),  # classic Cammy with Linn (mark 2 has supers)
+        (0x04, 2, 0x1E, 1, False),  # Linn with classic Cammy (stock meter shown)
         (0x1A, 0, 0x1B, 0, False),  # two classics
         (0x1A, 0, 0x1E, 1, False),
         (0x00, 0, 0x1A, 0, False),  # the game itself shows it
@@ -1357,7 +1380,7 @@ def test_the_shared_meter_is_shown_for_the_partner(
         pick - 1: partner_classic,
         0xFFFFFE92: 0,
     }
-    for n in (0x1A, 0x1B, 0x0C, 0x1E, 0):
+    for n in (0x1A, 0x1B, 0x0C, 0x1E, 0, 0x04):
         memory[mode.NO_SUPERS + n] = n in (0x1A, 0x1B)
     stock = {at: (old, old) for at, (old, _) in mode.SHOW_METER.items()}
     cpu = Machine(mode.extra(stock, bytes(480 * 31), pick), mode.EXTRA, memory)
