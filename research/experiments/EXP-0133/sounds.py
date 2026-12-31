@@ -45,7 +45,7 @@ SAMPLES = {
     CRY: Clip(0x16, seconds=1.0, level=36),
     "kick": Clip(0xD5),
     "throw": Clip(0xC0),
-    "win": Clip(0x06),
+    "win": Clip(0x06),  # the arcade's announcer, with her name
     "leap": Clip(0xB7),
     "spin": Clip(0x52),
     "cyclone": Clip(0xD7),
@@ -73,7 +73,7 @@ SOUNDS = {
     0x6B: ("kick", 0, 0x7C),
     0x6C: ("throw", 0, 0x7C),
     0x6D: ("win", 0, 0x7B),
-    0x6E: ("win", 0, 0x7B),
+    0x6E: ("super", 0, 0x7C),  # a win, and her yell as she continues (EXP-0146)
     0x6F: ("win", 0, 0x7B),
     0x70: ("win", 1, 0x7B),
     0x71: ("win", 1, 0x7B),

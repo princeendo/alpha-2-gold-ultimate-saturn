@@ -40,6 +40,13 @@ COSTUMES = (
     "777788 555566 333344 222233 aaffff 55ccdd 337799 224455",  # black, cyan
     "99aabb 667788 445566 223344 ee7799 cc3366 992244 661133",  # Ken's guest
 )
+QUOTE_LIST = 0x3260  # of 24 pointers to four records
+QUOTES = (  # docs/linn_arcade_script.md
+    ("At ease.", "This fight's over."),
+    ("I've fought things with acid", "for blood. You're not so tough."),
+    ("Don't feel bad. My sword", "was made for bigger game."),
+    ("You'd make a good Marine.", "Too bad we don't exist yet."),
+)
 MOVES = ("EXP-0130.normals", "EXP-0131.specials")  # each has ``apply(kit, guns)``
 
 
@@ -82,7 +89,7 @@ class Art:
         rows = {ROW[p] for line in pixels for p, pen in line if pen != avsp.CLEAR}
         (row,) = rows
         ops, _, trail = ops.partition("+")
-        image = a2.convert(*a2.edit(x, y, a2.pens(pixels), ops))
+        image = a2.convert(x, y, a2.pens(pixels), ops, row == ROW[3])
         if trail:
             image = self.behind(image, trail)
         parts = a2.cells(*image)
@@ -101,7 +108,7 @@ class Art:
         dx, dy = map(int, place.split(","))
         x1, y1, pixels = avsp.draw(avsp.assembly(self.rom, int(frame, 16))[0], self.gfx)
         (row,) = {p for line in pixels for p, pen in line if pen != avsp.CLEAR}
-        x1, y1, back = a2.convert(*a2.edit(x1, y1, a2.pens(pixels), ops))
+        x1, y1, back = a2.convert(x1, y1, a2.pens(pixels), ops, False)
         x1, y1 = x1 + dx, y1 + dy
         table = avsp.palettes(self.rom)
         pens = [0] + [
@@ -243,6 +250,20 @@ def paint(o: overlay.Overlay, rows: bytes) -> None:
     o.pointers.add(8)
 
 
+def quote(o: overlay.Overlay) -> None:
+    """Her winning quotes in place of Chun-Li's"""
+    for number, lines in enumerate(QUOTES):
+        links = [
+            o.address(o.append(b" " * ((39 - len(s)) // 2) + s.encode() + b"\0"))
+            for s in lines
+        ]
+        at = o.long(QUOTE_LIST + 4 * number) - o.address(0)
+        # a line it does not have is one empty string
+        links += [o.long(at + 16)] * (3 - len(lines))
+        o.write(at, bytes([len(lines)]))
+        o.write(at + 8, struct.pack(">3I", *links), (0, 4, 8))
+
+
 def build(files: dict[str, bytes], arcade: Path) -> tuple[bytes, bytes, bytes, Art]:
     """(P1's file, P2's file, art file, the art)"""
     o = overlay.Overlay(files["PL040.Z"], files["PL041.Z"])
@@ -255,6 +276,7 @@ def build(files: dict[str, bytes], arcade: Path) -> tuple[bytes, bytes, bytes, A
     guns = kits.Armoury(kit)
     for name in MOVES:
         import_module(f"research.experiments.{name}").apply(kit, guns)
+    quote(o)
     kits.finish(kit, guns)
     frames.finish()
     one, two = (o.image(base) for base in overlay.BASES)

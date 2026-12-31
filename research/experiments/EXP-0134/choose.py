@@ -3,9 +3,12 @@
 She is Chun-Li (04) with the mark 2 at slot ``+0x11F``, as classic Cammy is Cammy (1E)
 with the mark 1 (EXP-0047). ``build`` takes the finished files and changes:
 
-- SELECT.Z: Start twice on Ken's square. The lists of fighters have her as ``CODE``.
-- 0.BIN: Start twice on Ken's row of the Versus list. Her entry there stays FF, the end
-  of the row, until Mode Select has seen a 4 MiB cartridge (``dramatic.resident``).
+- SELECT.Z: Start three times on Chun-Li's square (Ken's until EXP-0146).
+  The lists of fighters have her as ``CODE``.
+- 0.BIN: the same on Chun-Li's row of the Versus list. Her entry there stays FF, the
+  end of the row, until Mode Select has seen a 4 MiB cartridge (``dramatic.resident``).
+- SELECT.Z again: what the score ranking copies from a slot as the costume also says if
+  she is Linn (EXP-0146).
 - PLAYER.Z: a round's setup kept the mark for Cammy only.
 """
 
@@ -16,7 +19,7 @@ from importlib import import_module
 
 Code = import_module("research.experiments.EXP-0130.kit").Code
 
-CAMMY, CHUN_LI, KEN = 0x1E, 4, 1
+CAMMY, CHUN_LI = 0x1E, 4
 FIGHTER, MARK, LINN, CLASSIC = 0xA2, 0x11F, 2, 1
 CODE = LINN << 5 | CHUN_LI  # in a list: the mark and the fighter
 CARTRIDGE, FOUR_MIB = 0x24FFFFFF, 0x5C
@@ -29,28 +32,32 @@ PROGRAM, SELECT, PLAYER = "0.BIN", "SELECT.Z", "PLAYER.Z"
 BASES = {PROGRAM: 0x06008000, SELECT: 0x06066000, PLAYER: 0x06075C00}
 
 # SELECT.Z
-# Ken's square after two presses, in the lists with Cammy and without (Survival, Akuma)
-SQUARES = 0x06082978 + 20 * 2 + 4, 0x06082900 + 20 * 2 + 4
+# Chun-Li's square after three presses, which gave her again, in the lists with Cammy
+# and without (Survival, Akuma). The next press starts over, as after classic Cammy
+# (EXP-0106).
+PRESSES = 3
+SQUARES = 0x06082978 + 20 * PRESSES + 2, 0x06082900 + 20 * PRESSES + 2
 CHOOSER = 0x06068FF0
 CURRENT = 0x06053974  # which slot is choosing
 SELECT_END = 0x0608F2C0  # EXP-0056
 CLASSIC_SQUARE = 0x9E  # EXP-0047's code for classic Cammy
-# The two routines that draw a cursor look its place and its shape up by fighter. They
-# read the fighter three times; now once, and Linn is on Ken's square.
-CURSORS, SHAPE = (0x06068CFA, 0x0606B4BA), 0x38
-CURSOR = """
-    60e2 9100 001c 600c 4000 4000 6213 004d 81d8 60e2 002c 600c 4000 4000 304c 8501 81da
-"""
-CURSOR_NOW = """
-    63e2 9000 023c 707d 003c 8802 8b00 e201 622c 6023 4008 340c 6041 81d8 8541 81da 0009
-"""
 # Puts a new cursor on its fighter's square: r4 the cursor, r5 the fighter. It has the
 # column, the row and the presses of Start at 96, 97 and 100.
 PLACE, PLACES = 0x06068E8C, 0x06082870
 PLACE_WAS = "d323 e060 655c 4500 353c 6254 0424 e061 6150 e200 0414 e064 000b 0424"
+# As a side is done choosing, the game keeps its fighter and its costume at 0x110 and
+# 0x111. The ranking's row takes both, and uses four bits of the costume. HERS is one
+# more.
+KEPT, KEPT_END = 0x06067618, 0x06067692
+KEPT_WAS = "D62B6463904E054CD32A6130"
+LAST_TIME, COMPUTER, COSTUME = 0x0604F3A0, 0xC5, 0xCC
+HERS = LINN << 4
 # 0.BIN
 VERSUS, OTHER_VERSUS = 0x06047B44, 0x06047B90  # four entries for each row
-KEN_ENTRY, OTHER_KEN_ENTRY = VERSUS + 4 * KEN + 2, OTHER_VERSUS + 4 * KEN + 1
+ENTRY, OTHER_ENTRY = VERSUS + 4 * CHUN_LI + 3, OTHER_VERSUS + 4 * CHUN_LI + 2
+# The list counts presses to 2, so the fourth entry of a row was never read. All others
+# there are FF, which goes back to the first.
+COUNT, COUNT_WAS, COUNT_IS = 0x06015522, "E203", "E204"  # mov #n,r2
 CAMMY_ENTRIES = VERSUS + 4 * 18 + 1, OTHER_VERSUS + 4 * 18 + 1
 OLD_CLASSIC = 0x5E
 CAVE, CAVE_SIZE, RESUME = 0x0600B9A4, 32, 0x060155DC
@@ -77,9 +84,8 @@ def chooser(at: int) -> bytes:
     a.mov_b_load(3, 0)
     a.op(0x8800 | FOUR_MIB)
     a.branch("bf/s", "chosen")
-    a.mov_imm(KEN, 0)
-    a.mov_imm(LINN, 2)
     a.mov_imm(CHUN_LI, 0)
+    a.mov_imm(LINN, 2)
     a.label("chosen")
     a.const(MARK, 3)
     a.add(3, 1)
@@ -120,7 +126,7 @@ def chooser(at: int) -> bytes:
 
 
 def place(at: int) -> bytes:
-    """As the game's, but Linn is on Ken's square, after two presses."""
+    """As the game's, but Linn is there after three presses."""
     a = Code(at)
     a.extu_b(5, 5)
     a.mov_imm(0, 7)
@@ -133,8 +139,7 @@ def place(at: int) -> bytes:
     a.op(0x001C)  # mov.b @(r0,r1),r0
     a.op(0x8800 | LINN)
     a.branch("bf", "placed")
-    a.mov_imm(KEN, 5)
-    a.mov_imm(2, 7)
+    a.mov_imm(PRESSES, 7)
     a.label("placed")
     a.const(PLACES, 3)
     a.shll(5)
@@ -146,6 +151,52 @@ def place(at: int) -> bytes:
     a.mov_imm(100, 0)
     a.rts()
     a.op(0x0474)  # mov.b r7,@(r0,r4)
+    return bytes(a.finish())
+
+
+def kept() -> bytes:
+    """As the game's, for both sides in one loop, but the costume has the mark too."""
+    a = Code(KEPT)
+    a.const(P1, 6)
+    a.mov_imm(2, 7)
+    a.label("side")
+    a.get("b", FIGHTER, 6, 5)
+    a.const(LAST_TIME, 3)
+    a.mov_b_load(3, 1)
+    a.tst(1, 1)
+    a.branch("bt", "same")
+    a.get("b", 0x110, 6, 2)
+    a.cmp_eq(5, 2)
+    a.branch("bt/s", "same")
+    a.mov_imm(1, 1)
+    a.const(0xE7, 0)
+    a.op(0x0614)  # mov.b r1,@(r0,r6)
+    a.label("same")
+    a.get("b", COMPUTER, 6, 1)
+    a.tst(1, 1)
+    a.branch("bf", "next")
+    a.const(0x110, 0)
+    a.op(0x0654)  # mov.b r5,@(r0,r6)
+    a.add_imm(0xD0 - 0x110, 0)
+    a.op(0x036C)  # mov.b @(r0,r6),r3
+    a.add_imm(0x112 - 0xD0, 0)
+    a.op(0x0634)
+    a.add_imm(COSTUME - 0x112, 0)
+    a.op(0x026C)  # mov.b @(r0,r6),r2
+    a.add_imm(MARK - COSTUME, 0)
+    a.op(0x016C)  # mov.b @(r0,r6),r1
+    a.op(0x4108)  # shll2 r1 twice
+    a.op(0x4108)
+    a.op(0x221B)  # or r1,r2
+    a.add_imm(0x111 - MARK, 0)
+    a.op(0x0624)
+    a.label("next")
+    a.const(P2 - P1, 0)
+    a.dt(7)
+    a.branch("bf/s", "side")
+    a.add(0, 6)
+    a.rts()
+    a.nop()
     return bytes(a.finish())
 
 
@@ -196,14 +247,17 @@ def keep() -> tuple[bytes, bytes]:
     return bytes(a.assemble()), bytes(b.assemble())
 
 
-def cursor(old: bytes) -> bytes:
-    """``old`` keeps the distance to its constant, slot +0xA2, in its fourth byte."""
-    stock = bytearray.fromhex(CURSOR)
-    new = bytearray.fromhex(CURSOR_NOW)
-    stock[3] = new[3] = old[3]
-    if old != stock:
-        raise ValueError("unexpected cursor code")
-    return bytes(new)
+# Two tables have a row, and one a column, for each of 32 kinds of shot: what two shots
+# do to each other, and what the computer does about one. Linn's kinds (EXP-0130) are 32
+# more than Chun-Li's, and past the tables; a clash with some shots reset the console
+# (EXP-0146). Each place now takes the low five bits.
+# extu.b r0,r5; exts.w r5,r5  ->  and #31,r0; mov r0,r5
+SHOT_SEEN = (0x060830EC, 0x06083138), "650C655F", "C91F6503"
+SHOTS_MEET = (
+    (0x060862F2,),
+    "640C 8422 4408 4408 4400 600C 340C D00A 644F",
+    "C91F 6403 8422 4408 4408 4400 C91F 340C D00A",
+)
 
 
 def build(files: dict[str, bytes]) -> dict[str, bytes]:
@@ -232,23 +286,25 @@ def build(files: dict[str, bytes]) -> dict[str, bytes]:
         jump_to(PLACE, placing).ljust(28, b"\0"),
     )
     for square in SQUARES:
-        put(SELECT, square, bytes([KEN]), bytes([CODE]))
+        put(SELECT, square, bytes([CHUN_LI]), bytes([CODE]))
     # EXP-0047's chooser begins with extu.b r6,r0 and mov.b @(r0,r5),r0.
     put(SELECT, CHOOSER, bytes.fromhex("606C005C"), jump_to(CHOOSER, end))
 
-    for at in CURSORS:
-        start = at - BASES[SELECT]
-        old = bytes(select[start : start + len(bytes.fromhex(CURSOR))])
-        put(SELECT, at, old, cursor(old))
-        # mov.w @(...),r0 and mov.b @(r0,r4),r4 become nop and mov r2,r4
-        put(SELECT, at + SHAPE, b"\x90", b"\0\x09")
-        put(SELECT, at + SHAPE + 2, b"\x04\x4c", b"\x64\x23")
+    code = kept()
+    if KEPT + len(code) > KEPT_END:
+        raise ValueError(f"what a side keeps takes {len(code)} bytes")
+    put(SELECT, KEPT, bytes.fromhex(KEPT_WAS), code)
 
     code = versus()
     assert len(code) == CAVE_SIZE, len(code)
     put(PROGRAM, CAVE, bytes.fromhex("400001ECE25E"), code)
     for entry in CAMMY_ENTRIES:
         put(PROGRAM, entry, bytes([OLD_CLASSIC]), bytes([CLASSIC << 5 | CAMMY]))
+
+    for places, old, new in (SHOT_SEEN, SHOTS_MEET):
+        for at in places:
+            put(PLAYER, at, bytes.fromhex(old), bytes.fromhex(new))
+    put(PROGRAM, COUNT, bytes.fromhex(COUNT_WAS), bytes.fromhex(COUNT_IS))
 
     here, room = keep()
     put(PLAYER, KEEP, bytes.fromhex("27690E74"), here)

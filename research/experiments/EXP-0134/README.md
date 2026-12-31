@@ -4,6 +4,10 @@ Task: LIN-008
 Status: DONE
 Confidence: CONFIRMED in Mednafen; not run on a console
 
+> **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: she is on
+> Chun-Li's square, after **three** presses, and Ken's square is Ken's alone. Her shot kinds `22`
+> and `23` below went past two tables of 32 rows and could reset the console.
+
 ## Question
 
 Can Linn be picked with buttons in every mode with 4 MiB, be refused with less, and leave

@@ -52,3 +52,10 @@ def test_a_colour_comes_from_the_nearest_names() -> None:
     seen = [[Counter[int]() for _ in range(48)] for _ in range(8)]
     seen[3][10][7] = 2
     assert m.colour(seen, 3, 10) == 7
+
+
+def test_the_rankings_face_fits_its_row_and_shape() -> None:
+    row, cells = m.rank_face()
+    assert (len(row), len(cells)) == (32, 4 * 128)
+    assert all(int.from_bytes(row[i : i + 2], "big") >> 15 for i in range(0, 32, 2))
+    assert cells[0] >> 4 == 0 and cells[-1] & 15 == 0  # the two cut corners

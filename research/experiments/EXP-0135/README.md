@@ -4,6 +4,10 @@ Task: LIN-009
 Status: DONE
 Confidence: CONFIRMED in Mednafen; not run on a console
 
+> **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: she has
+> winning quotes, the tune of Ken's ending, and her own place in the ranking. Her square is
+> Chun-Li's.
+
 ## Question
 
 Can every screen show Linn, and can she have her own Arcade course, talks and ending, when

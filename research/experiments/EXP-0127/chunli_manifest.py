@@ -41,8 +41,8 @@ TABLES = (
 )  # fmt: skip
 
 FRAMES = """
-# stand (breathing is a bend of the knees), crouch
-EB44=16F0F4 EB50=16F0F4/s1 EB70=16F0F4/s2 EB84=16F228 EB9C=16F21A EBB0=16F240
+# stand (breathing: ``option_a2.breathe``), crouch
+EB44=16F0F4 EB50=16F0F4/b1 EB70=16F0F4/b2 EB84=16F228 EB9C=16F21A EBB0=16F240
 # walk forward and back; SEQUENCES has the order
 EBC4=16F102 EBD0=16F110 EBE0=16F128 EBF0=16F136 EC00=16F14E EC10=16F166 EC20=16F184
 EC34=16F19C EC44=16F1B4 EC58=16F1CC EC74=16F1E4 EC88=16F1FC EC9C=16F102 ECB8=16F110
@@ -185,7 +185,7 @@ def animations(z: bytes, starts: set[int]) -> dict[int, tuple[list[str], list[in
 
 def art(rom: bytes, gfx: bytes, frame: int, ops: str) -> tuple[int, int, list]:
     x, y, pixels = avsp.draw(avsp.assembly(rom, frame)[0], gfx)
-    return a2.convert(*a2.edit(x, y, a2.pens(pixels), ops))
+    return a2.convert(x, y, a2.pens(pixels), ops)
 
 
 def main() -> None:

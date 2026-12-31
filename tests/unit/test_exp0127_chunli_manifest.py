@@ -65,3 +65,22 @@ def test_animations_follow_the_pointer_tables(monkeypatch: pytest.MonkeyPatch) -
     }
     with pytest.raises(ValueError):
         m.animations(bytes(z), {0x40})
+
+
+def test_a_thin_edge_adds_no_pixel_and_leaves_white() -> None:
+    out = a2.thin([[5, 5, 5], [5, 5, 5], [2, 5, 9]])
+    assert out == [[0] * 5, [0, 7, 7, 7, 0], [0, 7, 5, 7, 0], [0, 2, 7, 11, 0], [0] * 5]
+
+
+def test_her_breath_takes_out_rows_that_show_twice() -> None:
+    top = -90
+    rows = [[y // 9, 5] for y in range(-top)]
+    for at in (a2.BELLY, a2.HIP):
+        rows[at - top] = rows[at - top - 1][:]
+    for phase in (1, 2):
+        _, y0, out = a2.breathe(0, top, rows, phase)
+        assert (y0, y0 + len(out)) == (top + phase, 0)  # the feet stay
+        assert out[-5:] == rows[-5:]
+    rows[a2.BELLY - top] = [1, 1]
+    with pytest.raises(ValueError):
+        a2.breathe(0, top, rows, 1)

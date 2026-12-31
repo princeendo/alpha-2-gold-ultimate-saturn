@@ -4,6 +4,9 @@ Task: LIN-003
 Status: DONE
 Confidence: CONFIRMED in Mednafen; not run on a Saturn
 
+> **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: the
+> hook on the voices stays for one more load, which gives her own yell at a continue.
+
 ## Question
 
 With a 4 MiB cartridge, can Linn's art and an edited fighter file replace a marked Chun-Li on

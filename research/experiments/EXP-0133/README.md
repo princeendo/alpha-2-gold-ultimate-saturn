@@ -4,6 +4,10 @@ Task: LIN-007
 Status: DONE
 Confidence: CONFIRMED in Mednafen, Versus; not heard on a console
 
+> **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: sound
+> `6E` is clip `AD`. Clip `06`, which her other wins play, is the arcade's announcer calling her
+> name, not her voice.
+
 ## Question
 
 Can Linn have the arcade's voices and weapon sounds, and a theme from its music, at the

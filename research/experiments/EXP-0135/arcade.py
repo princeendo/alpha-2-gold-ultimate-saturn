@@ -1,9 +1,9 @@
 """Play Arcade with Linn from Mode Select to the title: arcade.py RUN PAD [KEY]
 
-RUN is a run of EXP-0093's start.sh with the state ``menu``. The pad picks Ken's square
-after two presses of Start, or with ``SQUARE=04+0`` another one, and wins every fight as
-EXP-0093's ``win`` does. Saves a state before each fight and pictures of the talks and
-of all that follows the last fight, and counts the console's exceptions.
+RUN is a run of EXP-0093's start.sh with the state ``menu``. The pad picks Chun-Li's
+square after three presses of Start, or with ``SQUARE=04+0`` another one, and wins every
+fight as EXP-0093's ``win`` does. Saves a state before each fight and pictures of the
+talks and of all that follows the last fight, and counts the console's exceptions.
 """
 
 import os
@@ -20,7 +20,7 @@ STAGE, SCENE = play.G + 0x54, play.G + 0x8B
 
 def choose(p: play.Play, two: bool, key: str) -> None:
     pad, slot = ("2", play.P2) if two else ("", play.P1)
-    square, _, starts = os.environ.get("SQUARE", "01+2").partition("+")
+    square, _, starts = os.environ.get("SQUARE", "04+3").partition("+")
     p.load(p.run / "menu.mc0")
     if two:  # Arcade is the first row that a new Mode Select stands on
         p.press("2a", 60)

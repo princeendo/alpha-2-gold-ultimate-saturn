@@ -4,6 +4,9 @@ Task: LIN-005
 Status: DONE
 Confidence: CONFIRMED in Mednafen; not run on a Saturn
 
+> **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: all
+> her shots are slower and weaker, and the *Pulse Pistol* fires two at most.
+
 ## Question
 
 Can five specials and three supers run from added code in the fighter's file, on both sides

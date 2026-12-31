@@ -4861,3 +4861,13 @@ is the same. The options of 0.7.9 now give Track 1 `36a838da…7a1b`, so 0.1.0, 
 ## 2026-12-30 · Dramatic variants (planning only)
 
 [Plan](docs/superpowers/plans/2026-12-30-dramatic-variants.md) adds DRA-033 and DRA-034 to the backlog. DRA-035 remains optional. No experiment or image change.
+
+## EXP-0146 — Linn after Colin's first play on a Saturn (LIN-011)
+
+Physical result, disc `4ead0ebd…ab96`, Saturn with a Satiator: Arcade as Linn plays up to Shin
+Akuma; Akuma Mode reset the console. The reset was a shot kind past two tables of 32 rows, not
+the art or the memory. Rejected on the way: that the top bits of a hit record's bytes 8 and 26
+alone decide what a block costs (byte 20 does), and that clip `9B` or a line of *MvC*'s select
+screen is her comeback cry (it is *AvP*'s `AD`). An odd address in `LINS.Z` reset all new builds
+before `b7` after a win; only a full Arcade run showed it. The new build has not been on a
+console. [EXP-0146](research/experiments/EXP-0146/README.md)

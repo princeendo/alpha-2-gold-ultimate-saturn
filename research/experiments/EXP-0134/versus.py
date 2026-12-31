@@ -3,7 +3,7 @@
 usage: versus.py RUN NAME P1 P2 [BUTTON1 [BUTTON2]]
 
 RUN's Mode Select is menu.mc0. P1 and P2 are ROW+STARTS: the row from the top, from 0,
-and presses of Start. Linn is 1+2 and Chun-Li 4+0. A button is what each side picks
+and presses of Start. Linn is 4+3 and Chun-Li 4+0. A button is what each side picks
 with, and so the costume. Saves the fight as NAME.
 """
 

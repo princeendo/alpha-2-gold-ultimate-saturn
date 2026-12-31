@@ -2,22 +2,23 @@
 
 For Colin, with a Saturn, a Satiator or other way to start a copy, a **4 MiB** cartridge, a
 1 MiB one if there is one, and two pads. Every expected result was seen in Mednafen 1.32.1
-([README](README.md)). None of it has been seen on a console. Work from top to bottom; about
+([README](README.md), [EXP-0146](../EXP-0146/README.md)). This build has not been seen on a
+console. Work from top to bottom; about
 45 minutes. A phone video with sound helps a lot.
 
 ## The disc
 
-Folder `build/EXP-0136/SFA2G-LIN-010-R2/`: copy it to the card as it is, then compare with
+Folder `build/EXP-0146/SFA2G-LIN-011/`: copy it to the card as it is, then compare with
 `SHA256SUMS`. It holds arcade graphics and sound from your own files, so keep it private.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `… (Track 1).bin` | 511,738,752 | `4ead0ebdfa23a90f931fcaa3a9c5f9517ebccde90623162656e7abc2b8dbab96` |
+| `… (Track 1).bin` | 511,701,120 | `0d18e5a7c404b6dda423cd09187942eaf404d312364699cffb95d37bd66698e1` |
 | `… (Track 2).bin` | 8,662,416 | `77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2` |
 | `….cue` | 250 | `a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345` |
 
-The first folder, `SFA2G-LIN-010`, has the same game but Gen's arcade theme with left and right
-exchanged. If you have tested that one already, its results count; say which it was.
+It replaces `SFA2G-LIN-010` and `SFA2G-LIN-010-R2`, which can reset in Akuma Mode. Rows you
+have done on those need no second run, except the ones marked **new**.
 
 | Setup | |
 |---|---|
@@ -28,7 +29,7 @@ exchanged. If you have tested that one already, its results count; say which it 
 
 ## Choosing her
 
-On Ken's square press **Start twice**. The name turns to `LINN`.
+On **Chun-Li's** square press **Start three times**. The name turns to `LINN`.
 
 ## Her moves (facing right)
 
@@ -43,7 +44,7 @@ On Ken's square press **Start twice**. The name turns to `LINN`.
 
 | # | Do | Expect | Result |
 |---|---|---|---|
-| A1 | No cartridge: Arcade, Ken, Start twice | Ken's two versions only, no Linn | |
+| A1 | No cartridge: Arcade, Chun-Li, Start three times | Chun-Li's own versions only, no Linn | |
 | A2 | Win one fight as Chun-Li | as always | |
 | A3 | 1 MiB, if there is one: as A1 | as A1 | |
 
@@ -53,23 +54,26 @@ On Ken's square press **Start twice**. The name turns to `LINN`.
 |---|---|---|---|
 | B1 | Arcade: choose Linn | portrait, small figure and `LINN`, no broken tiles; about as fast as for others | |
 | B2 | First fight | VS picture, face and `LINN` by the bar; no flicker or wrong tiles as she moves | |
-| B3 | Each move above, all three strengths | right pictures and sounds, her own voice | |
+| B3 | Each move above, all three strengths | right pictures and sounds, her own voice. **New:** *Pulse Pistol* fires 1, 2, 2; all shots weaker and slower; forward + HP costs nothing when blocked | |
 | B4 | A super against a jumping opponent | no slowdown beyond Chun-Li's supers, nothing missing | |
 | B5 | Her stage, two minutes | her music from both sides, and it goes round without a gap | |
-| B6 | Lose, then continue | dim figure in her colours; the roster opens on her | |
+| B6 | Lose, then continue | dim figure in her colours; the roster opens on her. **New:** her own cry as you press Start | |
 | B7 | Fight 7 | Charlie, after a talk of five lines | |
 | B8 | Fight 8 | Bison, after a talk (or Shin Akuma first, if you earn him) | |
-| B9 | Win | four pictures, twelve messages, two flashes in the second picture, credits, ranking, title | |
+| B9 | Win | four pictures, twelve messages, two flashes in the second picture, credits, ranking, title. **New:** a bright tune (Ken's), and Linn in the ranking | |
 | B10 | Arcade again on pad 2 alone, first fight | the same on the right side | |
-| B11 | Versus: Linn and Linn (Start twice on `KEN` in the list), all moves | two colours, right names, no fault | |
+| B11 | Versus: Linn and Linn (Start three times on `CHUN-LI` in the list), all moves | two colours, right names, no fault | |
 | B12 | Versus: Linn and Chun-Li, both shoot at once, many times | each her own shots and voice, no fault | |
 | B13 | Versus: Linn and Dhalsim, shots against fire | no fault | |
 | B14 | Dramatic Battle: Ryu with Linn, two fights | `LINN` and `RYU` by the bar, no fault | |
 | B15 | Training, Survival: one fight each | she is there as in B2 | |
-| B16 | Gallery from the option or menu as before, then Arcade as Classic Cammy | as in 0.7.9 | |
+| B16 | **New:** Akuma Mode, five fights or ten minutes, many shots on both sides | no reset | |
+| B17 | **New:** win a few fights | her own quote each time, four in all | |
+| B18 | **New:** watch her stand still | a thin dark edge; chest and hips breathe, feet still | |
+| B19 | Gallery from the option or menu as before, then Arcade as Classic Cammy | as in 0.7.9 | |
 
 If it stops, resets or shows garbage: which case, what was on the screen, what you pressed,
 and whether it happens again. Please don't go on without a power cycle.
 
-Known, no need to report: her winning quotes are Chun-Li's; the ranking shows
-Chun-Li in her place.
+Known, no need to report: after the console was switched off, a saved ranking shows Chun-Li
+until a select screen has loaded.

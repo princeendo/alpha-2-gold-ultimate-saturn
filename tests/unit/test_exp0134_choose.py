@@ -26,8 +26,8 @@ AT, TABLE, STACK, BACK = 0x0608BAEC, 0x06082900, 0x06001000, 0x06000000
     "code, cartridge, fighter, mark",
     (
         (m.CODE, m.FOUR_MIB, m.CHUN_LI, m.LINN),
-        (m.CODE, 0x5A, m.KEN, 0),  # 1 MiB
-        (m.CODE, 0xFF, m.KEN, 0),  # none
+        (m.CODE, 0x5A, m.CHUN_LI, 0),  # 1 MiB
+        (m.CODE, 0xFF, m.CHUN_LI, 0),  # none
         (m.CHUN_LI, m.FOUR_MIB, m.CHUN_LI, 0),
         (m.CLASSIC_SQUARE, 0xFF, m.CAMMY, m.CLASSIC),
         (m.CAMMY, 0xFF, m.CAMMY, 0),
@@ -84,38 +84,53 @@ def test_a_round_keeps_only_a_fighters_own_mark(
     assert cpu.stores == {m.P1 + m.MARK: kept}
 
 
-def test_linns_cursor_is_on_kens_square() -> None:
-    old = bytearray.fromhex(m.CURSOR)
-    old[3] = 0x10  # its constant, slot +0xA2: 0x20 bytes on
-    new = m.cursor(bytes(old))
-    base = 0x06068CF8
-    code = (b"\0\x09" + new).ljust(0x28, b"\0") + m.FIGHTER.to_bytes(2, "big")
-    for fighter, mark, square in ((4, 2, 1), (4, 0, 4), (0x1E, 1, 0x1E)):
-        memory = {m.P1 + m.FIGHTER: fighter, m.P1 + m.MARK: mark}
-        poke(memory, m.CURRENT, m.P1)
-        for n in range(32):
-            poke(memory, TABLE + 4 * n, n << 16 | 100 + n)
-        cpu = Cpu(code, base, memory)
-        cpu.r[4], cpu.r[13], cpu.r[14] = TABLE, 0x06040000, m.CURRENT
-        cpu.run(base, (base + 2 + len(new),))
-        assert cpu.stores == {0x06040010: square, 0x06040014: 100 + square}
-        assert cpu.r[2] == square  # for its shape
-    with pytest.raises(ValueError):
-        m.cursor(new)
-
-
 @pytest.mark.parametrize("fighter, mark", ((4, 2), (4, 0), (1, 0), (0x0A, 1)))
-def test_a_new_cursor_is_on_her_square_only_with_her_mark(
+def test_a_new_cursor_has_her_presses_only_with_her_mark(
     fighter: int, mark: int
 ) -> None:
     linn = (fighter, mark) == (m.CHUN_LI, m.LINN)
-    square, cursor = m.KEN if linn else fighter, 0x06070000
+    square, cursor = fighter, 0x06070000
     memory = {m.P1 + m.MARK: mark, m.PLACES + 2 * square: 3}
     memory[m.PLACES + 2 * square + 1] = 1
     poke(memory, m.CURRENT, m.P1)
     cpu = Cpu(m.place(AT), AT, memory)
     cpu.r[4], cpu.r[5], cpu.pr = cursor, fighter, BACK
     assert cpu.run(AT) == BACK
-    presses = 2 if linn else 0
+    presses = m.PRESSES if linn else 0
     assert cpu.stores == {cursor + 96: 3, cursor + 97: 1, cursor + 100: presses}
     assert len(m.jump_to(m.PLACE, AT)) <= len(bytes.fromhex(m.PLACE_WAS))
+
+
+@pytest.mark.parametrize("hers, other", ((0x24, 0x1A), (0x1A, 0x24), (0x35, 0x24)))
+def test_two_shots_meet_as_the_stock_kinds_do(hers: int, other: int) -> None:
+    (at,), _, new = m.SHOTS_MEET
+    code = bytes.fromhex(new) + bytes.fromhex("000B0009")  # then return
+    objects = 0x06051000, 0x06052000
+    memory = {objects[0] + 2: hers, objects[1] + 2: other}
+    literal = (at + 16 & ~3) + 4 + 4 * 10
+    code = code.ljust(literal - at, b"\0") + (0x06098A40).to_bytes(4, "big")
+    cpu = Cpu(code, at, memory)
+    cpu.r[0], cpu.r[2], cpu.pr = hers, objects[1], BACK
+    assert cpu.run(at) == BACK
+    assert cpu.r[0] == 0x06098A40
+    assert cpu.r[4] == 32 * (hers & 31) + (other & 31)
+
+
+@pytest.mark.parametrize("last, changed", ((0, 0), (4, 0), (1, 1)))
+@pytest.mark.parametrize("mark, kept", ((0, 5), (m.LINN, m.HERS | 5)))
+def test_a_side_keeps_its_costume_with_her_mark(
+    last: int, changed: int, mark: int, kept: int
+) -> None:
+    field = {m.FIGHTER: 4, m.COSTUME: 5, m.MARK: mark, 0xD0: 7, 0x110: last}
+    field[m.COMPUTER] = 0
+    memory = {m.P1 + at: value for at, value in field.items()}
+    memory |= {m.LAST_TIME: int(last > 0)}
+    memory |= {m.P2 + m.COMPUTER: 1, m.P2 + m.FIGHTER: 1, m.P2 + 0x110: 1}
+    cpu = Cpu(m.kept(), m.KEPT, memory)
+    cpu.pr = BACK
+    assert cpu.run(m.KEPT) == BACK
+    want = {m.P1 + 0x110: 4, m.P1 + 0x112: 7, m.P1 + 0x111: kept}
+    if changed:
+        want[m.P1 + 0xE7] = 1
+    assert cpu.stores == want  # and nothing for the computer's side
+    assert kept & 15 == 5  # the ranking's colours

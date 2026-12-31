@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "EXP-0093"))
 import play
 
-LINN = "01+2"
+LINN = "04+3"
 
 
 def main() -> None:

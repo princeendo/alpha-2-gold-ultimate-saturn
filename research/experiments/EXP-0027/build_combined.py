@@ -955,7 +955,7 @@ def main() -> None:
             extras["gallery"] = True
         if args.linn == "on":
             hers = import_module("research.experiments.EXP-0134.choose")
-            both = hers.KEN_ENTRY, hers.OTHER_KEN_ENTRY
+            both = hers.ENTRY, hers.OTHER_ENTRY
             extras["versus"] = (hers.CODE, *both)
         partner = mode.resident(**extras)[1]["pick"] + 1 if course else 0
         for name, data in mode.build(files | merged | grown, **extras).items():

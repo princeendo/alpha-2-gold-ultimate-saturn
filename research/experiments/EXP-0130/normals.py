@@ -94,10 +94,10 @@ def trails(guns: Any) -> dict[str, int]:
 
 
 def quick_draw(kit: Any, guns: Any, flash: int) -> int:
-    """Forward with HP; its bolt crosses the screen in half a second."""
-    box = guns.box(guns.hits[3], (16, 0, 23, 14))
+    """Forward with HP: a weak bolt that, as a punch, costs nothing when blocked."""
+    box = guns.box(guns.hits[3], (16, 0, 23, 14), damage=2, special=False)
     bolt = guns.animation([(1, p, box) for p in BOLT], 1)
-    shot = guns.add(Shot(bolt, 88, 63, 14, sound=PISTOL))
+    shot = guns.add(Shot(bolt, 88, 63, 6, sound=PISTOL))
     return int(
         kit.animation(
             [

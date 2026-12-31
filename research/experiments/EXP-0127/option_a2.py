@@ -1,6 +1,7 @@
-"""Option A2 art: 1.125x nearest neighbour, one pixel of outline, 16x16 cells.
+"""Option A2 art: 1.125x nearest neighbour, an edge, 16x16 cells.
 
-Pixels here are Saturn pens: 0 is clear, 1 is the outline (LIN-001, EXP-0127).
+Pixels here are Saturn pens: 0 is clear, 1 is the outline (LIN-001, EXP-0127). Her body
+has a thin edge, her own outer pixels made dark; effects have one more pixel (EXP-0146).
 """
 
 from __future__ import annotations
@@ -10,6 +11,11 @@ from collections.abc import Sequence
 
 Grid = list[list[int]]
 OUTLINE = 1
+# The dark shade of each of her body's pens: skin and hair, cloth, armour. White stays,
+# or the sword would lose its shine.
+DARK = (0, 1, 2, 6, 6, 7, 7, 7, 11, 11, 11, 7, 15, 15, 15, 15)
+HAIR = (6, 7)
+BELLY, HIP, TAIL = -61, -43, 16  # rows above her feet that show twice; where hair hangs
 
 
 def scale(rows: Grid) -> Grid:
@@ -36,6 +42,36 @@ def outline(rows: Grid) -> Grid:
             if around:
                 out[y][x] = OUTLINE
     return out
+
+
+def thin(rows: Grid) -> Grid:
+    """``rows`` with a clear border, and each pixel beside a clear one in its dark
+    shade"""
+    wide = len(rows[0]) + 2
+    src = [[0] * wide, *([0, *r, 0] for r in rows), [0] * wide]
+    out = [r[:] for r in src]
+    for y, row in enumerate(src):
+        for x, pen in enumerate(row):
+            if pen and not (
+                src[y - 1][x] and src[y + 1][x] and row[x - 1] and row[x + 1]
+            ):
+                out[y][x] = DARK[pen]
+    return out
+
+
+def breathe(x0: int, y0: int, rows: Grid, phase: int) -> tuple[int, int, Grid]:
+    """Her stance, scaled, as she breathes out: 1 the chest sinks and the hair is late,
+    2 the hips sink too. The rows that go are ones the scaling shows twice."""
+    gone = (BELLY, HIP)[:phase]
+    if any(rows[at - y0] != rows[at - y0 - 1] for at in gone):
+        raise ValueError("not a row that shows twice")
+    out = [r[:] for y, r in enumerate(rows, y0) if y not in gone]
+    if phase == 1:
+        for line, below in zip(out, [r[:] for r in out[1:]], strict=False):
+            for x in range(TAIL - x0, len(line)):
+                if not line[x] and below[x] in HAIR:
+                    line[x] = below[x]
+    return x0, y0 + len(gone), out
 
 
 def edit(x0: int, y0: int, rows: Grid, ops: str) -> tuple[int, int, Grid]:
@@ -75,9 +111,18 @@ def edit(x0: int, y0: int, rows: Grid, ops: str) -> tuple[int, int, Grid]:
     return x0, y0, rows
 
 
-def convert(x0: int, y0: int, rows: Grid) -> tuple[int, int, Grid]:
-    """The scaled and outlined frame and its new corner, relative to the feet."""
-    return x0 * 9 // 8 - 1, y0 * 9 // 8 - 1, outline(scale(rows))
+def convert(
+    x0: int, y0: int, rows: Grid, ops: str = "", body: bool = True
+) -> tuple[int, int, Grid]:
+    """The frame after ``ops``, scaled and with its edge, and its new corner, relative
+    to the feet. ``ops`` are ``edit``'s, or ``bN`` for a part of her breath."""
+    breath = int(ops[1:]) if ops[:1] == "b" else 0
+    if not breath:
+        x0, y0, rows = edit(x0, y0, rows, ops)
+    x0, y0, rows = x0 * 9 // 8, y0 * 9 // 8, scale(rows)
+    if breath:
+        x0, y0, rows = breathe(x0, y0, rows, breath)
+    return x0 - 1, y0 - 1, (thin if body else outline)(rows)
 
 
 def cells(x0: int, y0: int, rows: Grid) -> list[tuple[int, int, bytes]]:

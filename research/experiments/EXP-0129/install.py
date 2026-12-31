@@ -54,6 +54,7 @@ SOUND_RAM, BANKS = 0x25A00000, (0x46000, 0x5F000)
 SOUND_MAP = 0x25A00510  # of a side's bank: where and how long its tones and songs are
 SOUND_ROWS = 0x060489E4 + 0x300, 0x060489E4 + 0x900
 LOADED_VOICES = 0x060635CC  # a byte for each side; FF is none
+CONTINUE_VOICES = 0x20  # there: PLCON.SET, on the side that is not the player's
 
 
 def stub(back: int, checksum: int, partner: int) -> bytes:
@@ -204,14 +205,69 @@ class Voice(NamedTuple):
         return -(-(self.tones + self.songs) // sounds.SECTOR) * sounds.SECTOR
 
 
+def swap_marks(a: Code) -> None:
+    """Each side's mark with the one kept from the fight"""
+    a.const("fight's marks", 6)
+    for side in range(2):
+        a.const(P1 + side * NEXT + MARK, 1)
+        a.add_imm(1, 6)
+        a.mov_b_load(1, 2)
+        a.mov_b_load(6, 3)
+        a.mov_b_store(3, 1)
+        a.mov_b_store(2, 6)
+
+
+def which_load(a: Code) -> None:
+    """Keep the marks of the fight's load. After it, go on only for the continue
+    screen's, with those marks back; to "not hers" for any other."""
+    a.const("fight's marks", 6)
+    a.mov_b_load(6, 0)
+    a.tst(0, 0)
+    a.branch("bf", "second load")
+    a.mov_imm(1, 0)
+    a.mov_b_store(0, 6)
+    for side in range(2):
+        a.const(P1 + side * NEXT + MARK, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | LINN)
+        a.branch("bt", f"keep {side}")
+        a.mov_imm(1, 0)  # neither she nor Chun-Li, whose bank is not wanted there
+        a.label(f"keep {side}")
+        a.add_imm(1, 6)
+        a.mov_b_store(0, 6)
+    a.branch("bra", "her load")
+    a.nop()
+    a.label("second load")
+    back(a, AFTER_VOICES, "voices")
+    a.const(LOADED_VOICES, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | CONTINUE_VOICES)
+    a.branch("bt", "continue")
+    a.add_imm(1, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | CONTINUE_VOICES)
+    a.branch("bt", "continue")
+    a.branch("bra", "not hers")
+    a.nop()
+    a.label("continue")
+    a.const("fight's marks", 6)
+    a.mov_imm(2, 0)
+    a.mov_b_store(0, 6)
+    swap_marks(a)
+    a.flush_over("her load")
+
+
 def voices(a: Code, at: int, hers: Voice, stock: Voice) -> None:
     """For each side of hers: her bank over the stock one, where the sound driver finds
     it, and the rows of her sounds. ``at`` is where the two sound files are.
 
     The game gives Linn and Chun-Li one bank, as two of a kind, so Chun-Li gets her own
-    too. The next fight must load both sides' voices again."""
+    too. The next fight must load both sides' voices again.
+
+    The call stays for one more load. If it is the continue screen's, her yell there is
+    hers too (EXP-0146); her mark in the slot is gone by then."""
     a.push(4)
-    back(a, AFTER_VOICES, "voices")
+    which_load(a)
     a.const(LOADED_VOICES, 1)
     a.mov_imm(-1, 0)
     a.op(0x2101)  # mov.w r0,@r1
@@ -238,8 +294,18 @@ def voices(a: Code, at: int, hers: Voice, stock: Voice) -> None:
             a.mov_imm(3, 0)  # the banks in use: 2 for two of a kind in the game
             a.op(0x2F02)  # mov.l r0,@r15
         a.flush_over(f"after {name}")
+    a.const("fight's marks", 6)
+    a.mov_b_load(6, 0)
+    a.op(0x8802)  # cmp/eq #2,r0
+    a.branch("bf", "not hers")
+    swap_marks(a)
+    a.label("not hers")
     a.pull(4)
     go_on(a, "voices")
+    a.label("fight's marks")
+    a.long(
+        0
+    )  # 0, 1 after the fight's load, 2 in the continue screen's; then a side each
 
 
 def unmark(a: Code) -> None:
@@ -330,6 +396,9 @@ def starter(
     a.push_pr()
     unmark(a)
     send(a, AFTER_VOICES, "voices")
+    a.const("fight's marks", 1)
+    a.mov_imm(0, 0)
+    a.mov_b_store(0, 1)
     if tune:
         send(a, MUSIC, "music")
     for side, base in enumerate(linn.overlay.BASES):

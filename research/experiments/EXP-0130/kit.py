@@ -52,9 +52,11 @@ AIR, STRENGTH, SPECIAL, SHOTS, SHOT = 0x45, 0x122, 0x152, 0x238, 0x144
 OWNER, FACING, SIDE = 0x3C, 0x0B, 0xA1
 # One list holds the code of every shot by kind, for both sides: with Chun-Li's kinds
 # hers would run for Chun-Li's shots too (EXP-0134). No fighter's file has these two.
+# The game's tables for a kind have 32 rows; the low five bits are the stock kind
+# (EXP-0146).
 # (its stock kind, the new kind, where the list's address is, where the kind is set)
 SHOT_LIST = 0x0600C200
-OWN_KINDS = ((0x04, 0x22, 0x14C, 0x16D6), (0x15, 0x23, 0x154, 0x205A))
+OWN_KINDS = ((0x04, 0x24, 0x14C, 0x16D6), (0x15, 0x35, 0x154, 0x205A))
 # +9C: the picture a shot changes to when it meets another. A number past the table
 # resets the console (EXP-0134).
 KEEP_PICTURE = 0xFF
@@ -99,11 +101,12 @@ def attack(
     box: tuple[int, int, int, int],
     damage: int | None = None,
     serial: int = 1,
-    special: bool = False,
+    special: bool | None = None,
 ) -> bytes:
     """An attack record. ``serial`` tells the hits of one move apart: the other fighter
     is not hit twice by the same. ``special`` makes a normal's record a special's, which
-    costs life when blocked and may follow a hit of the same move."""
+    costs life when blocked and may follow a hit of the same move; False takes that cost
+    away."""
     out = bytearray(struct.pack(">4h", *box) + stock[8:])
     if damage is not None:
         for at in (8, 26):
@@ -114,6 +117,10 @@ def attack(
         out[8] |= 0x80
         out[26] |= 0x80
         out[20:24] = bytes([1, 2, 0, 0x83])
+    elif special is False:
+        out[8] &= 0x7F
+        out[26] &= 0x7F
+        out[20] = 0  # this one decides, for a shot (EXP-0146)
     return bytes(out)
 
 

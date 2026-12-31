@@ -62,7 +62,7 @@ def bolt(guns: Any, stock: bytes, dy: int = 63, dx: int = 88, **change: Any) -> 
 
 def pistol(kit: Any, guns: Any, flash: int) -> Special:
     out = []
-    for shots, speed, damage in ((1, 9, 9), (2, 8, 7), (3, 8, 6)):
+    for shots, speed, damage in ((1, 5, 4), (2, 5, 3), (2, 6, 4)):
         steps: Steps = [(3, 0, normals.HOLD, 197), (3, 0, normals.DRAW, 197)]
         for n in range(shots):
             mark = bolt(guns, guns.hits[3], speed=speed, damage=damage, serial=n + 1)
@@ -76,7 +76,7 @@ def anti_air(kit: Any, guns: Any) -> Special:
     blast = [(2, (f, "d"), 0) for f, _ in pictures("09D28C", "09D29A", "09D2A8")]
     flash = guns.add(Shot(guns.animation(blast), 40, 84, still=True)) + 1
     out = []
-    for shots, damage in ((1, 11), (2, 8), (3, 7)):
+    for shots, damage in ((1, 7), (2, 6), (3, 5)):
         steps: Steps = [(3, 0, KNEEL, CROUCH_BOX)]
         for n in range(shots):
             mark = bolt(
@@ -84,8 +84,8 @@ def anti_air(kit: Any, guns: Any) -> Special:
                 guns.hits[5],
                 96,
                 52,
-                speed=7,
-                climb=7,
+                speed=5,
+                climb=5,
                 damage=damage,
                 serial=n + 1,
             )
@@ -199,7 +199,7 @@ def barrage(kit: Any, guns: Any, flash: int) -> Special:
         for n in range(shots):
             stock = record(kit, (LAST if n == shots - 1 else MIDDLE)[level])
             mark = bolt(
-                guns, stock, 63 + (0, 6, -6)[n % 3], speed=13, damage=3, serial=n + 1
+                guns, stock, 63 + (0, 6, -6)[n % 3], speed=9, damage=2, serial=n + 1
             )
             steps += [(3, mark, FLASH, 195), (2, flash if n % 2 else 0, KICK, 196)]
         steps += [(14, 0, KICK, 196), (6, 0, normals.DRAW, 197)]

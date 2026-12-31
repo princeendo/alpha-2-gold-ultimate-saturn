@@ -13,6 +13,9 @@ The game draws the pictures of these screens by type through a list of routines.
 (select, VS) finds a picture through the base of its records, a table of cells and the
 cells themselves, each at a pointer; type 3 (the winner) through one base, with raw
 cells in VDP1's memory. ``pictures`` and ``winner`` point these at hers for one call.
+The score ranking is one more such screen: its first place is of type 4 and the faces
+of the others of type 3. Its rows say who is Linn, as she may be in one and Chun-Li in
+another (EXP-0146).
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from typing import Any
 linn = import_module("research.experiments.EXP-0129.linn")
 install = import_module("research.experiments.EXP-0129.install")
 story = import_module("research.experiments.EXP-0135.story")
+choose = import_module("research.experiments.EXP-0134.choose")
 Code = import_module("research.experiments.EXP-0130.kit").Code
 codec, encode_layout = linn.codec, linn.m.hooks.encode_layout
 
@@ -54,8 +58,19 @@ PLAIN, PORTRAIT, FIGURE = 0, 1, 2
 SELECT_BASE, VS_BASE = 0x0607AB00, 0x05C5A104
 # (x, y) of the portrait's canvas from the middle of the object
 SELECT_AT, VS_AT, WINNER_AT = (-96, -80), (-80, -80), (-96, -80)
-STANCE = {0x1300: "16F0F4", 0x130C: "16F0F4/s1", 0x132C: "16F0F4/s2"}
+STANCE = {0x1300: "16F0F4", 0x130C: "16F0F4/b1", 0x132C: "16F0F4/b2"}
 PICKED = {0x1340: "16FFEA", 0x1354: "16FFF8", 0x1360: "170014"}
+
+# The score ranking (OPENING.Z): rows of 16 bytes, with choose.HERS in the costume. An
+# object there has its fighter at 3, the first place's costume at 96 and a face's row at
+# 102. The rows of colours are 60 and on.
+RANKED = 3  # what is drawn: a figure, but not on the select screen
+RANKING, RANK_COSTUME = 0x06046314, 9
+FIRST_PLACE, FACE = 0x90, 0x92
+RANK_POSE = 0x170014
+FACE_LAYOUT = 0x06079E88  # the game's, four cells for 32 by 32
+FACE_CELLS, FACE_BASE = 0x05C5B800, 0x05C08000
+FACE_LEFT = 4  # her face over the life bar is 48 wide
 
 # Names as text: a record is column, row, two words and the string.
 PRINT = 0x0601DD6A
@@ -80,6 +95,13 @@ LOADER = 0x060169FE
 VERSUS_LOAD, VERSUS_LOADS = 0x06014DE4, 0x0600DF6C  # literal, routine
 SELECT_LOAD, SELECT_LOADS = (0x06066230, 0x06066754), 0x0600E304
 BASES = {"0.BIN": 0x06008000, "SELECT.Z": 0x06066000}
+
+# Data that is copied by longs
+READ_BY_LONGS = (
+    *("list", "portrait rows", "figure rows", "face", "hud name 0", "hud name 1"),
+    *("characters 0", "characters 1", "face row", "face cells", "winner cells"),
+    *("waiting rows", "talk's cells", "talk's colours", "stock rows", "her rows"),
+)
 
 Pixels = list[list[int]]
 
@@ -253,6 +275,7 @@ class Pictures:
         self.records = bytearray()
         self.links: list[int] = []
         self.list: list[tuple[int, int, int]] = []
+        self.first_place = 0  # her record, on the ranking
 
     def add(self, stock: int, kind: int, head: bytes, layout: bytes) -> None:
         """``head`` is a record with no layout yet"""
@@ -300,6 +323,9 @@ def pictures(files: dict[str, bytes], program: bytes, art: Any) -> Pictures:
         first, count, _, layout = art.picture(int(frame, 16), ops)
         head = struct.pack(">HHIHH", count, 4, 0, first, count - 1)
         out.add(SELECT_BASE + offset, FIGURE, head, layout)
+    first, count, _, layout = art.picture(RANK_POSE, "")
+    out.add(0, RANKED, struct.pack(">HHIHH", count, 4, 0, first, count - 1), layout)
+    _, out.first_place, _ = out.list.pop()
     letters = vs_name(program, files[VS_PACK])
     first = out.cells(letters)
     layout = encode_layout([(x, -8) for x in (-32, -16, 0, 16)])
@@ -324,6 +350,21 @@ def face(rom: bytes) -> bytes:
     return bytes.fromhex("".join(to[int(v, 16)] for line in lines for v in line))
 
 
+def rank_face() -> tuple[bytes, bytes]:
+    """(a row of colours, four cells): face A, cut to the shape the others have."""
+    colours, *lines = HUD.read_text().split("\n")
+    words = [linn.rgb555(bytes.fromhex(c)) for c in colours.split()]
+    pixels = [[int(v, 16) for v in line[FACE_LEFT:][:32]] for line in lines[:32]]
+    for y, line in enumerate(pixels):
+        cut = max(0, 7 - y, y - 24)  # the lower right corner, and the upper left
+        if y < 7:
+            line[:cut] = [0] * cut
+        elif cut:
+            line[32 - cut :] = [0] * cut
+    row = struct.pack(">16H", 0x8000, *words, *[0x8000] * (15 - len(words)))
+    return row, b"".join(tile(pixels, x, y) for y in (0, 16) for x in (0, 16))
+
+
 # --- code
 
 
@@ -338,6 +379,22 @@ def hers(a: Any, slot: int, other: str) -> None:
 def draw_pictures(a: Any) -> None:
     """r4 an object of type 4."""
     a.label("pictures")
+    a.op(0x8442)  # mov.b @(2,r4),r0
+    a.op(0x8800 | FIRST_PLACE)
+    a.branch("bf", "not first")
+    a.mov_imm(96, 0)
+    a.op(0x004C)  # mov.b @(r0,r4),r0
+    a.op(0xC800 | choose.HERS)  # tst #n,r0
+    a.branch("bt", "not hers")
+    a.op(0x5046)  # mov.l @(24,r4),r0
+    a.op(0x8502)  # mov.w @(4,r0),r0
+    a.mov(0, 7)
+    a.const("first place", 5)
+    a.mov_imm(RANKED, 6)
+    a.mov(4, 3)
+    a.branch("bra", "swap")
+    a.add_imm(96 - COSTUME, 3)  # as if a slot, for the costume
+    a.label("not first")
     a.op(0x5046)  # mov.l @(24,r4),r0: its animation's record
     a.op(0x8502)  # mov.w @(4,r0),r0
     a.mov(0, 7)
@@ -377,6 +434,7 @@ def draw_pictures(a: Any) -> None:
     a.const(P1, 3)
     a.label("owner")
     hers(a, 3, "not hers")
+    a.label("swap")
     a.push(8, 9, 10, 11, 12, 13)
     a.push_pr()
     for n, at in ((8, RECORDS), (9, TABLE), (10, CELLS)):
@@ -401,8 +459,8 @@ def draw_pictures(a: Any) -> None:
     a.tst(13, 13)
     a.branch("bt", "coloured")
     a.mov(13, 0)
-    a.op(0x8800 | FIGURE)
-    a.branch("bt", "figure")
+    a.op(0x8800 | PORTRAIT)
+    a.branch("bf", "figure")
     a.call("portrait colours")
     a.branch("bra", "coloured")
     a.nop()
@@ -414,6 +472,9 @@ def draw_pictures(a: Any) -> None:
     a.mov_imm(8, 6)
     a.mov_imm(1, 7)
     a.call("colours")
+    a.mov(13, 0)
+    a.op(0x8800 | RANKED)
+    a.branch("bt", "coloured")
     a.call("chosen")
     a.label("coloured")
     a.pop_pr()
@@ -431,14 +492,15 @@ def draw_pictures(a: Any) -> None:
     # and on: r4 rows for each costume, r5 the first row, r6 longs, r7 rows a costume
     a.label("colours")
     a.get("b", COSTUME, 12, 0)
-    a.extu_b(0, 0)
+    a.op(0xC90F)  # and #15,r0
     a.op(0x0707)  # mul.l r0,r7
     a.op(0x001A)  # sts macl,r0
-    for n in (0, 5):
-        a.op(0x4008 | n << 8)  # shll2: 32 bytes a row
-        a.op(0x4008 | n << 8)
-        a.shll(n)
+    for op in (0x4008, 0x4008, 0x4000):  # shll2, shll2, shll: 32 bytes a row
+        a.op(op)
     a.add(0, 4)
+    a.label("a row of colours")
+    for op in (0x4508, 0x4508, 0x4500):
+        a.op(op)
     a.const(SHADOW, 0)
     a.add(0, 5)
     a.const(SHADOW_GAP, 7)
@@ -467,6 +529,8 @@ def draw_winner(a: Any) -> None:
     """r4 an object of type 3."""
     a.label("winner")
     a.op(0x8442)  # mov.b @(2,r4),r0: its kind
+    a.op(0x8800 | FACE)
+    a.branch("bt", "face in a row")
     a.op(0x8800 | PORTRAIT_KIND)
     a.branch("bf", "not the winner")
     a.const(WINNER, 3)
@@ -512,6 +576,54 @@ def draw_winner(a: Any) -> None:
     a.label("not the winner")
     a.const(WINNER_PICTURE, 1)
     a.op(0x412B)  # jmp @r1
+    a.nop()
+    a.flush()
+    a.label("face in a row")
+    a.op(0x8443)  # mov.b @(3,r4),r0
+    a.op(0x8800 | CHUN_LI)
+    a.branch("bf", "not the winner")
+    a.mov_imm(102, 0)
+    a.op(0x054C)  # mov.b @(r0,r4),r5: its row
+    a.mov(5, 1)
+    a.op(0x4108)  # shll2 r1 twice
+    a.op(0x4108)
+    a.const(RANKING + RANK_COSTUME, 0)
+    a.op(0x001C)  # mov.b @(r0,r1),r0
+    a.op(0xC800 | choose.HERS)  # tst #n,r0
+    a.branch("bt", "not the winner")
+    a.push(8, 11)
+    a.push_pr()
+    a.mov(4, 11)
+    a.const("face cells", 1)
+    a.const(FACE_CELLS, 2)
+    a.const(4 * 128 // 4, 3)
+    a.label("face cell")
+    a.mov_l_load(1, 0, post=True)
+    a.mov_l_store(0, 2)
+    a.dt(3)
+    a.branch("bf/s", "face cell")
+    a.add_imm(4, 2)
+    a.const(FIGURE_BANK, 0)
+    a.add(0, 5)
+    a.const("face row", 4)
+    a.mov_imm(8, 6)
+    a.call("a row of colours")
+    a.const(WINNER_RECORDS, 1)
+    a.mov_l_load(1, 8)
+    a.mov(11, 4)
+    a.op(0x5046)  # mov.l @(24,r4),r0
+    a.op(0x8502)  # mov.w @(4,r0),r0
+    a.const("face record", 2)
+    a.op(0x3208)  # sub r0,r2
+    a.mov_l_store(2, 1)
+    a.const(WINNER_PICTURE, 1)
+    a.jsr(1)
+    a.nop()
+    a.const(WINNER_RECORDS, 1)
+    a.mov_l_store(8, 1)
+    a.pop_pr()
+    a.pull(11, 8)
+    a.rts()
     a.nop()
     a.flush()
 
@@ -664,6 +776,7 @@ def pack(
     layout = encode_layout([(x + WINNER_AT[0], y + WINNER_AT[1]) for x, y, *_ in cells])
     record = runs(1, [2 + bank for _, _, bank, _ in cells])
     names = hud_names(program, files[VS_PACK])
+    face_row, face_cells = rank_face()
     fighting = linn.colours(rom)[: 32 * len(linn.COSTUMES)]
     tale = story.Story(files, costumes, fighting)
 
@@ -678,6 +791,7 @@ def pack(
         a.nop()
         a.branch("bra", "third's name")
         a.nop()
+        a.labels["first place"] = records + shown.first_place
         start(a, tale)
         draw_pictures(a)
         draw_winner(a)
@@ -705,14 +819,23 @@ def pack(
             a.data(name)
             a.label(f"characters {side}")
             a.data(characters(name))
+        a.label("face row")
+        a.data(face_row)
+        a.label("face cells")
+        a.data(face_cells)
+        a.label("face record")
+        first = (FACE_CELLS - FACE_BASE) // 128
+        a.data(struct.pack(">HHIHH", 4, 4, FACE_LAYOUT, first, 3))
         a.label("winner record")
         out = bytearray(record)
         out[4:8] = (a.pc + -(-len(record) // 4) * 4).to_bytes(4, "big")
         a.data(bytes(out).ljust(-(-len(out) // 4) * 4, b"\0"))
         a.data(layout.ljust(-(-len(layout) // 4) * 4, b"\0"))
         a.label("table")
-        a.data(art.table())
-        a.align4()
+        # Of any length, and ``align4`` is for code. The portrait after it is read by
+        # longs, and at an odd address that reset the console (EXP-0146).
+        table = art.table()
+        a.data(table.ljust(-(-len(table) // 4) * 4, b"\0"))
         a.label("winner cells")
         a.data(winner.ljust(WINNER_ROOM, b"\0"))
         assert a.pc <= records, hex(a.pc)
@@ -722,8 +845,10 @@ def pack(
             struct.pack_into(">I", body, at, u32(body, at) + records)
         a.data(bytes(body))
         a.label("cells")
-        a.data(bytes(art.data))
+        a.data(bytes(art.data).ljust(-(-len(art.data) // 4) * 4, b"\0"))
         tale.data(a)
+        odd = [name for name in READ_BY_LONGS if a.labels[name] % 4]
+        assert not odd, odd
         return bytes(a.finish())
 
     records = SCREENS + 0x6000

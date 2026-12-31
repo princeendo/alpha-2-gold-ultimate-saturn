@@ -7,6 +7,9 @@ yet seen in the game. Which party guest is Linn is UNKNOWN.
 
 Nothing on the disc changes here.
 
+> **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: her outline
+> is her own edge made dark, with nothing added around it, and her stance breathes.
+
 ## Question
 
 Does the arcade *Alien vs. Predator* set hold everything a Linn on Chun-Li's code needs, and

@@ -32,9 +32,9 @@ Fight. Let the joke land without an extra explanation. Charlie's change of heart
 | B4 | Linn | Then you know what happens / if you get in my way. |
 | B5 | Bison | Why settle for one Kurosawa / when I can have an army?! |
 
-## Win quotes · Draft for review
+## Win quotes
 
-The game holds four quotes for each fighter and shows one after a win. Linn still has Chun-Li's. These four are original to this project and follow Chun-Li's shape of one or two centred lines.
+The game holds four quotes for each fighter and shows one after a win. Linn has had these four since [EXP-0146](../research/experiments/EXP-0146/README.md). They are original to this project and follow Chun-Li's shape of one or two centred lines.
 
 | Cue | Screen text |
 | --- | --- |
@@ -50,7 +50,7 @@ Spares:
 | S1 | Threat neutralized. / Who's next? |
 | S2 | You can stay down. / That's an order. |
 
-W4 picks up R4, "There will be." W2 and W3 point to the monsters she hunts at home without naming them. Not in the game yet.
+W4 picks up R4, "There will be." W2 and W3 point to the monsters she hunts at home without naming them. The spares are not in the game.
 
 ## Ending · Four 192 × 112 illustrations
 

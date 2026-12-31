@@ -4,6 +4,10 @@ Task: LIN-004
 Status: DONE
 Confidence: CONFIRMED in Mednafen; not run on a Saturn
 
+> **Changed by [EXP-0146](../EXP-0146/README.md)** after Colin's first play on a console: the
+> *Quick-Draw Shot* is weak and slow and costs nothing when blocked; her shot kinds are `24`
+> and `35`.
+
 ## Question
 
 Can Chun-Li's 18 normals carry Linn's fists, feet and sword, with a pistol shot on forward

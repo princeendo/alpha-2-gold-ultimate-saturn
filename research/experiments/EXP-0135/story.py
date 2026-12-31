@@ -33,7 +33,7 @@ four = import_module("research.experiments.EXP-0083.four")
 
 ART = Path(__file__).resolve().parents[3] / "assets/linn_ending"
 BASE = 0x06008000
-CHUN_LI, CHARLIE, BISON, CAMMY, RYU = 4, 3, 0xA, 0x1E, 0
+CHUN_LI, CHARLIE, BISON, CAMMY, RYU, KEN = 4, 3, 0xA, 0x1E, 0, 1
 G, P1, P2 = 0x0604F384, 0x0604F584, 0x0604F984
 PLAYING, OPPONENT_SIDE = 0x1B, 0x400
 CONTINUES, LOST, FINISHES, FIGHTER, HUMAN = 0x1C, 0xD3, 0xE4, 0xA2, 0x78
@@ -614,7 +614,8 @@ class Story:
             for at, data in credits.panel_chunks(split, pictures(), True)
         ]
         self.flash = flash(self.ending[2][1])
-        at = credits.SOUNDS + 2 * BISON - BASE
+        # The tune of Ken's ending, which is bright; Bison's was grim (EXP-0146)
+        at = credits.SOUNDS + 2 * KEN - BASE
         self.sound = int.from_bytes(program[at : at + 2], "big")
 
     def install(self, a: Any) -> None:

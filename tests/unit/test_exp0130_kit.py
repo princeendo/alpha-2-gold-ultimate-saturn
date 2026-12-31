@@ -53,6 +53,8 @@ def test_each_hit_of_a_move_may_follow_the_ones_before() -> None:
     assert [h[24] for h in hits] == [0, 1, 2]
     special = kits.attack(bytes(32), (0, 0, 1, 1), special=True)
     assert special[8] == special[26] == 0x80 and special[20:24] == b"\1\2\0\x83"
+    plain = kits.attack(special, (0, 0, 1, 1), damage=2, special=False)
+    assert plain[8] == plain[26] == 2 and plain[20] == 0  # no life for a block
 
 
 def test_a_warning_is_in_the_box_before_the_hit() -> None:
@@ -111,7 +113,9 @@ def test_her_shots_have_kinds_of_their_own() -> None:
         struct.pack_into(">I", data, kits.SHOT_ANIMATIONS + 4 * i, address(0))
     data[0x16D6:0x16D8], data[0x205A:0x205C] = b"\xe0\x04", b"\xe0\x15"
     fire = kits.Armoury(k).fire() - address(0)
-    assert struct.unpack_from(">I", data, 0x14C)[0] == 0x0600C200 + 4 * 0x22
-    assert struct.unpack_from(">I", data, 0x154)[0] == 0x0600C200 + 4 * 0x23
-    assert (data[0x16D7], data[0x205B]) == (0x22, 0x23)
-    assert b"\xe1\x22" in data[fire:] and b"\xe1\x04" not in data[fire : fire + 0x60]
+    assert struct.unpack_from(">I", data, 0x14C)[0] == 0x0600C200 + 4 * 0x24
+    assert struct.unpack_from(">I", data, 0x154)[0] == 0x0600C200 + 4 * 0x35
+    assert (data[0x16D7], data[0x205B]) == (0x24, 0x35)
+    # The game's tables of what a shot does have 32 rows (EXP-0146).
+    assert all(new & 0x1F == old for old, new, *_ in kits.OWN_KINDS)
+    assert b"\xe1\x24" in data[fire:] and b"\xe1\x04" not in data[fire : fire + 0x60]
