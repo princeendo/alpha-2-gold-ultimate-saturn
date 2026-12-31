@@ -4991,3 +4991,18 @@ recovery formula `0x06023128` (`base+time_bonus` from `G+0x49` seconds left, `fi
 loss exit clearing `slot+0xE9`, and separate Survival ranking tables `0x06046404` (score) and
 `0x060463B4` (win count). Ready for `DRA-033` Step 2 (Dramatic Survival two-fight prototype).
 [EXP-0154](research/experiments/EXP-0154/README.md)
+
+## EXP-0156 — Dramatic Survival two-fight prototype (`DRA-033` Step 2)
+
+Built and verified a standalone Dramatic Survival two-fight prototype (`G+0x33 = 2`, fixed
+partner Chun-Li `0x04`, opt-in `survival=True` in `EXP-0093/dramatic.py`, `SURV_STATE` at
+`0x0600B758` in `CAVE`, `surv_recover` hooked via `RECOVER_LITERAL = 0x06020208`, Match 0
+clear and P1→partner handoff moved to `ART_LITERAL = 0x0601EACC` before `LOAD_ART` so artwork,
+code, and voices match). Disc `build/EXP-0156/proto/` Track 1
+`6c53840cb9fc7b60b0ba58a5236e0f814ebfea46a9cb12b5a6463d2a871c4179`. Verified in Mednafen 1.32.1
+(4 MiB, `icache` on, `-sound.volume 0`, 0 exceptions across `boot` + 4 legs: both survive,
+partner KO → solo Ryu, P1 KO → solo Chun-Li under pad 1 with 0 idle AI movement, double KO →
+clean exit to title). All 5 PNGs visually verified. Note: full `course+choose+talk+gallery`
+`resident()` leaves only 24 B free in `0x0600B310..0x0600B768`, so Step 3 needs cave budget
+planning. Not seen on a console.
+[EXP-0156](research/experiments/EXP-0156/README.md)

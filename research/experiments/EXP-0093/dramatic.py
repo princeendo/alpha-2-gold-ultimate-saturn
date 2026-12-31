@@ -33,6 +33,11 @@ fight_colours = import_module("research.experiments.EXP-0086.fight_colours")
 PROGRAM, SELECT, PAYLOAD = "0.BIN", "SELECT.Z", "DRAMA.Z"
 PROGRAM_BASE, SELECT_BASE = 0x06008000, 0x06066000
 FLAG, DRAMATIC = 52, 2  # G + FLAG: 1 in Akuma Mode
+SURVIVAL, SURV_DRAMATIC, SURV_MATCH = 0x33, 2, 0x54  # G +: 2 = Dramatic Survival
+SURV_STATE = 0x0600B758  # 12B in CAVE tail: active,p1_dead,3rd_dead,handoff,p1,3rd,mtr
+RECOVER_LITERAL, RECOVER_CALC, RECOVER_TOTAL = 0x06020208, 0x06023128, 0x0605398E
+LOAD_ART, ART_LITERAL = 0x0600D938, 0x0601EACC
+RANK_FIGHTER, RANK_COSTUME = 0x110, 0x111
 HUMANS, STAGE, DEMO, FIGHTER = 23, 0x40, 0x84, 0xA2  # G's first three; a slot's
 BISON, BISON_STAGE = 0x0A, 0x0A
 ONE_FIGHT = 0x8C  # G + this: set with the flag, it ends the game after one match
@@ -448,6 +453,8 @@ def resident(
     choose: bool = False,
     talk: bool = False,
     gallery: bool = False,
+    survival: bool = False,
+    partner: int | None = None,
 ) -> tuple[bytes, dict[str, int]]:
     """The code that stays in memory. Labels are the hooks and the tables."""
     a = Code(CAVE)
@@ -578,8 +585,78 @@ def resident(
         jump(a, JOIN)
     if choose:
         choosing(a)
+    if survival:
+        a.label("art")
+        a.const(G + SURVIVAL, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | SURV_DRAMATIC)
+        a.branch("bf", "stock_art")
+        # Match 0 of a new Dramatic Survival run clears any stale SURV_STATE.
+        a.const(G + SURV_MATCH, 1)
+        a.op(0x6011)  # mov.w @r1,r0
+        a.tst(0, 0)
+        a.branch("bf", "art_keep_state")
+        a.const(SURV_STATE, 1)
+        a.mov_imm(0, 0)
+        for off in (0, 4, 8):
+            a.op(0x1100 | (off >> 2))  # mov.l r0,@(off,r1)
+        a.branch("bra", "stock_art")
+        a.nop()
+        a.label("art_keep_state")
+        # If P1 fell and partner survived, swap P1 BEFORE LOAD_ART runs so
+        # artwork (0x0600D938), code (0x0600DE04), and voices (0x0600DDA8) match.
+        a.const(SURV_STATE + 3, 1)
+        a.mov_b_load(1, 0)
+        a.tst(0, 0)
+        a.branch("bt", "stock_art")
+        a.const(P1, 2)
+        if partner is not None and partner >= 0x100:
+            a.const(partner, 1)
+            a.mov_b_load(1, 3)
+            a.put("b", 3, FIGHTER, 2)
+            a.put("b", 3, RANK_FIGHTER, 2)
+            a.const(partner - 1, 1)
+            a.mov_b_load(1, 3)
+            a.put("b", 3, CLASSIC, 2)
+            a.const(partner - 2, 1)
+            a.mov_b_load(1, 3)
+            a.put("b", 3, VARIANT, 2)
+            a.put("b", 3, COLOUR, 2)
+            a.put("b", 3, RANK_COSTUME, 2)
+        else:
+            a.mov_imm(0 if partner is None else partner, 3)
+            a.put("b", 3, FIGHTER, 2)
+            a.put("b", 3, RANK_FIGHTER, 2)
+            a.mov_imm(0, 3)
+            a.put("b", 3, CLASSIC, 2)
+            a.put("b", 3, VARIANT, 2)
+            a.put("b", 3, COLOUR, 2)
+            a.put("b", 3, RANK_COSTUME, 2)
+        a.const(SURV_STATE + 3, 1)
+        a.mov_imm(0, 0)
+        a.mov_b_store(0, 1)
+        a.label("stock_art")
+        jump(a, LOAD_ART)
     a.label("fighters")
+    if survival:
+        a.const(G + SURVIVAL, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | SURV_DRAMATIC)
+        a.branch("bf", "fighters_not_surv")
+        # If either partner fell in a prior fight, run solo in stock Survival.
+        a.const(SURV_STATE + 1, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8411)  # mov.b @(1,r1),r0
+        a.mov(0, 2)
+        a.mov_b_load(1, 0)
+        a.or_(2, 0)
+        a.tst(0, 0)
+        a.branch("bf", "stock_fighters")
+        a.branch("bra", "load_drama_fighters")
+        a.nop()
+        a.label("fighters_not_surv")
     dramatic(a, "stock_fighters")
+    a.label("load_drama_fighters")
     a.push_pr()
     a.const("file", 4)
     a.const(base.P2_CODE, 5)
@@ -592,7 +669,24 @@ def resident(
     a.label("stock_fighters")
     jump(a, LOAD_FIGHTERS)
     a.label("stage")
+    if survival:
+        a.const(G + SURVIVAL, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | SURV_DRAMATIC)
+        a.branch("bf", "stage_not_surv")
+        a.const(SURV_STATE + 1, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8411)  # mov.b @(1,r1),r0
+        a.mov(0, 2)
+        a.mov_b_load(1, 0)
+        a.or_(2, 0)
+        a.tst(0, 0)
+        a.branch("bf", "stock_stage")
+        a.branch("bra", "install_drama_stage")
+        a.nop()
+        a.label("stage_not_surv")
     dramatic(a, "stock_stage")
+    a.label("install_drama_stage")
     a.push_pr()
     a.push(4)
     a.call(SLOTS["install"])
@@ -663,7 +757,9 @@ def resident(
     a.label("fight_name")
     a.data(text("AKUMA MODE", 12))
     code = a.finish()
-    assert CAVE + len(code) <= CAVE_END, hex(CAVE + len(code))
+    assert CAVE + len(code) <= (SURV_STATE if survival else CAVE_END), hex(
+        CAVE + len(code)
+    )
     return code, a.labels
 
 
@@ -696,6 +792,8 @@ def patch_program(
         (0x0604EBDC, FADE, "clear"),
     ):
         put(address, struct.pack(">I", old), struct.pack(">I", at[new]))
+    if "art" in at:
+        put(ART_LITERAL, struct.pack(">I", LOAD_ART), struct.pack(">I", at["art"]))
     if "join" in at:
         put(0x06049920, struct.pack(">I", JOIN), struct.pack(">I", at["join"]))
     put(0x06027E0A, b"\x7c\x1c", b"\x7c\x20")  # add #28,r12: two more rows drawn
@@ -2916,6 +3014,8 @@ def extra(
     talk: bool = False,
     one: int = base.ONE,
     linn: bool = False,
+    survival: bool = False,
+    labels_out: dict[str, int] | None = None,
 ) -> bytes:
     """The cartridge code. ``hooks`` maps an address to its stock and new long."""
     a = Code(EXTRA)
@@ -3047,11 +3147,103 @@ def extra(
     contact.restart(a, AREA)
     if partner is not None:
         setup_partner(a, partner, linn)
+        if survival:
+            # Restore partner's carried-over life on Fight 2+ of Dramatic Survival.
+            a.const(G + SURVIVAL, 1)
+            a.mov_b_load(1, 0)
+            a.op(0x8800 | SURV_DRAMATIC)
+            a.branch("bf", "surv_no_restore")
+            a.const(G + SURV_MATCH, 1)
+            a.op(0x6011)  # mov.w @r1,r0
+            a.tst(0, 0)
+            a.branch("bt", "surv_no_restore")
+            a.const(SURV_STATE + 6, 1)
+            a.op(0x6311)  # mov.w @r1,r3 (signed 16-bit third_life)
+            a.const(THIRD, 2)
+            a.put("w", 3, LIFE, 2)
+            a.put("w", 3, LIFE + 2, 2)
+            a.label("surv_no_restore")
         a.call("load_name")
     a.call("paint")
     a.pop_pr()
     a.rts()
     a.nop()
+    if survival:
+        # Hooked via RECOVER_LITERAL (0x06020208 -> stock 0x06023128).
+        a.label("surv_recover")
+        a.push_pr()
+        a.call(RECOVER_CALC)
+        a.const(G + SURVIVAL, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | SURV_DRAMATIC)
+        a.branch("bf", "surv_rec_done")
+        a.const(RECOVER_TOTAL, 1)
+        a.op(0x6211)  # mov.w @r1,r2
+        a.op(0x622D)  # extu.w r2,r2
+        a.const(P1 + LIFE, 1)
+        a.op(0x6611)  # mov.w @r1,r6 (signed p1_hp)
+        a.const(THIRD + LIFE, 1)
+        a.op(0x6711)  # mov.w @r1,r7 (signed third_hp)
+        a.const(SURV_STATE, 4)
+        a.mov_imm(1, 0)
+        a.mov_b_store(0, 4)  # active = 1
+        a.op(0x4611)  # cmp/pz r6 (p1 alive?)
+        a.branch("bf", "surv_p1_dead")
+        a.op(0x4711)  # cmp/pz r7 (third alive?)
+        a.branch("bf", "surv_third_dead")
+        # Both alive: clear KO flags, recover partner capped at 144.
+        a.add(2, 7)
+        a.const(144, 0)
+        a.op(0x3707)  # cmp/gt r0,r7
+        a.branch("bf", "surv_cap_ok")
+        a.mov(0, 7)
+        a.label("surv_cap_ok")
+        a.mov_imm(0, 0)
+        a.op(0x8041)  # mov.b r0,@(1,r4) p1_dead = 0
+        a.op(0x8042)  # mov.b r0,@(2,r4) third_dead = 0
+        a.op(0x8043)  # mov.b r0,@(3,r4) handoff = 0
+        a.put("w", 7, 6, 4)
+        a.branch("bra", "surv_rec_done")
+        a.nop()
+        a.label("surv_third_dead")
+        # Partner KO'd, P1 alive.
+        a.mov_imm(0, 0)
+        a.op(0x8041)  # p1_dead = 0
+        a.op(0x8043)  # handoff = 0
+        a.mov_imm(1, 0)
+        a.op(0x8042)  # third_dead = 1
+        a.mov_imm(-1, 7)
+        a.put("w", 7, 6, 4)
+        a.branch("bra", "surv_rec_done")
+        a.nop()
+        a.label("surv_p1_dead")
+        a.op(0x4711)  # cmp/pz r7 (third alive?)
+        a.branch("bf", "surv_both_dead")
+        # P1 KO'd, partner alive: hand off to P1 next fight, recover from third_hp.
+        a.mov_imm(1, 0)
+        a.op(0x8041)  # p1_dead = 1
+        a.op(0x8043)  # handoff = 1
+        a.mov_imm(0, 0)
+        a.op(0x8042)  # third_dead = 0
+        a.mov_imm(-1, 2)
+        a.put("w", 2, 6, 4)
+        a.const(P1, 5)
+        a.put("w", 7, LIFE, 5)
+        a.put("w", 7, LIFE + 2, 5)
+        a.branch("bra", "surv_rec_done")
+        a.nop()
+        a.label("surv_both_dead")
+        a.mov_imm(1, 0)
+        a.op(0x8041)  # p1_dead = 1
+        a.op(0x8042)  # third_dead = 1
+        a.mov_imm(0, 0)
+        a.op(0x8043)  # handoff = 0
+        a.mov_imm(-1, 2)
+        a.put("w", 2, 6, 4)
+        a.label("surv_rec_done")
+        a.pop_pr()
+        a.rts()
+        a.nop()
     a.label("mine")  # copy r6 longs from r4 to r5, P1's code becoming the third's
     a.const(base.P1_CODE, 7)
     a.label("mine_more")
@@ -3310,6 +3502,8 @@ def extra(
         a.label("colours")
         a.data(colours)
     code = a.finish()
+    if labels_out is not None:
+        labels_out.update(a.labels)
     # shortcut: the partner's artwork comes next; move data up as COLOURS was if full.
     assert partner is None or len(code) <= CELLS - EXTRA, len(code)
     return code
@@ -3339,6 +3533,7 @@ def payload(
     label: int | None = None,
     talk: bool = False,
     linn: bool = False,
+    survival: bool = False,
 ) -> bytes:
     """``label`` is the text that a fight shows in place of PRESS START."""
     bank, row = drawing.BANK, contact.ROW
@@ -3347,7 +3542,9 @@ def payload(
         # the body's too, and those after 1E are the stage's (EXP-0119).
         bank, row = P1_BANK, drawing.PALETTE + PARTNER_BANK * 32
     with patch.object(drawing, "BANK", bank), patch.object(contact, "ROW", row):
-        return payload_code(program, player, table, partner, label, talk, linn)
+        return payload_code(
+            program, player, table, partner, label, talk, linn, survival
+        )
 
 
 def payload_code(
@@ -3358,6 +3555,7 @@ def payload_code(
     label: int | None,
     talk: bool,
     linn: bool,
+    survival: bool = False,
 ) -> bytes:
     ram, new, one = area(partner)
     assert set(new) == set(STOCK)
@@ -3383,6 +3581,8 @@ def payload_code(
     if talk:
         for i, (stock, at) in enumerate(TALK_STEPS.items()):
             hooks[at] = (stock, TALK + 4 * i)
+    if survival:
+        hooks[RECOVER_LITERAL] = (RECOVER_CALC, RECOVER_CALC)
     for at, (stock, _) in hooks.items():
         source, origin = (
             (program, PROGRAM_BASE) if at < 0x06060000 else (player, 0x06075C00)
@@ -3391,7 +3591,14 @@ def payload_code(
             raise ValueError(f"unexpected bytes at {at:#010x}")
 
     colours = all_colours(program, table)
-    cart = extra(hooks, colours, partner, talk, one, linn)
+    if survival:
+        labels: dict[str, int] = {}
+        first = extra(hooks, colours, partner, talk, one, linn, True, labels)
+        hooks[RECOVER_LITERAL] = (RECOVER_CALC, labels["surv_recover"])
+        cart = extra(hooks, colours, partner, talk, one, linn, True)
+        assert len(cart) == len(first)
+    else:
+        cart = extra(hooks, colours, partner, talk, one, linn)
     a = Code(base.P2_CODE)
     parts = [("ram", base.FREE[0], ram), ("cart", EXTRA, cart)]
     if partner is not None:
@@ -3422,15 +3629,21 @@ def build(
     talk: bool = False,
     gallery: bool = False,
     linn: bool = False,
+    survival: bool = False,
 ) -> dict[str, bytes]:
     """``partner`` is the fighter who joins P1; None makes a copy of P1. ``course``
     plays P1's eight Arcade opponents in place of one match with M. Bison. With
     ``choose``, P1 picks the partner on the select screen. With ``course`` and
     ``talk``, each opponent says a line before the fight. ``gallery`` adds a ninth row
-    to Mode Select, for the picture viewer (EXP-0112)."""
-    code, labels = resident(course, choose, talk, gallery)
+    to Mode Select, for the picture viewer (EXP-0112). With ``survival``, Dramatic
+    Survival hooks are included (EXP-0156)."""
     if choose:
+        code, labels = resident(course, choose, talk, gallery)
         partner = labels["pick"] + 2
+        if survival:
+            code, labels = resident(course, choose, talk, gallery, True, partner)
+    else:
+        code, labels = resident(course, choose, talk, gallery, survival, partner)
     return {
         PROGRAM: patch_program(files[PROGRAM], code, labels, gallery),
         SELECT: patch_select(files[SELECT], labels),
@@ -3442,5 +3655,6 @@ def build(
             labels["fight_name"] if course else None,
             talk,
             linn,
+            survival,
         ),
     }
