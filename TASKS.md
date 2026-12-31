@@ -498,3 +498,9 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 - **ART-042 · DONE** — LIN-009 select/VS A–D with dialogue D as reference. Colin selected C for both; D replaced it in LIN-013. Layout integration remains open.
 - **ART-043 · DONE** — Colin selected roster C for victory and HUD A. [LIN-009 package](assets/linn_ending/README.md) updated. In-game fit remains open.
 - **ART-044 · DONE** — LINN approved for select, VS and HUD. [Spacing and integration check](assets/linn_ending/README.md#approved-linn-lettering--art-044). Runtime placement remains in LIN-009.
+
+## Storage maintenance · 2026-12-31
+
+- DONE — Reviewed local builds and clips. Retired the 0.7.8 staging copy
+  after console testing closed. Added a storage review at session closeout.
+- BLOCKED — Inventory the project's Nextcloud archives once access is available.

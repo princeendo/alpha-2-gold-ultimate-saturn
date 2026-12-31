@@ -82,3 +82,16 @@ confirmed results in [docs/discoveries.md](docs/discoveries.md) and open questio
 in [docs/known_unknowns.md](docs/known_unknowns.md). Commit each completed
 user-requested task and push to the configured upstream branch. Use ordinary
 pushes and report blockers.
+
+## Storage review
+
+At session closeout after building, capturing or staging a test disc, check
+`build/` and `local/` for obsolete outputs. Keep active work, pending hardware
+tests, the last known-good comparison build, original inputs, saves, unique
+evidence and tracked showcase media. Check the ledger before retiring a build.
+
+Move only reproducible, superseded scratch outputs to recoverable Trash.
+For material worth keeping, verify the private project archive against a
+full file list and SHA-256 hashes before retiring a local copy. If access
+or verification fails, retain the files and report the gap. Flag obsolete
+remote copies for review. Never empty Trash during routine cleanup.

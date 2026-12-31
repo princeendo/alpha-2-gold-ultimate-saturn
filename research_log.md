@@ -4899,3 +4899,11 @@ gone. Fights count by the fighter's number, which the two share; her counts chan
 Chun-Li's while a cursor is on her row. Rejected: that the list starts with both cursors on Ryu.
 It keeps them after a fight, and the first build then showed Linn's win on Chun-Li's row too. Not
 seen on a console. [EXP-0150](research/experiments/EXP-0150/README.md)
+
+## 2026-12-31 — Storage review
+
+No build directory. The only local output was the 478 MiB 0.7.8 card
+staging folder. Its four manifest entries passed `shasum -a 256 -c SHA256SUMS`
+before and after moving it to recoverable Trash. EXP-0139 records an earlier
+homelab verification. Remote access was unavailable for a fresh check.
+All files in `site/media/clips/` are referenced by `site/index.html`.
