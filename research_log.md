@@ -4907,3 +4907,15 @@ staging folder. Its four manifest entries passed `shasum -a 256 -c SHA256SUMS`
 before and after moving it to recoverable Trash. EXP-0139 records an earlier
 homelab verification. Remote access was unavailable for a fresh check.
 All files in `site/media/clips/` are referenced by `site/index.html`.
+
+## 2026-12-31 — Homelab follow-up
+
+Reviewed eight project directories on the storage backing Nextcloud. Kept
+the migration kit, dated archives, evidence, video references and test packages.
+Removed only the redundant working-copy `build/EXP-NNNN/release` directories for
+0118, 0120, 0122, 0126, 0139 and 0144 (2,935,640 KiB total). Each matched
+its sibling `homelab/Street*/` disc by `diff -qr` and the retained package passed
+`sha256sum -c SHA256SUMS`. Plex health passed after cleanup.
+
+To undo, from each affected experiment directory with no existing release
+folder, run `cp -a homelab/Street*/ release` and `diff -qr homelab/Street*/ release`.

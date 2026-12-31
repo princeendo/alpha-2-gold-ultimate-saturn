@@ -503,4 +503,4 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 
 - DONE — Reviewed local builds and clips. Retired the 0.7.8 staging copy
   after console testing closed. Added a storage review at session closeout.
-- BLOCKED — Inventory the project's Nextcloud archives once access is available.
+- DONE — Reviewed Nextcloud archives and removed six verified duplicate disc folders.
