@@ -30,6 +30,7 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py312"
 line-length = 88
+extend-exclude = ["assets/linn_ending/music"]  # the composing code, as it was used
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

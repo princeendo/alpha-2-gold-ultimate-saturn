@@ -76,6 +76,9 @@
 !/site/media/
 !/site/media/**
 
+# Linn's ending tune, composed for this project (LIN-012)
+!/assets/linn_ending/music/across_the_gate.wav
+
 # Python environments and build output
 .venv/
 __pycache__/

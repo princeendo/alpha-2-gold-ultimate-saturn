@@ -30,9 +30,10 @@ change a picture. So the second picture came 0.35 s after its place in the tune 
 
 ## The tune
 
-Composed for this ending by Colin's tooling in `local/linn_ending_music/generator/`: every note is
-written in `compose_candidates.py`, and only the key and tempo look to the staff roll. macOS's
-`gs_instruments.dls` plays it. `04_across_the_gate.wav`, 9,600,044 bytes, SHA-256
+Composed for this ending; the tune and all its code are in
+[assets/linn_ending/music](../../../assets/linn_ending/music/README.md). Every note is written in
+`compose_candidates.py`, and only the key and tempo look to the staff roll. macOS's
+`gs_instruments.dls` plays it. `across_the_gate.wav`, 9,600,044 bytes, SHA-256
 `ae763d04cc05e8fde2d3163e734850b98f03b0c33aa8b130e96997345ab2b3b5`.
 
 ## Changes to the game
@@ -72,7 +73,7 @@ the last, so the ending follows.
 ```bash
 QA=EXP-0147 bash research/experiments/EXP-0129/build.sh t2 \
     --linn-wav local/evidence/EXP-0133/cue-a/run.wav \
-    --linn-ending-wav local/linn_ending_music/04_across_the_gate.wav
+    --linn-ending-wav assets/linn_ending/music/across_the_gate.wav
 export QA=EXP-0147 GOLD_IMAGE=build/EXP-0147/t2 GOLD_SOUNDRECORD=$PWD/local/evidence/EXP-0147/s1.wav
 bash research/experiments/EXP-0093/start.sh s1
 R=local/evidence/EXP-0147/s1
