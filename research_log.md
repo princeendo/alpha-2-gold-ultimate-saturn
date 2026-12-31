@@ -4938,3 +4938,12 @@ reported Capcom logo (`NEW_LOGO.CPK`) boot sound: files are byte-identical to st
 A/B audio matches (`0.9995+` correlation, only a `+1.07 s` seek delay from the moved root
 directory); the user retracted that concern. Not seen on a console.
 [EXP-0151](research/experiments/EXP-0151/README.md)
+
+## EXP-0152 — Hook the first-fight course lookup for Linn (LIN-017)
+
+On `SFA2G-LIN-016`, Colin hit course row 1 (`G+0x61 = 0x08`) and got Charlie as Fight 1 followed
+by Gen still listed as Match 1. `story.py` only hooked `COURSE_CALL` (`0x060204B4` → `0x06023408`,
+after Fight 1) and missed `0x060231C6` (`0.BIN` `0x06014B44` and `SELECT.Z` `0x060669F0`, before
+Fight 1). Added `choose_first_course()` and hooked both (guarding `0x060669F0` against Versus).
+Verified in Mednafen (`linn`, forced `row1` → Gen → Dhalsim → Birdie, `chunli`, `versus`, 0
+exceptions). Not seen on a console. [EXP-0152](research/experiments/EXP-0152/README.md)

@@ -127,3 +127,23 @@ def test_decide_rival_only_sets_rival_entry() -> None:
     # Must not spoof LOST (0xD3), FINISHES (0xE4), or CONTINUES (0x1C)
     assert bytes((0xE1, 5)) not in code  # mov #5,r1
     assert struct.pack(">I", story.RIVAL_ENTRY) in code
+
+
+def test_choose_first_course_hook_and_constants() -> None:
+    assert story.FIRST_COURSE_CALL == 0x06014B44
+    assert story.SELECT_COURSE_CALL == 0x060669F0
+    assert story.FIRST_COURSE_TARGET == 0x060231C6
+    assert story.CALLS["first course"] == story.FIRST_COURSE_CALL
+    code_cls = import_module("research.experiments.EXP-0130.kit").Code
+    a = code_cls(0x02700000)
+    story.choose_course(a, m.hers)
+    a.flush()
+    story.choose_first_course(a, m.hers)
+    a.flush()
+    a.label("stock rows")
+    a.data(bytes(0x80))
+    a.label("her rows")
+    a.data(bytes(0x80))
+    code = bytes(a.finish())
+    assert "first course" in a.labels and "first course was" in a.labels
+    assert struct.pack(">I", story.ROWS) in code

@@ -44,9 +44,13 @@ HUMAN = 0x78
 COSTUME = 0xCC
 # Literals of calls that are sent here
 COURSE_CALL, RIVAL_CALL, TALK_CALL = 0x060204B4, 0x0601EABC, 0x0601EADC
+FIRST_COURSE_CALL = 0x06014B44
+SELECT_COURSE_CALL = 0x060669F0
+FIRST_COURSE_TARGET = 0x060231C6
 SCENE_CALL, ENDING_CALL = c.SCENE_LITERAL, credits.LOADER_LITERAL
 CALLS = {
     "course": COURSE_CALL,
+    "first course": FIRST_COURSE_CALL,
     "rival": RIVAL_CALL,
     "talk": TALK_CALL,
     "scene": SCENE_CALL,
@@ -359,6 +363,23 @@ def choose_course(a: Any, hers: Any) -> None:
     install.go_on(a, "course")
 
 
+def choose_first_course(a: Any, hers: Any) -> None:
+    """r4 the game's state (0x060231C6, called before fight 1)."""
+    a.label("first course")
+    human(a, "first course human")
+    choose(a, "first course", hers, 3, "stock rows", "her rows")
+    a.const(ROWS, 2)
+    a.const(0x80, 3)
+    a.label("first rows")
+    a.mov_b_load(1, 0)
+    a.mov_b_store(0, 2)
+    a.add_imm(1, 1)
+    a.dt(3)
+    a.branch("bf/s", "first rows")
+    a.add_imm(1, 2)
+    install.go_on(a, "first course")
+
+
 def decide_rival(a: Any, hers: Any) -> None:
     """r3 a routine the game passes, r4 the game's state. Sets Chun-Li's rival entry to
     Charlie for Linn (or Gen for stock Chun-Li) and runs the stock rival check."""
@@ -622,9 +643,20 @@ class Story:
         """Only once, as ``send`` finds a call that is sent already."""
         for name, literal in CALLS.items():
             install.send(a, literal, name)
+        # SELECT.Z reloads from disc on every select screen and is absent in Versus.
+        a.const(SELECT_COURSE_CALL, 1)
+        a.mov_l_load(1, 0)
+        a.const(FIRST_COURSE_TARGET, 2)
+        a.cmp_eq(2, 0)
+        a.branch("bf", "no select course")
+        a.const("first course", 2)
+        a.mov_l_store(2, 1)
+        a.label("no select course")
 
     def code(self, a: Any, hers: Any) -> None:
         choose_course(a, hers)
+        a.flush()
+        choose_first_course(a, hers)
         a.flush()
         decide_rival(a, hers)
         cells, colours, text = self.talk
