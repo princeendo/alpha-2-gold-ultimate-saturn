@@ -344,6 +344,7 @@ def mix_and_master(
     stems_events: dict[str, list[list[int]]],
     out_wav: Path,
     cfg: dict[str, Any] | None = None,
+    render: Any = None,
 ) -> dict[str, Any]:
     """Render all stems, apply studio FX & mastering, export 48 kHz 16-bit WAV."""
     cfg = cfg or {}
@@ -378,7 +379,7 @@ def mix_and_master(
     for name, events in stems_events.items():
         if not events:
             continue
-        x = render_stem(events)
+        x = (render or render_stem)(events)
         # Clean DC offset on every stem
         x -= x.mean(axis=0, keepdims=True)
         gain_db = float(stem_gains.get(name, 0.0))
