@@ -1,0 +1,23 @@
+artifact	kind	sha256_or_value	notes
+build/EXP-0159/proto/Street Fighter Collection (USA) (Disc 2) (Track 1).bin	disc_track1	dbe3ca22a1960bf25d708d99ae526c7157fa1e80e3528a989b107df93fa8c0b3	482835024 bytes, --second-cpu 0x04 (Chun-Li)
+build/EXP-0159/mirror/Street Fighter Collection (USA) (Disc 2) (Track 1).bin	disc_track1	02decb67b9f4475783dae6d88ad7e96bbb962f7456adbe058eeb68658e50d6f7	482835024 bytes, --second-cpu 0x00 (Ryu)
+build/EXP-0159/mirror-bison/Street Fighter Collection (USA) (Disc 2) (Track 1).bin	disc_track1	5469210ba5c54174f8603de83f5790fb987aee9b6b292a1a3a672cbb22caa215	482835024 bytes, --second-cpu 0x0A (M. Bison)
+local/evidence/EXP-0159/proto/boot-fight1.png	screenshot	pass	ids=(0,10,4) cpus=(0,1,1) xs=(560,720,832) exc=0
+local/evidence/EXP-0159/proto/natural-bar-p2.png	screenshot	pass	P2 144->136 d8=0x407e39a0 untouched attrs=['0x407e'] exc=0
+local/evidence/EXP-0159/proto/natural-bar-third.png	screenshot	pass	THIRD 144->137 swaps=2 clean far-right cell exc=0
+local/evidence/EXP-0159/proto/ko-p2-down.png	screenshot	pass	Bison KO face-down, Chun-Li full 18/18 yellow bar
+local/evidence/EXP-0159/proto/ko-p2-win.png	screenshot	pass	wins=1 result=1 entered R2 exc=0
+local/evidence/EXP-0159/proto/ko-third-down.png	screenshot	pass	Chun-Li KO face-down, Bison full 18/18 yellow bar
+local/evidence/EXP-0159/proto/ko-third-win.png	screenshot	pass	wins=1 result=1 entered R2 exc=0
+local/evidence/EXP-0159/proto/throw-0x604f584-0x604f984.png	screenshot	pass	P1->P2 throw exc=0
+local/evidence/EXP-0159/proto/throw-0x604f584-0x609fb10.png	screenshot	pass	P1->THIRD throw stuck=(0,0,0) exc=0
+local/evidence/EXP-0159/proto/crossup.png	screenshot	pass	ax0=560 ax1=693 p2x=622 link=0x604f984 exc=0
+local/evidence/EXP-0159/proto/projectile-hit-third.png	screenshot	pass	proj=True third=144->138 ff_p2=144 ff_third=144 exc=0
+local/evidence/EXP-0159/proto/super-flash.png	screenshot	pass	meter=144->48 flash=True exc=0
+local/evidence/EXP-0159/proto/double-ko.png	screenshot	pass	result=3 DOUBLE K.O. exc=0
+local/evidence/EXP-0159/proto/timeout-draw.png	screenshot	pass	win=1 loss=2 draw=3 to=0xff exc=0
+local/evidence/EXP-0159/voices/fight.wav	audio	pass	126.17s offline WAV; PL040=0.843 PL0A0=0.864 PL000=0.548; scspram clips_written=True calls_match=True diff_bytes=0
+local/evidence/EXP-0159/mirror/mirror-ryu.png	screenshot	pass	ids=(0,10,0) distinct_rows=3 exc=0
+local/evidence/EXP-0159/mirror-bison/mirror-bison.png	screenshot	pass	ids=(10,10,10) distinct_rows=3 exc=0
+local/evidence/EXP-0159/cart-none	mednafen	pass	after row(6) main=(1,0,0,0) exc=0
+local/evidence/EXP-0159/cart-extram1	mednafen	pass	after row(6) main=(1,0,0,0) exc=0

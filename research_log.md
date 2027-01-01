@@ -5040,3 +5040,24 @@ Chun-Li's `set 0` palette in the first `fight1.png`. Verified in Mednafen 1.32.1
 Emulator-only; next: Step 2 (full combat/edge-case matrix + voices) and Step 3 (8-fight course
 + `TEAM UP`/`GO SOLO` Mode Select submenu).
 [EXP-0158](research/experiments/EXP-0158/README.md)
+
+## EXP-0159 — Go Solo combat, voices, and edge-case verification (`DRA-034` Step 2)
+
+Fixed `P2_BAR_START` (`0x060FD564`, 18 cells `0xD9..0xEA` leaving `0xD8` untouched), tightened
+`own_life_solo` (Side-1 win-icon mark when `P2` fell first, `TIME_OVER != 0` preservation,
+Simultaneous KO `RESULT = 3`, `FINISH_TYPE` kept on `P1` KO), and wired full `voices_solo`
+clip streaming (`7,076 / 12,288` B cart budget, channels `(2, 6)` alive vs `(3, 4)` when `P2`
+is KO with `too_long` guard). Parameterized `solo_proto.py` with `--second-cpu` and built
+`proto` (`0x04`, `dbe3ca22a1960bf25d708d99ae526c7157fa1e80e3528a989b107df93fa8c0b3`), `mirror`
+(`0x00`, `02decb67b9f4475783dae6d88ad7e96bbb962f7456adbe058eeb68658e50d6f7`), and
+`mirror-bison` (`0x0A`, `5469210ba5c54174f8603de83f5790fb987aee9b6b292a1a3a672cbb22caa215`),
+each `482,835,024` B. 42/42 Go Solo SH-2 unit tests pass. Mednafen 1.32.1 (`icache` on,
+`-sound.volume 0`, `exc=0`) passed `boot`, `natural_bar`, `ko_p2_first_natural` (+ R2),
+`ko_third_first_natural` (+ R2), `throws` (both targets), `crossup`, `projectiles_and_ff`
+(Hadouken hit `THIRD` + zero friendly fire), `supers`, `double_ko`, `timeout_and_draw`
+(`1/2/3`), `pacing` (`298/300`), `voices` (`scspram` `clips_written=True`, `calls_match=True`,
+`diff_bytes=0`), offline WAV correlation (`PL040.SET` `0.843`, `PL0A0.SET` `0.864`, `PL000.SET`
+`0.548`), `mirror-bison` (`ids=(10,10,10)`, `distinct_rows=3`), and `cart=none`/`extram1`
+lockouts. All 14 fresh PNGs inspected. Emulator-only; next: Step 3 (`EXP-0160`, `SOLO.Z` +
+`TEAM UP`/`GO SOLO` submenu + 8-fight course in `build_combined.py`).
+[EXP-0159](research/experiments/EXP-0159/README.md)

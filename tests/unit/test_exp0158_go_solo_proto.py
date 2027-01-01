@@ -93,6 +93,7 @@ def test_own_life_solo_ko_logic(
         mode.P1 + mode.FINISH_TYPE: 7,
         mode.P2 + mode.FINISH_TYPE: 7,
         mode.THIRD + mode.FINISH_TYPE: 7,
+        mode.P2 + mode.WINS: 0,
     }
     poke(mem, mode.P1 + mode.LIFE, struct.pack(">h", p1_hp))
     poke(mem, mode.P2 + mode.LIFE, struct.pack(">h", p2_hp))
