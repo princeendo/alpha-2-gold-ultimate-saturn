@@ -5094,3 +5094,10 @@ in the driver. No game defect reproduced.
 ## 2027-01-01 — Combined hardware disc
 
 [EXP-0165](research/experiments/EXP-0165/README.md) staged privately with both Linn music options, verified remote SHA-256 and smoke-tested 4 MiB Go Solo Survival. Physical results pending.
+
+## 2027-01-01 — DRA-035 hardware feedback
+
+[EXP-0166](research/experiments/EXP-0166/README.md) logged nine additional
+reports after a general checklist pass. Reproduced the Versus re-entry
+exception and unchanged Cammy name. Prior super activation and CPU
+movement checks did not establish correct cost or facing. No disc changes.

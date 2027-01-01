@@ -2,6 +2,8 @@
 
 ## Start here
 
+See [hardware follow-up](#hardware-follow-up) before further course runs.
+
 **2026-12-12 setup audit.** [Findings and retest steps](docs/setup_audit.md).
 The 0.1.0 ZIP applied correctly on Windows, and the full source rebuild
 reproduced it on macOS on 2026-12-22 (QA-005). Physical sign-off remains. No reverse-engineering experiment is active.
@@ -239,7 +241,7 @@ instructions and verify hashes before reusing any checkpoint.
 | LIN-007 | DONE | LIN-001, LIN-005 | **Phase 4 (audio), heard in Mednafen recordings ([EXP-0133](research/experiments/EXP-0133/README.md)):** Repack *AvP* QSound voices/katana/pistol SFX into `PLxx0.SET` (or 4 MiB cart streaming per EXP-0107) and add BS.1770 loudness-matched (`EXP-0033` limiter) stereo 32 kHz *AvP* BGM `S3F0.MUS`/`S3F1.MUS`; verify offline captures keep SFX/voices intact and loop cleanly. [Plan](docs/superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md). |
 | LIN-008 | DONE | LIN-006, LIN-007 | **Phase 5 (choosing her), in Mednafen ([EXP-0134](research/experiments/EXP-0134/README.md)):** two presses of Start on Ken (three on Chun-Li since LIN-011), on the select screen or in the Versus list, with 4 MiB only. **No ID `22`:** she is Chun-Li (`04`) with the mark 2 at `+0x11F`, so the per-ID tables and the 460-file list stay as they are. Fights in every mode, with Dramatic Battle's partner. Two resets by her shots found and fixed. [Plan](docs/superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md). |
 | LIN-009 | DONE | LIN-008 | **Phase 6A (presentation & story), in Mednafen ([EXP-0135](research/experiments/EXP-0135/README.md)):** `LINS.Z` in the cartridge has portrait C in six costumes, HUD face A, the `LINN` names of ART-044, the course that ends with Charlie and Bison, both talks, and the four-picture ending. Full P1 and P2 Arcade clears to the title. Charlie's talk always plays. Winning quotes: LIN-011. [Script](docs/linn_arcade_script.md). [Plan](docs/superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md). |
-| LIN-010 | BLOCKED | LIN-009 | **Phase 6B (integration & hardware gate), Mednafen part done ([EXP-0136](research/experiments/EXP-0136/README.md)):** the options with their checks, `--linn off` Track 1 `a790f393…aa95c` (updated by DRA-037), and the runs with no cartridge, 1 MiB and 4 MiB. **Waiting for Colin:** the physical Saturn, with the [combined checklist](research/experiments/EXP-0165/sheet.md) and the disc in `build/EXP-0165/SFA2G-DRA-035/`. So far (disc `R2`): Arcade plays, up to Shin Akuma. [Plan](docs/superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md). |
+| LIN-010 | BLOCKED | LIN-009 | **Phase 6B (integration & hardware gate), Mednafen part done ([EXP-0136](research/experiments/EXP-0136/README.md)):** the options with their checks, `--linn off` Track 1 `a790f393…aa95c` (updated by DRA-037), and the runs with no cartridge, 1 MiB and 4 MiB. **Hardware feedback received.** Resolve LIN-018 through LIN-020 before final sign-off. Retest with the [combined checklist](research/experiments/EXP-0165/sheet.md) and the disc in `build/EXP-0165/SFA2G-DRA-035/`. So far (disc `R2`): Arcade plays, up to Shin Akuma. [Plan](docs/superpowers/plans/2026-12-27-linn-kurosawa-roadmap.md). |
 | LIN-011 | DONE | LIN-009 | **Colin's first play on a console, answered in Mednafen ([EXP-0146](research/experiments/EXP-0146/README.md)):** Linn is on Chun-Li's square (three presses). Thin dark edge, breathing from the chest and hips, her own quotes, continue cry and place in the ranking, the tune of Ken's ending, slower and weaker shots, no life lost to a blocked *Quick-Draw Shot*. The reset in Akuma Mode was a shot kind past a table's end. Decided by Colin (2026-12-30): nobody calls her name on the select screen, and a saved ranking may show Chun-Li after a power cycle. Colin may supply a tune for her ending; it is heard for about 48 s (selected for LIN-012). |
 | LIN-012 | DONE | LIN-011 | **Linn's own ending tune, *Across the Gate*, in Mednafen ([EXP-0147](research/experiments/EXP-0147/README.md)):** `--linn-ending-wav PATH` adds it as `S400.MUS`; her ending asks for cue `20` and the file is renamed until the staff roll. Every other ending keeps its music, and the disc without the option is unchanged. Her first three pictures are 20 frames shorter so that the flashes fall on the tune's hits. The tune and its composing code are in [assets/linn_ending/music](assets/linn_ending/music/README.md). Console check joins `LIN-010`. |
 | LIN-013 | DONE | LIN-011 | **Linn's Capcom-style portrait D on the select, VS and winner screens, in Mednafen ([EXP-0148](research/experiments/EXP-0148/README.md)):** 192 × 160, 93 cells, six costumes, both sides. Linn as Dramatic Battle's partner no longer turns into Chun-Li at the pick. `--linn off` is unchanged. Test disc `build/EXP-0148/SFA2G-LIN-013/`; the console check joins `LIN-010`. |
@@ -509,3 +511,19 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
   after console testing closed. Added a storage review at session closeout.
 - DONE — Reviewed Nextcloud archives and removed six verified duplicate disc folders.
 - DONE — Authorized automatic removal of verified homelab duplicates at storage review.
+
+## Hardware follow-up
+
+[EXP-0166](research/experiments/EXP-0166/README.md) records Colin’s DRA-035 hardware results. Start with LIN-019. Each row is open against EXP-0165.
+
+| ID | Status | Report | Retest criteria |
+| --- | --- | --- | --- |
+| LIN-019 | READY | 8 | Versus Linn P1 vs Classic Cammy P2, Boss 1. Quit from pause and re-enter repeatedly. Select and finish another match without an exception. |
+| DRA-038 | READY | 1 | In both Go Solo modes the second CPU appears locked facing right. Check turning and attacks on both sides, at corners and after lead KO. |
+| DRA-039 | READY | 2 | Investigate intermittent second CPU start on P1’s side in Go Solo Survival. Check spacing, targeting and team at round start, including fight six. |
+| DRA-040 | READY | 3 | Dramatic Survival Ryu + Ryu vs CPU Ryu. Check Classic CPU colours against intended duplicate palettes and isolate missing partner special and super sounds against a different CPU. |
+| DRA-041 | READY | 4 | Verify a level 1 super costs one bar at one, two and three bars in both Go Solo modes. Preserve gain and check higher levels. |
+| DRA-042 | READY | 5 | Compare Go Solo P1 and CPU bar lengths, starting life, recovery and matched hit damage separately. Review combined durability before changing balance. |
+| LIN-018 | READY | 6 | Versus calls Linn Chun-Li. Check local AvP ROM for a usable Linn call. Verify both slots and preserve Chun-Li’s call. |
+| CAM-042 | READY | 7 | Versus Start selects Classic Cammy without name recolour. Check visible toggles both ways and actual variant on each side. |
+| LIN-020 | READY | 9 | Dramatic Battle Linn + Linn garbles P2 before select exits. Check both models frame by frame through transition and compare mixed pairs. |

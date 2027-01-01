@@ -1,6 +1,6 @@
 # EXP-0165 — Combined hardware test disc
 
-Staging complete. Physical results pending for [the checklist](sheet.md).
+Staging complete. [Hardware feedback](../EXP-0166/README.md) received for [the checklist](sheet.md).
 The EXP-0161 probe omitted Linn's two optional music inputs. Build the
 same mode code with EXP-0155's audio options at 63c013c. Expect the
 4 MiB Survival menu to launch Go Solo even after the disc layout changes.

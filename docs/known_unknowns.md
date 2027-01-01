@@ -2,6 +2,7 @@
 
 | Task | Open question | First check |
 | --- | --- | --- |
+| LIN-019 / DRA-041 | Which selection triggers the re-entry fault? Does the solo gain hook also receive super costs? | Compare stock fighters on Boss 1 and trace a single level 1 debit separately. [EXP-0166](../research/experiments/EXP-0166/README.md) |
 | DRA-035 | Can a player clear all 18 pairs using only the pad, and does the course hold up on a physical 4 MiB Saturn? | Test escaping the corner against Chun-Li and Adon after [four pad-only wins](../research/experiments/EXP-0163/README.md). [EXP-0162](../research/experiments/EXP-0162/README.md) |
 | DRA-034 | Does the physical 4 MiB Saturn preserve the Go Solo pair and voices across continue? | Repeat fight two and check Team Up after exit. [EXP-0160](../research/experiments/EXP-0160/README.md) |
 | ART-009 follow-up | Why did Birdie’s streak positions vary when the dump began earlier? Both arrangements are explained by their own object lists. | Isolate the effect of the read windows from snapshot timing. [EXP-0080](../research/experiments/EXP-0080/README.md) |
