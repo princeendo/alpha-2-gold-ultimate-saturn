@@ -117,9 +117,16 @@ def test_surv_move_submenu_lifecycle() -> None:
     # Opening submenu on row 4 + A -> sub_mode=1, sub_choice=0.
     assert press(0x0400) == 0x06000000
     assert cpu.bytes(mode.SURV_STATE + 8, 3) == bytes((1, 0, 0))
-    assert len(printed) == 3 and sfx == [(0xFF, 3)]
+    assert len(printed) == 4 and sfx == [(0xFF, 3)]
     assert cpu.read(printed[1] + 4, 2) == 0
     assert cpu.read(printed[2] + 4, 2) == 10
+
+    # Wrap both ways without changing the pending choice until confirm.
+    assert press(0x1000) == 0x06000000
+    assert cpu.bytes(mode.SURV_STATE + 8, 3) == bytes((1, 2, 0))
+    assert [cpu.read(addr + 4, 2) for addr in printed[-3:]] == [10, 10, 0]
+    assert press(0x2000) == 0x06000000
+    assert cpu.read(mode.SURV_STATE + 9, 1) == 0
 
     # DOWN toggles to DRAMATIC (1); UP toggles back to CLASSIC (0); DOWN -> 1.
     printed.clear()

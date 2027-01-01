@@ -49,6 +49,8 @@ SURV_SLOTS = {
     "drama_action": SURV_CODE + 24,
     "solo_pair": SURV_CODE + 28,
 }
+SURV_SOLO = 3
+SURV_PAIR = SURV_CODE + 44
 SURV_MAGIC_AT = SURV_CODE + 32
 SOLO_FILE_AT = SURV_CODE + 36
 SETUP_PAD_LITERAL, SETUP_PAD_STOCK = 0x0607647C, 0x0607BCEC
@@ -786,8 +788,8 @@ def resident(
         a.label("surv_rank")
         a.const(G + SURVIVAL, 1)
         a.mov_b_load(1, 0)
-        a.op(0x8800 | SURV_DRAMATIC)
-        a.branch("bt", "surv_rank_4mb")
+        a.op(0xC802)  # both enhanced Survival variants
+        a.branch("bf", "surv_rank_4mb")
         jump(a, RANK_CHECK)
         a.label("surv_rank_4mb")
         jump(a, SURV_SLOTS["rank"])
@@ -878,7 +880,15 @@ def resident(
         a.const(G + SURVIVAL, 1)
         a.mov_b_load(1, 0)
         a.op(0x8800 | SURV_DRAMATIC)
+        a.branch("bt", "surv_team")
+        a.op(0x8800 | SURV_SOLO)
         a.branch("bf", "fighters_not_surv")
+        a.push_pr()
+        a.call(SURV_PAIR)
+        a.const(SOLO_FILE_AT, 4)
+        a.branch("bra", "load_file_ok")
+        a.nop()
+        a.label("surv_team")
         # If either partner fell in a prior fight, run solo in stock Survival.
         a.const(SURV_STATE + 1, 1)
         a.mov_b_load(1, 0)
@@ -915,8 +925,8 @@ def resident(
     if survival:
         a.const(G + SURVIVAL, 1)
         a.mov_b_load(1, 0)
-        a.op(0x8800 | SURV_DRAMATIC)
-        a.branch("bf", "stage_not_surv")
+        a.op(0xC802)  # both enhanced Survival variants
+        a.branch("bt", "stage_not_surv")
         jump(a, SURV_SLOTS["stage"])
         a.label("stage_not_surv")
     dramatic(a, "stock_stage")
@@ -3957,6 +3967,9 @@ def surv_payload(
     assert a.pc == SOLO_FILE_AT, hex(a.pc)
     a.data(text(SOLO_FILE, 8))
 
+    assert a.pc == SURV_PAIR
+    import_module("research.experiments.EXP-0161.survival_pair").emit_pair(a)
+
     # 1. surv_move: Mode Select submenus for Survival (row 4) and Dramatic (row 6).
     a.label("surv_move")
     a.const(SURV_STATE + 8, 1)
@@ -4001,7 +4014,7 @@ def surv_payload(
     a.rts()
     a.nop()
 
-    # Submenu open: UP/DOWN toggle, B cancel, Start/A/C confirm.
+    # Submenu open: UP/DOWN cycle choices, B cancel, Start/A/C confirm.
     a.label("sm_open")
     a.op(0x8541)  # mov.w @(2,r4),r0
     a.op(0x600D)  # extu.w r0,r0
@@ -4009,10 +4022,35 @@ def surv_payload(
     a.tst(2, 0)
     a.branch("bt", "sm_not_dir")
     a.push_pr()
-    a.const(SURV_STATE + 9, 1)
+    a.mov_b_load(1, 3)
+    a.add_imm(1, 1)
+    a.mov_imm(1, 0)
+    a.cmp_eq(0, 3)
+    a.branch("bf", "sm_toggle")
+    a.const(0x2000, 2)
+    a.op(0x8541)
+    a.tst(2, 0)
+    a.mov_b_load(1, 0)
+    a.branch("bt", "sm_up")
+    a.add_imm(1, 0)
+    a.op(0x8803)
+    a.branch("bf", "sm_store")
+    a.mov_imm(0, 0)
+    a.branch("bra", "sm_store")
+    a.nop()
+    a.label("sm_up")
+    a.tst(0, 0)
+    a.branch("bf", "sm_decrement")
+    a.mov_imm(3, 0)
+    a.label("sm_decrement")
+    a.add_imm(-1, 0)
+    a.branch("bra", "sm_store")
+    a.nop()
+    a.label("sm_toggle")
     a.mov_b_load(1, 0)
     a.mov_imm(1, 2)
     a.op(0x202A)  # xor r2,r0
+    a.label("sm_store")
     a.mov_b_store(0, 1)
     a.const(0x00FF, 4)
     a.mov_imm(2, 5)
@@ -4128,13 +4166,17 @@ def surv_payload(
     a.mov(2, 0)
     a.op(0x8802)
     a.branch("bt", "sm_draw_drama")
-    a.const("sub_opt0", 4)
-    a.put("w", 6, 4, 4)
-    a.const("sub_opt1", 5)
-    a.put("w", 3, 4, 5)
-    a.call(PRINT)
-    a.const("sub_opt1", 4)
-    a.call(PRINT)
+    for choice in range(3):
+        a.const(SURV_STATE + 9, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | choice)
+        a.mov_imm(0, 6)
+        a.branch("bt", f"highlight_{choice}")
+        a.mov_imm(10, 6)
+        a.label(f"highlight_{choice}")
+        a.const(f"sub_opt{choice}", 4)
+        a.put("w", 6, 4, 4)
+        a.call(PRINT)
     a.pop_pr()
     a.rts()
     a.nop()
@@ -4158,7 +4200,7 @@ def surv_payload(
     a.rts()
     a.nop()
 
-    # 2. surv_action: launch Classic (stock 0x060276D2) or Dramatic (G+0x33 = 2).
+    # 2. surv_action: Classic (stock), Dramatic (2) or Go Solo (3).
     a.label("surv_action")
     a.const(SURV_STATE, 1)
     a.mov_imm(0, 0)
@@ -4174,7 +4216,8 @@ def surv_payload(
     a.label("surv_drama")
     a.push_pr()
     a.mov_imm(0, 4)
-    a.mov_imm(SURV_DRAMATIC, 3)
+    a.mov(2, 3)
+    a.add_imm(1, 3)  # Dramatic 2 or Go Solo 3
     a.const(0x060539D8, 1)
     a.mov_imm(-1, 0)
     a.op(0x2101)  # mov.w r0,@r1
@@ -4251,7 +4294,7 @@ def surv_payload(
     a.label("sa_stock")
     jump(a, LOAD_ART)
 
-    # 4. surv_rank: keep Dramatic Survival out of Classic Survival ranking tables.
+    # 4. surv_rank: keep both enhanced modes out of Classic rankings.
     a.label("surv_rank")
     a.const(RANK_SLOTS, 1)
     a.mov_imm(6, 0)
@@ -4263,7 +4306,7 @@ def surv_payload(
     a.op(0x0534)  # mov.b r3,@(r0,r5)
     jump(a, RANK_SKIP)
 
-    # 5. surv_stage: install DRAMA.Z stage hooks when both alive; else solo.
+    # 5. Go Solo leaves both handoff bytes zero, so always installs its hooks.
     a.label("surv_stage")
     a.const(SURV_STATE + 1, 1)
     a.mov_b_load(1, 0)
@@ -4399,6 +4442,9 @@ def surv_payload(
     a.label("sub_opt1")
     a.data(struct.pack(">4H", 12, 15, 10, 1))
     a.long("str_dramatic")
+    a.label("sub_opt2")
+    a.data(struct.pack(">4H", 13, 19, 10, 1))
+    a.long("str_gosolo")
     a.label("drama_head")
     a.data(struct.pack(">4H", 5, 4, 8, 1))
     a.long("str_drama_head")

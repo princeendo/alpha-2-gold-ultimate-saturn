@@ -1,4 +1,4 @@
-"""DRA-035 prototype. Emit into a separate Survival path after stock lead selection."""
+"""DRA-035. Select the second CPU after stock Survival chooses the lead."""
 
 from importlib import import_module
 

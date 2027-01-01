@@ -5069,3 +5069,12 @@ lockouts. All 14 fresh PNGs inspected. Emulator-only; next: Step 3 (`EXP-0160`, 
 ## 2027-01-01 — DRA-035 started
 
 [EXP-0161](research/experiments/EXP-0161/README.md) standalone SH-2 rotation passed 378 synthetic cases. No build integration yet.
+
+## 2027-01-01 — DRA-035 Go Solo Survival
+
+[EXP-0161](research/experiments/EXP-0161/README.md) integrated the third 4 MiB
+Survival option. Seeding at the start of the results phase gave 35 versus
+36 recovery. Halting at the calculator itself removed the timing difference
+and gave 35 in both modes. A timeout win did not qualify for Classic records,
+so the positive control uses a KO (42 changed bytes). Both CPU KO orders,
+idle loss, final-pair boundary and existing mode checks passed in Mednafen.
