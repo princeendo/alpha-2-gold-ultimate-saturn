@@ -2,7 +2,7 @@
 
 | Task | Open question | First check |
 | --- | --- | --- |
-| DRA-035 | Does Go Solo Survival sustain a full unforced course on a physical 4 MiB Saturn? | Check pair changes, recovery, loss and Classic records alongside DRA-034. [EXP-0161](../research/experiments/EXP-0161/README.md) |
+| DRA-035 | Can a player clear all 18 pairs using only the pad, and does the course hold up on a physical 4 MiB Saturn? | Check pair changes, recovery, loss and Classic records alongside DRA-034. [EXP-0162](../research/experiments/EXP-0162/README.md) |
 | DRA-034 | Does the physical 4 MiB Saturn preserve the Go Solo pair and voices across continue? | Repeat fight two and check Team Up after exit. [EXP-0160](../research/experiments/EXP-0160/README.md) |
 | ART-009 follow-up | Why did Birdie’s streak positions vary when the dump began earlier? Both arrangements are explained by their own object lists. | Isolate the effect of the read windows from snapshot timing. [EXP-0080](../research/experiments/EXP-0080/README.md) |
 | `HW-001`, release exception (EXP-0035) | How does the native Rose audio build behave across more stages, modes, repeated matches, and physical Saturn configurations? | Test the confirmed match in the grouped hardware batch. Record loading time, the stock fallback, and normal round and match transitions. [EXP-0014](../research/experiments/EXP-0014/README.md). |

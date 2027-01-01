@@ -5078,3 +5078,11 @@ Survival option. Seeding at the start of the results phase gave 35 versus
 and gave 35 in both modes. A timeout win did not qualify for Classic records,
 so the positive control uses a KO (42 changed bytes). Both CPU KO orders,
 idle loss, final-pair boundary and existing mode checks passed in Mednafen.
+
+## 2027-01-01 — DRA-035 continuous course
+
+[EXP-0162](research/experiments/EXP-0162/README.md) cleared all 18 pairs
+without skipping fights or reloading. Combat was assisted. Two stationary
+controller strategies lost on time. A separate approach test showed that
+the remaining CPU could move and attack. Fixed premature recovery reporting
+in the driver. No game defect reproduced.
