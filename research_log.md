@@ -5006,3 +5006,23 @@ clean exit to title). All 5 PNGs visually verified. Note: full `course+choose+ta
 `resident()` leaves only 24 B free in `0x0600B310..0x0600B768`, so Step 3 needs cave budget
 planning. Not seen on a console.
 [EXP-0156](research/experiments/EXP-0156/README.md)
+
+## EXP-0157 — Full Dramatic Survival integration (`DRA-033` Step 3)
+
+Integrated Dramatic Survival (`G+0x33 = 2`) into the default combined build (`build_combined.py`)
+using 4 MiB-only cart module `SURV.Z` at `0x02580000` (moving `choosing()` + `nameplate_guard`
+into `SELECT.Z`, `SURV_STATE` at `0x0600B758` in `CAVE`). Resolved three integration bugs:
+(1) `picked` `rest[7]` child leak (missing stock `0x060682C0` mark before freeing P2's cursor,
+causing a VDP1 bucket loop in `main (1, 1, 6, 2)` when `0xA5` reused the slot);
+(2) non-Cammy chosen-partner colour (`paint()` reading `pick[3]`, saving `r0` around
+`call("same_row")`) plus `LOAD_PALETTE` (`0x0601664C`) reload in `surv_art` on handoff;
+(3) self-restoring `surv_pad2` hook on `0x0607647C` staying armed across `P2`'s `SETUP` call and
+restoring `0x0607BCEC` on `P1`'s call so `P1+2 = 1` persists after `0x06076392`. Disc hashes:
+`build/EXP-0157/default` Track 1 `f66e8e36eca49ab140f8b72b93a076a6a96f35b8ce1c836cf5363936cb0aea99`
+(`519,062,880` B), `build/EXP-0157/linn-off` Track 1
+`4923fed18790ade9dcb387454d27de6cd63ac789a080091d57afa0cded6c1440` (`492,341,808` B). Verified
+in Mednafen 1.32.1 (`icache` on, `-sound.volume 0`, 0 exceptions): `extram4` (`submenu`,
+`classic-regression`, `mixed` Legs A–F including 18-fight boundary via `G+0x50` bitmask and
+`p1_pad=1`, `mirror`, `drama` regression), `none` (`no4mb`), and `extram1` (`no4mb`). All 10
+fresh PNGs inspected. Emulator-only; physical Saturn check joins `LIN-010`.
+[EXP-0157](research/experiments/EXP-0157/README.md)

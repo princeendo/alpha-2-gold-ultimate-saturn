@@ -576,18 +576,26 @@ class Live(Cpu):
 CURSOR_1, CURSOR_2 = 0x06051134, 0x060511B4
 
 
+SELECT_HOOKS_AT = 0x0608C000
+
+
 def select_cpu(flag: int = mode.DRAMATIC) -> Live:
     """The select screen, with P1 at Cammy and classic, and P2 at Rose."""
-    code, _ = mode.resident(course=True, choose=True)
+    _, res_at = mode.resident(course=True, choose=True)
+    code, _ = mode.select_hooks(
+        SELECT_HOOKS_AT, res_at["pick"], res_at["select_name"], False
+    )
     memory = {mode.G + mode.FLAG: flag, mode.G + mode.PLAYING: 1}
     memory |= {mode.G + mode.HUMAN: 0}
     for cursor, slot in ((CURSOR_1, mode.P1), (CURSOR_2, mode.P2)):
+        poke(memory, cursor + 60, bytes(4))
         poke(memory, cursor + 64, slot.to_bytes(4))
     poke(memory, mode.PAD, bytes(range(24)))
     poke(memory, mode.P1 + mode.VARIANT, bytes((3, 1)))
     poke(memory, mode.P2 + mode.VARIANT, bytes((2, 1)))
     memory |= {mode.P1 + mode.FIGHTER: 0x1E, mode.P2 + mode.FIGHTER: 9}
-    cpu = Live(code, mode.CAVE, memory)
+    memory |= {mode.P2 + mode.COLOUR: 0}
+    cpu = Live(code, SELECT_HOOKS_AT, memory)
     cpu.stubs[mode.WRITE] = lambda c: None
     return cpu
 
@@ -600,7 +608,10 @@ def step(cpu: Live, label: str, cursor: int, picks: int = 0) -> int:
         human = mode.G + mode.HUMAN
         c.store(human, c.read(human, 1) | picks, 1)
 
-    at = mode.resident(course=True, choose=True)[1]
+    _, res_at = mode.resident(course=True, choose=True)
+    _, at = mode.select_hooks(
+        SELECT_HOOKS_AT, res_at["pick"], res_at["select_name"], False
+    )
     cpu.stubs[mode.ROSTER] = stock
     cpu.r[4], cpu.r[15], cpu.pr = cursor, 0x06001000, 0x06000000
     ends = (mode.PICKED, mode.BLINK, mode.VERSUS, mode.VERSUS + 0x30)
@@ -635,7 +646,10 @@ def test_p1_picks_a_fighter_and_then_a_partner_with_the_second_cursor() -> None:
 
 
 def test_the_select_screen_of_other_modes_is_stock() -> None:
-    at = mode.resident(course=True, choose=True)[1]
+    _, res_at = mode.resident(course=True, choose=True)
+    _, at = mode.select_hooks(
+        SELECT_HOOKS_AT, res_at["pick"], res_at["select_name"], False
+    )
     for flag in (0, 1):
         for cursor in (CURSOR_1, CURSOR_2):
             cpu = select_cpu(flag)

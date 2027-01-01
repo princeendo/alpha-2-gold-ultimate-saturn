@@ -35,8 +35,25 @@ PROGRAM_BASE, SELECT_BASE = 0x06008000, 0x06066000
 FLAG, DRAMATIC = 52, 2  # G + FLAG: 1 in Akuma Mode
 SURVIVAL, SURV_DRAMATIC, SURV_MATCH = 0x33, 2, 0x54  # G +: 2 = Dramatic Survival
 SURV_STATE = 0x0600B758  # 12B in CAVE tail: active,p1_dead,3rd_dead,handoff,p1,3rd,mtr
+SURV_FILE, SURV_CODE, SURV_MAGIC = "SURV.Z", 0x02580000, 0x53555256
+SURV_SLOTS = {
+    "move": SURV_CODE,
+    "action": SURV_CODE + 4,
+    "art": SURV_CODE + 8,
+    "rank": SURV_CODE + 12,
+    "stage": SURV_CODE + 16,
+    "pad2": SURV_CODE + 20,
+}
+SURV_MAGIC_AT = SURV_CODE + 24
+SETUP_PAD_LITERAL, SETUP_PAD_STOCK = 0x0607647C, 0x0607BCEC
+SURV_ACTION, SURV_ACTION_SPAWN = 0x060276D2, 0x06027708
+SURV_SELECT_NAME, SURV_TITLE_STR = 0x0606C2D4, 0x0604CCBD
+RANK_TABLE, RANK_CHECK, RANK_SKIP = 0x0604EF84, 0x0603209E, 0x06032282
+RANK_SLOTS = 0x06063FC2
+MENU_PLANE, MENU_SFX = 0x060FD200, 0x060191AE
 RECOVER_LITERAL, RECOVER_CALC, RECOVER_TOTAL = 0x06020208, 0x06023128, 0x0605398E
 LOAD_ART, ART_LITERAL = 0x0600D938, 0x0601EACC
+LOAD_PALETTE = 0x0601664C
 RANK_FIGHTER, RANK_COSTUME = 0x110, 0x111
 HUMANS, STAGE, DEMO, FIGHTER = 23, 0x40, 0x84, 0xA2  # G's first three; a slot's
 BISON, BISON_STAGE = 0x0A, 0x0A
@@ -338,6 +355,164 @@ def dramatic(a: Code, other: str) -> None:
     a.branch("bf", other)
 
 
+def partner_pick_mode(a: Code, other: str, survival: bool) -> None:
+    """Stay unless neither Dramatic Battle nor Dramatic Survival. Uses r0, r1."""
+    if not survival:
+        dramatic(a, other)
+        return
+    ok = f"_ok_{len(a.labels)}"
+    a.const(G + FLAG, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | DRAMATIC)
+    a.branch("bt", ok)
+    a.const(G + SURVIVAL, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | SURV_DRAMATIC)
+    a.branch("bf", other)
+    a.label(ok)
+
+
+def select_hooks(
+    address: int, pick_at: int, select_name_at: int, survival: bool = False
+) -> tuple[bytes, dict[str, int]]:
+    """Partner-selection and nameplate hooks placed inside SELECT.Z (EXP-0157)."""
+    a = Code(address)
+    a.label("roster")
+    partner_pick_mode(a, "stock_roster", survival)
+    a.push_pr()
+    a.push(4)
+    a.const(PAD + 4, 4)  # pad 1's buttons move both cursors
+    a.const(PAD + 16, 5)  # not the long before: with that changed, pad 2 goes dead
+    longs(a, 2)
+    a.pull(4)
+    a.call(ROSTER)
+    a.const(G + HUMAN, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8803)  # cmp/eq #3,r0: both have picked
+    a.branch("bt", "both")
+    a.tst(0, 0)
+    a.branch("bt", "roster_done")
+    a.mov_imm(3, 0)
+    a.const("whom", 7)
+    a.branch("bra", "joined")
+    a.nop()
+    a.label("both")
+    a.const(P2, 2)
+    a.const(pick_at, 3)
+    a.get("b", FIGHTER, 2, 0)
+    a.op(0x8032)  # mov.b r0,@(2,r3)
+    a.get("b", COLOUR, 2, 0)
+    a.op(0x8033)  # mov.b r0,@(3,r3)
+    a.get("w", VARIANT, 2, 0)
+    a.op(0x2301)  # mov.w r0,@r3
+    a.mov_imm(0, 4)  # not the opponent's
+    a.put("w", 4, VARIANT, 2)
+    a.mov_imm(1, 0)
+    if survival:
+        a.const(G + SURVIVAL, 1)
+        a.mov_b_load(1, 4)
+        a.op(0x644C)  # extu.b r4,r4
+        a.mov_imm(SURV_DRAMATIC, 5)
+        a.cmp_eq(5, 4)
+        a.branch("bf", "title_drama")
+        a.const(SURV_SELECT_NAME, 7)
+        a.branch("bra", "joined")
+        a.nop()
+        a.label("title_drama")
+    a.const(select_name_at, 7)
+    a.label("joined")
+    a.const(G + PLAYING, 1)
+    a.mov_b_store(0, 1)
+    a.mov_imm(30, 4)  # show r7 where the select screen has the mode's name
+    a.mov_imm(0, 5)
+    a.const(0x801F, 6)
+    a.call(WRITE)
+    a.label("roster_done")
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("stock_roster")
+    jump(a, ROSTER)
+
+    a.label("picked")
+    partner_pick_mode(a, "stock_picked", survival)
+    a.get("l", 64, 4, 2)
+    a.const(P1, 1)
+    a.cmp_eq(1, 2)
+    a.branch("bt", "fighter_picked")
+    a.mov_imm(2, 0)
+    a.op(0x8044)  # mov.b r0,@(4,r4)
+    a.op(0x534F)  # mov.l @(60,r4),r3: partner cursor's rest[7] child (stock 0x060682C0)
+    a.tst(3, 3)
+    a.branch("bt", "p2_no_child")
+    a.mov_b_store(
+        0, 3
+    )  # mark rest[7] act=2 so 0x0606C178 frees it cleanly via FREE_REST
+    a.label("p2_no_child")
+    a.mov_imm(1, 0)
+    a.const(G + HUMAN, 1)
+    a.rts()
+    a.mov_b_store(0, 1)
+    a.label("fighter_picked")  # P1's cursor blinks until the partner is picked
+    a.const(G + PLAYING, 1)
+    a.mov_b_load(1, 0)
+    a.op(0xC802)  # tst #2,r0
+    a.branch("bt", "stock_picked")
+    jump(a, BLINK)
+    a.label("stock_picked")
+    jump(a, PICKED)
+
+    a.label("versus")  # its letters come with a second player
+    a.const(VERSUS, 3)
+    partner_pick_mode(a, "stock_versus", survival)
+    a.add_imm(0x30, 3)  # as if there were one player
+    a.label("stock_versus")
+    a.op(0x432B)  # jmp @r3
+    a.nop()
+
+    a.label("nameplate")
+    partner_pick_mode(a, "np_stock", survival)
+    a.op(0x8445)  # mov.b @(5,r4),r0
+    a.tst(0, 0)
+    a.branch("bt", "np_stock")
+    a.get("l", 64, 4, 2)
+    a.const(P2, 1)
+    a.cmp_eq(1, 2)
+    a.branch("bf", "np_stock")
+    a.const(G + PLAYING, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8801)  # cmp/eq #1,r0: partner already picked (3 while picking)
+    a.branch("bf", "np_stock")
+    a.const(WIPE_STATE, 1)
+    a.op(0x851A)  # mov.w @(20,r1),r0
+    a.const(0x00B0, 2)
+    a.op(0x3027)  # cmp/gt r2,r0
+    a.branch("bf", "np_done")
+    a.op(0x8444)  # mov.b @(4,r4),r0
+    a.add_imm(1, 0)
+    a.op(0x8044)  # mov.b r0,@(4,r4)
+    a.label("np_done")
+    a.rts()
+    a.nop()
+    a.label("np_stock")
+    jump(a, NAMEPLATE)
+
+    if survival:
+        a.label("spawner")
+        a.const(G + SURVIVAL, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | SURV_DRAMATIC)
+        a.branch("bt", "sp_drama")
+        jump(a, 0x06067C60)
+        a.label("sp_drama")
+        jump(a, 0x060678DE)
+
+    a.flush()
+    a.label("whom")
+    a.data(text("PICK PARTNER ", 16))
+    return a.finish(), a.labels
+
+
 def jump(a: Code, target: int | str) -> None:
     a.const(target, 3)
     a.op(0x432B)  # jmp @r3
@@ -426,6 +601,13 @@ def choosing(a: Code) -> None:
     # that stayed looped the draw list, and the game froze.
     a.mov_imm(2, 0)
     a.op(0x8044)  # mov.b r0,@(4,r4)
+    a.op(0x534F)  # mov.l @(60,r4),r3: partner cursor's rest[7] child (stock 0x060682C0)
+    a.tst(3, 3)
+    a.branch("bt", "p2_no_child")
+    a.mov_b_store(
+        0, 3
+    )  # mark rest[7] act=2 so 0x0606C178 frees it cleanly via FREE_REST
+    a.label("p2_no_child")
     a.mov_imm(1, 0)
     a.const(G + HUMAN, 1)
     a.rts()
@@ -482,6 +664,11 @@ def resident(
     a.mov(5, 4)
     jump(a, AKUMA_START)
     a.label("name")
+    if survival:
+        a.const(SURV_STATE, 1)
+        a.mov_imm(0, 0)
+        for off in (0, 4, 8):
+            a.op(0x1100 | (off >> 2))
     a.const("names", 5)
     a.mov_imm(7, 6)
     a.label("letters")
@@ -493,10 +680,29 @@ def resident(
     a.rts()
     a.nop()
     a.label("print")  # with 4 MiB, the row reads as any other
+    if survival:
+        a.const(SURV_STATE + 8, 1)
+        a.mov_imm(0, 0)
+        a.mov_l_store(0, 1)
     a.const(CARTRIDGE, 1)
     a.mov_b_load(1, 0)
     a.op(0x8800 | FOUR_MIB)
     a.branch("bf", "printing")
+    if survival:
+        a.const(SURV_MAGIC_AT, 1)
+        a.mov_l_load(1, 0)
+        a.const(SURV_MAGIC, 2)
+        a.cmp_eq(2, 0)
+        a.branch("bt", "surv_loaded")
+        a.push_pr()
+        a.push(4)
+        a.const("surv_file", 4)
+        a.const(SURV_CODE, 5)
+        a.call(LOADER)
+        purge(a)
+        a.pull(4)
+        a.pop_pr()
+        a.label("surv_loaded")
     a.const("open", 1)
     a.const("row", 2)
     for i in range(3):
@@ -508,7 +714,7 @@ def resident(
     a.const(CARTRIDGE, 1)
     a.mov_b_load(1, 0)
     a.op(0x8800 | FOUR_MIB)
-    a.branch("bt", "stock_move")
+    a.branch("bt", "move_4mb" if survival else "stock_move")
     a.op(0x8541)  # mov.w @(2,r4),r0: buttons just pressed
     a.mov(0, 2)
     a.mov_b_load(4, 0)
@@ -521,6 +727,25 @@ def resident(
         a.label(f"not{old}")
     a.label("stock_move")
     jump(a, MOVE)
+    if survival:
+        a.label("move_4mb")
+        jump(a, SURV_SLOTS["move"])
+        a.label("surv_action")
+        a.const(CARTRIDGE, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | FOUR_MIB)
+        a.branch("bt", "surv_action_4mb")
+        jump(a, SURV_ACTION)
+        a.label("surv_action_4mb")
+        jump(a, SURV_SLOTS["action"])
+        a.label("surv_rank")
+        a.const(G + SURVIVAL, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | SURV_DRAMATIC)
+        a.branch("bt", "surv_rank_4mb")
+        jump(a, RANK_CHECK)
+        a.label("surv_rank_4mb")
+        jump(a, SURV_SLOTS["rank"])
     a.label("over")  # start from the row itself, then clear the old one
     a.push_pr()
     a.push(4, 0)
@@ -583,58 +808,13 @@ def resident(
         a.nop()
         a.label("stock_join")
         jump(a, JOIN)
-    if choose:
-        choosing(a)
     if survival:
         a.label("art")
         a.const(G + SURVIVAL, 1)
         a.mov_b_load(1, 0)
         a.op(0x8800 | SURV_DRAMATIC)
         a.branch("bf", "stock_art")
-        # Match 0 of a new Dramatic Survival run clears any stale SURV_STATE.
-        a.const(G + SURV_MATCH, 1)
-        a.op(0x6011)  # mov.w @r1,r0
-        a.tst(0, 0)
-        a.branch("bf", "art_keep_state")
-        a.const(SURV_STATE, 1)
-        a.mov_imm(0, 0)
-        for off in (0, 4, 8):
-            a.op(0x1100 | (off >> 2))  # mov.l r0,@(off,r1)
-        a.branch("bra", "stock_art")
-        a.nop()
-        a.label("art_keep_state")
-        # If P1 fell and partner survived, swap P1 BEFORE LOAD_ART runs so
-        # artwork (0x0600D938), code (0x0600DE04), and voices (0x0600DDA8) match.
-        a.const(SURV_STATE + 3, 1)
-        a.mov_b_load(1, 0)
-        a.tst(0, 0)
-        a.branch("bt", "stock_art")
-        a.const(P1, 2)
-        if partner is not None and partner >= 0x100:
-            a.const(partner, 1)
-            a.mov_b_load(1, 3)
-            a.put("b", 3, FIGHTER, 2)
-            a.put("b", 3, RANK_FIGHTER, 2)
-            a.const(partner - 1, 1)
-            a.mov_b_load(1, 3)
-            a.put("b", 3, CLASSIC, 2)
-            a.const(partner - 2, 1)
-            a.mov_b_load(1, 3)
-            a.put("b", 3, VARIANT, 2)
-            a.put("b", 3, COLOUR, 2)
-            a.put("b", 3, RANK_COSTUME, 2)
-        else:
-            a.mov_imm(0 if partner is None else partner, 3)
-            a.put("b", 3, FIGHTER, 2)
-            a.put("b", 3, RANK_FIGHTER, 2)
-            a.mov_imm(0, 3)
-            a.put("b", 3, CLASSIC, 2)
-            a.put("b", 3, VARIANT, 2)
-            a.put("b", 3, COLOUR, 2)
-            a.put("b", 3, RANK_COSTUME, 2)
-        a.const(SURV_STATE + 3, 1)
-        a.mov_imm(0, 0)
-        a.mov_b_store(0, 1)
+        jump(a, SURV_SLOTS["art"])
         a.label("stock_art")
         jump(a, LOAD_ART)
     a.label("fighters")
@@ -674,16 +854,7 @@ def resident(
         a.mov_b_load(1, 0)
         a.op(0x8800 | SURV_DRAMATIC)
         a.branch("bf", "stage_not_surv")
-        a.const(SURV_STATE + 1, 1)
-        a.mov_b_load(1, 0)
-        a.op(0x8411)  # mov.b @(1,r1),r0
-        a.mov(0, 2)
-        a.mov_b_load(1, 0)
-        a.or_(2, 0)
-        a.tst(0, 0)
-        a.branch("bf", "stock_stage")
-        a.branch("bra", "install_drama_stage")
-        a.nop()
+        jump(a, SURV_SLOTS["stage"])
         a.label("stage_not_surv")
     dramatic(a, "stock_stage")
     a.label("install_drama_stage")
@@ -715,8 +886,9 @@ def resident(
     if choose:
         a.label("pick")
         a.data(bytes(4))
-        a.label("whom")
-        a.data(text("PICK PARTNER ", 16))
+    if survival:
+        a.label("surv_file")
+        a.data(text(SURV_FILE, 8))
     line = 16 if gallery else 19
     a.label("row")
     a.data(struct.pack(">4H", 4, line, 11, 1))
@@ -735,7 +907,11 @@ def resident(
     if not gallery:
         a.long(TITLE_RECORDS)
     a.label("starts")
-    a.data(struct.pack(">4I", 0x0602756A, 0x06027630, 0x06027682, 0x060276D2))
+    a.data(struct.pack(">3I", 0x0602756A, 0x06027630, 0x06027682))
+    if survival:
+        a.long("surv_action")
+    else:
+        a.long(SURV_ACTION)
     a.long("akuma")
     a.long("drama")
     if gallery:
@@ -794,6 +970,12 @@ def patch_program(
         put(address, struct.pack(">I", old), struct.pack(">I", at[new]))
     if "art" in at:
         put(ART_LITERAL, struct.pack(">I", LOAD_ART), struct.pack(">I", at["art"]))
+    if "surv_rank" in at:
+        put(
+            RANK_TABLE,
+            struct.pack(">I", RANK_CHECK),
+            struct.pack(">I", at["surv_rank"]),
+        )
     if "join" in at:
         put(0x06049920, struct.pack(">I", JOIN), struct.pack(">I", at["join"]))
     put(0x06027E0A, b"\x7c\x1c", b"\x7c\x20")  # add #28,r12: two more rows drawn
@@ -859,30 +1041,43 @@ def nameplate_guard(address: int) -> bytes:
     return a.finish()
 
 
-def patch_select(data: bytes, at: dict[str, int]) -> bytes:
+def patch_select(data: bytes, at: dict[str, int], survival: bool = False) -> bytes:
     out = bytearray(data)
     name = at["select_name"]
-    choose = [
-        (address, base.pack([stock]), base.pack([at[label]]))
+    choose: list[tuple[int, bytes, bytes]] = []
+    if "pick" in at:
+        out += bytes(-len(out) % 4)
+        hooks_at = SELECT_BASE + len(out)
+        hooks, labels = select_hooks(hooks_at, at["pick"], name, survival)
+        if hooks_at + len(hooks) > SELECT_END:
+            raise ValueError("SELECT.Z has no more room")
+        out += hooks
         for address, stock, label in (
             (ROSTER_AT, ROSTER, "roster"),
             (PICKED_AT, PICKED, "picked"),
             (VERSUS_AT, VERSUS, "versus"),
-        )
-        if label in at
-    ]
-    if "roster" in at:
-        guard_bytes = bytes(out[NAMEPLATE_AT - SELECT_BASE :][:4])
-        expected = base.pack([NAMEPLATE])
-        if guard_bytes != expected:
-            raise ValueError(f"unexpected bytes at {NAMEPLATE_AT:#010x}")
-        out += bytes(-len(out) % 4)
-        guard_at = SELECT_BASE + len(out)
-        guard = nameplate_guard(guard_at)
-        if guard_at + len(guard) > SELECT_END:
-            raise ValueError("SELECT.Z has no more room")
-        out += guard
-        choose.append((NAMEPLATE_AT, expected, base.pack([guard_at])))
+            (NAMEPLATE_AT, NAMEPLATE, "nameplate"),
+        ):
+            choose.append((address, base.pack([stock]), base.pack([labels[label]])))
+        if survival:
+            for lit in (0x060664FC, 0x0606686C):
+                choose.append(
+                    (lit, base.pack([0x06067C60]), base.pack([labels["spawner"]]))
+                )
+            # Only Classic Survival (G+0x33 == 1) may free P2's cursor, nameplate,
+            # and portrait objects; tst r1,r1 / bt -> shlr r1 / bf keeps them for 2.
+            for addr, disp in (
+                (0x06067F4C, 0x5E),
+                (0x06069634, 0x16),
+                (0x06069B38, 0x01),
+            ):
+                choose.append(
+                    (
+                        addr,
+                        bytes((0x21, 0x18, 0x89, disp)),
+                        bytes((0x41, 0x01, 0x8B, disp)),
+                    )
+                )
     for address, old, new in (
         *choose,
         (0x060663BC, struct.pack(">I", 0x0606C2F4), struct.pack(">I", name)),
@@ -3148,7 +3343,7 @@ def extra(
     if partner is not None:
         setup_partner(a, partner, linn)
         if survival:
-            # Restore partner's carried-over life on Fight 2+ of Dramatic Survival.
+            # Restore partner's carried-over life and Pad 2 join flag on Fight 2+.
             a.const(G + SURVIVAL, 1)
             a.mov_b_load(1, 0)
             a.op(0x8800 | SURV_DRAMATIC)
@@ -3157,6 +3352,10 @@ def extra(
             a.op(0x6011)  # mov.w @r1,r0
             a.tst(0, 0)
             a.branch("bt", "surv_no_restore")
+            a.const(SURV_STATE + 4, 1)
+            a.mov_b_load(1, 0)
+            a.const(JOINED, 2)
+            a.mov_b_store(0, 2)
             a.const(SURV_STATE + 6, 1)
             a.op(0x6311)  # mov.w @r1,r3 (signed 16-bit third_life)
             a.const(THIRD, 2)
@@ -3187,6 +3386,13 @@ def extra(
         a.const(SURV_STATE, 4)
         a.mov_imm(1, 0)
         a.mov_b_store(0, 4)  # active = 1
+        a.const(JOINED, 1)
+        a.mov_b_load(1, 0)
+        a.tst(0, 0)
+        a.branch("bt", "surv_no_p2")
+        a.mov_imm(1, 0)
+        a.op(0x8044)  # pad2_joined = 1
+        a.label("surv_no_p2")
         a.op(0x4611)  # cmp/pz r6 (p1 alive?)
         a.branch("bf", "surv_p1_dead")
         a.op(0x4711)  # cmp/pz r7 (third alive?)
@@ -3225,6 +3431,8 @@ def extra(
         a.op(0x8043)  # handoff = 1
         a.mov_imm(0, 0)
         a.op(0x8042)  # third_dead = 0
+        a.op(0x8444)  # mov.b @(4,r4),r0 (pad2_joined)
+        a.op(0x8045)  # mov.b r0,@(5,r4) (pad2_solo)
         a.mov_imm(-1, 2)
         a.put("w", 2, 6, 4)
         a.const(P1, 5)
@@ -3294,11 +3502,35 @@ def extra(
         a.mov_b_load(1, 0)
     a.op(0x8800 | CAMMY)
     a.branch("bt", "cammy")
-    a.const(contact.P1_ROW, 5)
-    a.call("same_row")
-    a.branch("bf", "chosen")
-    a.const(COLOUR_SET, 1)
-    a.add(1, 4)
+    if partner is not None and partner >= 0x100:
+        a.const(partner + 1, 1)
+        a.mov_b_load(1, 0)
+        a.extu_b(0, 0)
+        a.op(0xC901)  # and #1,r0: 0 (X/Y/Z) or 1 (A/B/C)
+        a.tst(0, 0)
+        a.branch("bt", "pick_base")
+        a.const(COLOUR_SET, 1)
+        a.add(1, 4)
+        a.label("pick_base")
+        a.push(0)  # preserved across same_row; call() clobbers r3
+        a.const(contact.P1_ROW, 5)
+        a.call("same_row")
+        a.pull(0)
+        a.branch("bf", "chosen")
+        a.const(COLOUR_SET, 1)
+        a.tst(0, 0)
+        a.branch("bt", "pick_bump")
+        a.op(0x3418)  # sub r1,r4: collision on set 1 -> fall back to set 0
+        a.branch("bra", "chosen")
+        a.nop()
+        a.label("pick_bump")
+        a.add(1, 4)
+    else:
+        a.const(contact.P1_ROW, 5)
+        a.call("same_row")
+        a.branch("bf", "chosen")
+        a.const(COLOUR_SET, 1)
+        a.add(1, 4)
     a.label("chosen")
     if partner is not None:
         a.const("partner_set", 1)
@@ -3621,6 +3853,346 @@ def payload_code(
     return code
 
 
+def surv_payload(
+    rows_at: int, partner: int | None, labels_out: dict[str, int] | None = None
+) -> bytes:
+    """4 MiB-only Dramatic Survival module ``SURV.Z`` loaded at ``0x02580000``."""
+    a = Code(SURV_CODE)
+    for target in (
+        "surv_move",
+        "surv_action",
+        "surv_art",
+        "surv_rank",
+        "surv_stage",
+        "surv_pad2",
+    ):
+        a.branch("bra", target)
+        a.nop()
+    a.long(SURV_MAGIC)
+
+    # 1. surv_move: Mode Select CLASSIC / DRAMATIC submenu (4 MiB only).
+    a.label("surv_move")
+    a.const(SURV_STATE + 8, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "sm_open")
+    # Submenu closed: intercept row 4 (Survival) + confirm button (0x0F00).
+    a.mov_b_load(4, 0)
+    a.op(0x8804)  # cmp/eq #4,r0
+    a.branch("bf", "sm_stock")
+    a.op(0x8541)  # mov.w @(2,r4),r0
+    a.op(0x600D)  # extu.w r0,r0
+    a.const(0x0F00, 2)
+    a.tst(2, 0)
+    a.branch("bt", "sm_stock")
+    a.push_pr()
+    a.mov_imm(1, 0)
+    a.mov_b_store(0, 1)  # sub_mode = 1
+    a.mov_imm(0, 0)
+    a.op(0x8011)  # sub_choice = 0 (CLASSIC)
+    a.const(0x00FF, 4)
+    a.mov_imm(3, 5)
+    a.call(MENU_SFX)
+    a.call("sm_clear")
+    a.const("surv_head", 4)
+    a.call(PRINT)
+    a.call("sm_draw")
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("sm_stock")
+    jump(a, MOVE)
+
+    # Submenu open: UP/DOWN toggle, B cancel, Start/A/C confirm.
+    a.label("sm_open")
+    a.op(0x8541)  # mov.w @(2,r4),r0
+    a.op(0x600D)  # extu.w r0,r0
+    a.const(0x3000, 2)
+    a.tst(2, 0)
+    a.branch("bt", "sm_not_dir")
+    a.push_pr()
+    a.const(SURV_STATE + 9, 1)
+    a.mov_b_load(1, 0)
+    a.mov_imm(1, 2)
+    a.op(0x202A)  # xor r2,r0
+    a.mov_b_store(0, 1)
+    a.const(0x00FF, 4)
+    a.mov_imm(2, 5)
+    a.call(MENU_SFX)
+    a.call("sm_draw")
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("sm_not_dir")
+    a.const(0x0100, 2)
+    a.tst(2, 0)
+    a.branch("bt", "sm_not_cancel")
+    a.push_pr()
+    a.push(4)
+    a.push(12)
+    a.push(13)
+    a.const(0x00FF, 4)
+    a.mov_imm(2, 5)
+    a.call(MENU_SFX)
+    a.const(SURV_STATE + 8, 1)
+    a.mov_imm(0, 0)
+    a.mov_l_store(0, 1)  # clear sub_mode, sub_choice, surv_pick
+    a.call("sm_clear")
+    a.const(rows_at, 12)
+    a.mov_imm(10, 13)
+    a.label("sm_redraw")
+    a.mov_l_load(12, 4, post=True)
+    a.call(PRINT)
+    a.dt(13)
+    a.branch("bf", "sm_redraw")
+    a.const(0x06063CD4, 1)
+    a.mov_l_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "sm_vs_ok")
+    a.mov_imm(2, 4)
+    a.mov_imm(2, 5)
+    a.mov_imm(11, 6)
+    a.call(PAINT)
+    a.label("sm_vs_ok")
+    a.mov_imm(4, 4)
+    a.mov_imm(4, 5)
+    a.mov_imm(0, 6)
+    a.call(PAINT)
+    a.pull(13)
+    a.pull(12)
+    a.pull(4)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("sm_not_cancel")
+    a.const(0x0E00, 2)
+    a.tst(2, 0)
+    a.branch("bt", "sm_idle")
+    a.const(SURV_STATE + 8, 1)
+    a.op(0x8411)  # mov.b @(1,r1),r0 (sub_choice)
+    a.op(0x8012)  # mov.b r0,@(2,r1) (surv_pick)
+    a.mov_imm(0, 0)
+    a.mov_b_store(0, 1)  # sub_mode = 0
+    a.op(0x8011)  # sub_choice = 0
+    jump(a, MOVE)
+    a.label("sm_idle")
+    a.rts()
+    a.nop()
+
+    a.label("sm_clear")
+    a.const(MENU_PLANE, 1)
+    a.const(0x780, 2)
+    a.mov_imm(0, 0)
+    a.label("sm_clr_loop")
+    a.mov_l_store(0, 1)
+    a.dt(2)
+    a.branch("bf/s", "sm_clr_loop")
+    a.add_imm(4, 1)
+    a.rts()
+    a.nop()
+
+    a.label("sm_draw")
+    a.push_pr()
+    a.const(SURV_STATE + 9, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bf", "sm_sel1")
+    a.mov_imm(0, 2)
+    a.mov_imm(10, 3)
+    a.branch("bra", "sm_paint")
+    a.nop()
+    a.label("sm_sel1")
+    a.mov_imm(10, 2)
+    a.mov_imm(0, 3)
+    a.label("sm_paint")
+    a.const("sub_opt0", 4)
+    a.put("w", 2, 4, 4)
+    a.const("sub_opt1", 5)
+    a.put("w", 3, 4, 5)
+    a.call(PRINT)
+    a.const("sub_opt1", 4)
+    a.call(PRINT)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+
+    # 2. surv_action: launch Classic (stock 0x060276D2) or Dramatic (G+0x33 = 2).
+    a.label("surv_action")
+    a.const(SURV_STATE, 1)
+    a.mov_imm(0, 0)
+    a.mov_l_store(0, 1)  # clear +0..+3
+    a.op(0x1101)  # mov.l r0,@(4,r1) clear +4..+7
+    a.op(0x841A)  # mov.b @(10,r1),r0 (surv_pick)
+    a.mov(0, 2)
+    a.mov_imm(0, 0)
+    a.op(0x1102)  # mov.l r0,@(8,r1) clear +8..+11
+    a.tst(2, 2)
+    a.branch("bf", "surv_drama")
+    jump(a, SURV_ACTION)
+    a.label("surv_drama")
+    a.push_pr()
+    a.mov_imm(0, 4)
+    a.mov_imm(SURV_DRAMATIC, 3)
+    a.const(0x060539D8, 1)
+    a.mov_imm(-1, 0)
+    a.op(0x2101)  # mov.w r0,@r1
+    for addr in (
+        0x06053922,
+        0x0605393C,
+        G + 1,
+        G + 47,
+        G + 48,
+        G + 52,
+        0x06053995,
+        0x06053996,
+        0x06053997,
+    ):
+        set_byte(a, addr, 4)
+    set_byte(a, G + SURVIVAL, 3)
+    jump(a, SURV_ACTION_SPAWN)
+
+    # 3. surv_art: Match 0 clear (+0..+7 only) and P1->partner handoff before LOAD_ART.
+    a.label("surv_art")
+    a.const(G + SURV_MATCH, 1)
+    a.op(0x6011)  # mov.w @r1,r0
+    a.tst(0, 0)
+    a.branch("bf", "sa_keep")
+    a.const(SURV_STATE, 1)
+    a.mov_imm(0, 0)
+    a.mov_l_store(0, 1)  # clear +0..+3
+    a.op(0x1101)  # mov.l r0,@(4,r1) clear +4..+7
+    a.branch("bra", "sa_stock")
+    a.nop()
+    a.label("sa_keep")
+    a.const(SURV_STATE + 3, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "sa_stock")
+    a.const(P1, 2)
+    if partner is not None and partner >= 0x100:
+        a.const(partner, 1)
+        a.mov_b_load(1, 3)
+        a.put("b", 3, FIGHTER, 2)
+        a.put("b", 3, RANK_FIGHTER, 2)
+        a.const(partner - 1, 1)
+        a.mov_b_load(1, 3)
+        a.put("b", 3, CLASSIC, 2)
+        a.op(0x663C)  # extu.b r3,r6
+        a.op(0x4608)  # shll2 r6
+        a.op(0x4608)  # shll2 r6 (classic << 4)
+        a.const(partner - 2, 1)
+        a.mov_b_load(1, 3)
+        a.put("b", 3, VARIANT, 2)
+        a.const(partner + 1, 1)
+        a.mov_b_load(1, 3)
+        a.put("b", 3, COLOUR, 2)
+        a.mov(3, 0)
+        a.op(0xC90F)  # and #0x0F,r0
+        a.or_(6, 0)
+        a.mov(0, 3)
+        a.put("b", 3, RANK_COSTUME, 2)
+    else:
+        a.mov_imm(0 if partner is None else partner, 3)
+        a.put("b", 3, FIGHTER, 2)
+        a.put("b", 3, RANK_FIGHTER, 2)
+        a.mov_imm(0, 3)
+        a.put("b", 3, CLASSIC, 2)
+        a.put("b", 3, VARIANT, 2)
+        a.put("b", 3, COLOUR, 2)
+        a.put("b", 3, RANK_COSTUME, 2)
+    a.const(SURV_STATE + 3, 1)
+    a.mov_imm(0, 0)
+    a.mov_b_store(0, 1)
+    a.push_pr()
+    a.call(LOAD_PALETTE)
+    a.pop_pr()
+    a.label("sa_stock")
+    jump(a, LOAD_ART)
+
+    # 4. surv_rank: keep Dramatic Survival out of Classic Survival ranking tables.
+    a.label("surv_rank")
+    a.const(RANK_SLOTS, 1)
+    a.mov_imm(6, 0)
+    for off in range(4):
+        a.op(0x8010 | off)
+    a.const(0x00A5, 0)
+    a.op(0x035C)  # mov.b @(r0,r5),r3
+    a.add_imm(1, 3)
+    a.op(0x0534)  # mov.b r3,@(r0,r5)
+    jump(a, RANK_SKIP)
+
+    # 5. surv_stage: install DRAMA.Z stage hooks when both alive; else solo.
+    a.label("surv_stage")
+    a.const(SURV_STATE + 1, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8411)  # mov.b @(1,r1),r0
+    a.mov(0, 2)
+    a.mov_b_load(1, 0)
+    a.or_(2, 0)
+    a.tst(0, 0)
+    a.branch("bf", "ss_solo")
+    a.push_pr()
+    a.push(4)
+    a.call(SLOTS["install"])
+    a.pull(4)
+    a.pop_pr()
+    jump(a, LOAD_STAGE)
+    a.label("ss_solo")
+    a.const(SURV_STATE + 5, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "ss_stock")
+    a.const(SETUP_PAD_LITERAL, 1)
+    a.const(SURV_SLOTS["pad2"], 2)
+    a.mov_l_store(2, 1)
+    a.label("ss_stock")
+    jump(a, LOAD_STAGE)
+
+    # 6. surv_pad2: post-SETUP hook; SETUP runs for P2 then P1 on the same frame.
+    # Keep 0x0607647C armed across P2's call, then restore it on P1's call (or any
+    # non-Dramatic-Survival call) and write P1+2 = 1 when pad2_solo is set.
+    a.label("surv_pad2")
+    a.const(G + SURVIVAL, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | SURV_DRAMATIC)
+    a.branch("bf", "sp2_restore")
+    a.const(SURV_STATE + 5, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "sp2_restore")
+    a.mov_imm(1, 0)
+    set_byte(a, P1 + 2, 0)
+    a.const(P1, 1)
+    a.cmp_eq(1, 4)
+    a.branch("bf", "sp2_done")
+    a.label("sp2_restore")
+    a.const(SETUP_PAD_LITERAL, 1)
+    a.const(SETUP_PAD_STOCK, 2)
+    a.mov_l_store(2, 1)
+    a.label("sp2_done")
+    jump(a, SETUP_PAD_STOCK)
+
+    a.flush()
+    a.align4()
+    a.label("surv_head")
+    a.data(struct.pack(">4H", 9, 4, 8, 1))
+    a.long(SURV_TITLE_STR)
+    a.label("sub_opt0")
+    a.data(struct.pack(">4H", 13, 11, 0, 1))
+    a.long("str_classic")
+    a.label("sub_opt1")
+    a.data(struct.pack(">4H", 12, 15, 10, 1))
+    a.long("str_dramatic")
+    a.label("str_classic")
+    a.data(text("CLASSIC@", 12))
+    a.label("str_dramatic")
+    a.data(text("DRAMATIC@", 12))
+    code = a.finish()
+    if labels_out is not None:
+        labels_out.update(a.labels)
+    return code
+
+
 def build(
     files: dict[str, bytes],
     partner: int | None = None,
@@ -3636,17 +4208,17 @@ def build(
     ``choose``, P1 picks the partner on the select screen. With ``course`` and
     ``talk``, each opponent says a line before the fight. ``gallery`` adds a ninth row
     to Mode Select, for the picture viewer (EXP-0112). With ``survival``, Dramatic
-    Survival hooks are included (EXP-0156)."""
+    Survival hooks and ``SURV.Z`` are included (EXP-0156, EXP-0157)."""
     if choose:
-        code, labels = resident(course, choose, talk, gallery)
+        code, labels = resident(course, choose, talk, gallery, survival)
         partner = labels["pick"] + 2
         if survival:
             code, labels = resident(course, choose, talk, gallery, True, partner)
     else:
         code, labels = resident(course, choose, talk, gallery, survival, partner)
-    return {
+    out = {
         PROGRAM: patch_program(files[PROGRAM], code, labels, gallery),
-        SELECT: patch_select(files[SELECT], labels),
+        SELECT: patch_select(files[SELECT], labels, survival),
         PAYLOAD: payload(
             files[PROGRAM],
             files["PLAYER.Z"],
@@ -3658,3 +4230,6 @@ def build(
             survival,
         ),
     }
+    if survival:
+        out[SURV_FILE] = surv_payload(labels["rows"], partner)
+    return out

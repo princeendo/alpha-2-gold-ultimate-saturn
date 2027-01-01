@@ -1,0 +1,11 @@
+path	kind	description
+local/evidence/EXP-0157/cart-4mb/submenu-classic.png	screenshot	SURVIVAL MODE submenu with CLASSIC highlighted (4 MiB)
+local/evidence/EXP-0157/cart-4mb/submenu-dramatic.png	screenshot	SURVIVAL MODE submenu with DRAMATIC highlighted (4 MiB)
+local/evidence/EXP-0157/cart-4mb/submenu-cancel.png	screenshot	Full 9-row Mode Select restored after B cancel (4 MiB)
+local/evidence/EXP-0157/cart-4mb/select-partner.png	screenshot	Fighter Select in PICK PARTNER phase on Survival roster
+local/evidence/EXP-0157/cart-4mb/select-locked.png	screenshot	P2 CHUN-LI nameplate frozen after opponent overwrite; green/red A costume
+local/evidence/EXP-0157/cart-4mb/mixed-fight1.png	screenshot	Fight 1 Ryu + Chun-Li (green/red A) vs Ken on stage 0x13
+local/evidence/EXP-0157/cart-4mb/mixed-fight2.png	screenshot	Fight 2 Ryu + Chun-Li (green/red A) vs Charlie with LEVEL 3 MAX carry-over
+local/evidence/EXP-0157/cart-4mb/mixed-handoff.png	screenshot	Fight 2 P1 KO handoff: solo Chun-Li (green/red A sprite + HUD portrait) vs Charlie
+local/evidence/EXP-0157/cart-4mb/mirror-fight1.png	screenshot	Mirror Dramatic Survival: Ryu + Ryu vs Ken on stage 0x13
+local/evidence/EXP-0157/cart-4mb/dra-regression.png	screenshot	Dramatic Battle regression: Ryu + Cammy (X blue) vs Sodom

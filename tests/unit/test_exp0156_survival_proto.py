@@ -20,9 +20,10 @@ CHUN_LI = 0x04
 def test_survival_off_preserves_resident_and_extra_sizes() -> None:
     base_res, base_lbl = mode.resident()
     surv_res, surv_lbl = mode.resident(survival=True, partner=CHUN_LI)
-    assert mode.CAVE + len(surv_res) <= mode.CAVE_END
+    assert mode.CAVE + len(surv_res) <= mode.SURV_STATE
     assert len(surv_res) > len(base_res)
     assert "fighters" in base_lbl and "fighters" in surv_lbl
+    assert "art" in surv_lbl and "surv_action" in surv_lbl and "surv_rank" in surv_lbl
 
     labels_off: dict[str, int] = {}
     labels_on: dict[str, int] = {}
@@ -67,7 +68,10 @@ def test_surv_recover_handles_all_ko_states(
 ) -> None:
     labels: dict[str, int] = {}
     code = mode.extra({}, bytes(480 * 31), CHUN_LI, survival=True, labels_out=labels)
-    memory: dict[int, int] = {mode.G + mode.SURVIVAL: mode.SURV_DRAMATIC}
+    memory: dict[int, int] = {
+        mode.G + mode.SURVIVAL: mode.SURV_DRAMATIC,
+        mode.JOINED: 0,
+    }
     poke(memory, mode.RECOVER_TOTAL, struct.pack(">H", total))
     poke(memory, mode.P1 + mode.LIFE, struct.pack(">2h", p1_hp, p1_hp))
     poke(memory, mode.THIRD + mode.LIFE, struct.pack(">2h", third_hp, third_hp))
@@ -89,27 +93,35 @@ def test_surv_recover_handles_all_ko_states(
 
 def test_survival_art_and_fighters_hooks() -> None:
     code, at = mode.resident(survival=True, partner=CHUN_LI)
+    surv_lbl: dict[str, int] = {}
+    surv_code = mode.surv_payload(at["rows"], CHUN_LI, surv_lbl)
     calls: list[int] = []
 
-    # Match 0 at `art` clears stale SURV_STATE and returns to LOAD_ART.
+    # CAVE `art` trampoline dispatches to SURV.Z when G+0x33 == 2.
     mem0: dict[int, int] = {
         mode.G + mode.SURVIVAL: mode.SURV_DRAMATIC,
         0xFFFFFE92: 0,
     }
-    poke(mem0, mode.G + mode.SURV_MATCH, struct.pack(">H", 0))
-    poke(mem0, mode.SURV_STATE, b"\x01\x01\x01\x01" + bytes(8))
     cpu0 = Live(code, mode.CAVE, mem0)
     for target in (mode.LOADER, mode.base.P2_CODE, mode.SLOTS["install"]):
         cpu0.stubs[target] = lambda _c, t=target: calls.append(t)
     cpu0.pr, cpu0.r[15] = 0x06000000, 0x06010000
-    assert cpu0.run(at["art"], limit=500) == mode.LOAD_ART
-    assert cpu0.bytes(mode.SURV_STATE, 12) == bytes(12)
+    assert cpu0.run(at["art"], limit=200) == mode.SURV_SLOTS["art"]
+
+    # SURV.Z `surv_art` Match 0 clears SURV_STATE+0..7 and keeps +8..11.
+    poke(mem0, mode.G + mode.SURV_MATCH, struct.pack(">H", 0))
+    poke(mem0, mode.SURV_STATE, b"\x01\x01\x01\x01\x01\x01\x01\x01\x09\x08\x07\x06")
+    scpu0 = Live(surv_code, mode.SURV_CODE, mem0)
+    scpu0.pr, scpu0.r[15] = 0x06000000, 0x06010000
+    assert scpu0.run(mode.SURV_SLOTS["art"], limit=500) == mode.LOAD_ART
+    assert scpu0.bytes(mode.SURV_STATE, 12) == bytes(8) + b"\x09\x08\x07\x06"
 
     # With both partners alive (SURV_STATE cleared), `fighters` loads DRAMA.Z.
+    poke(cpu0.bytes_at, mode.SURV_STATE, bytes(12))
     assert cpu0.run(at["fighters"], limit=500) == 0x06000000
     assert mode.LOADER in calls and mode.base.P2_CODE in calls
 
-    # Match 1 with handoff at `art` promotes partner (Chun-Li) into P1 and
+    # Match 1 with handoff at `surv_art` promotes partner (Chun-Li) into P1 and
     # updates ranking fields before LOAD_ART runs, clearing handoff flag only.
     calls.clear()
     mem1: dict[int, int] = {
@@ -120,19 +132,24 @@ def test_survival_art_and_fighters_hooks() -> None:
     }
     poke(mem1, mode.G + mode.SURV_MATCH, struct.pack(">H", 1))
     poke(mem1, mode.SURV_STATE, bytes([1, 1, 0, 1]) + bytes(8))
+    scpu1 = Live(surv_code, mode.SURV_CODE, mem1)
+    scpu1.stubs[mode.LOAD_PALETTE] = lambda _c: None
+    scpu1.pr, scpu1.r[15] = 0x06000000, 0x06010000
+    assert scpu1.run(mode.SURV_SLOTS["art"], limit=500) == mode.LOAD_ART
+    assert scpu1.read(mode.P1 + mode.FIGHTER, 1) == CHUN_LI
+    assert scpu1.read(mode.P1 + mode.RANK_FIGHTER, 1) == CHUN_LI
+    assert scpu1.read(mode.P1 + mode.RANK_COSTUME, 1) == 0
+    assert scpu1.read(mode.SURV_STATE + 3, 1) == 0
+    assert scpu1.read(mode.SURV_STATE + 1, 1) == 1
+
+    # Once p1_dead or third_dead is set, `fighters` takes stock path and
+    # `stage` dispatches to SURV.Z `surv_stage` which skips install.
     cpu1 = Live(code, mode.CAVE, mem1)
     for target in (mode.LOADER, mode.base.P2_CODE, mode.SLOTS["install"]):
         cpu1.stubs[target] = lambda _c, t=target: calls.append(t)
     cpu1.pr, cpu1.r[15] = 0x06000000, 0x06010000
-    assert cpu1.run(at["art"], limit=500) == mode.LOAD_ART
-    assert cpu1.read(mode.P1 + mode.FIGHTER, 1) == CHUN_LI
-    assert cpu1.read(mode.P1 + mode.RANK_FIGHTER, 1) == CHUN_LI
-    assert cpu1.read(mode.P1 + mode.RANK_COSTUME, 1) == 0
-    assert cpu1.read(mode.SURV_STATE + 3, 1) == 0
-    assert cpu1.read(mode.SURV_STATE + 1, 1) == 1
-
-    # Once p1_dead or third_dead is set, `fighters` and `stage` take stock paths.
     assert cpu1.run(at["fighters"], limit=500) == mode.LOAD_FIGHTERS
     assert mode.LOADER not in calls
-    assert cpu1.run(at["stage"], limit=200) == mode.LOAD_STAGE
+    assert cpu1.run(at["stage"], limit=200) == mode.SURV_SLOTS["stage"]
+    assert scpu1.run(mode.SURV_SLOTS["stage"], limit=200) == mode.LOAD_STAGE
     assert mode.SLOTS["install"] not in calls

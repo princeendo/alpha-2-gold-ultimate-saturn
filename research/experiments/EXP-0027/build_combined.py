@@ -956,11 +956,13 @@ def main() -> None:
             extras["talk"] = True
         if args.gallery:
             extras["gallery"] = True
+        extras["survival"] = True
         partner = mode.resident(**extras)[1]["pick"] + 1 if course else 0
         extras["linn"] = args.linn == "on"
         for name, data in mode.build(files | merged | grown, **extras).items():
-            if name == mode.PAYLOAD:
-                additions.append((name, data, "PL000.Z;1"))
+            if name in (mode.PAYLOAD, mode.SURV_FILE):
+                template = "CONT.Z;1" if name == mode.SURV_FILE else "PL000.Z;1"
+                additions.append((name, data, template))
             elif name in grown or len(data) > len(files[name]):
                 grown[name] = data
                 merged.pop(name, None)
