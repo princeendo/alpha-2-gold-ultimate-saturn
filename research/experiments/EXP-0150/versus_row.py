@@ -18,6 +18,7 @@ from importlib import import_module
 from typing import Any
 
 choose = import_module("research.experiments.EXP-0134.choose")
+call = import_module("research.experiments.EXP-0167.versus_call")
 
 ROW, LINE = 19, 25  # from 0; the screen's line, over TOTAL
 SINGLE = 0x80  # in a table: the fighter has no other versions, and Start does nothing
@@ -77,6 +78,7 @@ def install(a: Any) -> None:
         *zip(TABLE_WORDS, ("versus rows", "other versus rows"), strict=True),
         (ROUTINES[0][0], "versus list"),
         (ROUTINES[1][0], "versus frame"),
+        (call.CALL_WORD, "versus call"),
         (NAME_AT, int.from_bytes(NAME[:4], "big")),
         (NAME_AT + 4, int.from_bytes(NAME[4:], "big")),
     ):
@@ -90,8 +92,8 @@ def install(a: Any) -> None:
     a.flush_over("versus installed")
 
 
-def code(a: Any, program: bytes) -> None:
-    """``program`` is the finished 0.BIN, for its tables."""
+def code(a: Any, program: bytes, name: tuple[bytes, int]) -> None:
+    """``program`` is the finished 0.BIN, for its tables. ``name`` is of call.bank."""
     a.label("versus list")
     a.push_pr()
     a.call(ROUTINES[0][1])
@@ -148,6 +150,7 @@ def code(a: Any, program: bytes) -> None:
     for label, at in zip(("versus rows", "other versus rows"), TABLES, strict=True):
         a.label(label)
         a.data(program[at - 0x06008000 :][: 4 * ROW] + row)
+    call.code(a, *name)
 
 
 def patch(program: bytes) -> bytes:
@@ -164,6 +167,7 @@ def patch(program: bytes) -> bytes:
         old(at, table.to_bytes(4, "big"))
     for at, routine in ROUTINES:
         old(at, routine.to_bytes(4, "big"))
+    old(call.CALL_WORD, call.CALL.to_bytes(4, "big"))
     old(LAST_ROW[0], LAST_ROW[1].to_bytes(2, "big"))
     old(NAME_AT, bytes(8))
     offset = old(COUNTS, b"\xff" * 8)

@@ -5101,3 +5101,14 @@ in the driver. No game defect reproduced.
 reports after a general checklist pass. Reproduced the Versus re-entry
 exception and unchanged Cammy name. Prior super activation and CPU
 movement checks did not establish correct cost or facing. No disc changes.
+
+## 2027-01-01 — Fixes for the DRA-035 hardware reports
+
+[EXP-0167](research/experiments/EXP-0167/README.md) traced and fixed the nine
+reports, checked in Mednafen on one build. Three came from our own code sharing
+a resource: the screens loader in a palette buffer, a register used for both
+value and offset, and a voice bank after the end of a mirror match's shorter
+map. Rejected: that the second CPU's start was random. It followed P2, and only
+Sakura runs in from the far side. A crash seen while testing came from the
+test, which raised life without the life shown. Colin chose Zero 3's default
+balance; its values were not found, so no handicap was added.

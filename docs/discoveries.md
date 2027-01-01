@@ -204,3 +204,7 @@
 | D-199 | Go Solo Survival cleared all 18 consecutive pairs in one Mednafen boot with assisted KOs. Each pre-fight mask matched the prior leads. Exit left all 512 checked ranking bytes unchanged. | [EXP-0162](../research/experiments/EXP-0162/README.md) |
 | D-200 | Zangief reached the fifth Go Solo Survival fight using only controller inputs and lower menu difficulty. Chun-Li and Adon ended the run at 73,100. | [EXP-0163](../research/experiments/EXP-0163/README.md) |
 | D-201 | The combined disc with both Linn music inputs reached Go Solo Survival combat in Mednafen with 4 MiB. | [EXP-0165](../research/experiments/EXP-0165/README.md) |
+| D-203 | With two of the same fighter the sound map at sound RAM `0x500` ends at `0x520`, not `0x530`, and the driver reads nothing past the end. A third bank's entry must go at the end found. | [EXP-0167](../research/experiments/EXP-0167/README.md) |
+| D-204 | `0x0604F38B` goes from 1 to 0 at the select screen's closing wipe in Dramatic Battle, and P2's fighter is already the first opponent then. Bit 1 alone says a partner is being picked. | [EXP-0167](../research/experiments/EXP-0167/README.md) |
+| D-205 | Sakura's entrance starts at x 384 on side 1, where the others start at or near 752. | [EXP-0167](../research/experiments/EXP-0167/README.md) |
+| D-206 | Life (`+0x5C`) above the life shown (`+0x5E`) while the bar drains corrupts memory and resets the console. Tests must set both. | [EXP-0167](../research/experiments/EXP-0167/README.md) |

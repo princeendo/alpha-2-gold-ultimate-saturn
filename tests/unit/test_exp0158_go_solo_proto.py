@@ -112,6 +112,7 @@ def test_own_life_solo_ko_logic(
     ("attacker", "gain_in", "gain_want"),
     [
         (mode.P1, 6, 12),  # lone human gets double meter gain
+        (mode.P1, -48, -48),  # but a super costs what it does (DRA-041)
         (mode.P2, 6, 6),  # CPU P2 stays normal
         (mode.THIRD, 6, 6),  # CPU THIRD stays normal
     ],

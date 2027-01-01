@@ -29,6 +29,7 @@ from typing import Any
 
 linn = import_module("research.experiments.EXP-0129.linn")
 install = import_module("research.experiments.EXP-0129.install")
+sounds = import_module("research.experiments.EXP-0133.sounds")
 story = import_module("research.experiments.EXP-0135.story")
 choose = import_module("research.experiments.EXP-0134.choose")
 versus_row = import_module("research.experiments.EXP-0150.versus_row")
@@ -45,6 +46,7 @@ CHUN_LI, LINN = 4, 2
 WINNER = 0x0604F3FC  # the slot that won
 # 1, 1 on the select screen; 2 in Dramatic Battle; 1 with only P1 left to choose
 MAIN, FLAG, PLAYING = 0x0604F364, 0x0604F3B8, 0x0604F38B
+SURVIVAL = 0x0604F3B7  # 2 in Dramatic Survival, whose FLAG is not 2
 
 # The list of drawing routines by type, and the two that are wrapped
 DRAW = 0x0604655C
@@ -93,8 +95,9 @@ HUD_NAME = 0x42B00, 0x42C80
 THIRD_NAME = 0x42D40  # EXP-0093 dramatic.NAME_VRAM
 VDP1 = 0x25C00000
 
-# 0.BIN: the end of the space Dramatic Battle's code is in, which it leaves (D-105)
-STUB, STUB_END = 0x0600B768, 0x0600B808
+# 0.BIN: the far end of task 3's stack (0600A808 to 0600B008), which no saved state
+# used below 0600AF4C. 0600B768 to 0600B807 is EXP-0086's palette buffer (LIN-019).
+STUB, STUB_END = 0x0600A810, 0x0600A8B0
 LOADER = 0x060169FE
 VERSUS_LOAD, VERSUS_LOADS = 0x06014DE4, 0x0600DF6C  # literal, routine
 SELECT_LOAD, SELECT_LOADS = (0x06066230, 0x06066754), 0x0600E304
@@ -457,13 +460,23 @@ def draw_pictures(a: Any, partner: int) -> None:
         a.const(0x00010001, 1)
         a.cmp_eq(1, 0)
         a.branch("bf", "her mark")
-        for at, value in ((FLAG, 2), (PLAYING, 1), (partner, LINN)):
+        for at, value in ((FLAG, 2), (SURVIVAL, 2)):
             a.const(at, 1)
             a.mov_b_load(1, 0)
             a.op(0x8800 | value)
-            a.branch("bf", "her mark")
-        a.get("b", FIGHTER, 3, 0)
-        a.op(0x8800 | CHUN_LI)
+            a.branch("bt", "partner mode")
+        a.branch("bra", "her mark")
+        a.nop()
+        a.label("partner mode")
+        # 1 from the partner's pick, 0 from the closing wipe, when the slot has the
+        # first opponent's ID already. The record found has the picture (LIN-020).
+        a.const(PLAYING, 1)
+        a.mov_b_load(1, 0)
+        a.op(0xC802)  # tst #2,r0
+        a.branch("bf", "her mark")
+        a.const(partner, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | LINN)
         a.branch("bt", "swap")
         a.label("her mark")
     hers(a, 3, "not hers")
@@ -805,6 +818,7 @@ def pack(
     tune: bool,
     partner: int,
     finished: bytes,
+    arcade: Path,
 ) -> tuple[bytes, int]:
     """(LINS.Z, its checksum). ``program`` is the disc's own 0.BIN."""
     art = linn.Art(rom, gfx)
@@ -819,6 +833,8 @@ def pack(
     face_row, face_cells = rank_face()
     fighting = linn.colours(rom)[: 32 * len(linn.COSTUMES)]
     tale = story.Story(files, costumes, fighting, tune)
+    clip = sounds.clips(arcade)["win"]
+    name_call = versus_row.call.bank(files["PL040.SET"], *clip)
 
     def build(checksum: int) -> bytes:
         a = Code(SCREENS)
@@ -842,7 +858,7 @@ def pack(
         chosen(a)
         tale.code(a, hers)
         a.flush()
-        versus_row.code(a, finished)
+        versus_row.code(a, finished, name_call)
         a.align4()
         a.label("list")
         for stock, at, kind in shown.list:
@@ -893,7 +909,7 @@ def pack(
         assert not odd, odd
         return bytes(a.finish())
 
-    records = SCREENS + 0x6000
+    records = SCREENS + 0x9000
     checksum = zlib.crc32(build(0))
     data = build(checksum)
     if len(data) > LIMIT:
@@ -977,5 +993,7 @@ def build(
     ``tune``: the disc has a tune for her ending, ``partner`` as for draw_pictures."""
     program = versus_row.patch(patched["0.BIN"])
     rom, gfx = linn.avsp.load(arcade)
-    data, checksum = pack(files, files["0.BIN"], rom, gfx, tune, partner, program)
+    data, checksum = pack(
+        files, files["0.BIN"], rom, gfx, tune, partner, program, arcade
+    )
     return patch({**patched, "0.BIN": program}, checksum) | {NAME: data}

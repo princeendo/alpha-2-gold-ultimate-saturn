@@ -89,6 +89,15 @@ def test_v1_and_v1b_rows() -> None:
     assert rows == {
         0x06047B8C: (bytes.fromhex("9E9EFFFF"), bytes.fromhex("1E5EFFFF")),
         0x06047BD8: (bytes.fromhex("9E9EFFFF"), bytes.fromhex("1E5EFFFF")),
+        # V4: a name's colour goes by its press count, and not by its ID (CAM-042).
+        0x0601525C: (
+            bytes.fromhex("34338B08E11D34178905"),
+            bytes.fromhex("84DE2008890700090009"),
+        ),
+        0x060153F2: (
+            bytes.fromhex("34338B07E11D34178904"),
+            bytes.fromhex("84DE2008890600090009"),
+        ),
     }
 
 

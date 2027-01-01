@@ -14,8 +14,8 @@ needs_nwd = pytest.mark.skipif(not NWD_ASM.exists(), reason="needs the NWD assem
 
 # The EXP-0047 hook list with CAM-017 H2b (SUIT and the bank 510 beret) and
 # the beret overlay hooks B1 and B2 (EXP-0051).
-NEW_GOLDEN = "452f3775b0eb49d7dfc4052a6bd9f6617b1f9f1d6c976fed3bf0a4efa99eff52"
-STOCK_GOLDEN = "7ceda68a93de43a0f3d31dfb6fbd3a87c1bc5480c206fa365015f6d43519d5bd"
+NEW_GOLDEN = "21e9400250e3aa40b7bada46abcc05e71330249ebbeb35b4ea8a3844c683dba3"
+STOCK_GOLDEN = "77a6b6d3e303e1fdd9805ff716e881e333b0cfd238dca6597555d457825833f1"
 
 SEL, PRG = classic.BASES["SELECT.Z"], classic.BASES["0.BIN"]
 HOOKS = [
@@ -77,10 +77,10 @@ def test_program_blocks_lists_only_program_hooks() -> None:
 @needs_nwd
 def test_classic_hooks_match_the_golden() -> None:
     hooks = classic.classic_hooks()
-    assert len(hooks) == 16
+    assert len(hooks) == 18
     assert [h[0][:2] for h in hooks[-2:]] == ["B1", "B2"]
-    assert sum(len(h[4]) for h in hooks) == 501
-    assert sum(a != b for h in hooks for a, b in zip(h[3], h[4], strict=True)) == 448
+    assert sum(len(h[4]) for h in hooks) == 521
+    assert sum(a != b for h in hooks for a, b in zip(h[3], h[4], strict=True)) == 467
     assert hashlib.sha256(b"".join(h[4] for h in hooks)).hexdigest() == NEW_GOLDEN
     assert hashlib.sha256(b"".join(h[3] for h in hooks)).hexdigest() == STOCK_GOLDEN
 
@@ -92,6 +92,8 @@ def test_program_blocks_of_the_real_list() -> None:
         (0x06049F6C, 64),
         (0x06047B8C, 4),
         (0x06047BD8, 4),
+        (0x0601525C, 10),
+        (0x060153F2, 10),
         (0x060155D2, 32),
         (0x0600B9A4, 32),
         (0x06011E6A, 50),

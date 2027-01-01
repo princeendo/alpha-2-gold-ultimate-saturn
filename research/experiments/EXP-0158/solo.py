@@ -82,7 +82,7 @@ SOUND_FILES, SOUND_SIZES, SOUND_ROWS = (
     mode.SOUND_SIZES,
     mode.SOUND_ROWS,
 )
-OWN_ROW, SOUND_RAM, SOUND_MAP = mode.OWN_ROW, mode.SOUND_RAM, mode.SOUND_MAP
+OWN_ROW, SOUND_RAM = mode.OWN_ROW, mode.SOUND_RAM
 VOICES, ANNOUNCER = mode.VOICES, mode.ANNOUNCER
 ROUND_CALLS, ROUND_CALLS_END = mode.ROUND_CALLS, mode.ROUND_CALLS_END
 TONES, SONGS, CLIPS, CHUNK = mode.TONES, mode.SONGS, mode.CLIPS, mode.CHUNK
@@ -104,14 +104,10 @@ SAY, SPEECH, SHOW_METER, NO_SUPERS = (
     mode.NO_SUPERS,
 )
 ABILITY, SCRIPT_BANK, REACTIONS = mode.ABILITY, mode.SCRIPT_BANK, mode.REACTIONS
-HUMANS_ABILITY, SCRIPT_BAND, NO_SCRIPTS = (
-    mode.HUMANS_ABILITY,
-    mode.SCRIPT_BAND,
-    mode.NO_SCRIPTS,
-)
+SCRIPT_BAND, NO_SCRIPTS = mode.SCRIPT_BAND, mode.NO_SCRIPTS
 FLASH, SUPERS, STRIKES, GROUND = mode.FLASH, mode.SUPERS, mode.STRIKES, mode.GROUND
 SPECIAL_MOVE, LEVEL, CAMMY = mode.SPECIAL_MOVE, mode.LEVEL, mode.CAMMY
-RETURN, SETUP, SETUP_X = mode.RETURN, mode.SETUP, mode.SETUP_X
+RETURN, SETUP = mode.RETURN, mode.SETUP
 P2_ROW, P2_USUAL, COPY_ROW = mode.P2_ROW, mode.P2_USUAL, mode.COPY_ROW
 STOCK_P1_ROW = contact.P1_ROW
 ART, RAW, PARTNERS_HIT = mode.ART, mode.RAW, mode.PARTNERS_HIT
@@ -484,6 +480,8 @@ def rules_solo(update: int, hits: int, separate: int) -> tuple[bytes, dict[str, 
     a.const(rules.METER_NEXT, 2)
     a.cmp_eq(1, 14)
     a.branch("bf", "same")
+    a.op(0x4515)  # cmp/pl r5: gains only, a super costs its own level (DRA-041)
+    a.branch("bf", "same")
     a.add(5, 5)
     a.label("same")
     a.op(0x422B)
@@ -754,10 +752,6 @@ def restart_solo(a: Code, second_cpu: int) -> None:
     a.add_imm(4, 5)
     a.pull(13, 12, 11)
     # Run stock SETUP on THIRD with P2_SETUP_CODE pointed at CART.
-    a.op(0x5194)
-    a.const(SETUP_X << 16, 2)
-    a.op(0x3128)  # sub r2,r1: push right of P2 after SETUP adds its offset
-    a.op(0x1914)
     mode.who(a, second_cpu, 1)
     a.put("b", 1, FIGHTER, 9)
     a.mov_imm(0, 1)
@@ -789,17 +783,18 @@ def restart_solo(a: Code, second_cpu: int) -> None:
     a.const(0x06053C06, 1)
     a.mov_imm(1, 0)
     a.mov_b_store(0, 1)
-    # Place THIRD right of P2, Side 1, CPU-controlled, targeting P1.
-    a.const(P2, 2)
-    a.op(0x5124)
+    # Place THIRD right of P2, Side 1, CPU-controlled, targeting P1. SETUP gave it side
+    # 1's own start. P2's place is no guide: Sakura runs in from the far left (DRA-039).
+    a.op(0x5194)  # mov.l @(16,r9),r1
     a.const(drawing.OFFSET << 16, 0)
     a.add(0, 1)
     a.op(0x1914)
     a.mov_imm(1, 0)
     a.op(0x8092)  # slot+2 = 1 (Side 1)
-    a.put("b", 0, rules.CPU, 9)
-    a.const(P1, 0)
-    a.put("l", 0, contact.LINK, 9)
+    a.mov_imm(1, 1)  # not r0, which "put" uses for the field
+    a.put("b", 1, rules.CPU, 9)
+    a.const(P1, 1)
+    a.put("l", 1, contact.LINK, 9)
     a.mov_imm(0, 0)
     a.const(contact.SHADOW, 1)
     a.mov_l_store(0, 1)
@@ -1402,10 +1397,7 @@ def supers_solo(a: Code, one: int) -> None:
     a.call(SCRIPT_BAND)
     a.pull(4)
     a.label("ready")
-    a.call(one)
-    a.const(THIRD, 4)
-    a.mov_imm(HUMANS_ABILITY, 1)
-    a.put("b", 1, ABILITY, 4)
+    a.call(one)  # and keeps P2's difficulty, which adds to damage as well (DRA-042)
     a.op(0x2891)
     a.pull(9, 8)
     a.const("held_up", 1)
@@ -1695,7 +1687,7 @@ def voices_solo(a: Code, second_cpu: int, linn: bool = False) -> None:
     a.op(0x4601)
     a.call("words")
     a.const("sound_map", 4)
-    a.const(SOUND_MAP, 5)
+    mode.map_place(a)
     a.mov_imm(10, 6)
     a.call("words")
     a.mov_imm(1, 0)

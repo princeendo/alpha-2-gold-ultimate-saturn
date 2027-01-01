@@ -514,16 +514,16 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 
 ## Hardware follow-up
 
-[EXP-0166](research/experiments/EXP-0166/README.md) records Colin’s DRA-035 hardware results. Start with LIN-019. Each row is open against EXP-0165.
+[EXP-0166](research/experiments/EXP-0166/README.md) records Colin’s DRA-035 hardware results. [EXP-0167](research/experiments/EXP-0167/README.md) fixes them in Mednafen. Colin's [retest sheet](research/experiments/EXP-0167/sheet.md) is open.
 
-| ID | Status | Report | Retest criteria |
-| --- | --- | --- | --- |
-| LIN-019 | READY | 8 | Versus Linn P1 vs Classic Cammy P2, Boss 1. Quit from pause and re-enter repeatedly. Select and finish another match without an exception. |
-| DRA-038 | READY | 1 | In both Go Solo modes the second CPU appears locked facing right. Check turning and attacks on both sides, at corners and after lead KO. |
-| DRA-039 | READY | 2 | Investigate intermittent second CPU start on P1’s side in Go Solo Survival. Check spacing, targeting and team at round start, including fight six. |
-| DRA-040 | READY | 3 | Dramatic Survival Ryu + Ryu vs CPU Ryu. Check Classic CPU colours against intended duplicate palettes and isolate missing partner special and super sounds against a different CPU. |
-| DRA-041 | READY | 4 | Verify a level 1 super costs one bar at one, two and three bars in both Go Solo modes. Preserve gain and check higher levels. |
-| DRA-042 | READY | 5 | Compare Go Solo P1 and CPU bar lengths, starting life, recovery and matched hit damage separately. Review combined durability before changing balance. |
-| LIN-018 | READY | 6 | Versus calls Linn Chun-Li. Check local AvP ROM for a usable Linn call. Verify both slots and preserve Chun-Li’s call. |
-| CAM-042 | READY | 7 | Versus Start selects Classic Cammy without name recolour. Check visible toggles both ways and actual variant on each side. |
-| LIN-020 | READY | 9 | Dramatic Battle Linn + Linn garbles P2 before select exits. Check both models frame by frame through transition and compare mixed pairs. |
+| ID | Status | Report | Result in Mednafen | Left |
+| --- | --- | --- | --- | --- |
+| LIN-019 | DONE | 8 | Loader moved out of the palette buffer. Three re-entries and a finished match, no exception. | Physical retest pending. |
+| DRA-038 | DONE | 1 | The second CPU faces P1 and hits from both sides, in corners and after lead KO, in both modes. | Physical retest pending. |
+| DRA-039 | DONE | 2 | Right side at all 18 Survival starts. Sakura as fight six's lead had moved it. | Physical retest pending. |
+| DRA-040 | DONE | 3 | Partner special and super shouts are heard against CPU Ryu. The third colour set is intended (EXP-0115). | Physical retest pending. |
+| DRA-041 | DONE | 4 | Levels 1 to 3 cost one to three bars in both modes. Gain unchanged. | Physical retest pending. |
+| DRA-042 | BLOCKED | 5 | Life, bars and recovery are equal. The second CPU now has the lead's difficulty and damage bonus. Colin chose Zero 3's default balance, whose values were not found. | Measure Reverse Dramatic Battle on a Saturn *Zero 3* disc, which is not here. |
+| LIN-018 | DONE | 6 | The arcade announcer says "Linn" for either slot. Chun-Li's call is unchanged. | Physical retest pending. |
+| CAM-042 | DONE | 7 | Name colour and variant change together on both sides. | Physical retest pending. |
+| LIN-020 | DONE | 9 | Five pairs clean to the last frame of select. | Physical retest pending. |

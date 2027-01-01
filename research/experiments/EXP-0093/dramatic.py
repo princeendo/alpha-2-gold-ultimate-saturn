@@ -489,7 +489,7 @@ def select_hooks(
     a.branch("bf", "np_stock")
     a.const(G + PLAYING, 1)
     a.mov_b_load(1, 0)
-    a.op(0x8801)  # cmp/eq #1,r0: partner already picked (3 while picking)
+    a.op(0xC802)  # tst #2,r0: 3 while picking, then 1, and 0 from the closing wipe
     a.branch("bf", "np_stock")
     a.const(WIPE_STATE, 1)
     a.op(0x851A)  # mov.w @(20,r1),r0
@@ -1095,7 +1095,7 @@ def nameplate_guard(address: int) -> bytes:
     a.branch("bf", "stock")
     a.const(G + PLAYING, 1)
     a.mov_b_load(1, 0)
-    a.op(0x8801)  # cmp/eq #1,r0: partner already picked (3 while picking)
+    a.op(0xC802)  # tst #2,r0: 3 while picking, then 1, and 0 from the closing wipe
     a.branch("bf", "stock")
     a.const(WIPE_STATE, 1)
     a.op(0x851A)  # mov.w @(20,r1),r0
@@ -2403,6 +2403,18 @@ def turns(a: Code) -> None:
     a.flush()
 
 
+def map_place(a: Code) -> None:
+    """r5 = where the third bank's entry goes. Two of a kind share one bank, and the
+    driver stops at the end of a shorter map (DRA-040). Uses r0."""
+    a.const(SOUND_MAP - 16, 5)
+    a.mov_b_load(5, 0)
+    for end in (-1, VOICE_BANK):  # the map's end, or this entry from before
+        a.op(0x8800 | end & 0xFF)
+        a.branch("bt", "map_place")
+    a.add_imm(16, 5)
+    a.label("map_place")
+
+
 def voices(a: Code, partner: int, linn: bool) -> None:
     """The partner's voice, from their own sound file."""
     a.label("voice_b")
@@ -2527,7 +2539,7 @@ def voices(a: Code, partner: int, linn: bool) -> None:
     a.op(0x4601)  # shlr r6
     a.call("words")
     a.const("sound_map", 4)
-    a.const(SOUND_MAP, 5)
+    map_place(a)
     a.mov_imm(10, 6)
     a.call("words")
     a.mov_imm(1, 0)

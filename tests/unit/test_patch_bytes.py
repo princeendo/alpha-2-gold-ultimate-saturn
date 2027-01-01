@@ -104,7 +104,7 @@ def test_the_classic_hooks() -> None:
     """Every EXP-0047 and EXP-0051 hook: file, address and new bytes."""
     hooks = [(name, at, new) for _, name, at, _, new in classic.classic_hooks()]
     assert hashlib.sha256(repr(hooks).encode()).hexdigest() == (
-        "176407c222ad75a0680fb21aa20175df72074b1c117e92bd09f5e9abb48103ca"
+        "1d8d7b4041750982a8445f7dcdf639fb462e1cce28f0ace0335ae5611f73074f"
     )
 
 
@@ -180,7 +180,7 @@ def test_cammy_applies_its_options(
 
 
 BUILT = {
-    "0.BIN": "aa75d5a7963270a96e9088068c045089a89337f190e71b1414dbf031a3952543",
+    "0.BIN": "f045f4abb37e2d6ead5084c8dc81614a7cd2f60efbade8d62fbe1a7c96b67bef",
     "OPTION.Z": "a7c32650f042bd3da74131d76eed4e74a33cb47f7a9e62ce32331a2db4302251",
     "SELECT.Z": "913e7d52f563033ecd00d49e8c3146c7935ede434ea2fe7eedf2c5a60457b7c5",
     "SELECT.PAK": "58c86d725ae1633780b43b8acda32cbdabccba48df5c06f2875e1e89a82dc278",

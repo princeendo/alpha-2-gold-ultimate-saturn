@@ -67,6 +67,22 @@ POOL = {  # stock literals the new code reads: address -> (size, value)
 }
 
 
+# V4 (CAM-042): a name takes the colour for its press count if its fighter is 12-1D,
+# the stock alternates, which are also the only rows with a count. Going by the count
+# (record +0x0E) keeps those and adds classic Cammy, who is 1E. In place of
+# cmp/ge r3,r4; bf OUT; mov #29,r1; cmp/gt r1,r4; bt OUT:
+# mov.b @(14,r13),r0; tst r0,r0; bt OUT; nop; nop.
+NAME_COLOUR = [
+    (
+        f"V4 name colour {i}",
+        address,
+        bytes.fromhex(f"3433 8B{out + 1:02X} E11D 3417 89{out - 2:02X}"),
+        bytes.fromhex(f"84DE 2008 89{out:02X} 0009 0009"),
+    )
+    for i, (address, out) in enumerate(((0x0601525C, 7), (0x060153F2, 6)))
+]
+
+
 def select_form(row: bytes, count: int, pressed: bool) -> tuple[int, int, bool]:
     """Model of 0x060154C6 for one row.
 
@@ -169,7 +185,7 @@ def branch_target(op: int, pc: int) -> int | None:
 
 
 def data_hooks() -> list[tuple[str, int, bytes, bytes]]:
-    """V1 and V1b: (title, address, stock, new)."""
+    """V1, V1b and V4: (title, address, stock, new)."""
     return [
         ("V1 CAMMY row", CAMMY_ROW, CAMMY_ROW_STOCK, CAMMY_ROW_NEW),
         (
@@ -178,6 +194,7 @@ def data_hooks() -> list[tuple[str, int, bytes, bytes]]:
             CAMMY_ROW_STOCK,
             CAMMY_ROW_NEW,
         ),
+        *NAME_COLOUR,
     ]
 
 

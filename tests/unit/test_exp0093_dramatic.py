@@ -705,6 +705,7 @@ def voice_cpu(
     poke(memory, 0xFFFFFE92, bytes(2))  # the cache control register
     poke(memory, mode.P1 + mode.LIFE, bytes((0, 144)))
     calls = range(mode.ROUND_CALLS, mode.ROUND_CALLS_END)
+    poke(memory, mode.SOUND_MAP - 16, bytes([2]))  # side 2's bank
     poke(memory, mode.SOUND_RAM + mode.ROUND_CALLS, bytes(n * 7 & 255 for n in calls))
     poke(memory, mode.OBJECTS, bytes(mode.OBJECT * mode.OBJECT_COUNT))
     hooks = {0x06019160: (1, 2)}
@@ -722,6 +723,17 @@ def say(
     assert cpu.r[15] == 0x06010000 - 16  # what the stock routine has pushed by then
     assert cpu.bytes(cpu.r[15] + 4, 4) == struct.pack(">I", cpu.r[6])
     return cpu.r[6]
+
+
+@pytest.mark.parametrize("again", (False, True))
+def test_the_partners_voice_bank_ends_a_mirror_matchs_shorter_map(again: bool) -> None:
+    """P1 and the opponent alike share one bank: the map ends two entries early."""
+    cpu = voice_cpu()
+    at = mode.SOUND_MAP - 16
+    poke(cpu.bytes_at, at, bytes([3 if again else 0xFF]))
+    say(cpu, mode.THIRD, 0x60)
+    entries = struct.unpack(">5I", cpu.bytes(at, 20))
+    assert [n >> 24 for n in entries[::2]] == [3, 0x13, 0xFF]
 
 
 @pytest.mark.parametrize("entry", mode.SAY)

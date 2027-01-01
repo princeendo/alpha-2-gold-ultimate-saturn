@@ -45,7 +45,7 @@ def test_counts_change_places_with_the_cursor_on_her_row(
 def test_the_tables_get_her_row_after_the_games() -> None:
     program = bytes(range(256)) * 0x420
     a = Code(AT)
-    m.code(a, program)
+    m.code(a, program, (bytes(4), 2))
     out = bytes(a.finish())
     for label, at in zip(("versus rows", "other versus rows"), m.TABLES, strict=True):
         rows = out[a.labels[label] - AT :][:80]

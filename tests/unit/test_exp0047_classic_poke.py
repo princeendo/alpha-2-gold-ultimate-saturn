@@ -34,13 +34,15 @@ def test_groups_split_by_file_and_always_drop_h1d() -> None:
 )
 def test_versus_hooks_are_0bin_pokes_with_their_stock_bytes() -> None:
     pokes = cp.versus_pokes()
-    assert [p[0][:3].strip() for p in pokes] == ["V1", "V1b", "V2", "V3"]
+    assert [p[0][:3].strip() for p in pokes] == ["V1", "V1b", "V4", "V4", "V2", "V3"]
     assert {p[1] for p in pokes} == {"0.BIN"}
-    assert [p[2] for p in pokes] == [0x06047B8C, 0x06047BD8, 0x060155D2, 0x0600B9A4]
+    assert [p[2] for p in pokes] == [
+        *(0x06047B8C, 0x06047BD8, 0x0601525C, 0x060153F2, 0x060155D2, 0x0600B9A4)
+    ]
     assert pokes[0][3:] == (bytes.fromhex("9E9EFFFF"), bytes.fromhex("1E5EFFFF"))
     for _title, _file, _address, stock, new in pokes:
         assert len(stock) == len(new)
-    assert pokes[3][3] == b"\xff" * len(pokes[3][4])
+    assert pokes[-1][3] == b"\xff" * len(pokes[-1][4])
 
 
 def test_refill_cap_per_gauge_level() -> None:
