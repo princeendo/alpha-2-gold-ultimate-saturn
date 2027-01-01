@@ -5026,3 +5026,17 @@ in Mednafen 1.32.1 (`icache` on, `-sound.volume 0`, 0 exceptions): `extram4` (`s
 `p1_pad=1`, `mirror`, `drama` regression), `none` (`no4mb`), and `extram1` (`no4mb`). All 10
 fresh PNGs inspected. Emulator-only; physical Saturn check joins `LIN-010`.
 [EXP-0157](research/experiments/EXP-0157/README.md)
+
+## EXP-0158 — Go Solo Dramatic Battle one-fight prototype (`DRA-034` Step 1)
+
+Built and verified an isolated Go Solo Dramatic Battle prototype (`build/EXP-0158/proto/`,
+Track 1 `1de1606e9969584ed368ff792ad5e3ee2d3a2f109e095c3b95bf76089f7ed004`, `482,832,672` B)
+as a Side-1 dual of `DRAMA.Z` (`P1` Ryu human left vs `P2` M. Bison + `THIRD` Chun-Li `0x04`
+CPU right) without touching `dramatic.py` or `build_combined.py`. Saved/restored `P2_ROW`
+(32 B) and `P2_USUAL` (3×32 B) around `SETUP(THIRD)` after catching M. Bison wearing
+Chun-Li's `set 0` palette in the first `fight1.png`. Verified in Mednafen 1.32.1 (`extram4`,
+`icache` on, `-sound.volume 0`, 0 exceptions): `boot`, `controls`, `ko_p2_first`,
+`ko_third_first`, and `ko_p1_loss`. All 6 fresh PNGs inspected. 15 new SH-2 unit tests pass.
+Emulator-only; next: Step 2 (full combat/edge-case matrix + voices) and Step 3 (8-fight course
++ `TEAM UP`/`GO SOLO` Mode Select submenu).
+[EXP-0158](research/experiments/EXP-0158/README.md)

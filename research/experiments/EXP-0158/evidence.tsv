@@ -1,0 +1,7 @@
+path	kind	description
+local/evidence/EXP-0158/proto/fight1.png	screenshot	Go Solo Fight 1 start: Ryu (human left) vs M. Bison + Chun-Li (CPU right)
+local/evidence/EXP-0158/proto/fight-mid.png	screenshot	Autonomous two-CPU attack: M. Bison Psycho Shot and Chun-Li jump
+local/evidence/EXP-0158/proto/ko-p2-down.png	screenshot	P2 M. Bison KO'd with round live, link switched to Chun-Li
+local/evidence/EXP-0158/proto/ko-p2-win.png	screenshot	Final K.O. on Chun-Li while M. Bison lies defeated (p1_wins=1)
+local/evidence/EXP-0158/proto/ko-third-down.png	screenshot	THIRD Chun-Li KO'd with round live, link switched to M. Bison
+local/evidence/EXP-0158/proto/ko-third-win.png	screenshot	Final K.O. on M. Bison while Chun-Li lies defeated (p1_wins=1)
