@@ -5061,3 +5061,7 @@ each `482,835,024` B. 42/42 Go Solo SH-2 unit tests pass. Mednafen 1.32.1 (`icac
 lockouts. All 14 fresh PNGs inspected. Emulator-only; next: Step 3 (`EXP-0160`, `SOLO.Z` +
 `TEAM UP`/`GO SOLO` submenu + 8-fight course in `build_combined.py`).
 [EXP-0159](research/experiments/EXP-0159/README.md)
+
+## 2027-01-01 — DRA-034 integrated course
+
+[EXP-0160](research/experiments/EXP-0160/README.md) passed in Mednafen. The initial timeout fixture lost because 144 was below the combined 200. Checking each result with 30+30 CPU life confirmed eight wins, a forced loss and retry, COMPLETE bonus and title. No disc changes.

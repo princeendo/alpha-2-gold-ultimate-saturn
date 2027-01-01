@@ -2,7 +2,7 @@
 
 usage: verify_go_solo_integration.py SUBCMD RUN
 Subcommands:
-  submenu, gosolo_course, teamup_regression, survival_regression,
+  submenu, gosolo_course, finish, teamup_regression, survival_regression,
   linn_gosolo, linn_off, cart
 """
 
@@ -68,54 +68,27 @@ def enter_menu(p: play.Play) -> None:
     p.agent.clear_events()
 
 
-def win_round_timeout(p: play.Play, name: str) -> None:
+def round_timeout(p: play.Play, name: str, winner: int) -> None:
     for _ in range(180):
-        if p.words(MAIN, 4) == FIGHTING and p.byte(mode.TIME_OVER) == 0:
+        if p.words(MAIN, 4) == FIGHTING and not p.byte(mode.TIME_OVER):
             break
         p.pad.advance(5)
     else:
         raise RuntimeError(f"{name}: fight not active: {p.state()}")
-    prev_wins = p.byte(P1 + mode.WINS)
-    set_life(p, P1, 144)
-    set_life(p, P2, 100)
-    set_life(p, THIRD, 100)
+    # The judge compares P1 against the sum of both CPU life bars.
+    for slot, hp in zip((P1, P2, THIRD), (144, 30, 30) if winner == 1 else (60, 144, 144)):
+        set_life(p, slot, hp)
     p.agent.bus_write(TIMER, bytes([1]))
     for _ in range(90):
         p.pad.advance(5)
-        if p.byte(mode.TIME_OVER) != 0 or p.byte(P1 + mode.WINS) > prev_wins:
+        if p.byte(mode.TIME_OVER) and p.byte(mode.RESULT):
             break
     else:
-        raise RuntimeError(
-            f"{name}: timeout win failed: {p.state()} "
-            f"timer={p.byte(TIMER)} time_over={p.byte(mode.TIME_OVER)} "
-            f"p1_wins={p.byte(P1 + mode.WINS)} p2_wins={p.byte(P2 + mode.WINS)}"
-        )
+        raise RuntimeError(f"{name}: no timeout result: {p.state()}")
     p.pad.advance(15)
-
-
-def lose_round_timeout(p: play.Play, name: str) -> None:
-    for _ in range(180):
-        if p.words(MAIN, 4) == FIGHTING and p.byte(mode.TIME_OVER) == 0:
-            break
-        p.pad.advance(5)
-    else:
-        raise RuntimeError(f"{name}: fight not active: {p.state()}")
-    prev_wins = p.byte(P2 + mode.WINS)
-    set_life(p, P1, 100)
-    set_life(p, P2, 144)
-    set_life(p, THIRD, 144)
-    p.agent.bus_write(TIMER, bytes([1]))
-    for _ in range(90):
-        p.pad.advance(5)
-        if p.byte(mode.TIME_OVER) != 0 or p.byte(P2 + mode.WINS) > prev_wins:
-            break
-    else:
-        raise RuntimeError(
-            f"{name}: timeout loss failed: {p.state()} "
-            f"timer={p.byte(TIMER)} time_over={p.byte(mode.TIME_OVER)} "
-            f"p1_wins={p.byte(P1 + mode.WINS)} p2_wins={p.byte(P2 + mode.WINS)}"
-        )
-    p.pad.advance(15)
+    result = p.byte(mode.RESULT)
+    print(f"[{name}] result={result} expected={winner}", flush=True)
+    assert result == winner, (name, result, winner)
 
 
 def open_drama_submenu(p: play.Play) -> None:
@@ -235,19 +208,21 @@ def run_gosolo_course(p: play.Play) -> None:
             f"cpus={cpus}->{cpus_after}",
             flush=True,
         )
+        assert lead == course[m], (m, lead, course)
         assert match_now == m, (m, match_now)
         assert third == want_th, (m, lead, third, want_th)
         assert stage_now == want_stage or m == 7, (m, stage_now, want_stage)
         assert cpus == (0, 1, 1) and cpus_after == (0, 1, 1), (cpus, cpus_after)
+        p.save(f"fight{m + 1}")
         if m == 0:
             resnap(p, "gosolo-f1")
             (p.run / "f1_lead.txt").write_text(str(lead))
         if m == 1:
             # Test loss -> Continue -> retry exact cached pair & stage!
             cached_before = (lead, third, stage_now)
-            lose_round_timeout(p, "f2-l1")
+            round_timeout(p, "f2-l1", 2)
             v158.wait_fight(p, "f2-r2", first=False)
-            lose_round_timeout(p, "f2-l2")
+            round_timeout(p, "f2-l2", 2)
             # Wait for continue screen (major != 1 or step == continue).
             for _ in range(180):
                 p.pad.advance(10)
@@ -281,9 +256,9 @@ def run_gosolo_course(p: play.Play) -> None:
             resnap(p, "gosolo-f8")
 
         # Win both rounds cleanly via timeout.
-        win_round_timeout(p, f"f{m + 1}-r1")
+        round_timeout(p, f"f{m + 1}-r1", 1)
         v158.wait_fight(p, f"f{m + 1}-r2", first=False)
-        win_round_timeout(p, f"f{m + 1}-r2")
+        round_timeout(p, f"f{m + 1}-r2", 1)
         if m < 7:
             for _ in range(180):
                 p.pad.advance(10)
@@ -291,23 +266,35 @@ def run_gosolo_course(p: play.Play) -> None:
                     break
             wait_talk_or_fight(p, f"gosolo-f{m + 2}")
         else:
-            # Wait for ALL CLEAR / ending screen.
-            for _ in range(240):
-                p.pad.advance(10)
-                now = p.words(MAIN, 4)
-                if now != FIGHTING and (
-                    now[:2] != (1, 2)
-                    or now[0] != 1
-                    or now[:3] in ((1, 2, 3), (1, 5, 0))
-                ):
-                    break
-            p.pad.advance(90)
-            resnap(p, "gosolo-clear")
-            print(
-                f"[gosolo:clear] main={p.words(MAIN, 4)} exc={len(p.agent.events())}",
-                flush=True,
-            )
-    assert len(p.agent.events()) == 0
+            verify_exit(p)
+    assert not p.agent.events()
+
+
+def verify_exit(p: play.Play) -> None:
+    for frame in range(0, 6000, 60):
+        now = p.words(MAIN, 4)
+        print(f"[finish +{frame}] {now}", flush=True)
+        if now[:3] == (1, 5, 1):
+            break
+        resnap(p, f"finish-{frame:04}")
+        p.pad.advance(60)
+    else:
+        raise RuntimeError(f"post-course loading not reached: {p.state()}")
+    p.until((4,), 9000, 15)
+    print(f"[exit] main={p.words(MAIN, 4)} exc={len(p.agent.events())}", flush=True)
+    assert not p.agent.events()
+
+
+def run_finish(p: play.Play) -> None:
+    """Recheck the ending from this build's eighth fight."""
+    p.load(p.run / "fight8.mc0")
+    p.agent.command("bpmode log", f"bp pc {arcade.FAULTS}")
+    p.agent.clear_events()
+    assert rd16(p, MATCH) == 7
+    round_timeout(p, "f8-r1", 1)
+    v158.wait_fight(p, "f8-r2", first=False)
+    round_timeout(p, "f8-r2", 1)
+    verify_exit(p)
 
 
 def run_teamup_regression(p: play.Play) -> None:
@@ -430,6 +417,7 @@ def main() -> None:
     p = play.Play(run)
     {
         "submenu": run_submenu,
+        "finish": run_finish,
         "gosolo_course": run_gosolo_course,
         "teamup_regression": run_teamup_regression,
         "survival_regression": run_survival_regression,
