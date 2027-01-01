@@ -202,3 +202,4 @@
 | D-198 | Survival variant 3 kept the stock lead and advanced once after both CPUs fell in either order. At the stock recovery entry with seed 0x1234 and 70 life, Classic and Go Solo each added 35. Go Solo left the Classic rankings unchanged. | [EXP-0161](../research/experiments/EXP-0161/README.md) |
 | D-199 | Go Solo Survival cleared all 18 consecutive pairs in one Mednafen boot with assisted KOs. Each pre-fight mask matched the prior leads. Exit left all 512 checked ranking bytes unchanged. | [EXP-0162](../research/experiments/EXP-0162/README.md) |
 | D-200 | Zangief reached the fifth Go Solo Survival fight using only controller inputs and lower menu difficulty. Chun-Li and Adon ended the run at 73,100. | [EXP-0163](../research/experiments/EXP-0163/README.md) |
+| D-201 | The combined disc with both Linn music inputs reached Go Solo Survival combat in Mednafen with 4 MiB. | [EXP-0165](../research/experiments/EXP-0165/README.md) |

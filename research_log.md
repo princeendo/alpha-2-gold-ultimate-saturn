@@ -5090,3 +5090,7 @@ in the driver. No game defect reproduced.
 ## 2027-01-01 — Controller-only Go Solo attempts
 
 [EXP-0163](research/experiments/EXP-0163/README.md) confirmed four consecutive wins with advancing lariats and a short sweep sequence. The screenshot steering trial lost in fight four. Full controller-only clear remains open. No game or RAM edits.
+
+## 2027-01-01 — Combined hardware disc
+
+[EXP-0165](research/experiments/EXP-0165/README.md) staged privately with both Linn music options, verified remote SHA-256 and smoke-tested 4 MiB Go Solo Survival. Physical results pending.
