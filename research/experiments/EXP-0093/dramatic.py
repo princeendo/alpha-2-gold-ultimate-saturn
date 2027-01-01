@@ -32,9 +32,12 @@ fight_colours = import_module("research.experiments.EXP-0086.fight_colours")
 
 PROGRAM, SELECT, PAYLOAD = "0.BIN", "SELECT.Z", "DRAMA.Z"
 PROGRAM_BASE, SELECT_BASE = 0x06008000, 0x06066000
-FLAG, DRAMATIC = 52, 2  # G + FLAG: 1 in Akuma Mode
+FLAG, DRAMATIC, GO_SOLO = 52, 2, 3  # G + FLAG: 1 Akuma, 2 Team Up, 3 Go Solo
 SURVIVAL, SURV_DRAMATIC, SURV_MATCH = 0x33, 2, 0x54  # G +: 2 = Dramatic Survival
-SURV_STATE = 0x0600B758  # 12B in CAVE tail: active,p1_dead,3rd_dead,handoff,p1,3rd,mtr
+DEFEATED_MASK, COURSE_LIST = 0x50, 0xF2  # G +: bitmask and 8-entry course IDs
+SURV_STATE = 0x0600B758  # 12B in CAVE tail (shared w/ SOLO_CACHE + submenu state)
+SOLO_CACHE, SOLO_SECOND = SURV_STATE, SURV_STATE + 6
+SOLO_FILE = "SOLO.Z"
 SURV_FILE, SURV_CODE, SURV_MAGIC = "SURV.Z", 0x02580000, 0x53555256
 SURV_SLOTS = {
     "move": SURV_CODE,
@@ -43,8 +46,11 @@ SURV_SLOTS = {
     "rank": SURV_CODE + 12,
     "stage": SURV_CODE + 16,
     "pad2": SURV_CODE + 20,
+    "drama_action": SURV_CODE + 24,
+    "solo_pair": SURV_CODE + 28,
 }
-SURV_MAGIC_AT = SURV_CODE + 24
+SURV_MAGIC_AT = SURV_CODE + 32
+SOLO_FILE_AT = SURV_CODE + 36
 SETUP_PAD_LITERAL, SETUP_PAD_STOCK = 0x0607647C, 0x0607BCEC
 SURV_ACTION, SURV_ACTION_SPAWN = 0x060276D2, 0x06027708
 SURV_SELECT_NAME, SURV_TITLE_STR = 0x0606C2D4, 0x0604CCBD
@@ -348,11 +354,11 @@ class Code(contact.Code):  # type: ignore[misc, name-defined]
 
 
 def dramatic(a: Code, other: str) -> None:
-    """Go to ``other`` unless this is Dramatic Battle. Uses r0, r1."""
+    """Go to ``other`` unless Team Up (2) or Go Solo (3). Uses r0, r1."""
     a.const(G + FLAG, 1)
     a.mov_b_load(1, 0)
-    a.op(0x8800 | DRAMATIC)  # cmp/eq #2,r0
-    a.branch("bf", other)
+    a.op(0xC802)  # tst #2,r0: T=1 for 0/1, T=0 for 2/3
+    a.branch("bt", other)
 
 
 def partner_pick_mode(a: Code, other: str, survival: bool) -> None:
@@ -507,6 +513,34 @@ def select_hooks(
         a.label("sp_drama")
         jump(a, 0x060678DE)
 
+        a.label("wipe_step")
+        a.mov(3, 0)
+        a.op(0x8801)  # cmp/eq #1,r0: Akuma +1 (step 5); Team Up/Go Solo +2 (step 6)
+        a.op(0x8542)  # mov.w @(4,r4),r0
+        a.branch("bt", "ws_one")
+        a.add_imm(1, 0)
+        a.label("ws_one")
+        a.add_imm(1, 0)
+        a.op(0x8142)  # mov.w r0,@(4,r4)
+        a.op(0x8148)  # mov.w r0,@(16,r4)
+        a.mov(5, 0)
+        for disp in (3, 4, 5, 9, 10):
+            a.op(0x8140 | disp)
+        a.rts()
+        a.op(0x814B)  # mov.w r0,@(22,r4)
+
+        a.label("cammy_gate")
+        a.mov(7, 0)
+        a.op(0x8801)  # cmp/eq #1,r0: only Akuma Mode (1) skips Cammy
+        a.branch("bt", "cg_stock")
+        a.mov_imm(0x2F, 0)
+        a.op(0x002C)  # mov.b @(r0,r2),r0 (Versus byte)
+        a.tst(0, 0)
+        a.branch("bf", "cg_stock")
+        jump(a, 0x06068FE6)
+        a.label("cg_stock")
+        jump(a, 0x06068FEC)
+
     a.flush()
     a.label("whom")
     a.data(text("PICK PARTNER ", 16))
@@ -648,21 +682,32 @@ def resident(
     a.pop_pr()
     jump(a, AKUMA_ACTION)
     a.label("drama")  # as Akuma Mode's, but for the flag; pad 1 always leads
-    a.const("drama_names", 4)
-    a.push_pr()
-    a.call("name")
-    a.mov_imm(0, 4)
-    a.mov_imm(1, 5)
-    a.mov_imm(DRAMATIC, 6)
-    for address in (0x06053922, 0x0605393C, G + 1, G + 47, G + 48, G + 51):
-        set_byte(a, address, 4)
-    set_byte(a, G + HUMANS, 5)
-    set_byte(a, G + FLAG, 6)
-    a.const(0x060539D8, 1)
-    a.mov_imm(-1, 0)
-    a.op(0x2101)  # mov.w r0,@r1
-    a.mov(5, 4)
-    jump(a, AKUMA_START)
+    if survival:
+        a.const(SURV_STATE + 11, 1)
+        a.mov_b_load(1, 0)
+        a.const("drama_names", 4)
+        a.push_pr()
+        a.push(0)
+        a.call("name")
+        a.pull(6)
+        a.add_imm(DRAMATIC, 6)  # 2 = Team Up, 3 = Go Solo
+        jump(a, SURV_SLOTS["drama_action"])
+    else:
+        a.const("drama_names", 4)
+        a.push_pr()
+        a.call("name")
+        a.mov_imm(0, 4)
+        a.mov_imm(1, 5)
+        a.mov_imm(DRAMATIC, 6)
+        for address in (0x06053922, 0x0605393C, G + 1, G + 47, G + 48, G + 51):
+            set_byte(a, address, 4)
+        set_byte(a, G + HUMANS, 5)
+        set_byte(a, G + FLAG, 6)
+        a.const(0x060539D8, 1)
+        a.mov_imm(-1, 0)
+        a.op(0x2101)  # mov.w r0,@r1
+        a.mov(5, 4)
+        jump(a, AKUMA_START)
     a.label("name")
     if survival:
         a.const(SURV_STATE, 1)
@@ -775,6 +820,17 @@ def resident(
         if talk:
             a.add_imm(SCENE - DEMO, 1)
             a.mov_b_store(2, 1)  # any last fight's; "talk" replaces its text
+        if survival:
+            a.const(G + FLAG, 1)
+            a.mov_b_load(1, 0)
+            a.op(0x8800 | GO_SOLO)
+            a.branch("bf", "opp_not_solo")
+            a.push_pr()
+            a.push(4)
+            a.call(SURV_SLOTS["solo_pair"])
+            a.pull(4)
+            a.pop_pr()
+            a.label("opp_not_solo")
         a.const(P2 + FIGHTER, 1)
         a.mov_b_load(1, 0)
         a.extu_b(0, 0)
@@ -839,6 +895,13 @@ def resident(
     a.label("load_drama_fighters")
     a.push_pr()
     a.const("file", 4)
+    if survival:
+        a.const(G + FLAG, 1)
+        a.mov_b_load(1, 0)
+        a.op(0x8800 | GO_SOLO)
+        a.branch("bf", "load_file_ok")
+        a.const(SOLO_FILE_AT, 4)
+        a.label("load_file_ok")
     a.const(base.P2_CODE, 5)
     a.call(LOADER)
     purge(a)
@@ -1078,28 +1141,48 @@ def patch_select(data: bytes, at: dict[str, int], survival: bool = False) -> byt
                         bytes((0x41, 0x01, 0x8B, disp)),
                     )
                 )
+    if survival and "pick" in at:
+        flag_edits = (
+            (
+                0x06068FDA,
+                bytes.fromhex("27788B06E02F002C20088B02"),
+                bytes.fromhex("D001402B0009")
+                + base.pack([labels["cammy_gate"]])
+                + bytes.fromhex("0009"),
+            ),
+            (0x06066A6C, bytes.fromhex("60302008"), bytes.fromhex("63302338")),
+            (
+                0x06066A74,
+                bytes.fromhex("854270018142605381438144"),
+                bytes.fromhex("D001402B00090009") + base.pack([labels["wipe_step"]]),
+            ),
+        )
+    else:
+        flag_edits = (
+            # Akuma Mode's roster leaves out Cammy; only flag 1 may choose it now:
+            # tst r7,r7 / bf becomes shlr r7 / bt.
+            (0x06068FDA, bytes.fromhex("27788B06"), bytes.fromhex("47018906")),
+            # Akuma Mode goes one step on, to a picture of him. Go on by the flag's
+            # value instead, so Dramatic Battle goes straight to the closing wipe.
+            (0x06066A6C, bytes.fromhex("60302008"), bytes.fromhex("63302338")),
+            (0x06066A74, bytes.fromhex("85427001"), bytes.fromhex("8542303C")),
+            # The wipe counts 0604F374 down from there, so the step number goes in
+            # it too; the six clears after it move along by one instruction.
+            (0x06066A7A, bytes.fromhex("60538143"), bytes.fromhex("81486053")),
+            (0x06066A7E, bytes.fromhex("81448145"), bytes.fromhex("81438144")),
+            (0x06066A82, bytes.fromhex("8149814A"), bytes.fromhex("81458149")),
+            (0x06066A86, bytes.fromhex("A016814B"), bytes.fromhex("A016814A")),
+            (0x06066AB6, bytes.fromhex("000B0009"), bytes.fromhex("000B814B")),
+        )
     for address, old, new in (
         *choose,
         (0x060663BC, struct.pack(">I", 0x0606C2F4), struct.pack(">I", name)),
-        # Akuma Mode's roster leaves out Cammy; only flag 1 may choose it now:
-        # tst r7,r7 / bf becomes shlr r7 / bt.
-        (0x06068FDA, bytes.fromhex("27788B06"), bytes.fromhex("47018906")),
-        # Akuma Mode goes one step on, to a picture of him. Go on by the flag's
-        # value instead, so Dramatic Battle goes straight to the closing wipe.
-        (0x06066A6C, bytes.fromhex("60302008"), bytes.fromhex("63302338")),
-        (0x06066A74, bytes.fromhex("85427001"), bytes.fromhex("8542303C")),
-        # The wipe counts 0604F374 down from there, so the step number goes in
-        # it too; the six clears after it move along by one instruction.
-        (0x06066A7A, bytes.fromhex("60538143"), bytes.fromhex("81486053")),
-        (0x06066A7E, bytes.fromhex("81448145"), bytes.fromhex("81438144")),
-        (0x06066A82, bytes.fromhex("8149814A"), bytes.fromhex("81458149")),
-        (0x06066A86, bytes.fromhex("A016814B"), bytes.fromhex("A016814A")),
-        (0x06066AB6, bytes.fromhex("000B0009"), bytes.fromhex("000B814B")),
+        *flag_edits,
     ):
         at = address - SELECT_BASE
-        if out[at : at + 4] != old:
+        if out[at : at + len(old)] != old:
             raise ValueError(f"unexpected bytes at {address:#010x}")
-        out[at : at + 4] = new
+        out[at : at + len(new)] = new
     return bytes(out)
 
 
@@ -3856,7 +3939,7 @@ def payload_code(
 def surv_payload(
     rows_at: int, partner: int | None, labels_out: dict[str, int] | None = None
 ) -> bytes:
-    """4 MiB-only Dramatic Survival module ``SURV.Z`` loaded at ``0x02580000``."""
+    """4 MiB-only Survival & Dramatic submenu module ``SURV.Z`` at ``0x02580000``."""
     a = Code(SURV_CODE)
     for target in (
         "surv_move",
@@ -3865,43 +3948,58 @@ def surv_payload(
         "surv_rank",
         "surv_stage",
         "surv_pad2",
+        "drama_action",
+        "solo_pair",
     ):
         a.branch("bra", target)
         a.nop()
     a.long(SURV_MAGIC)
+    assert a.pc == SOLO_FILE_AT, hex(a.pc)
+    a.data(text(SOLO_FILE, 8))
 
-    # 1. surv_move: Mode Select CLASSIC / DRAMATIC submenu (4 MiB only).
+    # 1. surv_move: Mode Select submenus for Survival (row 4) and Dramatic (row 6).
     a.label("surv_move")
     a.const(SURV_STATE + 8, 1)
     a.mov_b_load(1, 0)
     a.tst(0, 0)
     a.branch("bf", "sm_open")
-    # Submenu closed: intercept row 4 (Survival) + confirm button (0x0F00).
-    a.mov_b_load(4, 0)
-    a.op(0x8804)  # cmp/eq #4,r0
-    a.branch("bf", "sm_stock")
+    # Submenu closed: intercept confirm (0x0E00, leaving B=0x0100 stock) on row 4 or 6.
     a.op(0x8541)  # mov.w @(2,r4),r0
     a.op(0x600D)  # extu.w r0,r0
-    a.const(0x0F00, 2)
+    a.const(0x0E00, 2)
     a.tst(2, 0)
     a.branch("bt", "sm_stock")
+    a.mov_b_load(4, 0)
+    a.op(0x8804)  # cmp/eq #4,r0 (Survival)
+    a.branch("bt", "sm_open_surv")
+    a.op(0x8800 | ROW)  # cmp/eq #6,r0 (Dramatic Battle)
+    a.branch("bt", "sm_open_drama")
+    a.label("sm_stock")
+    jump(a, MOVE)
+    a.label("sm_open_surv")
+    a.mov_imm(1, 2)
+    a.const("surv_head", 7)
+    a.branch("bra", "sm_enter")
+    a.nop()
+    a.label("sm_open_drama")
+    a.mov_imm(2, 2)
+    a.const("drama_head", 7)
+    a.label("sm_enter")
     a.push_pr()
-    a.mov_imm(1, 0)
-    a.mov_b_store(0, 1)  # sub_mode = 1
+    a.mov_b_store(2, 1)  # sub_mode = 1 or 2
     a.mov_imm(0, 0)
-    a.op(0x8011)  # sub_choice = 0 (CLASSIC)
+    a.op(0x8011)  # sub_choice = 0
+    a.push(7)
     a.const(0x00FF, 4)
     a.mov_imm(3, 5)
     a.call(MENU_SFX)
     a.call("sm_clear")
-    a.const("surv_head", 4)
+    a.pull(4)
     a.call(PRINT)
     a.call("sm_draw")
     a.pop_pr()
     a.rts()
     a.nop()
-    a.label("sm_stock")
-    jump(a, MOVE)
 
     # Submenu open: UP/DOWN toggle, B cancel, Start/A/C confirm.
     a.label("sm_open")
@@ -3931,12 +4029,20 @@ def surv_payload(
     a.push(4)
     a.push(12)
     a.push(13)
+    a.const(SURV_STATE + 8, 1)
+    a.mov_b_load(1, 0)
+    a.mov_imm(4, 2)
+    a.op(0x8801)
+    a.branch("bt", "sm_cancel_row")
+    a.mov_imm(ROW, 2)
+    a.label("sm_cancel_row")
+    a.push(2)
     a.const(0x00FF, 4)
     a.mov_imm(2, 5)
     a.call(MENU_SFX)
     a.const(SURV_STATE + 8, 1)
     a.mov_imm(0, 0)
-    a.mov_l_store(0, 1)  # clear sub_mode, sub_choice, surv_pick
+    a.mov_l_store(0, 1)  # clear sub_mode, sub_choice, surv_pick, drama_pick
     a.call("sm_clear")
     a.const(rows_at, 12)
     a.mov_imm(10, 13)
@@ -3954,8 +4060,8 @@ def surv_payload(
     a.mov_imm(11, 6)
     a.call(PAINT)
     a.label("sm_vs_ok")
-    a.mov_imm(4, 4)
-    a.mov_imm(4, 5)
+    a.pull(4)
+    a.mov(4, 5)
     a.mov_imm(0, 6)
     a.call(PAINT)
     a.pull(13)
@@ -3969,8 +4075,21 @@ def surv_payload(
     a.tst(2, 0)
     a.branch("bt", "sm_idle")
     a.const(SURV_STATE + 8, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8801)
     a.op(0x8411)  # mov.b @(1,r1),r0 (sub_choice)
-    a.op(0x8012)  # mov.b r0,@(2,r1) (surv_pick)
+    a.mov_imm(0, 2)
+    a.branch("bf", "sm_pick_drama")
+    a.op(0x8012)  # surv_pick = sub_choice
+    a.mov(2, 0)
+    a.op(0x8013)  # drama_pick = 0
+    a.branch("bra", "sm_pick_done")
+    a.nop()
+    a.label("sm_pick_drama")
+    a.op(0x8013)  # drama_pick = sub_choice
+    a.mov(2, 0)
+    a.op(0x8012)  # surv_pick = 0
+    a.label("sm_pick_done")
     a.mov_imm(0, 0)
     a.mov_b_store(0, 1)  # sub_mode = 0
     a.op(0x8011)  # sub_choice = 0
@@ -3993,24 +4112,47 @@ def surv_payload(
 
     a.label("sm_draw")
     a.push_pr()
-    a.const(SURV_STATE + 9, 1)
-    a.mov_b_load(1, 0)
+    a.const(SURV_STATE + 8, 1)
+    a.mov_b_load(1, 2)  # sub_mode
+    a.op(0x8411)  # mov.b @(1,r1),r0 (sub_choice)
     a.tst(0, 0)
     a.branch("bf", "sm_sel1")
-    a.mov_imm(0, 2)
+    a.mov_imm(0, 6)
     a.mov_imm(10, 3)
-    a.branch("bra", "sm_paint")
+    a.branch("bra", "sm_mode")
     a.nop()
     a.label("sm_sel1")
-    a.mov_imm(10, 2)
+    a.mov_imm(10, 6)
     a.mov_imm(0, 3)
-    a.label("sm_paint")
+    a.label("sm_mode")
+    a.mov(2, 0)
+    a.op(0x8802)
+    a.branch("bt", "sm_draw_drama")
     a.const("sub_opt0", 4)
-    a.put("w", 2, 4, 4)
+    a.put("w", 6, 4, 4)
     a.const("sub_opt1", 5)
     a.put("w", 3, 4, 5)
     a.call(PRINT)
     a.const("sub_opt1", 4)
+    a.call(PRINT)
+    a.pop_pr()
+    a.rts()
+    a.nop()
+    a.label("sm_draw_drama")
+    a.const("drama_opt0", 4)
+    a.put("w", 6, 4, 4)
+    a.const("drama_opt1", 5)
+    a.put("w", 3, 4, 5)
+    a.push(3)
+    a.call(PRINT)
+    a.const("drama_opt1", 4)
+    a.call(PRINT)
+    a.pull(3)
+    a.const("drama_cap", 4)
+    a.tst(3, 3)
+    a.branch("bt", "sm_show_cap")
+    a.const("drama_cap_blank", 4)
+    a.label("sm_show_cap")
     a.call(PRINT)
     a.pop_pr()
     a.rts()
@@ -4172,6 +4314,80 @@ def surv_payload(
     a.label("sp2_done")
     jump(a, SETUP_PAD_STOCK)
 
+    # 7. drama_action: start Team Up (r6=2) or Go Solo (r6=3); pr already on stack.
+    a.label("drama_action")
+    a.mov_imm(0, 4)
+    a.mov_imm(1, 5)
+    for address in (0x06053922, 0x0605393C, G + 1, G + 47, G + 48, G + 51):
+        set_byte(a, address, 4)
+    set_byte(a, G + HUMANS, 5)
+    set_byte(a, G + FLAG, 6)
+    a.const(0x060539D8, 1)
+    a.mov_imm(-1, 0)
+    a.op(0x2101)  # mov.w r0,@r1
+    a.mov(5, 4)
+    jump(a, AKUMA_START)
+
+    # 8. solo_pair: compute & continue-cache Go Solo's 2nd CPU (THIRD).
+    a.label("solo_pair")
+    a.const(G + DEFEATED_MASK, 1)
+    a.mov_l_load(1, 2)  # r2 = current defeated bitmask
+    a.const(SOLO_CACHE, 1)
+    a.op(0x8414)  # mov.b @(4,r1),r0 (valid)
+    a.tst(0, 0)
+    a.branch("bt", "sp_fresh")
+    a.mov_l_load(1, 3)  # r3 = last_mask
+    a.cmp_eq(2, 3)
+    a.branch("bf", "sp_fresh")
+    # Continue retry: restore cached lead + match index, keep SOLO_SECOND.
+    a.op(0x8415)  # cached_lead
+    a.const(P2 + FIGHTER, 3)
+    a.mov_b_store(0, 3)
+    a.op(0x8417)  # cached_match
+    a.extu_b(0, 0)
+    a.const(G + SURV_MATCH, 3)
+    a.op(0x2301)  # mov.w r0,@r3
+    a.rts()
+    a.nop()
+    a.label("sp_fresh")
+    a.const(G + SURV_MATCH, 3)
+    a.op(0x6331)  # mov.w @r3,r3
+    a.mov_imm(7, 0)
+    a.op(0x2309)  # and r0,r3 (m = 0..7)
+    a.const(P2 + FIGHTER, 4)
+    a.mov_b_load(4, 4)
+    a.extu_b(4, 4)  # r4 = lead
+    a.const(G + COURSE_LIST, 5)
+    a.mov_imm(1, 6)  # k = 1..7
+    a.label("sp_scan")
+    a.mov(3, 0)
+    a.add(6, 0)
+    a.op(0xC907)  # and #7,r0
+    a.op(0x075C)  # mov.b @(r0,r5),r7
+    a.extu_b(7, 7)
+    a.cmp_eq(4, 7)
+    a.branch("bf", "sp_found")
+    a.add_imm(1, 6)
+    a.mov_imm(8, 0)
+    a.cmp_eq(0, 6)
+    a.branch("bf", "sp_scan")
+    a.mov(4, 7)
+    a.add_imm(1, 7)
+    a.mov_imm(0x0F, 0)
+    a.op(0x2709)  # fallback (lead + 1) & 0x0F
+    a.label("sp_found")
+    a.mov_l_store(2, 1)  # last_mask = mask
+    a.mov_imm(1, 0)
+    a.op(0x8014)  # valid = 1
+    a.mov(4, 0)
+    a.op(0x8015)  # cached_lead = lead
+    a.mov(7, 0)
+    a.op(0x8016)  # SOLO_SECOND = cand
+    a.mov(3, 0)
+    a.op(0x8017)  # cached_match = m
+    a.rts()
+    a.nop()
+
     a.flush()
     a.align4()
     a.label("surv_head")
@@ -4183,10 +4399,35 @@ def surv_payload(
     a.label("sub_opt1")
     a.data(struct.pack(">4H", 12, 15, 10, 1))
     a.long("str_dramatic")
+    a.label("drama_head")
+    a.data(struct.pack(">4H", 5, 4, 8, 1))
+    a.long("str_drama_head")
+    a.label("drama_opt0")
+    a.data(struct.pack(">4H", 13, 11, 0, 1))
+    a.long("str_teamup")
+    a.label("drama_opt1")
+    a.data(struct.pack(">4H", 13, 15, 10, 1))
+    a.long("str_gosolo")
+    a.label("drama_cap")
+    a.data(struct.pack(">4H", 6, 20, 0, 3))
+    a.long("str_cap")
+    a.label("drama_cap_blank")
+    a.data(struct.pack(">4H", 6, 20, 0, 3))
+    a.long("str_cap_blank")
     a.label("str_classic")
     a.data(text("CLASSIC@", 12))
     a.label("str_dramatic")
     a.data(text("DRAMATIC@", 12))
+    a.label("str_drama_head")
+    a.data(text("DRAMATIC BATTLE@", 20))
+    a.label("str_teamup")
+    a.data(text("TEAM UP@", 12))
+    a.label("str_gosolo")
+    a.data(text("GO SOLO@", 12))
+    a.label("str_cap")
+    a.data(text("FIGHT TWO OPPONENTS AT ONCE.@", 32))
+    a.label("str_cap_blank")
+    a.data(text(" " * 28 + "@", 32))
     code = a.finish()
     if labels_out is not None:
         labels_out.update(a.labels)
@@ -4231,5 +4472,15 @@ def build(
         ),
     }
     if survival:
+        solo_mod = import_module("research.experiments.EXP-0158.solo")
         out[SURV_FILE] = surv_payload(labels["rows"], partner)
+        out[SOLO_FILE] = solo_mod.payload(
+            files[PROGRAM],
+            files["PLAYER.Z"],
+            files["PLAYER.COL"],
+            second_cpu=SOLO_SECOND,
+            label=labels["fight_name"] if course else None,
+            talk=talk,
+            linn=linn,
+        )
     return out

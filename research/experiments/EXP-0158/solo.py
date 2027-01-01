@@ -2107,6 +2107,7 @@ def extra_solo(
     second_cpu: int,
     one: int,
     linn: bool = False,
+    talk: bool = False,
 ) -> bytes:
     """Cartridge code at EXTRA for Go Solo."""
     a = Code(EXTRA)
@@ -2138,6 +2139,9 @@ def extra_solo(
         assert a.pc == address
         for _ in range(KINDS[name][0]):
             a.long(name + "_one")
+    if talk:
+        assert a.pc == mode.TALK
+        mode.opening_line(a)
     for name in far:
         a.label(name + "_far")
         mode.jump(a, name)
@@ -2253,8 +2257,10 @@ def payload(
     table: bytes,
     second_cpu: int = 0x04,
     linn: bool = False,
+    label: int | None = None,
+    talk: bool = False,
 ) -> bytes:
-    """Build DRAMA.Z payload for the Go Solo Step-1 prototype."""
+    """Build Go Solo payload (``DRAMA.Z`` in prototype, ``SOLO.Z`` when integrated)."""
     partner_row = drawing.PALETTE + PARTNER_BANK * 32
     with (
         patch.object(drawing, "BANK", P2_BANK),
@@ -2276,6 +2282,11 @@ def payload(
             hooks[at] = (stock, (SLOTS | PARTNER_LISTS)[name])
         hooks |= P2_OUT | mode.FINISH_JUMP | SPEECH | mode.POSED_JUMP | mode.THROW_JUMPS
         hooks |= HELD_JUMP_SOLO | MENU_ROW
+        if label is not None:
+            hooks[0x0602EEE0] = (0x060430F4, label)
+        if talk:
+            for i, (stock, at) in enumerate(mode.TALK_STEPS.items()):
+                hooks[at] = (stock, mode.TALK + 4 * i)
         for at, (stock, _) in hooks.items():
             source, origin = (
                 (program, PROGRAM_BASE) if at < 0x06060000 else (player, 0x06075C00)
@@ -2283,7 +2294,7 @@ def payload(
             if source[at - origin : at - origin + 4] != base.pack([stock]):
                 raise ValueError(f"unexpected bytes at {at:#010x}")
         colours = mode.all_colours(program, table)
-        cart = extra_solo(hooks, colours, second_cpu, one, linn=linn)
+        cart = extra_solo(hooks, colours, second_cpu, one, linn=linn, talk=talk)
 
     a = Code(base.P2_CODE)
     parts = [

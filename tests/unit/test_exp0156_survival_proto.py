@@ -100,6 +100,7 @@ def test_survival_art_and_fighters_hooks() -> None:
     # CAVE `art` trampoline dispatches to SURV.Z when G+0x33 == 2.
     mem0: dict[int, int] = {
         mode.G + mode.SURVIVAL: mode.SURV_DRAMATIC,
+        mode.G + mode.FLAG: 0,
         0xFFFFFE92: 0,
     }
     cpu0 = Live(code, mode.CAVE, mem0)
