@@ -5065,3 +5065,7 @@ lockouts. All 14 fresh PNGs inspected. Emulator-only; next: Step 3 (`EXP-0160`, 
 ## 2027-01-01 — DRA-034 integrated course
 
 [EXP-0160](research/experiments/EXP-0160/README.md) passed in Mednafen. The initial timeout fixture lost because 144 was below the combined 200. Checking each result with 30+30 CPU life confirmed eight wins, a forced loss and retry, COMPLETE bonus and title. No disc changes.
+
+## 2027-01-01 — DRA-035 started
+
+[EXP-0161](research/experiments/EXP-0161/README.md) standalone SH-2 rotation passed 378 synthetic cases. No build integration yet.
