@@ -57,4 +57,4 @@
 | LIN-001 (EXP-0127) | Which guest on Ken's stage is Linn Kurosawa: frames `23`–`2D` or `2E`–`36` of `ST01.Z`? | The artbook's list of guests, or Colin. |
 | LIN-010 (EXP-0136) | Does Linn work on a physical Saturn with a 4 MiB cartridge: loading times, speed, art, sound? | Colin's run of the [combined sheet](../research/experiments/EXP-0165/sheet.md), and of the [retest](../research/experiments/EXP-0167/sheet.md) of its nine faults. |
 | BGM-004 (EXP-0145) | Are Gen's and Cammy's arcade themes the right way round on a console? They are in Mednafen since EXP-0145. | Listen on a Saturn with the next test disc, GEN MUSIC on ARCADE. |
-| DRA-042 (EXP-0167) | What life, damage and meter gain does *Zero 3*'s Reverse Dramatic Battle give one fighter against two? Colin wants Go Solo to match it. | Measure on the Saturn disc, or a source that gives the numbers. |
+| DRA-042 (EXP-0167) | Does the Saturn version's Reverse Dramatic Battle keep the arcade's rules for one against two, which Go Solo follows? | A Saturn *Zero 3* disc: both CPUs' life and level, and one matched hit. |

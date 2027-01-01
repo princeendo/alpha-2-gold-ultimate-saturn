@@ -16,8 +16,8 @@ traced to its cause before a change. The retest is [sheet.md](sheet.md).
 | DRA-039 | The second CPU was placed 64 right of P2. Sakura runs in from x 384, so as lead of fight six she took it to 496, left of P1 at 560. | It is placed from side 1's own start. |
 | DRA-040, sound | Two of a kind share a voice bank, so the sound map is one pair shorter. Our entry went after its end and was never read. | `map_place` finds the end. Used for both modes. |
 | DRA-040, colour | Intended since EXP-0115: the opponent takes a set that neither partner has. | None. |
-| DRA-041 | Go Solo doubles P1's meter gain, and doubled the cost of a super with it. | Only gains are doubled. |
-| DRA-042 | Both sides have 144 life, an 18-cell bar and Classic recovery. The second CPU got a human's difficulty (`+0xC7` = `10`), which also sets the damage bonus. | It keeps P2's. See Balance. |
+| DRA-041 | Go Solo doubled P1's meter gain, and the cost of a super with it. | Neither is doubled (see Balance). |
+| DRA-042 | Both sides have 144 life, an 18-cell bar and Classic recovery. The second CPU got a human's difficulty (`+0xC7` = `10`), which also sets the damage bonus. | It keeps P2's, and both are half the game's as in *Zero 3*. See Balance. |
 | LIN-018 | The list calls names by fighter ID, and Linn's is Chun-Li's. | [versus_call.py](versus_call.py) loads the arcade announcer's "Linn" (AvP sample 06) at sound RAM `0x67000` for her row only. |
 | CAM-042 | The list recolours names for IDs 12 to 1D. Classic Cammy is 1E. | Two hooks go by the press count instead. |
 | LIN-020 | At the closing wipe `0x0604F38B` becomes 0 and P2's slot already holds the first opponent. The guards wanted 1, so the partner drew as the opponent. Ryu + Ryu was wrong as well. | The guards test bit 1 (still picking). Dramatic Survival counts as a partner mode. |
@@ -38,24 +38,27 @@ From the root in bash, with the inputs of [EXP-0165](../EXP-0165/README.md):
 ```sh
 export QA=EXP-0167
 . local/session-tools/linn/env.sh
-bash research/experiments/EXP-0129/build.sh SFA2G-EXP-0167 \
+bash research/experiments/EXP-0129/build.sh SFA2G-EXP-0167-Z3 \
   --linn-wav local/evidence/EXP-0133/cue-a/run.wav \
   --linn-ending-wav assets/linn_ending/music/across_the_gate.wav
 ```
 
 | Component | Bytes | SHA-256 |
 |---|---:|---|
-| Track 1 | 519114624 | 3aad1b431b81e400766dbdd525a0d4496dc210f35d88283848d8cccd784acbfd |
+| Track 1 | 519114624 | a83ca673bc875c09954769d92fdc2861e370d30e2a350fd34db1f733d86482e9 |
 | Track 2 | 8662416 | 77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2 |
 | CUE | 250 | a5f0d6fd78dd1b3ea0c6089fe3620082785e496014bf8a1bf489c79919671345 |
 
 ## Checks on this build
 
 Mednafen 1.32.1 with EXP-0089's instrumentation (pad timing, exception log), muted,
-off-screen, 4 MiB unless named. Results are in [evidence.tsv](evidence.tsv).
+off-screen, 4 MiB unless named. Results are in [evidence.tsv](evidence.tsv). The name
+calls, Classic Cammy's name, the five pairs and the partner's sounds were checked on the
+build just before (Track 1 `3aad1b43…cbfd`). The balance change after it altered three
+sectors of Track 1; everything else was run again.
 
 ```sh
-export GOLD_IMAGE=build/EXP-0167/SFA2G-EXP-0167
+export GOLD_IMAGE=build/EXP-0167/SFA2G-EXP-0167-Z3
 bash research/experiments/EXP-0093/start.sh NAME
 ./invenv.sh python research/experiments/EXP-0167/verify.py "$E/NAME" reentry 3
 ./invenv.sh python research/experiments/EXP-0167/verify.py "$E/NAME" turn STATE
@@ -74,17 +77,38 @@ the same checkpoint. The game was not seen to make that state by itself.
 
 ## Balance
 
-Colin chose *Street Fighter Zero 3*'s default (2027-01-01). [Sega Retro](https://segaretro.org/Street_Fighter_Zero_3)
-says its Saturn version has this mode, Reverse Dramatic Battle, one fighter against every
-team. No source found gives its life or damage, and no copy is here to measure. So no
-handicap was added: each CPU has full life and the game's own damage, 288 against 144.
-P1's doubled meter gain is ours (EXP-0158), not known to be Zero 3's.
+Colin chose *Street Fighter Zero 3*'s default (2027-01-01). Its Saturn mode for one
+against two, Reverse Dramatic Battle, is described by
+[Wikipedia](https://en.wikipedia.org/wiki/Street_Fighter_Alpha_3) without numbers, and no
+copy is here. The arcade program has the same kind of fight, so its rules were read there:
+`sfa3`, Europe 980904 (SRC-006), decrypted by stock MAME 0.289.
 
-To settle it, measure on the Saturn disc: each CPU's life, one fixed hit on each and from
-each against the same hit in Arcade, and meter gain.
+`a5` is `FF8000`. Word `+0x138` is the kind of fight: 0 one against one, 2 and 4 one
+player against two CPUs in slots three and four, 6 two against one (`0x09292`, `0x09350`).
+
+| Rule | Arcade *Zero 3*, kind 2 | Address | Go Solo before | Now |
+|---|---|---|---|---|
+| Life | 144 for every slot, and a CPU never starts with less | `0x27BAE` | 144 | 144 |
+| CPU level, 0 to 1F | Half of the game's own. Kinds 0 and 6 are not halved | `0x20538` | not halved | half |
+| Level in damage | Added to the index of the damage table, as in *Gold* | `0x24108` | same | same |
+| The CPUs' meter | One for both | `0x2F026` | shared | shared |
+| The player's gain | No change for the kind of fight | `0x2EF6C` | doubled | the game's own |
+
+In *Gold* the level is `+0xC7`, which `0x0601CBBA` sets from `0x0604F3F2`, or `1F` for Shin
+Akuma. Go Solo now gives both CPUs half of that before each update. It is always made from
+the game's value, so it does not go on halving.
+
+```sh
+mame sfa3 -noreadconfig -nowriteconfig -rompath local/references/arcade -video none \
+  -sound none -autoboot_delay 0 -seconds_to_run 30 \
+  -autoboot_script research/experiments/EXP-0167/opcodes.lua
+./invenv.sh --with capstone==5.0.6 python -c "import capstone as c; d=open('opcodes.bin','rb').read(); [print(hex(i.address), i.mnemonic, i.op_str) for i in c.Cs(c.CS_ARCH_M68K, c.CS_MODE_M68K_000).disasm(d[0x2050C:0x2055C], 0x2050C)]"
+```
 
 ## Limits
 
 - No physical Saturn result yet.
+- *Zero 3*'s rules were read in the arcade program, not measured in play, and not in its
+  Saturn version.
 - The level of Linn's call was compared with Chun-Li's in the recording only.
 - Dramatic Survival's select exit was not captured with Linn as partner.

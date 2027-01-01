@@ -522,8 +522,8 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 | DRA-038 | DONE | 1 | The second CPU faces P1 and hits from both sides, in corners and after lead KO, in both modes. | Physical retest pending. |
 | DRA-039 | DONE | 2 | Right side at all 18 Survival starts. Sakura as fight six's lead had moved it. | Physical retest pending. |
 | DRA-040 | DONE | 3 | Partner special and super shouts are heard against CPU Ryu. The third colour set is intended (EXP-0115). | Physical retest pending. |
-| DRA-041 | DONE | 4 | Levels 1 to 3 cost one to three bars in both modes. Gain unchanged. | Physical retest pending. |
-| DRA-042 | BLOCKED | 5 | Life, bars and recovery are equal. The second CPU now has the lead's difficulty and damage bonus. Colin chose Zero 3's default balance, whose values were not found. | Measure Reverse Dramatic Battle on a Saturn *Zero 3* disc, which is not here. |
+| DRA-041 | DONE | 4 | Levels 1 to 3 cost one to three bars in both modes. | Physical retest pending. |
+| DRA-042 | DONE | 5 | Life, bars and recovery are equal. Colin chose Zero 3's default: read from its arcade program, both CPUs keep full life and play at half the level, and P1's meter gain is no longer doubled. | Physical retest pending. |
 | LIN-018 | DONE | 6 | The arcade announcer says "Linn" for either slot. Chun-Li's call is unchanged. | Physical retest pending. |
 | CAM-042 | DONE | 7 | Name colour and variant change together on both sides. | Physical retest pending. |
 | LIN-020 | DONE | 9 | Five pairs clean to the last frame of select. | Physical retest pending. |

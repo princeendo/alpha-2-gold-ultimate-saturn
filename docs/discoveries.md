@@ -208,3 +208,4 @@
 | D-204 | `0x0604F38B` goes from 1 to 0 at the select screen's closing wipe in Dramatic Battle, and P2's fighter is already the first opponent then. Bit 1 alone says a partner is being picked. | [EXP-0167](../research/experiments/EXP-0167/README.md) |
 | D-205 | Sakura's entrance starts at x 384 on side 1, where the others start at or near 752. | [EXP-0167](../research/experiments/EXP-0167/README.md) |
 | D-206 | Life (`+0x5C`) above the life shown (`+0x5E`) while the bar drains corrupts memory and resets the console. Tests must set both. | [EXP-0167](../research/experiments/EXP-0167/README.md) |
+| D-207 | Arcade *Zero 3* halves the CPU level (`+0x127`, 0 to 1F, also in the damage index) when one player meets two CPUs, and gives every slot 144 life. *Gold*'s `+0xC7` is the same level. Code reading. | [EXP-0167](../research/experiments/EXP-0167/README.md) |

@@ -152,7 +152,7 @@ def damage(p, state):
     for target, other in ((P2, THIRD), (THIRD, P2)):
         for key in ("x", "z"):
             out = []
-            for wait in (4, 8, 12, 16, 20, 24):
+            for wait in range(4, 84, 8):
                 p.load(p.run / f"{state}.mc0")
                 p.pad.advance(wait)
                 x = word(p, P1 + X)

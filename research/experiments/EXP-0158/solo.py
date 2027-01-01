@@ -104,6 +104,10 @@ SAY, SPEECH, SHOW_METER, NO_SUPERS = (
     mode.NO_SUPERS,
 )
 ABILITY, SCRIPT_BANK, REACTIONS = mode.ABILITY, mode.SCRIPT_BANK, mode.REACTIONS
+CHOSEN_LEVEL, SHIN_AKUMA = (
+    0x6E,
+    0x14,
+)  # G's, for 0x0601CBBA; its exception
 SCRIPT_BAND, NO_SCRIPTS = mode.SCRIPT_BAND, mode.NO_SCRIPTS
 FLASH, SUPERS, STRIKES, GROUND = mode.FLASH, mode.SUPERS, mode.STRIKES, mode.GROUND
 SPECIAL_MOVE, LEVEL, CAMMY = mode.SPECIAL_MOVE, mode.LEVEL, mode.CAMMY
@@ -464,27 +468,32 @@ def camera_solo(a: Code, label: str, pair: int) -> None:
 
 
 def rules_solo(update: int, hits: int, separate: int) -> tuple[bytes, dict[str, int]]:
-    """Share meter between P2 and THIRD; double meter gain for lone human P1."""
+    """P2 and THIRD share a meter and play at half the level (DRA-042)."""
     a = Code(rules.RULES)
     entry: dict[str, int] = {}
     for name, following in (("update", update), ("hits", hits)):
         entry[name] = a.pc
         a.push_pr()
+        a.call("level")
         a.call(following)
         a.call("share")
         a.pop_pr()
         a.rts()
         a.nop()
-    entry["meter"] = a.pc
-    a.const(P1, 1)
-    a.const(rules.METER_NEXT, 2)
-    a.cmp_eq(1, 14)
-    a.branch("bf", "same")
-    a.op(0x4515)  # cmp/pl r5: gains only, a super costs its own level (DRA-041)
-    a.branch("bf", "same")
-    a.add(5, 5)
-    a.label("same")
-    a.op(0x422B)
+    # As Zero 3 does for one against two (its 0x20540). THIRD copies P2's (supers_solo).
+    a.label("level")
+    a.const(G + CHOSEN_LEVEL, 1)
+    a.mov_w_load(1, 2)
+    a.const(P2 + FIGHTER, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8800 | SHIN_AKUMA)
+    a.branch("bf", "half")
+    a.mov_imm(0x1F, 2)  # the game's own, whatever was chosen
+    a.label("half")
+    a.op(0x4201)  # shlr r2
+    a.const(P2 + ABILITY, 1)
+    a.mov_b_store(2, 1)
+    a.rts()
     a.nop()
     for i, (_, _, pair) in enumerate(rules.CAMERA):
         entry[f"camera{i}"] = a.pc
@@ -654,7 +663,7 @@ def area_solo() -> tuple[bytes, dict[int, int], int]:
         base.UPDATE_LITERAL: labels["who"],
         contact.HITS_LITERAL: rule["hits"],
         contact.PUSH_LITERAL: push,
-        rules.METER_LITERAL: rule["meter"],
+        rules.METER_LITERAL: rules.METER_NEXT,  # the game's own gain, as in Zero 3
         contact.LEND_LITERAL: contact.LEND,
         drawing.HOOK: SLOTS["name"],
     }

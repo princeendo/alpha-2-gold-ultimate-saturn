@@ -5111,4 +5111,7 @@ value and offset, and a voice bank after the end of a mirror match's shorter
 map. Rejected: that the second CPU's start was random. It followed P2, and only
 Sakura runs in from the far side. A crash seen while testing came from the
 test, which raised life without the life shown. Colin chose Zero 3's default
-balance; its values were not found, so no handicap was added.
+balance. No text gives it, and the first answer, that it could not be found
+here, was wrong: the arcade program has a one against two fight. It halves the
+CPUs' level, keeps full life and leaves the player's gain alone, and so does Go
+Solo now.

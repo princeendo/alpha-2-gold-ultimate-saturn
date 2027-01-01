@@ -109,23 +109,18 @@ def test_own_life_solo_ko_logic(
 
 
 @pytest.mark.parametrize(
-    ("attacker", "gain_in", "gain_want"),
-    [
-        (mode.P1, 6, 12),  # lone human gets double meter gain
-        (mode.P1, -48, -48),  # but a super costs what it does (DRA-041)
-        (mode.P2, 6, 6),  # CPU P2 stays normal
-        (mode.THIRD, 6, 6),  # CPU THIRD stays normal
-    ],
+    ("fighter", "chosen", "want"), [(6, 0x1F, 15), (6, 8, 4), (6, 0, 0), (0x14, 8, 15)]
 )
-def test_rules_solo_meter_doubles_only_for_human_p1(
-    attacker: int, gain_in: int, gain_want: int
-) -> None:
+def test_the_cpus_play_at_half_the_level(fighter: int, chosen: int, want: int) -> None:
+    """As in Zero 3, one against two (DRA-042). Twice over it is the same."""
     code, entry = solo.rules_solo(0x060A1000, 0x060A08B0, mode.PARTNER_SLOTS["life"])
-    cpu = Live(code, mode.rules.RULES, {})
-    cpu.r[14], cpu.r[5] = attacker, gain_in
-    cpu.pr, cpu.r[15] = 0x06000000, 0x06010000
-    assert cpu.run(entry["meter"], limit=100) == mode.rules.METER_NEXT
-    assert cpu.r[5] == gain_want
+    memory = {solo.G + 0x6E: chosen >> 8, solo.G + 0x6F: chosen & 255}
+    memory |= {mode.P2 + mode.FIGHTER: fighter}
+    for _ in range(2):
+        cpu = Live(code, mode.rules.RULES, memory)
+        cpu.pr, cpu.r[15] = 0x06000000, 0x06010000
+        assert cpu.run(entry["update"], limit=200) == 0x060A1000
+        assert cpu.read(mode.P2 + mode.ABILITY, 1) == want
 
 
 def test_hits_solo_swaps_p1_side1_memory_and_targets_third_shots() -> None:
