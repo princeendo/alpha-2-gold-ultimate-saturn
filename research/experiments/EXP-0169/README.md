@@ -61,7 +61,7 @@ and the public disc is the same byte for byte.
 | Disc | Track 1 SHA-256 |
 |---|---|
 | public | `4d1158d8d2d76fa069f29f4dfbef91a813c00f2b544fc4a3028892191e9418af` |
-| full | `b2753db2df31a63de8e7caf787fe534d80f70b9fe118ee4ed7622e4beee020a8` |
+| full | `d3c2e323ea81ca00f9cc695d1e6854db98c2a9d1a307692f97ced5bb0ad04d71` |
 
 Build options as in [EXP-0168](../EXP-0168/README.md). Checks, full disc, 4 MiB, Mednafen
 1.32.1 as in EXP-0089, from a game played to its end on this disc:
@@ -71,6 +71,13 @@ Build options as in [EXP-0168](../EXP-0168/README.md). Checks, full disc, 4 MiB,
 | All four tables after a game, the player in each of five places, Linn in different rows of each | 20 pictures, each face and figure right |
 | The same tables in the title's loop | 4 pictures, all right |
 | A game played to its end, player fourth, `verify.py rank 2` | faces right, no exception |
+
+**Fault of this change, fixed the same day:** it gave the name `SURVIVAL` in `screens.py` a second
+value (`0x33`), so her figure as the partner in Dramatic Survival no longer tested
+`0x0604F3B7` and could have drawn as the first opponent (LIN-020). The checks above ran on
+that disc, `b2753db2…20a8`. The disc in the table differs from it in one long of `LINS.Z`, that
+address. The unit test now has the partner's figure too; it failed before the fix. Not
+checked in Mednafen again.
 
 [The unit test](../../../tests/unit/test_exp0169_faces.py) runs the routine for each table,
 by both ways in, and each place.

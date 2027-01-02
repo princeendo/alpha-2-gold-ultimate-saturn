@@ -73,7 +73,7 @@ RANKED = 3  # what is drawn: a figure, but not on the select screen
 RANKING, RANK_COSTUME = 0x06046314, 9
 ORDER = 0x0609E879
 SHOWN = 0x06063CC4  # the table of the title's loop, 0 to 3
-MODE, DEMO, SURVIVAL = 0x0604F384, 1, 0x33  # bytes of the game's settings
+MODE, DEMO = 0x0604F384, 1  # the game's settings, and a byte of them
 SCREEN, SECOND = 0x0604F366, 8  # after a game: 7 the score, and then 8
 FIRST_PLACE, FACE = 0x90, 0x92
 RANK_POSE = 0x170014
@@ -586,7 +586,7 @@ def face_costume(a: Any) -> None:
     a.branch("bra", "table known")
     a.nop()
     a.label("after a game")
-    a.mov_imm(SURVIVAL, 0)
+    a.mov_imm(SURVIVAL - MODE, 0)
     a.op(0x003C)  # mov.b @(r0,r3),r0
     a.tst(0, 0)
     a.mov_imm(0, 1)
