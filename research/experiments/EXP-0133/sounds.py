@@ -113,6 +113,8 @@ def half(pcm: bytes) -> bytes:
         x = (i - middle) * 0.46
         window = 0.54 - 0.46 * math.cos(2 * math.pi * i / (TAPS - 1))
         taps.append((math.sin(math.pi * x) / (math.pi * x) if x else 1) * window)
+    # Whole numbers, so that a tie is a tie on each system (EXP-0169).
+    taps = [round(t * 2**24) for t in taps]
     scale = sum(taps)
     data = [*[0] * (TAPS // 2), *signed(pcm), *[0] * TAPS]
     out = bytearray()
