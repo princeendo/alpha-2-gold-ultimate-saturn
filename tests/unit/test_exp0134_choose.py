@@ -23,23 +23,32 @@ AT, TABLE, STACK, BACK = 0x0608BAEC, 0x06082900, 0x06001000, 0x06000000
 
 
 @pytest.mark.parametrize(
-    "code, cartridge, fighter, mark",
+    "code, cartridge, filled, fighter, mark",
     (
-        (m.CODE, m.FOUR_MIB, m.CHUN_LI, m.LINN),
-        (m.CODE, 0x5A, m.CHUN_LI, 0),  # 1 MiB
-        (m.CODE, 0xFF, m.CHUN_LI, 0),  # none
-        (m.CHUN_LI, m.FOUR_MIB, m.CHUN_LI, 0),
-        (m.CLASSIC_SQUARE, 0xFF, m.CAMMY, m.CLASSIC),
-        (m.CAMMY, 0xFF, m.CAMMY, 0),
+        (m.CODE, m.FOUR_MIB, 1, m.CHUN_LI, m.LINN),
+        (m.CODE, m.FOUR_MIB, 0, m.CHUN_LI, 0),  # the public disc (EXP-0168)
+        (m.CODE, 0x5A, None, m.CHUN_LI, 0),  # 1 MiB
+        (m.CODE, 0xFF, None, m.CHUN_LI, 0),  # none
+        (m.CHUN_LI, m.FOUR_MIB, 1, m.CHUN_LI, 0),
+        (m.CLASSIC_SQUARE, 0xFF, None, m.CAMMY, m.CLASSIC),
+        (m.CAMMY, 0xFF, None, m.CAMMY, 0),
     ),
 )
 @pytest.mark.parametrize("playing", (1, 2, 3))
 @pytest.mark.parametrize("training", (0, 1))
 def test_a_square_gives_a_fighter_and_a_mark(
-    code: int, cartridge: int, fighter: int, mark: int, playing: int, training: int
+    code: int,
+    cartridge: int,
+    filled: int | None,
+    fighter: int,
+    mark: int,
+    playing: int,
+    training: int,
 ) -> None:
     memory = {TABLE + 4: code, m.CARTRIDGE: cartridge}
     memory |= {m.PLAYING: playing, m.TRAINING: training}
+    if filled is not None:  # without the cartridge it must not be read
+        memory[m.FILLED] = filled
     slot, other = (m.P2, m.P1) if playing == 2 else (m.P1, m.P2)
     poke(memory, m.CURRENT, slot)
     poke(memory, STACK, 0x1234)

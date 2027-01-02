@@ -5115,3 +5115,11 @@ balance. No text gives it, and the first answer, that it could not be found
 here, was wrong: the arcade program has a one against two fight. It halves the
 CPUs' level, keeps full life and leaves the player's gain alone, and so does Go
 Solo now.
+
+[EXP-0168](research/experiments/EXP-0168/README.md) made the disc that could be given
+out: Linn's four files are empty and nothing of *AvP* is read to build it. One byte in
+`LINS.Z` decides whether she is offered, and one in `LINN.Z` whether her theme plays.
+Every mode plays in Mednafen, and a save made with Linn loads as Chun-Li. Two early
+passes of the score table were empty, as the script stopped before the table was drawn.
+Looking at the pictures showed that, and then an older fault: her face there can change
+places with Chun-Li's (LIN-026).

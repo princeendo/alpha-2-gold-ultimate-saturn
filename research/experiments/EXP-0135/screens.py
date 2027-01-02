@@ -21,7 +21,6 @@ another (EXP-0146).
 from __future__ import annotations
 
 import struct
-import zlib
 from collections import Counter
 from importlib import import_module
 from pathlib import Path
@@ -819,8 +818,10 @@ def pack(
     partner: int,
     finished: bytes,
     arcade: Path,
-) -> tuple[bytes, int]:
-    """(LINS.Z, its checksum). ``program`` is the disc's own 0.BIN."""
+    number: int,
+) -> bytes:
+    """LINS.Z. ``program`` is the disc's own 0.BIN, and ``number`` what the game knows
+    the pack by."""
     art = linn.Art(rom, gfx)
     shown = pictures(files, program, art)
     rows, cells = roster()
@@ -836,17 +837,18 @@ def pack(
     clip = sounds.clips(arcade)["win"]
     name_call = versus_row.call.bank(files["PL040.SET"], *clip)
 
-    def build(checksum: int) -> bytes:
+    def build() -> bytes:
         a = Code(SCREENS)
         a.branch("bra", "install")
         a.nop()
-        a.long(checksum)
+        a.long(number)
         a.branch("bra", "hud")
         a.nop()
         a.branch("bra", "chosen")
         a.nop()
         a.branch("bra", "third's name")
         a.nop()
+        a.long(1)  # filled (EXP-0168)
         a.labels["first place"] = records + shown.first_place
         start(a, tale)
         draw_pictures(a, partner)
@@ -910,11 +912,10 @@ def pack(
         return bytes(a.finish())
 
     records = SCREENS + 0x9000
-    checksum = zlib.crc32(build(0))
-    data = build(checksum)
+    data = build()
     if len(data) > LIMIT:
         raise ValueError("over the screens' part of the cartridge")
-    return data, checksum
+    return data
 
 
 # --- the game's files
@@ -986,6 +987,7 @@ def build(
     files: dict[str, bytes],
     patched: dict[str, bytes],
     arcade: Path,
+    number: int,
     tune: bool = False,
     partner: int = 0,
 ) -> dict[str, bytes]:
@@ -993,7 +995,11 @@ def build(
     ``tune``: the disc has a tune for her ending, ``partner`` as for draw_pictures."""
     program = versus_row.patch(patched["0.BIN"])
     rom, gfx = linn.avsp.load(arcade)
-    data, checksum = pack(
-        files, files["0.BIN"], rom, gfx, tune, partner, program, arcade
-    )
-    return patch({**patched, "0.BIN": program}, checksum) | {NAME: data}
+    data = pack(files, files["0.BIN"], rom, gfx, tune, partner, program, arcade, number)
+    return patch({**patched, "0.BIN": program}, number) | {NAME: data}
+
+
+def build_empty(patched: dict[str, bytes], number: int) -> dict[str, bytes]:
+    """The game's files as ``build`` leaves them, for a disc with an empty LINS.Z"""
+    program = versus_row.patch(patched["0.BIN"])
+    return patch({**patched, "0.BIN": program}, number)

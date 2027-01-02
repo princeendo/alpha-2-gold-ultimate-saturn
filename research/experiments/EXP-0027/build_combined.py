@@ -778,13 +778,16 @@ def main() -> None:
     parser.add_argument("--cammy-wav", type=Path, default=None)
     parser.add_argument("--linn-wav", type=Path, default=None)
     parser.add_argument("--linn-ending-wav", type=Path, default=None)  # EXP-0147
-    parser.add_argument("--linn", choices=("on", "off"), default="off")  # EXP-0129
+    parser.add_argument("--linn", choices=("on", "off", "empty"), default="off")
+    parser.add_argument("--linn-label", default="dev")  # the release, EXP-0168
     parser.add_argument("--avsp-rom", type=Path, default=None)
     args = parser.parse_args()
     if args.linn == "on" and args.avsp_rom is None:
         parser.error("--linn on needs --avsp-rom")
-    if args.linn == "on" and args.dramatic not in ("course", "talk"):
-        parser.error("--linn on needs --dramatic course or talk")
+    if args.linn == "empty" and (args.avsp_rom or args.linn_wav):
+        parser.error("--linn empty takes nothing of the arcade set")
+    if args.linn != "off" and args.dramatic not in ("course", "talk"):
+        parser.error("--linn needs --dramatic course or talk")
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
     portrait_flag = "--portrait-beret" if args.portrait_beret else "--select-cue"
     figure_flag = "--figure-colours" if args.figure_colours else "--select-cue"
@@ -813,8 +816,8 @@ def main() -> None:
         parser.error("--four-panels on needs --ending-palettes on")
     if args.colours is None:
         args.colours = default_colours(args)
-    if args.linn == "on" and args.four_panels != "on":
-        parser.error("--linn on needs --four-panels on: their endings share a load")
+    if args.linn != "off" and args.four_panels != "on":
+        parser.error("--linn needs --four-panels on: their endings share a load")
     if args.cammy_shin == "on" and args.cammy_demo != "final":
         parser.error("--cammy-shin on needs --cammy-demo final")
 
@@ -823,7 +826,7 @@ def main() -> None:
     extra = ("OMAKE.Z",) if args.gallery else ()
     if args.branding == "ultimate":
         extra += ("OPENING.Z", "OPENING.BIN", "NOWLOAD.DOT", "NOWLOAD.MAP")
-    if args.linn == "on":
+    if args.linn != "off":
         extra += ("PL040.Z", "PL041.Z", "PL040.SET", "BDMUS03.PAK")
     files = reader.disc_files(args.catalog, (*WANTED, *extra))
     if hashlib.sha256(files[PROGRAM]).hexdigest() != arcade.STOCK_PROGRAM:
@@ -958,7 +961,7 @@ def main() -> None:
             extras["gallery"] = True
         extras["survival"] = True
         partner = mode.resident(**extras)[1]["pick"] + 1 if course else 0
-        extras["linn"] = args.linn == "on"
+        extras["linn"] = args.linn != "off"
         for name, data in mode.build(files | merged | grown, **extras).items():
             if name in (mode.PAYLOAD, mode.SURV_FILE, mode.SOLO_FILE):
                 template = (
@@ -980,33 +983,48 @@ def main() -> None:
         additions.append((gallery.FIRST, data[: gallery.SIZE], gallery.TEMPLATE))
         additions.append((gallery.ALL, data, gallery.TEMPLATE))
 
-    if args.linn == "on":
+    if args.linn != "off":
+        empty = import_module("research.experiments.EXP-0168.empty")
         hers = import_module("research.experiments.EXP-0134.choose")
         for name, data in hers.build(files | merged | grown).items():
             (grown if name in grown else merged)[name] = data
         hers = import_module("research.experiments.EXP-0129.install")
-        merged[PROGRAM], data = hers.build(
-            files | merged | grown, args.avsp_rom, args.linn_wav is not None, partner
-        )
-        additions.append((hers.NAME, data, hers.TEMPLATE))
         screens = import_module("research.experiments.EXP-0135.screens")
+        numbers = [empty.number(n, args.linn_label) for n in (hers.NAME, screens.NAME)]
         own = args.linn_ending_wav
-        built = screens.build(
-            files, files | merged | grown, args.avsp_rom, own is not None, partner
-        )
+        if args.linn == "on":
+            tune = args.linn_wav is not None
+            merged[PROGRAM], data = hers.build(
+                files | merged | grown, args.avsp_rom, tune, partner, numbers[0]
+            )
+            full = {hers.NAME: data}
+            built = screens.build(
+                files,
+                files | merged | grown,
+                args.avsp_rom,
+                numbers[1],
+                own is not None,
+                partner,
+            )
+            full[screens.NAME] = built.pop(screens.NAME)
+            if tune:
+                theme = hers.theme
+                render = import_module("research.experiments.EXP-0006.build_cue").render
+                streams = render(args.linn_wav, theme.GAIN_DB, True, theme.SOURCE, True)
+                full |= zip(theme.NAMES, streams, strict=True)
+            empty.check(full)
+        else:
+            merged[PROGRAM] = hers.patch_program(merged[PROGRAM], numbers[0], partner)
+            built = screens.build_empty(files | merged | grown, numbers[1])
+            full = empty.files(args.linn_label)
         for name, data in built.items():
-            if name == screens.NAME:
-                additions.append((name, data, screens.TEMPLATE))
-            else:
-                (grown if name in grown else merged)[name] = data
+            (grown if name in grown else merged)[name] = data
+        templates = {hers.NAME: hers.TEMPLATE, screens.NAME: screens.TEMPLATE}
+        templates |= zip(hers.theme.NAMES, hers.theme.TEMPLATES, strict=True)
+        additions += [(name, data, templates[name]) for name, data in full.items()]
         if own:
             tune = import_module("research.experiments.EXP-0147.ending_tune")
             additions.append((tune.NAME, tune.render(own), tune.TEMPLATE))
-        if args.linn_wav:
-            tune = hers.theme
-            render = import_module("research.experiments.EXP-0006.build_cue").render
-            streams = render(args.linn_wav, tune.GAIN_DB, True, tune.SOURCE, True)
-            additions += zip(tune.NAMES, streams, tune.TEMPLATES, strict=True)
 
     lbas = {
         entry["path"].split(";")[0]: entry["lsn"]

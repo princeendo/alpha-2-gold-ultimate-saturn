@@ -14,7 +14,6 @@ each of those, once, to its own part for it (LIN-007, EXP-0133).
 from __future__ import annotations
 
 import struct
-import zlib
 from importlib import import_module
 from itertools import product
 from pathlib import Path
@@ -33,6 +32,7 @@ STUB, STUB_END = 0x06043EE0, 0x06043F60
 CALL = 0x0601EAD8  # the stage loader's address, or whoever has hooked it
 LOADER, FORGET = 0x060169FE, 0x0600D0D0
 CARTRIDGE, FOUR_MIB = 0x24FFFFFF, 0x5C
+THEME = 0x22600017  # 1 in LINN.Z when her theme is on the disc (EXP-0168)
 PACK, UNCACHED, LIMIT = 0x02600000, 0x20000000, 0x200000
 P1, NEXT = 0x0604F584, 0x400
 FIGHTER, MARK, CHUN_LI, LINN = 0xA2, 0x11F, 4, 2
@@ -379,11 +379,12 @@ def starter(
     stock: Voice,
     art: int,
     checksum: int,
-    tune: bool,
     mark: int = 0,
+    tune: bool = False,
 ) -> bytes:
     """For each side with a marked Chun-Li: her file, her art, and forget what the
-    game thinks it has loaded there. ``mark`` is where the partner's mark is."""
+    game thinks it has loaded there. ``mark`` is where the partner's mark is, and
+    ``tune`` is whether her theme is on the disc, which the code reads at THEME."""
     a = Code(PACK | UNCACHED)
     a.branch("bra", "start")
     a.nop()
@@ -392,6 +393,7 @@ def starter(
     a.long(hers.songs)
     a.label("partner's")
     a.long(mark)
+    a.long(int(tune))
     a.label("start")
     a.push_pr()
     unmark(a)
@@ -399,8 +401,12 @@ def starter(
     a.const("fight's marks", 1)
     a.mov_imm(0, 0)
     a.mov_b_store(0, 1)
-    if tune:
-        send(a, MUSIC, "music")
+    a.const(THEME, 1)
+    a.mov_b_load(1, 0)
+    a.tst(0, 0)
+    a.branch("bt", "no tune")
+    send(a, MUSIC, "music")
+    a.label("no tune")
     for side, base in enumerate(linn.overlay.BASES):
         if_linn(a, side, f"next{side}")
         a.const(PACK | UNCACHED | HEAD + side * sizes, 1)
@@ -428,13 +434,12 @@ def starter(
     a.flush()
     a.label("voices")
     voices(a, PACK | UNCACHED | voice, hers, stock)
-    if tune:
-        a.flush()
-        a.label("music")
-        music(a)
-        a.flush()
-        a.label("names")
-        names(a)
+    a.flush()
+    a.label("music")
+    music(a)
+    a.flush()
+    a.label("names")
+    names(a)
     code = a.finish()
     assert len(code) <= HEAD, len(code)
     return code.ljust(HEAD, b"\0")
@@ -447,24 +452,21 @@ def pack(
     stock: Voice,
     art: bytes,
     tune: bool,
+    number: int,
     sets: bytes = bytes(SET_SIZE),
     mark: int = 0,
-) -> tuple[bytes, int]:
-    """(LINN.Z, its checksum)"""
+) -> bytes:
+    """LINN.Z. ``number`` is what the game knows it by."""
     size = -(-len(one) // 4) * 4
     body = one.ljust(size, b"\0") + two.ljust(size, b"\0")
     body += sets + hers.data + stock.data + art
     at = HEAD + 2 * size + SET_SIZE
 
-    def start(checksum: int) -> bytes:
-        end = at + len(hers.data) + len(stock.data)
-        return starter(size, at, hers, stock, end, checksum, tune, mark)
-
-    checksum = zlib.crc32(start(0) + body)
-    data = start(checksum) + body
+    end = at + len(hers.data) + len(stock.data)
+    data = starter(size, at, hers, stock, end, number, mark, tune) + body
     if len(data) > LIMIT:
         raise ValueError("over her part of the cartridge")
-    return data, checksum
+    return data
 
 
 def patch_program(program: bytes, checksum: int, mark: int) -> bytes:
@@ -481,7 +483,7 @@ def patch_program(program: bytes, checksum: int, mark: int) -> bytes:
 
 
 def build(
-    files: dict[str, bytes], arcade: Path, tune: bool, mark: int
+    files: dict[str, bytes], arcade: Path, tune: bool, mark: int, number: int
 ) -> tuple[bytes, bytes]:
     """(0.BIN, LINN.Z). ``tune``: her theme is on the disc. ``mark``: where Dramatic
     Battle keeps its partner's mark."""
@@ -493,5 +495,5 @@ def build(
     body, effects = rows[: 32 * len(linn.COSTUMES)], rows[32 * len(linn.COSTUMES) :]
     sets = b"".join(body[32 * i : 32 * i + 32] + effects for i in range(3))
     hers = Voice(voice, *lengths)
-    data, checksum = pack(one, two, hers, stock, art, tune, sets, mark)
-    return patch_program(files["0.BIN"], checksum, mark), data
+    data = pack(one, two, hers, stock, art, tune, number, sets, mark)
+    return patch_program(files["0.BIN"], number, mark), data

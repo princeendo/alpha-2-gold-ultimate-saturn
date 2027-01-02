@@ -19,11 +19,11 @@ def test_the_pack_holds_what_its_first_part_copies(tune: bool) -> None:
     one, two, voice, art = b"\x01" * 6, b"\x02" * 6, b"\x04" * 8, b"\x03" * 5
     stock = b"\x05" * 12
     sets, mark = b"\x06" * m.SET_SIZE, 0x0600B741
-    data, checksum = m.pack(
-        one, two, m.Voice(voice, 4, 2), m.Voice(stock, 8, 2), art, tune, sets, mark
-    )
+    hers, theirs = m.Voice(voice, 4, 2), m.Voice(stock, 8, 2)
+    data = m.pack(one, two, hers, theirs, art, tune, 0x12345678, sets, mark)
     assert struct.unpack_from(">3I", data, 8) == (4, 2, mark)
-    assert struct.unpack_from(">I", data, 4)[0] == checksum
+    assert struct.unpack_from(">I", data, 4)[0] == 0x12345678
+    assert data[m.THEME & 0xFF] == tune
     files = one + b"\0\0" + two + b"\0\0"
     assert data[m.HEAD :] == files + sets + voice + stock + art
     head = data[: m.HEAD]
@@ -36,7 +36,8 @@ def test_the_pack_holds_what_its_first_part_copies(tune: bool) -> None:
         m.AFTER_VOICES,
     ):
         assert struct.pack(">I", value) in head
-    assert (struct.pack(">I", m.FILE_NAMES) in head) is tune
+    for value in (m.THEME, m.FILE_NAMES):  # the byte decides, not the code
+        assert struct.pack(">I", value) in head
 
 
 def test_the_hook_keeps_the_call_it_replaces() -> None:

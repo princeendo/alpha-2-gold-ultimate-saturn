@@ -1,0 +1,17 @@
+disc	cartridge	case	expected	observed	result
+public	4 MiB	Start three times on Chun-Li: Arcade, Training, Survival (3 kinds), Akuma, Team Up, Go Solo	Chun-Li, mark 0	12, 1C, 04 with mark 0 after each, in all eight	MATCH
+public	4 MiB	the same for a second pick: Training, Dramatic Survival, Team Up	Chun-Li, mark 0	as P1	MATCH
+public	none, 1 MiB, 4 MiB	all 20 squares, Arcade, 0 to 3 Starts	no mark 2	none	MATCH
+public	none, 1 MiB	all Versus rows, 0 to 3 Starts	no mark 2	19 rows, none	MATCH
+public	4 MiB	Versus list, both pads, past the end	19 rows, no Linn	last row 18, wraps to 0	MATCH
+public	4 MiB	a match to its end: Arcade, Akuma, Versus, Team Up, Go Solo, Survival (3 kinds)	ends, next fight or screen, 0 exceptions	all eight, 0 exceptions	MATCH
+public	4 MiB	Training, 900 frames	0 exceptions	0	MATCH
+public	none, 1 MiB	Arcade fight to the next; Dramatic Battle locked; Classic Survival opens	as before	as before, 0 exceptions	MATCH
+public	4 MiB	files read by three select screens in a row	LINS.Z once	once, then not again	MATCH
+public	4 MiB	score table with Linn's rows from the full disc	Chun-Li, 0 exceptions	Chun-Li in all rows, 0 exceptions	MATCH
+public	4 MiB	backup saved on the full disc with Linn's rows, cold start, Load Data	same 80 bytes, 0 exceptions	the same, 0 exceptions	MATCH
+public	4 MiB	Gallery	opens, turns the page	pictures 001 and 002	MATCH
+full	4 MiB	Linn in Arcade, Team Up (both), and the Versus row	mark 2, match ends	yes, 0 exceptions	MATCH
+full	4 MiB	her theme in Versus, recorded (theme byte 1)	heard	intro fit 0.322	MATCH
+full, no theme	4 MiB	the same with theme byte 0	not heard, match ends	intro fit 0.046, 0 exceptions	MATCH
+full	4 MiB	score table, rows 1 and 2 Linn's, player fourth	Linn first and second	Linn first and third	MISMATCH (LIN-026)

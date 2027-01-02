@@ -63,7 +63,7 @@ The one part that could fail on a console, so it is first.
 - Each pack has a new long at byte `0x14`, before its code. `choose.FILLED = 0x22700017` is 1 in a filled `LINS.Z`. `install.THEME = 0x22600017` is 1 when her theme is on the disc.
 - `build_combined.py --linn {on,off,empty}`. `empty` refuses `--avsp-rom` and `--linn-wav`, takes `--linn-ending-wav`, and makes every other change to the game that `on` makes.
 
-- [ ] **Step 1: Write failing tests for the packs**
+- [x] **Step 1: Write failing tests for the packs**
 
 ```python
 def test_empty_packs_hold_only_their_start() -> None:
@@ -75,6 +75,7 @@ def test_empty_packs_hold_only_their_start() -> None:
         assert data[0x14:0x18] == bytes(4) and not any(data[0x40:])
     assert not any(files["S3F0.MUS"]) and not any(files["S3F1.MUS"])
 
+
 @pytest.mark.parametrize("entry", (0, 8, 0xC, 0x10))
 def test_an_empty_entry_returns_and_writes_nothing(entry: int) -> None:
     cpu = Cpu(empty.lins(1), 0x22700000, {})
@@ -84,15 +85,15 @@ def test_an_empty_entry_returns_and_writes_nothing(entry: int) -> None:
 
 `LINN.Z` has only entry 0; test it the same way at `0x22600000`.
 
-- [ ] **Step 2:** Run `./invenv.sh python -m pytest -q tests/unit/test_exp0168_empty.py`. Expected: fails, no module `empty`.
-- [ ] **Step 3:** Write `empty.py`: each entry is `rts; nop`, the rest zeros. The theme's files are silence, which is zeros.
-- [ ] **Step 4:** Run it again. Expected: PASS.
-- [ ] **Step 5: Add the failing case to `test_a_square_gives_a_fighter_and_a_mark`**: a new parameter `filled`, poked at `m.FILLED`. `(m.CODE, FOUR_MIB, filled=0)` gives `(CHUN_LI, 0)`; `filled=1` gives `(CHUN_LI, LINN)`. In `test_exp0129_install.py` assert that the music call is sent only when `THEME` is 1, and in `test_exp0135_screens.py` that a full pack has `FILLED` 1.
-- [ ] **Step 6:** Run those three files. Expected: the new cases fail.
-- [ ] **Step 7:** Make the changes. In `chooser` test `FILLED` straight after the 4 MiB test, with the same branch. The code must still end before `SELECT_END` (`choose.py:275` checks). `starter` loses its `tune` argument and always has the theme's code.
-- [ ] **Step 8:** Run the whole unit suite. Expected: all pass.
-- [ ] **Step 9:** Build `--linn empty` with `avsp.zip` renamed away, and then `--linn on`. Expected: both build; the first needs no set; the two Track 1 files have one size, and differ only in the sectors of the four files.
-- [ ] **Step 10: Check in Mednafen**, empty disc, with no cartridge, 1 MiB and 4 MiB:
+- [x] **Step 2:** Run `./invenv.sh python -m pytest -q tests/unit/test_exp0168_empty.py`. Expected: fails, no module `empty`.
+- [x] **Step 3:** Write `empty.py`: each entry is `rts; nop`, the rest zeros. The theme's files are silence, which is zeros.
+- [x] **Step 4:** Run it again. Expected: PASS.
+- [x] **Step 5: Add the failing case to `test_a_square_gives_a_fighter_and_a_mark`**: a new parameter `filled`, poked at `m.FILLED`. `(m.CODE, FOUR_MIB, filled=0)` gives `(CHUN_LI, 0)`; `filled=1` gives `(CHUN_LI, LINN)`. In `test_exp0129_install.py` assert that the music call is sent only when `THEME` is 1, and in `test_exp0135_screens.py` that a full pack has `FILLED` 1.
+- [x] **Step 6:** Run those three files. Expected: the new cases fail.
+- [x] **Step 7:** Make the changes. In `chooser` test `FILLED` straight after the 4 MiB test, with the same branch. The code must still end before `SELECT_END` (`choose.py:275` checks). `starter` loses its `tune` argument and always has the theme's code.
+- [x] **Step 8:** Run the whole unit suite. Expected: all pass.
+- [x] **Step 9:** Build `--linn empty` with `avsp.zip` renamed away, and then `--linn on`. Expected: both build; the first needs no set; the two Track 1 files have one size, and differ only in the sectors of the four files.
+- [x] **Step 10: Check in Mednafen**, empty disc, with no cartridge, 1 MiB and 4 MiB:
 
 | Check | Expected |
 |---|---|
@@ -103,7 +104,7 @@ def test_an_empty_entry_returns_and_writes_nothing(entry: int) -> None:
 | Full disc, Linn in Versus and Arcade | As before |
 | Reads of `LINS.Z` on three select screens in a row | One |
 
-- [ ] **Step 11:** Write the EXP-0168 record and ledger rows. Commit `Hide Linn when her files are empty (LIN-021)` and push.
+- [x] **Step 11:** Write the EXP-0168 record and ledger rows. Commit `Hide Linn when her files are empty (LIN-021)` and push.
 
 **Stop here if Step 10 shows a fault that the new check cannot fix, and tell Colin.**
 

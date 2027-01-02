@@ -527,3 +527,18 @@ Use `BACKLOG`, `BLOCKED`, `READY`, `IN_PROGRESS`, `DONE`, or `REJECTED`.
 | LIN-018 | DONE | 6 | The arcade announcer says "Linn" for either slot. Chun-Li's call is unchanged. | Physical retest pending. |
 | CAM-042 | DONE | 7 | Name colour and variant change together on both sides. | Physical retest pending. |
 | LIN-020 | DONE | 9 | Five pairs clean to the last frame of select. | Physical retest pending. |
+
+## Linn add-on
+
+One public disc without *AvP* data, and a tool that adds Linn from a player's own set.
+[Design](docs/superpowers/specs/2027-01-01-linn-addon-design.md),
+[plan](docs/superpowers/plans/2027-01-01-linn-addon.md). Nothing is released.
+
+| ID | Status | Work | Result | Left |
+| --- | --- | --- | --- | --- |
+| LIN-021 | DONE | The public disc hides Linn | [EXP-0168](research/experiments/EXP-0168/README.md): her files are empty, every mode plays, and three Starts on Chun-Li give Chun-Li. No fault in Mednafen with no cartridge, 1 MiB or 4 MiB. | Physical Saturn, with LIN-025. |
+| LIN-022 | BACKLOG | Same conversion on three systems; her own data apart from the set's | | Waits for Colin's go-ahead. |
+| LIN-023 | BACKLOG | The tool: set in, disc out | | LIN-022 |
+| LIN-024 | BACKLOG | Her theme from a MAME recording | | LIN-023 |
+| LIN-025 | BACKLOG | Acceptance and player instructions | | LIN-023 |
+| LIN-026 | BACKLOG | Score table: Linn's and Chun-Li's small faces change places when the player is not first | Cause found in EXP-0168. Only on a disc with Linn. | The fix. |

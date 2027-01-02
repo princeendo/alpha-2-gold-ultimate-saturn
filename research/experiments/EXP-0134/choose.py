@@ -23,6 +23,7 @@ CAMMY, CHUN_LI = 0x1E, 4
 FIGHTER, MARK, LINN, CLASSIC = 0xA2, 0x11F, 2, 1
 CODE = LINN << 5 | CHUN_LI  # in a list: the mark and the fighter
 CARTRIDGE, FOUR_MIB = 0x24FFFFFF, 0x5C
+FILLED = 0x22700017  # 1 in LINS.Z, and 0 in the public disc's empty one (EXP-0168)
 NAMES = (
     0x2270000C  # her name on the select screen, for the marks as they are (EXP-0135)
 )
@@ -81,6 +82,10 @@ def chooser(at: int) -> bytes:
     a.op(0x8800 | FOUR_MIB)
     a.branch("bf/s", "chosen")
     a.mov_imm(CHUN_LI, 0)
+    a.const(FILLED, 3)
+    a.mov_b_load(3, 3)
+    a.tst(3, 3)
+    a.branch("bt", "chosen")
     a.mov_imm(LINN, 2)
     a.label("chosen")
     a.const(MARK, 3)
