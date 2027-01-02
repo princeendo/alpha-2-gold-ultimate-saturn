@@ -451,7 +451,7 @@ h3 {
 }
 
 /* =========================================================
-   TIER 2 — 4-PANEL INTERACTIVE FEATURE SELECT DECK
+   TIER 2 — 5-PANEL INTERACTIVE FEATURE SELECT DECK
    ========================================================= */
 .features-section {
   scroll-margin-top: 3.8rem;
@@ -459,7 +459,7 @@ h3 {
 
 .feature-deck {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.95rem;
   align-items: stretch;
 }
@@ -891,6 +891,12 @@ h3 {
   font-size: 0.84rem;
 }
 
+/* The tune of Linn's ending */
+.tune {
+  display: block;
+  width: 100%;
+}
+
 /* Lists */
 .clean-list {
   margin: 0.45rem 0 0;
@@ -1269,6 +1275,19 @@ tr:last-child td {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* The fifth card fills its own row. */
+  .feature-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .feature-card:last-child .card-thumb {
+    aspect-ratio: 704 / 240;
+  }
+
+  .feature-card:last-child .card-thumb img {
+    object-position: 50% 25%;
+  }
+
   .feature-card[aria-selected="true"]::after {
     display: none;
   }
@@ -1309,6 +1328,10 @@ tr:last-child td {
   .four-col,
   .stat-strip {
     grid-template-columns: 1fr;
+  }
+
+  .feature-card:last-child .card-thumb {
+    aspect-ratio: 352 / 240;
   }
 
   .stage-panel {

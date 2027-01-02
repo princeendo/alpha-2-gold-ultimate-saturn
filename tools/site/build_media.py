@@ -11,6 +11,7 @@ import importlib.util
 import json
 import shutil
 import struct
+import subprocess
 import zlib
 from collections.abc import Sequence
 from importlib import import_module
@@ -297,6 +298,11 @@ CURATED_SHOTS: dict[str, Path] = {
     "mode-select-no4mb.png": ROOT / "local/evidence/EXP-0097/drama-none/before.png",
     "dramatic-ryu-bison.png": ROOT / "local/evidence/EXP-0097/drama-extram4/fight.png",
     "dramatic-ryu-ken-sakura.png": ROOT / "local/evidence/EXP-0105/u3/t08.png",
+    "dramatic-submenu.png": ROOT / "local/evidence/EXP-0160/default/submenu-gosolo.png",
+    "go-solo-fight.png": ROOT / "local/evidence/EXP-0168/p4-gosolo/gosolo-fight.png",
+    "survival-submenu.png": ROOT / "local/evidence/EXP-0161/solo/menu-choice.png",
+    "dramatic-survival-fight.png": ROOT
+    / "local/evidence/EXP-0157/cart-4mb/mixed-fight2.png",
     "dramatic-opening-line.png": ROOT / "local/evidence/EXP-0105/tk1/tk0.png",
     "dramatic-pick-partner.png": ROOT / "local/evidence/EXP-0101/cams/pick1-cammy.png",
     "select-classic-cammy.png": ROOT / "local/evidence/EXP-0101/cams/pick0-classic.png",
@@ -778,12 +784,40 @@ def build_ultimate_branding(track1_path: Path | None = None) -> None:
     )
 
 
+# In the order of the ending. The tune and pictures are the project's own.
+LINN_PICTURES = ("01D2", "02F", "03D2", "04DB3-D")
+
+
+def _build_linn() -> None:
+    """Write web copies of Linn's ending pictures and its tune."""
+    image_mod = _require_pil()
+    source, out = ROOT / "assets/linn_ending", SITE_MEDIA / "linn"
+    out.mkdir(parents=True, exist_ok=True)
+    for number, name in enumerate(LINN_PICTURES, 1):
+        img = image_mod.open(source / "masters" / f"{name}.png").convert("RGB")
+        small = img.resize((880, 513), image_mod.Resampling.LANCZOS)
+        small.save(out / f"ending-{number}.jpg", quality=86, optimize=True)
+    subprocess.run(
+        [
+            *("ffmpeg", "-v", "error", "-y"),
+            *("-i", str(source / "music/across_the_gate.wav"), "-map_metadata", "-1"),
+            *("-b:a", "160k", str(out / "across-the-gate.mp3")),
+        ],
+        check=True,
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Build site showcase media assets.")
     parser.add_argument(
         "--branding-only",
         action="store_true",
         help="Only rebuild the Ultimate title emblem and loading screen shot.",
+    )
+    parser.add_argument(
+        "--linn-only",
+        action="store_true",
+        help="Only rebuild the pictures and tune of Linn's ending.",
     )
     parser.add_argument(
         "--track1",
@@ -795,7 +829,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.branding_only:
         build_ultimate_branding(args.track1)
         return
+    if args.linn_only:
+        _build_linn()
+        return
     _build_shots()
+    _build_linn()
     _build_models()
     _build_art()
     if _find_track1(args.track1) is not None:

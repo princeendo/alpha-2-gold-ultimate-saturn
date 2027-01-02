@@ -12,7 +12,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 SITE_DIR = ROOT / "site"
 MEDIA_DIR = SITE_DIR / "media"
-EXPECTED_FEATURES = ("dramatic", "cammy", "music", "gallery")
+EXPECTED_FEATURES = ("dramatic", "cammy", "music", "gallery", "linn")
 
 
 class _ShowcaseParser(HTMLParser):
