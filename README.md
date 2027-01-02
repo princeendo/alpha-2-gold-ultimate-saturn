@@ -1,54 +1,70 @@
 # Street Fighter Alpha 2 Gold Ultimate (Saturn)
 
-Street Fighter Alpha 2 Gold Ultimate is a work-in-progress patch project for the
-Sega Saturn version of **Street Fighter Alpha 2 Gold**. It follows the research
-and release workflow used by **Night Warriors Deluxe**. The repository holds
-source-identification tooling, the task ledger, and experiment records. Game
-images, BIOS files, and extracted assets stay in local storage.
+A fan patch for the Sega Saturn version of **Street Fighter Alpha 2 Gold**. It adds
+Dramatic Battle, a full Arcade story for Cammy, arcade music and restored animation.
+You need your own copy of the disc.
 
-**Release showcase page:**
-<https://princeendo.github.io/alpha-2-gold-ultimate-saturn/> (built from
-[`site/`](site/) via GitHub Pages).
+- **See it:** [showcase page](https://princeendo.github.io/alpha-2-gold-ultimate-saturn/), with
+  pictures and clips
+- **Get it:** [releases](https://github.com/princeendo/alpha-2-gold-ultimate-saturn/releases)
 
-## Planned Features
+The latest version is **0.7.0**. Every version so far is a pre-release, as testing on real
+hardware goes on.
 
-- **Arcade BGM option.** Offer the arcade music alongside the original Saturn
-  soundtrack, with the Saturn soundtrack as the initial default.
-- **More animation frames with the 4 MiB RAM cartridge.** Compare moves with
-  a reference release to find candidates for frame restoration. Test whether
-  expansion RAM can restore those frames in ordinary play while preserving
-  game speed and combat timing. Retain stock animation when the expansion is
-  unavailable.
-- **Matchup-dependent voices and sound effects.** Test the reported improvement
-  in Rose mirror matches and identify what would reproduce it against other
-  fighters. The [implementation plan](docs/enhancement_plan.md) covers this
-  comparison, Zangief animation, arcade music, and EX-style improvements.
-- **Playable Cammy in Arcade.** Check whether the Saturn fighter can run
-  through Arcade from selection to completion. The development build now
-  includes her [four-panel ending](assets/cammy_ending/README.md) in both
-  Alpha and Classic colours, as does the 0.4.0 release candidate.
+## What It Adds
 
-The patch base is *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`),
-which contains *Alpha 2 Gold*. The initial arcade BGM reference is *Street
-Fighter Zero 2 Alpha* on CPS-2. See the [source catalog](references/README.md)
-and [task ledger](TASKS.md).
+### In 0.7.0
 
-[Street Fighter Alpha 2 EX](https://arcadepatches.com/sfa2-ex/) is a design
-reference for making fighters and modes easier to reach and for improving
-Training. The [EX reference notes](references/alpha2_ex.md) describe what to
-compare against stock Saturn Gold before choosing changes.
+- **Dramatic Battle** (4 MiB RAM cartridge): you and a partner of your choice against one
+  opponent, over eight fights.
+- **Cammy from a cold boot:** a story, rival and ending in Arcade, and six costumes. Press Start
+  twice on M. Bison's square, or choose `CAMMY` in the Versus list.
+- **Classic Cammy:** her *Super Street Fighter II* look, with no super meter and six costumes of
+  her own. Press Start once more.
+- **Gen Music:** choose the Saturn or the arcade recording for Gen's stage in Options.
+- **Zangief's full standing jab** against Rose (4 MiB RAM cartridge): six poses, not five.
+- **Rose's Soul Spark** against Zangief has the better sounds of her mirror match.
 
-## Patch Files
+### In the next version
 
-The [release guide](release/README.md) describes the 0.4.0 xdelta patch: the
-exact source image and hashes, how to apply it, what was tested, and its
-known limits. The patch has passed its round trip but is not published
-yet. Patch files stay out of the repository.
+These are built and run in the Mednafen emulator. They are not released yet.
+
+- **Go Solo:** you alone against two opponents (4 MiB).
+- **Dramatic Survival and Go Solo Survival** beside the original Survival (4 MiB).
+- **Linn Kurosawa** from *Alien vs. Predator*, with a story and ending of her own (4 MiB). The
+  patch has nothing from that game. A tool [adds her from your own arcade set](release/linn_addon.md).
+- **A new name:** *Street Fighter Alpha 2 Ultimate* on the title, loading screen and credits.
+
+### Only in a local build
+
+These need other games that you own, so they are in no patch: the 100-picture **Art Gallery** of
+the 1996 Saturn *Alpha 2*, and Cammy's arcade theme from *X-Men vs. Street Fighter*.
+
+Without the 4 MiB cartridge the game still works. What needs it is hidden or dimmed, or plays as it
+did on the original disc.
+
+## Apply the Patch
+
+Patch an untouched *Street Fighter Collection* (USA), Disc 2 (`T-1222H V1.000`), and not an earlier
+patched image. The [notes of 0.7.0](release/notes/v0.7.0.md) have the command and the checksums.
+The [release guide](release/README.md) lists every version, and its detailed parts describe 0.4.0.
+Patch files are only on the releases page, not in this repository.
+
+## What Has Been Tested
+
+| | Mednafen | Real Saturn |
+|---|---|---|
+| 0.7.0 | Passed | This exact version has not been run. Later test discs have. |
+| Next version | Passed in the modes checked | Test discs were played. Nine faults were found and are fixed or explained in Mednafen, and wait for a retest. |
+
+The [task ledger](TASKS.md) has the state of each part, and
+[open questions](docs/known_unknowns.md) what is not known yet.
 
 ## Development
 
-The [setup audit](docs/setup_audit.md) records the clean Windows checks
-and the outstanding release checks. Use Git Bash on Windows.
+This repository holds the tools, tests and experiment records. Game images, BIOS files and
+extracted assets stay in local storage. Use Git Bash on Windows. The
+[setup audit](docs/setup_audit.md) records the checks there.
 
 Use Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). From the repo root:
 
@@ -95,6 +111,5 @@ and documentation.
 - [Research log](research_log.md), [confirmed findings](docs/discoveries.md),
   and [open questions](docs/known_unknowns.md)
 - [Source catalog and tool provenance](references/README.md)
-
 - [Mednafen smoke harness](docs/mednafen_harness.md) — isolated launches and reusable setup
 - [External patching tools](docs/patching_tools.md) — installation and verification

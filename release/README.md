@@ -24,6 +24,9 @@ way; use the hashes in that version's notes. Each version's patch record is
 
 **The rest of this guide describes 0.4.0**, with its hashes, checks and limits.
 
+The next version will also have a tool that adds Linn Kurosawa from your own arcade set:
+[how to use it](linn_addon.md).
+
 **The patch files are not in the repository.** Their bytes include
 game-derived data. The package is built under ignored `build/` and is
 published only as a release asset.

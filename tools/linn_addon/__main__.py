@@ -102,7 +102,7 @@ def add(
     for folder in (out, part):
         if folder.exists() or folder.is_symlink():
             raise Refused(
-                f"{folder} is there already. Delete it or choose another name."
+                f"{folder} is there already. Choose another name for --out."
             )
     if not out.parent.is_dir():
         raise Refused(f"there is no folder {out.parent} to make {out.name} in.")
