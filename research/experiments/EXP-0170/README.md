@@ -50,7 +50,7 @@ To make it, with a recipe from `build_combined.py --linn on --linn-recipe`:
 | Search of each file in the `.pyz`, and of the recipe unpacked, for 16 bytes of the set or of what is made from it | None |
 | Python 3.9 | One line that asks for 3.12 |
 
-The tests use a made-up disc and set. They pass on Windows, macOS and Linux (RUNLINK).
+The tests use a made-up disc and set. They pass on Windows, macOS and Linux ([run 53250281806](https://github.com/princeendo/alpha-2-gold-ultimate-saturn/actions/runs/53250281806), commit `18968d0`).
 
 ## Review
 
