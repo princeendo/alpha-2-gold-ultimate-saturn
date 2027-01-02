@@ -78,7 +78,8 @@ Left as they are:
 
 ## Not covered
 
-- Her theme: Versus and Training have silence in its place (LIN-024).
+- Her theme (LIN-024). Without it, Versus and Training play the stage's own music. An earlier
+  version of this page said that they were silent, which was wrong.
 - The disc in Mednafen or on a Saturn. It is the same as the build of EXP-0169 without the
   theme, and LIN-025 has the run.
 - The tool with the real files on Windows and Linux (LIN-025).

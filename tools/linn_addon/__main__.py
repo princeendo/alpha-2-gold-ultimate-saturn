@@ -17,12 +17,13 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from tools.linn_addon import convert, disc
+from tools.linn_addon import convert, disc, theme
 from tools.linn_addon.recipe import Recipe, follow, load
 
 UNTOUCHED = "75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9"
 TRACK_2 = "77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2"
 SPARE = 1 << 20
+THEME_ON = 0x17  # the byte of LINN.Z that is 1 when her theme is on the disc
 WAIT, TRIES = 0.5, 20  # seconds, for a virus scanner to let go of a new folder
 
 
@@ -93,7 +94,9 @@ def fill(track: Path, files: dict[str, bytes]) -> None:
             disc.replace(handle, name, data)
 
 
-def add(cue: Path, arcade: Path, out: Path, recipe: Recipe) -> str:
+def add(
+    cue: Path, arcade: Path, out: Path, recipe: Recipe, mame: str | None = None
+) -> str:
     """The SHA-256 of the new Track 1"""
     part = out.with_name(out.name + ".part")
     for folder in (out, part):
@@ -119,6 +122,12 @@ def add(cue: Path, arcade: Path, out: Path, recipe: Recipe) -> str:
             name: follow(steps, recipe.ours, parts, lambda n: disc.read(handle, n))
             for name, steps in recipe.steps.items()
         }
+    if mame is not None:
+        print("Recording her theme with MAME (this can take a minute)", flush=True)
+        files |= zip(theme.NAMES, theme.record(mame, arcade), strict=True)
+        pack = bytearray(files["LINN.Z"])
+        pack[THEME_ON] = 1
+        files["LINN.Z"] = bytes(pack)
     print("Writing the new disc", flush=True)
     made = False
     try:
@@ -128,7 +137,8 @@ def add(cue: Path, arcade: Path, out: Path, recipe: Recipe) -> str:
             shutil.copyfile(path, part / path.name)
         track = part / tracks[0].name
         fill(track, files)
-        found, wanted = sha256(track), recipe.results["linn"]
+        found = sha256(track)
+        wanted = recipe.results["linn" if mame is None else "theme"]
         if found != wanted:
             raise Refused(
                 "the new disc is not as it should be, and was removed: please report"
@@ -152,9 +162,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--out", type=Path, required=True, help="a new folder for the disc with Linn"
     )
+    parser.add_argument(
+        "--mame",
+        metavar="PROGRAM",
+        help=f"your MAME {theme.VERSION}, to add her theme as well. It needs"
+        " qsound_hle.zip beside the set.",
+    )
     args = parser.parse_args(argv)
     try:
-        found = add(args.cue, args.set, args.out, own_recipe())
+        found = add(args.cue, args.set, args.out, own_recipe(), args.mame)
     except KeyboardInterrupt:
         message = "stopped. No new disc was made."
     except MemoryError:

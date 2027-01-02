@@ -25,3 +25,4 @@ jobs:
           tests/unit/test_linn_recipe.py
           tests/unit/test_linn_disc.py
           tests/unit/test_linn_command.py
+          tests/unit/test_linn_theme.py

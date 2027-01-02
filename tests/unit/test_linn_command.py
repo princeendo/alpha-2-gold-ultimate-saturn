@@ -7,16 +7,17 @@ import signal
 import subprocess
 import sys
 import time
+import zipfile
 from collections.abc import Callable
 from importlib import import_module
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import pytest
 
 from tests.unit.test_linn_disc import made_up_track
 from tools.disc import build_noop
-from tools.linn_addon import convert, disc, package, recipe
+from tools.linn_addon import convert, disc, package, recipe, theme
 
 command = import_module("tools.linn_addon.__main__")
 NAMES = "Le disque (été) 1.bin", "Le disque (été) 2.bin"
@@ -244,11 +245,59 @@ def test_a_set_or_a_place_that_is_wrong(
     assert "none.cue" in refused([str(there / "none.cue"), *args[1:]], capsys)
 
 
+def themed(monkeypatch: pytest.MonkeyPatch) -> bytes:
+    """Track 1 with a theme in A.BIN, and its byte in the pack. Sets up the command."""
+    import io
+
+    track = io.BytesIO(made_up_track())
+    disc.replace(track, "SUB/B.DAT", NEW[:0x17] + b"\1" + NEW[0x18:])
+    disc.replace(track, "A.BIN", b"theme")
+    made = made_up_recipe()
+    made.results["theme"] = sha256(track.getvalue())
+    made.steps["LINN.Z"] = made.steps.pop("SUB/B.DAT")
+    monkeypatch.setattr(command, "own_recipe", lambda: made)
+    monkeypatch.setattr(theme, "NAMES", ("A.BIN",))
+    replace = disc.replace
+
+    def renamed(file: BinaryIO, name: str, data: bytes) -> None:
+        replace(file, "SUB/B.DAT" if name == "LINN.Z" else name, data)
+
+    monkeypatch.setattr(disc, "replace", renamed)
+    return track.getvalue()
+
+
+def test_with_mame_she_has_her_theme(
+    args: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wanted, asked = themed(monkeypatch), []
+
+    def record(mame: str, arcade: Path) -> tuple[bytes]:
+        asked.append((mame, str(arcade)))
+        return (b"theme",)
+
+    monkeypatch.setattr(theme, "record", record)
+    assert command.main([*args, "--mame", "my mame"]) == 0
+    assert (Path(args[3]) / NAMES[0]).read_bytes() == wanted
+    assert asked == [("my mame", args[1])]
+
+
+def test_without_a_recording_nothing_is_written(
+    args: list[str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    themed(monkeypatch)
+    assert "none" in refused([*args, "--mame", str(Path(args[3]) / "none")], capsys)
+
+
 def test_the_package_runs_alone_and_is_the_same_twice(tmp_path: Path) -> None:
     source = tmp_path / "linn.recipe"
     source.write_bytes(recipe.save(made_up_recipe()))
-    one = package.build(source, tmp_path / "add_linn.pyz")
-    two = package.build(source, tmp_path / "again.pyz")
+    (tmp_path / "themed").write_bytes(b"themed")
+    one = package.build(source, tmp_path / "themed", tmp_path / "add_linn.pyz")
+    two = package.build(source, tmp_path / "themed", tmp_path / "again.pyz")
+    inside = zipfile.ZipFile(one)
+    found = recipe.load(inside.read("tools/linn_addon/linn.recipe"))
+    assert found.results["theme"] == sha256(b"themed")
+    assert inside.read("tools/linn_addon/theme.lua")
     assert one.read_bytes() == two.read_bytes()
     folder = tmp_path / "empty"
     folder.mkdir()
@@ -268,5 +317,5 @@ def test_the_package_runs_alone_and_is_the_same_twice(tmp_path: Path) -> None:
 def test_the_package_wants_a_recipe(tmp_path: Path) -> None:
     (tmp_path / "bad").write_bytes(b"bad")
     with pytest.raises(ValueError, match="recipe"):
-        package.build(tmp_path / "bad", tmp_path / "add_linn.pyz")
+        package.build(tmp_path / "bad", tmp_path / "bad", tmp_path / "add_linn.pyz")
     assert not (tmp_path / "add_linn.pyz").exists()

@@ -1026,10 +1026,8 @@ def main() -> None:
                 screens.HUD.read_text(),
             )
             if tune:
-                theme = hers.theme
-                render = import_module("research.experiments.EXP-0006.build_cue").render
-                streams = render(args.linn_wav, theme.GAIN_DB, True, theme.SOURCE, True)
-                full |= zip(theme.NAMES, streams, strict=True)
+                streams = hers.theme.cut(args.linn_wav)
+                full |= zip(hers.theme.NAMES, streams, strict=True)
             else:
                 silent = empty.files(args.linn_label)
                 full |= {name: silent[name] for name in hers.theme.NAMES}

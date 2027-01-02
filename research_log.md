@@ -5139,3 +5139,10 @@ set. Its disc is our own build, byte for byte. A review found that it said "Done
 no music track, and did not accept that face as an exception. Both are fixed. Restoring her
 figure as the partner in Dramatic Survival came before it: the fix of the small faces had given
 one name two values, and the first test of it passed wrongly, as it used the same name.
+
+[EXP-0171](research/experiments/EXP-0171/README.md) asked if MAME records her theme alike on each
+system. At 48 kHz it does not: Linux on x86-64 gave another file than this Mac. MAME's
+resampler is the cause, and at the sound chip's own rate there is no resampling and no
+difference. The tool now runs the player's MAME at that rate and cuts the theme in whole
+numbers. Also corrected: a disc without the theme is not silent in Versus and Training,
+it plays the stage's music.

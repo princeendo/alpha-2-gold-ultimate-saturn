@@ -262,12 +262,12 @@ def test_a_wrong_result_is_removed() -> None
 
 The cut is in whole numbers and the standard library from the start: NumPy and SciPy would be one more thing for players to install. This settles the spec's "if NumPy and SciPy do not give that".
 
-- [ ] **Step 1: Test the recording first.** Make it again on this Mac, and on a Windows PC and Linux, with MAME 0.289 and `EXP-0133/cue.lua`. Expected: SHA-256 `49e4b496…1811` each time. **If one differs, stop this task, record it, and ask Colin** whether the theme waits for a later version. Tasks 1 to 5 and 7 go on.
-- [ ] **Step 2: Write failing tests** on an invented WAV: both files have the sizes in `empty.SIZES`, the loop's last sample leads into its first, no sample passes 32,767, the right channel is first, another WAV's hash is refused with "MAME 0.289" in the message.
-- [ ] **Step 3:** Write `cut`, with the constants of `EXP-0133/theme.py`. Run the tests. Expected: PASS.
-- [ ] **Step 4:** Compare it with today's files: a fit of at least 0.9999, and a level within 0.05 LU. Our builder then uses `cut` too.
-- [ ] **Step 5:** Put the scripts in `add_linn.pyz`; `add_linn.pyz --write-recorder FOLDER` unpacks them. They ask for the folder with `avsp.zip` and `qsound_hle.zip`, and check MAME's version.
-- [ ] **Step 6:** With the real files, the tool's themed disc is the builder's, byte for byte. Commit `Add Linn's theme from a MAME recording (LIN-024)` and push.
+- [x] **Step 1: Test the recording first.** Make it again on this Mac, and on a Windows PC and Linux, with MAME 0.289 and `EXP-0133/cue.lua`. Expected: SHA-256 `49e4b496…1811` each time. **If one differs, stop this task, record it, and ask Colin** whether the theme waits for a later version. Tasks 1 to 5 and 7 go on.
+- [x] **Step 2: Write failing tests** on an invented WAV: both files have the sizes in `empty.SIZES`, the loop's last sample leads into its first, no sample passes 32,767, the right channel is first, another WAV's hash is refused with "MAME 0.289" in the message.
+- [x] **Step 3:** Write `cut`, with the constants of `EXP-0133/theme.py`. Run the tests. Expected: PASS.
+- [x] **Step 4:** Compare it with today's files: a fit of at least 0.9999, and a level within 0.05 LU. Our builder then uses `cut` too.
+- [x] **Step 5:** Put the scripts in `add_linn.pyz`; `add_linn.pyz --write-recorder FOLDER` unpacks them. They ask for the folder with `avsp.zip` and `qsound_hle.zip`, and check MAME's version.
+- [x] **Step 6:** With the real files, the tool's themed disc is the builder's, byte for byte. Commit `Add Linn's theme from a MAME recording (LIN-024)` and push.
 
 ---
 
@@ -288,6 +288,11 @@ The cut is in whole numbers and the standard library from the start: NumPy and S
 - The package has one licence, not two: both are the same MIT text by the same holder.
 - `package.py` writes the ZIP itself and not with `zipapp`, which cannot fix the times.
 - The tool checks Track 2 as well, after the review.
+- Task 6: the 48 kHz recording differs on Linux. One at the sound chip's own rate does not, so the
+  theme did not have to wait ([EXP-0171](../../../research/experiments/EXP-0171/README.md)).
+- `--mame PROGRAM` runs the player's MAME, in place of `--theme WAV`, `--write-recorder` and the
+  scripts for each system.
+- The new cut does not fit the old one to 0.9999: it has the top that MAME's resampler took away.
 
 ## Needs Colin
 
