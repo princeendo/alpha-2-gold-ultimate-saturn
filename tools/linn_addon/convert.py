@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import lzma
 import zipfile
 import zlib
 from collections.abc import Mapping
@@ -99,6 +100,7 @@ def read_set(path: Path) -> dict[str, bytes]:
         RuntimeError,  # a password, or (NotImplementedError) an unknown compression
         zipfile.BadZipFile,
         zlib.error,
+        lzma.LZMAError,
     ) as error:
         raise SetError(f"{path} cannot be read as a ZIP file ({error})") from error
     if missing or other:
@@ -117,6 +119,8 @@ def parts(members: Mapping[str, bytes], recipe: Recipe) -> dict[str, bytes]:
     rows = pictures.colours(rom)
     body = rows[: 32 * len(pictures.COSTUMES)]
     out = {"colours": rows, "dimmed": pictures.dimmed(body)}
+    if recipe.face:
+        out["face"] = pictures.face(recipe.face, rows)
     for name, keys in recipe.pictures.items():
         art = pictures.Art(rom, gfx)
         for frame, ops in keys:

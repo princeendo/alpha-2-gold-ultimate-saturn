@@ -538,7 +538,7 @@ One public disc without *AvP* data, and a tool that adds Linn from a player's ow
 | --- | --- | --- | --- | --- |
 | LIN-021 | DONE | The public disc hides Linn | [EXP-0168](research/experiments/EXP-0168/README.md): her files are empty, every mode plays, and three Starts on Chun-Li give Chun-Li. No fault in Mednafen with no cartridge, 1 MiB or 4 MiB. | Physical Saturn, with LIN-025. |
 | LIN-022 | DONE | Same conversion on three systems; her own data apart from the set's | [EXP-0169](research/experiments/EXP-0169/README.md): the same bytes on Windows, macOS and Linux. The recipe rebuilds both packs and has no bytes of the set, by search and by building with a changed set. | |
-| LIN-023 | IN_PROGRESS | The tool: set in, disc out | | Tasks 4 and 5 of the plan. |
+| LIN-023 | DONE | The tool: set in, disc out | [EXP-0170](research/experiments/EXP-0170/README.md): `add_linn.pyz` makes our own build's Track 1 from the public disc and the player's set, and has no bytes of the set. | The real files on Windows and Linux, with LIN-025. |
 | LIN-024 | BACKLOG | Her theme from a MAME recording | | LIN-023 |
 | LIN-025 | BACKLOG | Acceptance and player instructions | | LIN-023 |
 | LIN-026 | DONE | Score table: Linn's and Chun-Li's small faces change places when the player is not first | Fixed in all four tables of scores ([EXP-0169](research/experiments/EXP-0169/README.md)). The public disc is unchanged. | Physical Saturn, with LIN-025. |

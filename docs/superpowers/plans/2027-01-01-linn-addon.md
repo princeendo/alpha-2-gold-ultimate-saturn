@@ -195,7 +195,7 @@ As built: the recipe comes from a build with no `--linn-wav` (`--linn-recipe`), 
 
 `Art`, `colours` and the clip functions move to `convert.py` with what they need from EXP-0049, EXP-0127 and EXP-0133, and those modules import them from there, so that there is one copy. `convert.py` imports nothing outside the standard library and `tools/`.
 
-- [ ] **Step 1: Write failing tests** with an invented ZIP and a table of its members' CRC-32s:
+- [x] **Step 1: Write failing tests** with an invented ZIP and a table of its members' CRC-32s:
 
 ```python
 def test_members_are_found_by_content() -> None:   # in a folder, upper-case: same result
@@ -208,10 +208,10 @@ def test_no_import_outside_the_standard_library() -> None:  # run `-S -c "import
 
 Needed members: `avpe.03d`, `avpe.04d`, `avp.05d`, `avp.06`, `avp.01`, `avp.11m`, `avp.12m`, `avp.13m`, `avp.15m`, `avp.17m`, `avp.19m`. After the CRC-32, each is checked by SHA-256.
 
-- [ ] **Step 2:** Run them. Expected: fail.
-- [ ] **Step 3:** Move the code and write the two functions. Run the whole unit suite. Expected: all pass.
-- [ ] **Step 4:** With the real set: `parts(...)` equals the builder's parts, and a full build gives the same Track 1 as before the move.
-- [ ] **Step 5:** Commit `Convert the arcade set in the add-on tool (LIN-023)` and push.
+- [x] **Step 2:** Run them. Expected: fail.
+- [x] **Step 3:** Move the code and write the two functions. Run the whole unit suite. Expected: all pass.
+- [x] **Step 4:** With the real set: `parts(...)` equals the builder's parts, and a full build gives the same Track 1 as before the move.
+- [x] **Step 5:** Commit `Convert the arcade set in the add-on tool (LIN-023)` and push.
 
 ---
 
@@ -234,7 +234,7 @@ Order of work in `main`: check the arguments and free space; hash Track 1; read 
 | `FOLDER` or `FOLDER.part` exists | its path |
 | The result's hash is wrong | "please report", both hashes; the output is removed |
 
-- [ ] **Step 1: Write failing tests** on a small invented disc of valid sectors, with a recipe made for it:
+- [x] **Step 1: Write failing tests** on a small invented disc of valid sectors, with a recipe made for it:
 
 ```python
 def test_a_replaced_file_reads_back_and_its_sectors_are_valid() -> None
@@ -245,12 +245,12 @@ def test_a_wrong_result_is_removed() -> None
 @pytest.mark.parametrize("case, words", ...)       # each row of the table above
 ```
 
-- [ ] **Step 2:** Run them. Expected: fail.
-- [ ] **Step 3:** Write the three modules. `package.py` uses `zipapp`, puts in `tools/linn_addon`, `tools/disc/{sector,iso9660}.py`, the recipe and the two licences, and gives every entry one fixed time so that two builds are the same file.
-- [ ] **Step 4:** Run them, and the workflow of Task 2 with these files added. Expected: three passes.
-- [ ] **Step 5:** With the real files: the tool's Track 1 is the `--linn on` build's, byte for byte, in under three minutes on this Mac.
-- [ ] **Step 6:** `strings`-style check of `add_linn.pyz`: `marks.leaks` over each file in it gives nothing.
-- [ ] **Step 7:** Commit `Add Linn to a patched disc from the player's own set (LIN-023)` and push.
+- [x] **Step 2:** Run them. Expected: fail.
+- [x] **Step 3:** Write the three modules. `package.py` uses `zipapp`, puts in `tools/linn_addon`, `tools/disc/{sector,iso9660}.py`, the recipe and the two licences, and gives every entry one fixed time so that two builds are the same file.
+- [x] **Step 4:** Run them, and the workflow of Task 2 with these files added. Expected: three passes.
+- [x] **Step 5:** With the real files: the tool's Track 1 is the `--linn on` build's, byte for byte, in under three minutes on this Mac.
+- [x] **Step 6:** `strings`-style check of `add_linn.pyz`: `marks.leaks` over each file in it gives nothing.
+- [x] **Step 7:** Commit `Add Linn to a patched disc from the player's own set (LIN-023)` and push.
 
 ---
 
@@ -281,6 +281,13 @@ The cut is in whole numbers and the standard library from the start: NumPy and S
 - [ ] **Step 4:** Write the player's instructions: what is needed, the three steps, each error, and that players supply their own set. No links to it. Ask a fresh reader to follow them.
 - [ ] **Step 5:** Write a one-page Saturn sheet for the public disc and the one with Linn. Copy both discs to the homelab after Colin's OK.
 - [ ] **Step 6:** Commit `Check the Linn add-on (LIN-025)` and push. LIN-025 stays open until Colin's run on a Saturn.
+
+## Changes made while it was carried out
+
+- `--theme` is not in the command until Task 6 is done.
+- The package has one licence, not two: both are the same MIT text by the same holder.
+- `package.py` writes the ZIP itself and not with `zipapp`, which cannot fix the times.
+- The tool checks Track 2 as well, after the review.
 
 ## Needs Colin
 

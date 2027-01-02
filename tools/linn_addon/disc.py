@@ -33,7 +33,7 @@ def tracks(cue: Path) -> list[Path]:
     except UnicodeDecodeError:
         text = data.decode("cp1252", "replace")
     out = []
-    for quoted, plain in FILE_LINE.findall(text):
+    for quoted, plain in FILE_LINE.findall("\n".join(text.splitlines())):
         name = quoted or plain
         if name in (".", "..") or re.search(r"[/\\:]", name):
             raise DiscError(

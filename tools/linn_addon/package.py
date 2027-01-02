@@ -28,9 +28,9 @@ START = b"""import sys
 
 if sys.version_info < (3, 12):
     sys.exit("add_linn: needs Python 3.12 or later. This is " + sys.version.split()[0])
-from tools.linn_addon.__main__ import main
+from tools.linn_addon.__main__ import run
 
-sys.exit(main())
+sys.exit(run())
 """
 
 

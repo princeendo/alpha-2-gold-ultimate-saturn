@@ -74,22 +74,18 @@ def test_the_rankings_face_fits_its_row_and_shape() -> None:
 
 
 def test_hud_face_faces_right_and_clears_timer() -> None:
-    from unittest.mock import patch
-
     _colours, *lines = m.HUD.read_text().splitlines()
     fake_row = struct.pack(">16H", 0x8000, *range(0x8001, 0x8010))
-    with patch.object(m.linn, "colours", return_value=fake_row):
-        data = m.face(b"")
+    data = pictures.face(m.HUD.read_text(), fake_row)
+    shift = pictures.FACE_SHIFT
     assert len(data) == 48 * 33 // 2
     # Rightmost HUD_SHIFT columns must be transparent (0) on every row.
     for y in range(33):
         row_nibbles = [v for b in data[y * 24 : (y + 1) * 24] for v in (b >> 4, b & 15)]
-        assert row_nibbles[48 - m.HUD_SHIFT :] == [0] * m.HUD_SHIFT
+        assert row_nibbles[48 - shift :] == [0] * shift
         # Non-zero pixel positions match mirrored A.txt shifted left by HUD_SHIFT.
         expected_nz = [
-            x
-            for x, ch in enumerate(lines[y][::-1][m.HUD_SHIFT :] + "0" * m.HUD_SHIFT)
-            if ch != "0"
+            x for x, ch in enumerate(lines[y][::-1][shift:] + "0" * shift) if ch != "0"
         ]
         actual_nz = [x for x, v in enumerate(row_nibbles) if v != 0]
         assert actual_nz == expected_nz

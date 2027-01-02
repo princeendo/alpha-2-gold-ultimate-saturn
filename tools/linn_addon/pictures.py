@@ -27,6 +27,7 @@ COSTUMES = (
     "777788 555566 333344 222233 aaffff 55ccdd 337799 224455",  # black, cyan
     "99aabb 667788 445566 223344 ee7799 cc3366 992244 661133",  # Ken's guest
 )
+FACE_SHIFT = 8  # shift left after mirroring so the timer never hides her face
 DIM = 0.6, 0.5, 0.65  # of red, green and blue, as she waits
 
 Grid = list[list[int]]
@@ -230,6 +231,27 @@ def colours(rom: bytes) -> bytes:
         if costume:
             row[7:15] = [bytes.fromhex(c) for c in costume.split()]
     return b"".join(struct.pack(">16H", 0, *map(rgb555, row)) for row in rows)
+
+
+def face(drawing: str, rows: bytes) -> bytes:
+    """Our face A in the first seven of her colours, which it shares a row with.
+
+    It faces left; stock HUD textures face right (VDP1 H-flips P2). Mirror and
+    shift left by FACE_SHIFT so her face sits clear of the timer digits.
+    """
+
+    def distance(word: int, colour: bytes) -> int:
+        hers = (word >> 5 * i & 31 for i in range(3))
+        return sum((a * 255 // 31 - b) ** 2 for a, b in zip(hers, colour, strict=True))
+
+    colours, *lines = drawing.splitlines()
+    row = struct.unpack_from(">16H", rows)
+    to = "0" + "".join(
+        str(min(range(1, 8), key=lambda i: distance(row[i], bytes.fromhex(colour))))
+        for colour in colours.split()
+    )
+    shifted = [line[::-1][FACE_SHIFT:] + "0" * FACE_SHIFT for line in lines]
+    return bytes.fromhex("".join(to[int(v, 16)] for line in shifted for v in line))
 
 
 def dimmed(rows: bytes) -> bytes:

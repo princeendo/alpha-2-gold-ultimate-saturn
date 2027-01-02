@@ -3,8 +3,10 @@
 import errno
 import hashlib
 import shutil
+import signal
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from importlib import import_module
 from pathlib import Path
@@ -43,6 +45,7 @@ def made_up_recipe() -> recipe.Recipe:
         pictures={},
         clips={},
         steps={"SUB/B.DAT": steps},
+        face="",
         ours=b"-Linn" + bytes(2045),
     )
 
@@ -51,6 +54,7 @@ def made_up_recipe() -> recipe.Recipe:
 def args(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Arguments that work"""
     monkeypatch.setattr(command, "own_recipe", made_up_recipe)
+    monkeypatch.setattr(command, "TRACK_2", sha256(b"audio"))
     monkeypatch.setattr(convert, "read_set", lambda path: {"avp.01": path.read_bytes()})
     monkeypatch.setattr(convert, "parts", lambda *_: {"colours": b"?!"})
     folder = tmp_path / "mes disques"
@@ -114,7 +118,8 @@ def test_another_track_1(
 
 
 def test_the_untouched_disc_is_the_pinned_one() -> None:
-    assert build_noop.COMPONENTS[0].sha256 == command.UNTOUCHED
+    found = [component.sha256 for component in build_noop.COMPONENTS[:2]]
+    assert found == [command.UNTOUCHED, command.TRACK_2]
 
 
 @pytest.mark.parametrize("ending", ("", ".part"))
@@ -141,6 +146,52 @@ def test_a_wrong_result_is_removed(
     monkeypatch.setattr(convert, "parts", lambda *_: {"colours": b"!?"})
     error = refused(args, capsys)
     assert "please report" in error and made_up_recipe().results["linn"] in error
+
+
+def test_a_disc_without_its_music_track(
+    args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    cue = Path(args[0])
+    text = cue.read_bytes()
+    cue.write_bytes(text.splitlines()[0])
+    assert "Track 2" in refused(args, capsys)
+    cue.write_bytes(text)
+    (cue.parent / NAMES[1]).write_bytes(b"a")
+    assert "Track 2" in refused(args, capsys)
+
+
+def test_a_short_lock_on_the_new_folder_is_waited_for(
+    args: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As by a virus scanner on Windows"""
+    rename, tries = Path.rename, []
+
+    def locked(self: Path, to: Path) -> Path:
+        tries.append(to)
+        if len(tries) < 4:
+            raise PermissionError(errno.EACCES, "Access is denied")
+        return rename(self, to)
+
+    monkeypatch.setattr(Path, "rename", locked)
+    monkeypatch.setattr(time, "sleep", lambda _: None)
+    assert command.main(args) == 0
+    assert (Path(args[3]) / NAMES[0]).read_bytes() == with_her()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="has no such signals")
+@pytest.mark.parametrize("name", ("SIGTERM", "SIGHUP"))
+def test_a_closed_terminal_leaves_nothing(
+    args: list[str], monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    number = getattr(signal, name)
+    was = signal.getsignal(number)
+    monkeypatch.setattr(shutil, "copyfile", lambda *_: signal.raise_signal(number))
+    signal.signal(number, signal.SIG_IGN)  # so that a fault does not end the tests
+    try:
+        assert command.run(args) == 2
+    finally:
+        signal.signal(number, was)
+    assert not Path(args[3] + ".part").exists()
 
 
 def fail(error: BaseException) -> Callable[..., Any]:

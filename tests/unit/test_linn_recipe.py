@@ -81,6 +81,7 @@ def whole() -> recipe.Recipe:
         pictures={"linn": [(0x16F0F4, "b1"), (0x16F102, "")], "lins": []},
         clips={"win": [6, 1.5, 9, 27]},
         steps={"LINN.Z": steps},
+        face="ffffff\n01",
         ours=ours,
     )
 

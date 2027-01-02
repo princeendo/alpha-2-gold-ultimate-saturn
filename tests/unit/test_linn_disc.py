@@ -63,6 +63,16 @@ def test_the_cue_names_the_tracks(tmp_path: Path, encoding: str) -> None:
     assert disc.tracks(cue) == [folder / name for name in names]
 
 
+@pytest.mark.parametrize("end", ("\n", "\r\n", "\r"))
+def test_each_kind_of_line_end(tmp_path: Path, end: str) -> None:
+    for name in ("a.bin", "b.bin"):
+        (tmp_path / name).write_bytes(b"")
+    text = end.join(('FILE "a.bin" BINARY', "  TRACK 01", 'FILE "b.bin" BINARY', ""))
+    (tmp_path / "a.cue").write_bytes(text.encode())
+    found = disc.tracks(tmp_path / "a.cue")
+    assert found == [tmp_path / "a.bin", tmp_path / "b.bin"]
+
+
 def test_a_cue_may_have_names_without_quotes(tmp_path: Path) -> None:
     (tmp_path / "a.bin").write_bytes(b"")
     (tmp_path / "a.cue").write_text("FILE a.bin BINARY\n")

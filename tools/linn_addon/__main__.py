@@ -11,7 +11,9 @@ import hashlib
 import io
 import pkgutil
 import shutil
+import signal
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -19,7 +21,9 @@ from tools.linn_addon import convert, disc
 from tools.linn_addon.recipe import Recipe, follow, load
 
 UNTOUCHED = "75207b448782106373899c626596620fc899d0a0b68de93a053d7fb3211f60f9"
+TRACK_2 = "77f50b8433e190e1e597fa0fad99cfa15d66c67c56f1a63b161438447bcb5ae2"
 SPARE = 1 << 20
+WAIT, TRIES = 0.5, 20  # seconds, for a virus scanner to let go of a new folder
 
 
 class Refused(Exception):
@@ -41,9 +45,15 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def check_disc(track: Path, recipe: Recipe) -> None:
+def check_disc(tracks: Sequence[Path], recipe: Recipe) -> None:
+    track, *others = tracks
     found = sha256(track)
     if found == recipe.public:
+        if [sha256(path) for path in others] != [TRACK_2]:
+            raise Refused(
+                "the disc's Track 2, the music, is missing or is not the original. The"
+                " .cue must name Track 1 and Track 2, in that order."
+            )
         return
     if found == UNTOUCHED:
         raise Refused(f"{track} is the untouched disc: apply the patch first.")
@@ -55,6 +65,26 @@ def check_disc(track: Path, recipe: Recipe) -> None:
         f"{track} is not Track 1 of release {recipe.release}. Its SHA-256 is {found},"
         f" and the release's is {recipe.public}."
     )
+
+
+def rename(part: Path, out: Path) -> None:
+    for left in reversed(range(TRIES)):
+        try:
+            part.rename(out)
+            return
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(WAIT)
+
+
+def remove(part: Path) -> None:
+    """And do not stop for a second Ctrl-C"""
+    was = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        shutil.rmtree(part, ignore_errors=True)
+    finally:
+        signal.signal(signal.SIGINT, was)
 
 
 def fill(track: Path, files: dict[str, bytes]) -> None:
@@ -79,7 +109,7 @@ def add(cue: Path, arcade: Path, out: Path, recipe: Recipe) -> str:
     if shutil.disk_usage(out.parent).free < need:
         raise Refused(f"not enough space: {out.parent} needs {need >> 20} MB free.")
     print("Checking your disc", flush=True)
-    check_disc(tracks[0], recipe)
+    check_disc(tracks, recipe)
     print("Checking your arcade set", flush=True)
     members = convert.read_set(arcade)
     print("Converting her pictures and sounds (this can take a minute)", flush=True)
@@ -104,10 +134,10 @@ def add(cue: Path, arcade: Path, out: Path, recipe: Recipe) -> str:
                 "the new disc is not as it should be, and was removed: please report"
                 f" this. Its SHA-256 was {found}, and should be {wanted}."
             )
-        part.rename(out)
+        rename(part, out)
     except BaseException:
         if made:
-            shutil.rmtree(part, ignore_errors=True)
+            remove(part)
         raise
     return found
 
@@ -139,5 +169,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 2
 
 
+def stop(*_: object) -> None:
+    raise KeyboardInterrupt
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    """``main``, which also cleans up when its terminal is closed"""
+    for name in ("SIGTERM", "SIGHUP", "SIGBREAK"):  # a system has some of them
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), stop)
+    return main(argv)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())

@@ -81,7 +81,6 @@ RANK_POSE = 0x170014
 FACE_LAYOUT = 0x06079E88  # the game's, four cells for 32 by 32
 FACE_CELLS, FACE_BASE = 0x05C5B800, 0x05C08000
 FACE_LEFT = 4  # her face over the life bar is 48 wide
-HUD_SHIFT = 8  # shift left after mirroring so the timer never hides her face
 
 # Names as text: a record is column, row, two words and the string.
 PRINT = 0x0601DD6A
@@ -348,27 +347,6 @@ def pictures(files: dict[str, bytes], program: bytes, art: Any) -> Pictures:
     head = struct.pack(">HHIHH", 4, 0xC04, 0, first, 3)
     out.add(VS_BASE + 0x8CC, PLAIN, head, layout)
     return out
-
-
-def face(rom: bytes) -> bytes:
-    """Face A in the first seven colours of a fighter, which it shares a row with.
-
-    A.txt faces left; stock HUD textures face right (VDP1 H-flips P2). Mirror and
-    shift left by HUD_SHIFT so her face sits clear of the timer digits.
-    """
-
-    def distance(word: int, colour: bytes) -> int:
-        ours = (word >> 5 * i & 31 for i in range(3))
-        return sum((a * 255 // 31 - b) ** 2 for a, b in zip(ours, colour, strict=True))
-
-    colours, *lines = HUD.read_text().splitlines()
-    row = struct.unpack_from(">16H", linn.colours(rom))
-    to = "0" + "".join(
-        str(min(range(1, 8), key=lambda i: distance(row[i], bytes.fromhex(colour))))
-        for colour in colours.split()
-    )
-    shifted = [line[::-1][HUD_SHIFT:] + "0" * HUD_SHIFT for line in lines]
-    return bytes.fromhex("".join(to[int(v, 16)] for line in shifted for v in line))
 
 
 def rank_face() -> tuple[bytes, bytes]:
@@ -875,6 +853,7 @@ def pack(
     record = runs(1, [2 + bank for _, _, bank, _ in cells])
     names = hud_names(program, files[VS_PACK])
     face_row, face_cells = rank_face()
+    face = linn.pictures.face(HUD.read_text(), linn.colours(rom))
     fighting = linn.colours(rom)[: 32 * len(linn.COSTUMES)]
     tale = story.Story(files, costumes, fighting, tune)
     clip = sounds.clips(arcade)["win"]
@@ -916,7 +895,7 @@ def pack(
         a.label("figure rows")
         a.data(fighting)
         a.label("face")
-        a.data(face(rom))
+        a.data(face)
         for side, name in enumerate(names):
             a.label(f"hud name {side}")
             a.data(name)
@@ -965,10 +944,11 @@ def pack(
         *art.marks("lins", at["cells"]),
         *art.place_marks("lins", used),
         marks.Mark(at["figure rows"], len(fighting), "colours", 0),
+        marks.Mark(at["face"], len(face), "face", 0),
         marks.Mark(at["waiting rows"], len(tale.waiting), "dimmed", 0),
         marks.Mark(call, len(clip[0]), "clip.win", 0),
     ]
-    parts = art.parts("lins") | {"dimmed": tale.waiting}
+    parts = art.parts("lins") | {"dimmed": tale.waiting, "face": face}
     return data, marks.Taken(found, parts, list(art.taken))
 
 

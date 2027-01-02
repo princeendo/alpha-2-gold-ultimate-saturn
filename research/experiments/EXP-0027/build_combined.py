@@ -1023,6 +1023,7 @@ def main() -> None:
                 },
                 {name: list(clip) for name, clip in hers.sounds.SAMPLES.items()},
                 {name: now[name] for name in ("PL040.Z", "PL041.Z", "PL040.SET")},
+                screens.HUD.read_text(),
             )
             if tune:
                 theme = hers.theme

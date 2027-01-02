@@ -5129,3 +5129,13 @@ same bytes on each system. It passed with made-up noise, but her real clips have
 on a tie, where the last bit of a sine decided the byte. Whole-number weights ended that,
 and Windows, macOS and Linux agree. It also put the small faces right (LIN-026). The
 fault was wider than found: three more tables of scores read the first one's rows.
+
+The same experiment then asked which bytes of her packs come from the set. Notes in the code
+that builds them, a search for copies and builds with a changed set answer it. The last found
+what a search cannot: a face of our own, drawn in numbers of her colours.
+
+[EXP-0170](research/experiments/EXP-0170/README.md) is the tool that adds her from a player's own
+set. Its disc is our own build, byte for byte. A review found that it said "Done" for a disc with
+no music track, and did not accept that face as an exception. Both are fixed. Restoring her
+figure as the partner in Dramatic Survival came before it: the fix of the small faces had given
+one name two values, and the first test of it passed wrongly, as it used the same name.

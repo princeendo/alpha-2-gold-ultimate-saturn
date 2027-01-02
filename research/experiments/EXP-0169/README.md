@@ -34,8 +34,7 @@ hash for each seed before the change), and no value of `louder` or of the weight
 [Run 53241473148](https://github.com/princeendo/alpha-2-gold-ultimate-saturn/actions/runs/53241473148),
 commit `268fc6c`.
 
-Not covered: her colours (`linn.py`, `math.dist`) and the placing of pieces. They move to
-the tool in Task 4, which needs them in this test.
+Her colours and the placing of pieces came into this test with Task 4 ([EXP-0170](../EXP-0170/README.md)).
 
 ## 2. Whose small face is in a row? (LIN-026)
 
@@ -100,9 +99,9 @@ own bytes. Every build with `--linn on` makes it and stops if it finds bytes of 
 | the set: cells | 304,061 | 11,493 |
 | the set: clips | 97,519 | 15,719 |
 | the set: places of a frame's pieces | 9,320 | 238 |
-| the set: colours, and the same dimmed | 1,120 | 384 |
+| the set: colours, the same dimmed, and our face in them | 1,120 | 1,176 |
 | `PL040.Z`, `PL041.Z`, `PL040.SET` on the player's disc | 242,949 | 3,146 |
-| ours, in the recipe | 76,621 | 142,944 |
+| ours, in the recipe | 76,621 | 142,152 |
 | all | 731,590 | 173,924 |
 
 | Check | Result |
@@ -110,13 +109,13 @@ own bytes. Every build with `--linn on` makes it and stops if it finds bytes of 
 | The full disc with the notes in, against the one before | the same, `d3c2e323…4d71` |
 | The packs put together again from the recipe, in each build | the same, byte for byte |
 | 16 bytes or more, 6 different, that are in our bytes and in the set's | none |
-| The same build with the set's pens, places or sounds changed as they are read ([altered.py](altered.py)) | no byte of ours changes |
-| The same with its colours changed | 491 bytes of ours change, all in one picture, below |
+| The same build with the set's pens, colours, places or sounds changed as they are read ([altered.py](altered.py)) | no byte of ours changes |
 
-The last two find what is *worked out* from the set, which no search for copies can. The one
-picture is the face over her life bar (792 bytes). It is our own art (`hud/A.txt`), and each pixel
-is the number of the nearest of her seven fight colours. It stays in the recipe: it has no colour
-and no shape of the set. Like the choice of a frame, it says which of its colours to use.
+The last row finds what is *worked out* from the set, which no search for copies can. At first
+491 bytes of ours changed with the colours: the face over her life bar (792 bytes), our own art
+(`hud/A.txt`) with each pixel as the number of the nearest of her fight colours. The
+review of the tool held that to the plan's rule, that no such byte is in the recipe. The recipe
+now has our drawing, and the player's computer finds the nearest colours.
 
 The disc with Linn and no theme, which the add-on makes, is Track 1
 `a9f71b958ee7d42485a3a992745ad8c2a14002e9b1027c2e5f403c695f074130`. `--linn on` with no

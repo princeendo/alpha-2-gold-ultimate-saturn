@@ -27,6 +27,7 @@ class Recipe(NamedTuple):
     pictures: dict[str, list[tuple[int, str]]]  # "linn", "lins": [frame, ops] in order
     clips: dict[str, list[float]]  # sample, pitch, seconds, level
     steps: dict[str, list[Step]]  # by file
+    face: str  # our drawing for the life bar: its colours, then a line for each row
     ours: bytes
 
 

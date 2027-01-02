@@ -110,6 +110,7 @@ def recipe(
     packs: Mapping[str, tuple[bytes, Taken]],
     clips: dict[str, list[float]],
     disc: Mapping[str, bytes],
+    face: str,
 ) -> Recipe:
     """All but the hashes of the discs. ``packs`` are her files, in order."""
     parts = {n: data for _, taken in packs.values() for n, data in taken.parts.items()}
@@ -122,4 +123,4 @@ def recipe(
     if found:
         raise ValueError(f"bytes of the arcade set at {[hex(at) for at in found[:9]]}")
     pictures = {name[:-2].lower(): taken.pictures for name, (_, taken) in packs.items()}
-    return Recipe(release, "", {}, pictures, clips, steps, ours)
+    return Recipe(release, "", {}, pictures, clips, steps, face, ours)
