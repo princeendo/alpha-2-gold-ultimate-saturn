@@ -1,4 +1,6 @@
 # DRA-035 retest
+**Replaced by the [sheet of EXP-0172](../EXP-0172/sheet.md).** This disc resets with Linn as the partner in Dramatic Survival.
+
 SFA2G-EXP-0167-Z3 · 4 MiB · The nine reported faults
 
 Copy the whole folder to the card and verify SHA256SUMS. Track 1 begins a83ca673bc87. Keep this test disc private. Tick for pass, X for fail, dash for untested.
