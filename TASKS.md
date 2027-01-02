@@ -537,8 +537,8 @@ One public disc without *AvP* data, and a tool that adds Linn from a player's ow
 | ID | Status | Work | Result | Left |
 | --- | --- | --- | --- | --- |
 | LIN-021 | DONE | The public disc hides Linn | [EXP-0168](research/experiments/EXP-0168/README.md): her files are empty, every mode plays, and three Starts on Chun-Li give Chun-Li. No fault in Mednafen with no cartridge, 1 MiB or 4 MiB. | Physical Saturn, with LIN-025. |
-| LIN-022 | BACKLOG | Same conversion on three systems; her own data apart from the set's | | Waits for Colin's go-ahead. |
+| LIN-022 | IN_PROGRESS | Same conversion on three systems; her own data apart from the set's | Task 2 done ([EXP-0169](research/experiments/EXP-0169/README.md)): the same bytes on Windows, macOS and Linux, after one change to the filter. | Task 3, the recipe. Waits for Colin's go-ahead. |
 | LIN-023 | BACKLOG | The tool: set in, disc out | | LIN-022 |
 | LIN-024 | BACKLOG | Her theme from a MAME recording | | LIN-023 |
 | LIN-025 | BACKLOG | Acceptance and player instructions | | LIN-023 |
-| LIN-026 | BACKLOG | Score table: Linn's and Chun-Li's small faces change places when the player is not first | Cause found in EXP-0168. Only on a disc with Linn. | The fix. |
+| LIN-026 | DONE | Score table: Linn's and Chun-Li's small faces change places when the player is not first | Fixed in all four tables of scores ([EXP-0169](research/experiments/EXP-0169/README.md)). The public disc is unchanged. | Physical Saturn, with LIN-025. |

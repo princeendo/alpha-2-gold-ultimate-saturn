@@ -116,11 +116,13 @@ def test_an_empty_entry_returns_and_writes_nothing(entry: int) -> None:
 
 **Interfaces — produces:** `sounds.half`, `sounds.louder`, `sounds.tuning` and `option_a2.convert` with results that do not depend on the system.
 
-- [ ] **Step 1:** Write a test with invented input: 64 waves of 8-bit samples and 64 pictures of 48 × 48 pens from `random.Random(1)`, passed through those four functions. Assert the SHA-256 of all results, pinned from this Mac. Also count values that lie within 1e-9 of a rounding boundary and assert 0.
-- [ ] **Step 2:** Add a workflow, `workflow_dispatch` only, that runs this one file with Python 3.12 on `ubuntu-latest`, `windows-latest` and `macos-latest`. The functions need neither the assembler nor game files; move them out of modules that do if an import fails.
-- [ ] **Step 3:** Run it. Expected: three passes. If one fails, replace `tanh`, `sin`, `cos` and `log2` with tables of whole numbers made on this Mac and kept in the source, pin the new hash, and run it again.
-- [ ] **Step 4:** With the real set, compare `sounds.build` before and after. If the bytes changed, listen for and measure the difference as EXP-0133 did and record it.
-- [ ] **Step 5:** Commit `Check Linn's conversion on three systems (LIN-022)` and push.
+- [x] **Step 1:** Write a test with invented input: 64 waves of 8-bit samples and 64 pictures of 48 × 48 pens from `random.Random(1)`, passed through those four functions. Assert the SHA-256 of all results, pinned from this Mac. Also count values that lie within 1e-9 of a rounding boundary and assert 0.
+- [x] **Step 2:** Add a workflow, `workflow_dispatch` only, that runs this one file with Python 3.12 on `ubuntu-latest`, `windows-latest` and `macos-latest`. The functions need neither the assembler nor game files; move them out of modules that do if an import fails.
+- [x] **Step 3:** Run it. Expected: three passes. If one fails, replace `tanh`, `sin`, `cos` and `log2` with tables of whole numbers made on this Mac and kept in the source, pin the new hash, and run it again.
+- [x] **Step 4:** With the real set, compare `sounds.build` before and after. If the bytes changed, listen for and measure the difference as EXP-0133 did and record it.
+- [x] **Step 5:** Commit `Check Linn's conversion on three systems (LIN-022)` and push.
+
+Done as written but for two things. Step 1's made-up data had no ties, and her real clips do, so the test also has steps in its waves and moves the last bit of `math` at random. Step 3's tables were not needed: whole-number filter weights were enough (EXP-0169).
 
 ---
 

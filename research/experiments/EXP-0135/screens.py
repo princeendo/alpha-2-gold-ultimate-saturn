@@ -66,10 +66,15 @@ STANCE = {0x1300: "16F0F4", 0x130C: "16F0F4/b1", 0x132C: "16F0F4/b2"}
 PICKED = {0x1340: "16FFEA", 0x1354: "16FFF8", 0x1360: "170014"}
 
 # The score ranking (OPENING.Z): rows of 16 bytes, with choose.HERS in the costume. An
-# object there has its fighter at 3, the first place's costume at 96 and a face's row at
-# 102. The rows of colours are 60 and on.
+# object there has its fighter at 3, the first place's costume at 96 and a face's place
+# on the screen at 102: ORDER has that place's row. Three more tables follow in memory
+# and share the faces (EXP-0169). The rows of colours are 60 and on.
 RANKED = 3  # what is drawn: a figure, but not on the select screen
 RANKING, RANK_COSTUME = 0x06046314, 9
+ORDER = 0x0609E879
+SHOWN = 0x06063CC4  # the table of the title's loop, 0 to 3
+MODE, DEMO, SURVIVAL = 0x0604F384, 1, 0x33  # bytes of the game's settings
+SCREEN, SECOND = 0x0604F366, 8  # after a game: 7 the score, and then 8
 FIRST_PLACE, FACE = 0x90, 0x92
 RANK_POSE = 0x170014
 FACE_LAYOUT = 0x06079E88  # the game's, four cells for 32 by 32
@@ -570,6 +575,47 @@ def draw_pictures(a: Any, partner: int) -> None:
     a.flush()
 
 
+def face_costume(a: Any) -> None:
+    """r0 the costume in the row of a small face r4, and r5 its place on the screen"""
+    a.const(MODE, 3)
+    a.op(0x8430 | DEMO)  # mov.b @(DEMO,r3),r0
+    a.tst(0, 0)
+    a.branch("bt", "after a game")
+    a.const(SHOWN, 1)
+    a.mov_l_load(1, 1)
+    a.branch("bra", "table known")
+    a.nop()
+    a.label("after a game")
+    a.mov_imm(SURVIVAL, 0)
+    a.op(0x003C)  # mov.b @(r0,r3),r0
+    a.tst(0, 0)
+    a.mov_imm(0, 1)
+    a.branch("bt", "not survival")
+    a.mov_imm(2, 1)
+    a.label("not survival")
+    a.const(SCREEN, 2)
+    a.op(0x6021)  # mov.w @r2,r0
+    a.op(0x8800 | SECOND)
+    a.branch("bf", "table known")
+    a.add_imm(1, 1)
+    a.label("table known")
+    a.mov(1, 2)  # 80 bytes each
+    a.op(0x4208)  # shll2 r2
+    a.add(2, 1)
+    a.op(0x4108)  # shll2 r1 twice
+    a.op(0x4108)
+    a.const(RANKING + RANK_COSTUME, 2)
+    a.add(2, 1)
+    a.mov_imm(102, 0)
+    a.op(0x054C)  # mov.b @(r0,r4),r5
+    a.mov(5, 0)
+    a.const(ORDER, 2)
+    a.op(0x002C)  # mov.b @(r0,r2),r0
+    a.op(0x4008)  # shll2 r0 twice
+    a.op(0x4008)
+    a.op(0x001C)  # mov.b @(r0,r1),r0
+
+
 def draw_winner(a: Any) -> None:
     """r4 an object of type 3."""
     a.label("winner")
@@ -627,13 +673,7 @@ def draw_winner(a: Any) -> None:
     a.op(0x8443)  # mov.b @(3,r4),r0
     a.op(0x8800 | CHUN_LI)
     a.branch("bf", "not the winner")
-    a.mov_imm(102, 0)
-    a.op(0x054C)  # mov.b @(r0,r4),r5: its row
-    a.mov(5, 1)
-    a.op(0x4108)  # shll2 r1 twice
-    a.op(0x4108)
-    a.const(RANKING + RANK_COSTUME, 0)
-    a.op(0x001C)  # mov.b @(r0,r1),r0
+    face_costume(a)
     a.op(0xC800 | choose.HERS)  # tst #n,r0
     a.branch("bt", "not the winner")
     a.push(8, 11)

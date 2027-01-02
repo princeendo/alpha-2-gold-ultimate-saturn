@@ -5123,3 +5123,9 @@ Every mode plays in Mednafen, and a save made with Linn loads as Chun-Li. Two ea
 passes of the score table were empty, as the script stopped before the table was drawn.
 Looking at the pictures showed that, and then an older fault: her face there can change
 places with Chun-Li's (LIN-026).
+
+[EXP-0169](research/experiments/EXP-0169/README.md) asked if Linn's conversion gives the
+same bytes on each system. It passed with made-up noise, but her real clips have samples
+on a tie, where the last bit of a sine decided the byte. Whole-number weights ended that,
+and Windows, macOS and Linux agree. It also put the small faces right (LIN-026). The
+fault was wider than found: three more tables of scores read the first one's rows.
