@@ -10,6 +10,7 @@ import hashlib
 import math
 import random
 import struct
+from collections.abc import Callable
 from importlib import import_module
 from types import SimpleNamespace
 
@@ -52,7 +53,7 @@ def test_a_last_bit_in_math_changes_nothing(
 ) -> None:
     other = random.Random(seed)
 
-    def nudged(name: str):
+    def nudged(name: str) -> Callable[[float], float]:
         def call(value: float) -> float:
             result = getattr(math, name)(value)
             return math.nextafter(result, other.choice((-9, 9)))

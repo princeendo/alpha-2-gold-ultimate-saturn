@@ -29,7 +29,8 @@ def test_a_recipe_rebuilds_the_pack() -> None:
 
 def test_nothing_marked_is_ours() -> None:
     steps, ours = marks.recipe_steps(PACK, MARKS, PARTS, DISC)
-    at, got = 0, set()
+    at = 0
+    got: set[int] = set()
     for step in steps:
         if step.source == "ours":
             got.update(range(at, at + step.size))
