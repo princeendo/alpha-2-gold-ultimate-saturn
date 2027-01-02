@@ -77,7 +77,7 @@ def whole() -> recipe.Recipe:
         release="test",
         public="0" * 64,
         results={"linn": "1" * 64},
-        pictures={"linn": [[0x16F0F4, "b1"], [0x16F102, ""]], "lins": []},
+        pictures={"linn": [(0x16F0F4, "b1"), (0x16F102, "")], "lins": []},
         clips={"win": [6, 1.5, 9, 27]},
         steps={"LINN.Z": steps},
         ours=ours,

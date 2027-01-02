@@ -11,6 +11,12 @@ big-endian offset in the move code's cell table (``PL1E0.Z`` file offset
   stream itself, starting ``((c & 31) << 8) + next byte`` bytes before ``c``.
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from tools.linn_addon.pictures import encode_cell  # noqa: F401
+
 WORDS = 64
 TABLE_OFFSET = 0x101F8  # in PL1E0.Z / PL1E1.Z
 
@@ -56,21 +62,3 @@ def controls(stream: bytes) -> list[int]:
             at += 1
             left -= ((c & 0x70) >> 5) + 1
     return out
-
-
-def encode_cell(tile: bytes) -> bytes:
-    """A self-contained stream for a 128-byte tile: zero runs and literal runs
-    only, no copy (5,658 stock cells copy bytes from earlier cells, so a moved
-    or edited cell must be re-encoded). Not as small as the stock encoder."""
-    words = [tile[i : i + 2] for i in range(0, len(tile), 2)]
-    out, i = bytearray(), 0
-    while i < len(words):
-        zero = words[i] == b"\0\0"
-        j = i
-        while j < len(words) and j - i < 64 and (words[j] == b"\0\0") == zero:
-            j += 1
-        out.append((0x40 if zero else 0) + j - i - 1)
-        if not zero:
-            out += b"".join(words[i:j])
-        i = j
-    return bytes(out)

@@ -6,6 +6,8 @@ from importlib import import_module
 
 import pytest
 
+from tools.linn_addon import pictures
+
 m = import_module("research.experiments.EXP-0135.screens")
 story = import_module("research.experiments.EXP-0135.story")
 
@@ -48,7 +50,7 @@ def test_dimmed_colours_keep_the_top_bit_and_the_clear_one() -> None:
     out = struct.unpack(">3H", story.dimmed(struct.pack(">3H", 0, 0xFFFF, 0x801F)))
     assert out[0] == 0
     assert all(v & 0x8000 for v in out[1:])
-    assert out[2] == 0x8000 | int(31 * story.DIM[0])
+    assert out[2] == 0x8000 | int(31 * pictures.DIM[0])
 
 
 def test_the_loader_fits_and_a_taken_place_is_refused() -> None:

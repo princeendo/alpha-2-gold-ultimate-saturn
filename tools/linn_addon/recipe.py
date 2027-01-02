@@ -24,7 +24,7 @@ class Recipe(NamedTuple):
     release: str
     public: str  # SHA-256 of the public disc's Track 1
     results: dict[str, str]  # "linn", "theme": SHA-256 of Track 1 with her
-    pictures: dict[str, list[list[int | str]]]  # "linn", "lins": [frame, ops] in order
+    pictures: dict[str, list[tuple[int, str]]]  # "linn", "lins": [frame, ops] in order
     clips: dict[str, list[float]]  # sample, pitch, seconds, level
     steps: dict[str, list[Step]]  # by file
     ours: bytes
@@ -45,6 +45,10 @@ def load(data: bytes) -> Recipe:
         fields["steps"] = {
             name: [Step(*step) for step in steps]
             for name, steps in fields["steps"].items()
+        }
+        fields["pictures"] = {
+            name: [(frame, ops) for frame, ops in keys]
+            for name, keys in fields["pictures"].items()
         }
         return Recipe(**fields, ours=plain[end:])
     except (zlib.error, ValueError, KeyError, TypeError) as error:

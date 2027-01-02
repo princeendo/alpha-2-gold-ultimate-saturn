@@ -516,5 +516,5 @@ def build(
     ]
     parts = art.parts("linn") | {"colours": rows}
     parts |= {f"clip.{name}": clip for name, (clip, _) in sound.items()}
-    taken = marks.Taken(found, parts, [list(key) for key in art.taken])
+    taken = marks.Taken(found, parts, list(art.taken))
     return patch_program(files["0.BIN"], number, mark), data, taken

@@ -26,6 +26,8 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any
 
+from tools.linn_addon.pictures import dimmed
+
 install = import_module("research.experiments.EXP-0129.install")
 c = import_module("research.experiments.EXP-0042.constants")
 dd = import_module("research.experiments.EXP-0042.demo_data")
@@ -60,7 +62,7 @@ CALLS = {
 }
 # The figure at the continue screen and name entry (EXP-0068): where its dim colours go,
 # and how much of red, green and blue is left in them. By eye, from Chun-Li's.
-WAITING, DIM = 0x060548EC, (0.6, 0.5, 0.65)
+WAITING = 0x060548EC
 ROWS = c.COURSES + 0x80 * CHUN_LI
 RIVAL_ENTRY = dp.RIVAL_TABLE + CHUN_LI
 # Where a talk's cells, colours and layouts load
@@ -584,18 +586,6 @@ def show_ending(a: Any, first: int, frames: int, banks: int) -> None:
     a.flush()
     a.label("flash frame")
     a.long(0)
-
-
-def dimmed(rows: bytes) -> bytes:
-    out = [
-        sum(
-            int((w >> s & 31) * part) << s
-            for s, part in zip((0, 5, 10), DIM, strict=True)
-        )
-        | w & 0x8000
-        for (w,) in struct.iter_unpack(">H", rows)
-    ]
-    return struct.pack(f">{len(out)}H", *out)
 
 
 def wait_figure(a: Any, hers: Any) -> None:

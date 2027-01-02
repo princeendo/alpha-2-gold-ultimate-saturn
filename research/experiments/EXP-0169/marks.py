@@ -32,7 +32,7 @@ class Taken(NamedTuple):
 
     marks: list[Mark]
     parts: dict[str, bytes]
-    pictures: list[list[int | str]]
+    pictures: list[tuple[int, str]]
 
 
 def recipe_steps(

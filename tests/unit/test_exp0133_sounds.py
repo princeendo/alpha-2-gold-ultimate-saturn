@@ -6,6 +6,8 @@ from importlib import import_module
 
 import pytest
 
+from tools.linn_addon import clips
+
 sounds = import_module("research.experiments.EXP-0133.sounds")
 
 
@@ -38,15 +40,15 @@ def test_half_keeps_low_sound_and_drops_what_would_fold_back() -> None:
     def tone(step: float) -> bytes:
         return bytes(round(100 * math.sin(step * i)) & 0xFF for i in range(2000))
 
-    low, high = sounds.half(tone(0.2)), sounds.half(tone(math.pi * 0.8))
+    low, high = clips.half(tone(0.2)), clips.half(tone(math.pi * 0.8))
     assert len(low) == 1000
-    assert sounds.level(low[50:-50]) > 65
-    assert sounds.level(high[50:-50]) < 3
+    assert clips.level(low[50:-50]) > 65
+    assert clips.level(high[50:-50]) < 3
 
 
 def test_louder_reaches_the_level_without_wrapping() -> None:
     quiet = bytes(round(20 * math.sin(0.3 * i)) & 0xFF for i in range(1000))
-    loud = sounds.louder(quiet, 27)
-    assert 27 <= sounds.level(loud) < 30
-    for a, b in zip(sounds.signed(quiet), sounds.signed(loud), strict=True):
+    loud = clips.louder(quiet, 27)
+    assert 27 <= clips.level(loud) < 30
+    for a, b in zip(clips.signed(quiet), clips.signed(loud), strict=True):
         assert a * b >= 0

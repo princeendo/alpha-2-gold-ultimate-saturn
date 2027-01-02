@@ -16,8 +16,8 @@ import sys
 from importlib import import_module
 from typing import Any
 
-linn = import_module("research.experiments.EXP-0129.linn")
-sounds = import_module("research.experiments.EXP-0133.sounds")
+from tools.linn_addon import arcade, clips, pictures
+
 build = import_module("research.experiments.EXP-0027.build_combined")
 
 PENS = [1, 2, 3, 4, 0, 5, 6, 8, 9, 10, 11, 12, 13, 14, 7, 15]
@@ -38,22 +38,22 @@ def quieter(real: Any, pcm: bytes) -> bytes:
 
 
 what = sys.argv.pop(1)
-avsp = linn.avsp
+
 if what == "pens":
-    wrap(avsp, "tile", lambda real, *a: [[PENS[v] for v in row] for row in real(*a)])
+    wrap(arcade, "tile", lambda real, *a: [[PENS[v] for v in row] for row in real(*a)])
 elif what == "colours":
     wrap(
-        avsp,
+        arcade,
         "palettes",
         lambda real, *a: [
             [bytes((c[1], 255 - c[2], c[0])) for c in row] for row in real(*a)
         ],
     )
 elif what == "places":
-    wrap(avsp, "assembly", shifted)
-    linn.a2.TAIL += 9  # where her hair hangs moves with her
+    wrap(arcade, "assembly", shifted)
+    pictures.TAIL += 9  # where her hair hangs moves with her
 elif what == "sounds":
-    wrap(sounds, "half", quieter)
+    wrap(clips, "half", quieter)
 else:
     raise SystemExit(__doc__)
 build.main()

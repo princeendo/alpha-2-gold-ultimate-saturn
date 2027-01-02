@@ -7,7 +7,6 @@ the least a stock entry has. Layouts and the cell table go where the stock ones 
 
 from __future__ import annotations
 
-import math
 import struct
 import sys
 from collections.abc import Iterable
@@ -18,6 +17,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/sh2"))
+from tools.linn_addon import pictures  # noqa: E402
+from tools.linn_addon.pictures import COSTUMES, FIVE, ROW, colours, rgb555  # noqa: E402, F401
+
 m = import_module("research.experiments.EXP-0127.chunli_manifest")
 overlay = import_module("research.experiments.EXP-0128.linn_overlay")
 codec, avsp, a2 = m.cha_codec, m.avsp, m.a2
@@ -29,19 +31,6 @@ SIDE, COSTUME = 0xA1, 0xCC  # a slot's
 MARK = 0x11F  # 2 for her
 COLOURS = 0x06053C0C  # the game's copy of colour memory
 ROWS = {0: 0x70, 1: 0x6B}  # a side's first of five rows
-# Arcade palette -> which of the five rows, as an entry's flag word has it.
-ROW = {3: 0, 12: 1, 15: 2}
-FIVE = (3, 12, 15, 15, 12)  # what the five rows hold
-# Her body's colours by ``COSTUME``: buttons X, A, Y, B, Z, C. The arcade's pens 7 to 10
-# are the cloth and 11 to 14 the armour; None is the arcade's own.
-COSTUMES = (
-    None,
-    "66aaff 3377ee 2255bb 113377 eeeeff bbbbcc 778899 445566",  # cobalt, silver
-    "aaaa66 888844 667733 444422 ddccaa aa9977 776655 443333",  # olive, khaki
-    "ff6655 dd2222 aa1122 660011 ffee99 ddaa44 996622 553311",  # crimson, gold
-    "777788 555566 333344 222233 aaffff 55ccdd 337799 224455",  # black, cyan
-    "99aabb 667788 445566 223344 ee7799 cc3366 992244 661133",  # Ken's guest
-)
 QUOTE_LIST = 0x3260  # of 24 pointers to four records
 QUOTES = (  # docs/linn_arcade_script.md
     ("At ease.", "This fight's over."),
@@ -52,94 +41,8 @@ QUOTES = (  # docs/linn_arcade_script.md
 MOVES = ("EXP-0130.normals", "EXP-0131.specials")  # each has ``apply(kit, guns)``
 
 
-def rgb555(rgb: bytes) -> int:
-    r, g, b = (round(c * 31 / 255) for c in rgb)
-    return 0x8000 | b << 10 | g << 5 | r
-
-
-def colours(rom: bytes) -> bytes:
-    """Rows of 16, six for the body and then the four of the effects. The arcade's pen
-    15 is clear, and pen 0 is our 1."""
-    table = avsp.palettes(rom)
-    rows = [table[FIVE[0]][:15] for _ in COSTUMES] + [table[n][:15] for n in FIVE[1:]]
-    for row, costume in zip(rows, COSTUMES, strict=False):
-        if costume:
-            row[7:15] = [bytes.fromhex(c) for c in costume.split()]
-    return b"".join(struct.pack(">16H", 0, *map(rgb555, row)) for row in rows)
-
-
-class Art:
-    """The cells of each picture, once, and where its layout and entry are."""
-
-    def __init__(self, rom: bytes, gfx: bytes) -> None:
-        self.rom, self.gfx = rom, gfx
-        self.data = bytearray(codec.encode_cell(bytes(128)))
-        self.offsets = [0]  # cell 0 is clear
-        self.pictures: dict[tuple[int | None, str], tuple[int, int, int, bytes]] = {}
-        # The set's own, in order: (where its cells are, their size, its layout)
-        self.taken: dict[tuple[int, str], tuple[int, int, bytes]] = {}
-
-    def picture(self, frame: int | None, ops: str) -> tuple[int, int, int, bytes]:
-        """(first cell, cells, row, layout)"""
-        key = (frame, ops)
-        if key not in self.pictures:
-            start = len(self.data)
-            self.pictures[key] = self.draw(frame, ops)
-            if frame is not None:
-                size = len(self.data) - start
-                self.taken[frame, ops] = start, size, self.pictures[key][3]
-        return self.pictures[key]
-
-    def draw(self, frame: int | None, ops: str) -> tuple[int, int, int, bytes]:
-        if frame is None:
-            return 0, 1, 0, struct.pack(">3h", 0, 0, 0)
-        x, y, pixels = avsp.draw(avsp.assembly(self.rom, frame)[0], self.gfx)
-        rows = {ROW[p] for line in pixels for p, pen in line if pen != avsp.CLEAR}
-        (row,) = rows
-        ops, _, trail = ops.partition("+")
-        image = a2.convert(x, y, a2.pens(pixels), ops, row == ROW[3])
-        if trail:
-            image = self.behind(image, trail)
-        parts = a2.cells(*image)
-        first = len(self.offsets)
-        for _, _, tile in parts:
-            self.offsets.append(len(self.data))
-            self.data += codec.encode_cell(tile)
-        place = m.hooks.encode_layout([(x, y) for x, y, _ in parts])
-        return first, len(parts), row, place
-
-    def behind(self, image: tuple[int, int, Any], trail: str) -> Any:
-        """A body with an effect behind it, in the body's nearest colours. ``trail`` is
-        FRAME/OPS@X,Y with X and Y the middle of the effect."""
-        name, _, place = trail.partition("@")
-        frame, _, ops = name.partition("/")
-        dx, dy = map(int, place.split(","))
-        x1, y1, pixels = avsp.draw(avsp.assembly(self.rom, int(frame, 16))[0], self.gfx)
-        (row,) = {p for line in pixels for p, pen in line if pen != avsp.CLEAR}
-        x1, y1, back = a2.convert(x1, y1, a2.pens(pixels), ops, False)
-        x1, y1 = x1 + dx, y1 + dy
-        table = avsp.palettes(self.rom)
-        pens = [0] + [
-            1 + min(range(15), key=lambda n: math.dist(table[3][n], colour))
-            for colour in table[row][:15]
-        ]
-        x0, y0, front = image
-        left, top = min(x0, x1), min(y0, y1)
-        wide = max(x0 + len(front[0]), x1 + len(back[0])) - left
-        high = max(y0 + len(front), y1 + len(back)) - top
-        out = [[0] * wide for _ in range(high)]
-        for x, y, rows, map_ in ((x1, y1, back, pens), (x0, y0, front, range(16))):
-            for j, line in enumerate(rows, y - top):
-                for i, pen in enumerate(line, x - left):
-                    if pen:
-                        out[j][i] = map_[pen]
-        return left, top, out
-
-    def parts(self, name: str) -> dict[str, bytes]:
-        """What is the set's here: all the cells, and all the layouts"""
-        cells = (self.data[at : at + size] for at, size, _ in self.taken.values())
-        places = (place for *_, place in self.taken.values())
-        return {f"cells.{name}": b"".join(cells), f"places.{name}": b"".join(places)}
+class Art(pictures.Art):
+    """And where its cells and layouts are in a pack"""
 
     def marks(self, name: str, at: int) -> list[Any]:
         """The cells, which start ``at`` in the pack"""

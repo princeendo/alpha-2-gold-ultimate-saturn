@@ -19,29 +19,13 @@ import sys
 import wave
 import zipfile
 from pathlib import Path
-from typing import NamedTuple
 
-RATE = 24038  # 60 MHz / 2 / 1248, the chip's rate at pitch 0x1000
-PCM_SIZE = 0x400000
-
-
-class QSoundSample(NamedTuple):
-    index: int
-    start: int
-    loop: int
-    end: int
-    note: int
-
-
-def parse_sample_table(rom: bytes, offset: int = 0x8000) -> list[QSoundSample]:
-    out: list[QSoundSample] = []
-    while True:
-        row = struct.unpack_from("<B3HB", rom, offset + 8 * len(out))
-        bank, start, loop, end, note = row
-        base = bank << 16
-        if base >= PCM_SIZE or not start < end or not start <= loop <= end:
-            return out
-        out.append(QSoundSample(len(out), base + start, base + loop, base + end, note))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from tools.linn_addon.arcade import (
+    RATE,
+    QSoundSample,
+    parse_sample_table,
+)
 
 
 def export_wav(pcm: bytes, sample: QSoundSample, path: Path, rate: int = RATE) -> None:

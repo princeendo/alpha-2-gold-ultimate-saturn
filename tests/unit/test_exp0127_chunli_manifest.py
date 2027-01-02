@@ -6,26 +6,27 @@ from importlib import import_module
 
 import pytest
 
+from tools.linn_addon import pictures
+
 m = import_module("research.experiments.EXP-0127.chunli_manifest")
-a2 = m.a2
 
 
 def test_scale_and_outline() -> None:
-    rows = a2.scale([[5] * 8 for _ in range(8)])
+    rows = pictures.scale([[5] * 8 for _ in range(8)])
     assert (len(rows), len(rows[0])) == (9, 9)
-    out = a2.outline([[5]])
+    out = pictures.outline([[5]])
     assert out == [[0, 1, 0], [1, 5, 1], [0, 1, 0]]
 
 
 def test_edits_move_the_corner_with_the_picture() -> None:
     rows = [[2, 3], [4, 5], [6, 7]]
-    assert a2.edit(-1, -3, rows, "h") == (-1, -3, [[3, 2], [5, 4], [7, 6]])
-    assert a2.edit(0, -3, rows, "v")[2] == [[6, 7], [4, 5], [2, 3]]
-    assert a2.edit(0, -3, rows, "r")[2] == [[6, 4, 2], [7, 5, 3]]
-    x, y, bent = a2.edit(0, -3, rows, "s1")
+    assert pictures.edit(-1, -3, rows, "h") == (-1, -3, [[3, 2], [5, 4], [7, 6]])
+    assert pictures.edit(0, -3, rows, "v")[2] == [[6, 7], [4, 5], [2, 3]]
+    assert pictures.edit(0, -3, rows, "r")[2] == [[6, 4, 2], [7, 5, 3]]
+    x, y, bent = pictures.edit(0, -3, rows, "s1")
     assert (x, y, bent) == (0, -2, [[2, 3], [4, 5]])  # the feet stay at 0
     with pytest.raises(ValueError):
-        a2.edit(0, 0, rows, "z")
+        pictures.edit(0, 0, rows, "z")
 
 
 def test_cells_rebuild_the_picture_with_the_fewest_tiles() -> None:
@@ -33,11 +34,11 @@ def test_cells_rebuild_the_picture_with_the_fewest_tiles() -> None:
     for y in range(3, 19):
         for x in range(2, 18):
             rows[y][x] = 1 + (x + y) % 15
-    cells = a2.cells(-10, -20, rows)
+    cells = pictures.cells(-10, -20, rows)
     assert [(x, y) for x, y, _ in cells] == [(-8, -17)]
     tile = cells[0][2]
     assert tile[0] >> 4 == rows[3][2] and tile[127] & 15 == rows[18][17]
-    assert a2.cells(0, 0, [[0]]) == []
+    assert pictures.cells(0, 0, [[0]]) == []
 
 
 def test_the_manifest_covers_each_frame_once() -> None:
@@ -68,19 +69,19 @@ def test_animations_follow_the_pointer_tables(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_a_thin_edge_adds_no_pixel_and_leaves_white() -> None:
-    out = a2.thin([[5, 5, 5], [5, 5, 5], [2, 5, 9]])
+    out = pictures.thin([[5, 5, 5], [5, 5, 5], [2, 5, 9]])
     assert out == [[0] * 5, [0, 7, 7, 7, 0], [0, 7, 5, 7, 0], [0, 2, 7, 11, 0], [0] * 5]
 
 
 def test_her_breath_takes_out_rows_that_show_twice() -> None:
     top = -90
     rows = [[y // 9, 5] for y in range(-top)]
-    for at in (a2.BELLY, a2.HIP):
+    for at in (pictures.BELLY, pictures.HIP):
         rows[at - top] = rows[at - top - 1][:]
     for phase in (1, 2):
-        _, y0, out = a2.breathe(0, top, rows, phase)
+        _, y0, out = pictures.breathe(0, top, rows, phase)
         assert (y0, y0 + len(out)) == (top + phase, 0)  # the feet stay
         assert out[-5:] == rows[-5:]
-    rows[a2.BELLY - top] = [1, 1]
+    rows[pictures.BELLY - top] = [1, 1]
     with pytest.raises(ValueError):
-        a2.breathe(0, top, rows, 1)
+        pictures.breathe(0, top, rows, 1)

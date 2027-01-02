@@ -39,6 +39,8 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT.parent / "night_warriors_deluxe/tools/sh2"))
 
+from tools.linn_addon.pictures import encode_layout  # noqa: E402
+
 cc = import_module("research.experiments.EXP-0049.cha_codec")
 sc = import_module("research.experiments.EXP-0049.set_census")
 fs = import_module("research.experiments.EXP-0049.frame_set")
@@ -152,28 +154,6 @@ def overlay_tile(tile: bytes, mask: bytes) -> bytes:
         if mask[i // 8] & 0x80 >> i % 8:
             out[i // 2] |= tile[i // 2] & (0xF0 if i % 2 == 0 else 0x0F)
     return bytes(out)
-
-
-def encode_layout(pos: list[tuple[int, int]]) -> bytes:
-    """A layout (``frame_set.layout``) yielding ``pos``: rows of cells 16 px apart."""
-    rows: list[list[tuple[int, int]]] = []
-    for x, y in pos:
-        row = rows[-1] if rows else None
-        if row and len(row) < 64 and (x, y) == (row[-1][0] + 16, row[-1][1]):
-            row.append((x, y))
-        else:
-            rows.append([(x, y)])
-    (x0, y0), out = rows[0][0], b""
-    last, y = (x0, y0), y0
-    for i, row in enumerate(rows):
-        dy, w = row[0][1] - y, len(row) - 1
-        assert -512 <= dy < 512
-        if i == 0:
-            out += struct.pack(">3h", x0, y0, w)
-        else:
-            out += struct.pack(">hH", row[0][0] - last[0], (dy << 6 | w) & 0xFFFF)
-        last, y = row[-1], row[0][1]
-    return out
 
 
 class Entry(NamedTuple):

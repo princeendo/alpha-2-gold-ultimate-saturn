@@ -969,7 +969,7 @@ def pack(
         marks.Mark(call, len(clip[0]), "clip.win", 0),
     ]
     parts = art.parts("lins") | {"dimmed": tale.waiting}
-    return data, marks.Taken(found, parts, [list(key) for key in art.taken])
+    return data, marks.Taken(found, parts, list(art.taken))
 
 
 # --- the game's files
