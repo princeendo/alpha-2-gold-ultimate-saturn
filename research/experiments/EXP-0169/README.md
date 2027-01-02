@@ -3,6 +3,7 @@
 Tasks: LIN-022, Tasks 2 and 3 of the [Linn add-on plan](../../../docs/superpowers/plans/2027-01-01-linn-addon.md),
 and LIN-026.
 Status: all three parts below DONE. Not yet run on a physical Saturn.
+Superseded: the hashes of the discs with Linn here. They changed with a fix in [EXP-0172](../EXP-0172/README.md).
 Confidence: CONFIRMED by test on three systems (part 1), in Mednafen (part 2) and by rebuilding
 with a changed set (part 3)
 

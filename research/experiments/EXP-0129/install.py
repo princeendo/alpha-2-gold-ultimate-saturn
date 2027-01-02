@@ -45,6 +45,7 @@ P2_FILES = 34
 HEAD = 0x800
 # Of Dramatic Battle (EXP-0093): its flag, and what the third fighter has.
 DRAMATIC, THIRD_CODE, THIRD_ART = 0x0604F3B8, 0x02480000, 0x060A00D8
+SURVIVAL = 0x0604F3B7  # 2 in Dramatic Survival, whose DRAMATIC is not 2
 THIRD_VOICE, COLOUR_SETS, SET_SIZE = 0x02540000, 0x02570000, 3 * 160
 # Literals with the routine that is called: how many voices there are (or Rose's hook,
 # EXP-0014), the music (r5 the cue), and the names of its two files (r4 the cue, r5
@@ -332,13 +333,18 @@ def unmark(a: Code) -> None:
 
 
 def partner(a: Code, sizes: int, at: int, voice: Voice, art: int) -> None:
-    """Dramatic Battle has just made its third fighter of Chun-Li's files. Put hers in
-    their place, and her first costumes over Chun-Li's. ``at`` is where they are, with
-    her voice after them."""
+    """Dramatic Battle, or Dramatic Survival, has just made its third fighter of
+    Chun-Li's files. Put hers in their place, and her first costumes over Chun-Li's.
+    ``at`` is where they are, with her voice after them."""
     a.const(DRAMATIC, 1)
     a.mov_b_load(1, 0)
     a.op(0x8802)  # cmp/eq #2,r0
+    a.branch("bt", "a partner")
+    a.const(SURVIVAL, 1)
+    a.mov_b_load(1, 0)
+    a.op(0x8802)
     a.branch("bf", "no partner")
+    a.label("a partner")
     a.const("partner's", 1)
     a.mov_l_load(1, 1)
     a.mov_b_load(1, 0)

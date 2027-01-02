@@ -2,6 +2,7 @@
 
 Task: LIN-024, Task 6 of the [Linn add-on plan](../../../docs/superpowers/plans/2027-01-01-linn-addon.md).
 Status: DONE. Not released, and not yet run in Mednafen or on a physical Saturn.
+Superseded: the hashes of the discs with Linn here. They changed with a fix in [EXP-0172](../EXP-0172/README.md).
 Confidence: CONFIRMED: the same recording on macOS (ARM) and Linux (x86-64), and the tool's disc is
 our own build, byte for byte. Windows is not tested.
 

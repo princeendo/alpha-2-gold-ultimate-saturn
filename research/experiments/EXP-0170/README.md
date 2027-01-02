@@ -2,6 +2,7 @@
 
 Task: LIN-023, Tasks 4 and 5 of the [Linn add-on plan](../../../docs/superpowers/plans/2027-01-01-linn-addon.md).
 Status: DONE for the disc without her theme. Not released.
+Superseded: the hashes of the discs with Linn here. They changed with a fix in [EXP-0172](../EXP-0172/README.md).
 Confidence: CONFIRMED: the tool's disc is our own build, byte for byte
 
 ## Question

@@ -107,6 +107,8 @@ mame sfa3 -noreadconfig -nowriteconfig -rompath local/references/arcade -video n
 
 ## Limits
 
+- With Linn as the partner in Dramatic Survival this disc is reset at the first KO. That is fixed
+  in [EXP-0172](../EXP-0172/README.md) (LIN-027), so the retest should use a newer disc.
 - No physical Saturn result yet.
 - *Zero 3*'s rules were read in the arcade program, not measured in play, and not in its
   Saturn version.
