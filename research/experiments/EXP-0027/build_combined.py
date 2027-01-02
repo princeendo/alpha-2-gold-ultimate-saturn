@@ -176,6 +176,7 @@ from importlib import import_module
 from pathlib import Path
 
 from tools.disc import build_noop
+from tools.linn_addon import recipe as recipes
 
 PROGRAM = "0.BIN"
 PROGRAM_BASE = 0x06008000
@@ -781,11 +782,16 @@ def main() -> None:
     parser.add_argument("--linn", choices=("on", "off", "empty"), default="off")
     parser.add_argument("--linn-label", default="dev")  # the release, EXP-0168
     parser.add_argument("--avsp-rom", type=Path, default=None)
+    parser.add_argument(  # EXP-0169: how the add-on makes this disc of the public one
+        "--linn-recipe", type=Path, nargs=2, metavar=("PUBLIC_TRACK1", "OUT")
+    )
     args = parser.parse_args()
     if args.linn == "on" and args.avsp_rom is None:
         parser.error("--linn on needs --avsp-rom")
     if args.linn == "empty" and (args.avsp_rom or args.linn_wav):
         parser.error("--linn empty takes nothing of the arcade set")
+    if args.linn_recipe and (args.linn != "on" or args.linn_wav):
+        parser.error("--linn-recipe needs --linn on, and no --linn-wav")
     if args.linn != "off" and args.dramatic not in ("course", "talk"):
         parser.error("--linn needs --dramatic course or talk")
     winner_flag = "--winner-beret" if args.winner_beret else "--select-cue"
@@ -994,11 +1000,11 @@ def main() -> None:
         own = args.linn_ending_wav
         if args.linn == "on":
             tune = args.linn_wav is not None
-            merged[PROGRAM], data = hers.build(
+            merged[PROGRAM], data, fighter = hers.build(
                 files | merged | grown, args.avsp_rom, tune, partner, numbers[0]
             )
             full = {hers.NAME: data}
-            built = screens.build(
+            built, outside = screens.build(
                 files,
                 files | merged | grown,
                 args.avsp_rom,
@@ -1007,11 +1013,25 @@ def main() -> None:
                 partner,
             )
             full[screens.NAME] = built.pop(screens.NAME)
+            marks = import_module("research.experiments.EXP-0169.marks")
+            now = files | merged | grown
+            recipe = marks.recipe(
+                args.linn_label,
+                {
+                    hers.NAME: (data, fighter),
+                    screens.NAME: (full[screens.NAME], outside),
+                },
+                {name: list(clip) for name, clip in hers.sounds.SAMPLES.items()},
+                {name: now[name] for name in ("PL040.Z", "PL041.Z", "PL040.SET")},
+            )
             if tune:
                 theme = hers.theme
                 render = import_module("research.experiments.EXP-0006.build_cue").render
                 streams = render(args.linn_wav, theme.GAIN_DB, True, theme.SOURCE, True)
                 full |= zip(theme.NAMES, streams, strict=True)
+            else:
+                silent = empty.files(args.linn_label)
+                full |= {name: silent[name] for name in hers.theme.NAMES}
             empty.check(full)
         else:
             merged[PROGRAM] = hers.patch_program(merged[PROGRAM], numbers[0], partner)
@@ -1041,6 +1061,15 @@ def main() -> None:
     except BaseException:
         shutil.rmtree(args.output)
         raise
+    if args.linn_recipe:
+        public, out = args.linn_recipe
+        track1 = args.output / build_noop.COMPONENTS[0].filename
+        hashes = []
+        for path in (public, track1):
+            with path.open("rb") as handle:
+                hashes.append(hashlib.file_digest(handle, "sha256").hexdigest())
+        recipe = recipe._replace(public=hashes[0], results={"linn": hashes[1]})
+        out.write_bytes(recipes.save(recipe))
     for name, data in merged.items():
         print(f"patched {name} {len(data)} {hashlib.sha256(data).hexdigest()}")
     for name, data, _ in sorted(additions):

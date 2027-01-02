@@ -31,6 +31,7 @@ install = import_module("research.experiments.EXP-0129.install")
 sounds = import_module("research.experiments.EXP-0133.sounds")
 story = import_module("research.experiments.EXP-0135.story")
 choose = import_module("research.experiments.EXP-0134.choose")
+marks = import_module("research.experiments.EXP-0169.marks")
 versus_row = import_module("research.experiments.EXP-0150.versus_row")
 Code = import_module("research.experiments.EXP-0130.kit").Code
 codec, encode_layout = linn.codec, linn.m.hooks.encode_layout
@@ -287,12 +288,14 @@ class Pictures:
         self.art = art
         self.records = bytearray()
         self.links: list[int] = []
+        self.layouts: list[tuple[bytes, int]] = []  # and where each is
         self.list: list[tuple[int, int, int]] = []
         self.first_place = 0  # her record, on the ranking
 
     def add(self, stock: int, kind: int, head: bytes, layout: bytes) -> None:
         """``head`` is a record with no layout yet"""
         place = len(self.records)
+        self.layouts.append((layout, place))
         self.records += layout.ljust(-(-len(layout) // 4) * 4, b"\0")
         self.list.append((stock, len(self.records), kind))
         self.links.append(len(self.records) + 4)
@@ -859,9 +862,9 @@ def pack(
     finished: bytes,
     arcade: Path,
     number: int,
-) -> bytes:
-    """LINS.Z. ``program`` is the disc's own 0.BIN, and ``number`` what the game knows
-    the pack by."""
+) -> tuple[bytes, marks.Taken]:
+    """(LINS.Z, what it has of the set). ``program`` is the disc's own 0.BIN, and
+    ``number`` what the game knows the pack by."""
     art = linn.Art(rom, gfx)
     shown = pictures(files, program, art)
     rows, cells = roster()
@@ -877,7 +880,7 @@ def pack(
     clip = sounds.clips(arcade)["win"]
     name_call = versus_row.call.bank(files["PL040.SET"], *clip)
 
-    def build() -> bytes:
+    def build() -> tuple[bytes, dict[str, int]]:
         a = Code(SCREENS)
         a.branch("bra", "install")
         a.nop()
@@ -949,13 +952,24 @@ def pack(
         tale.data(a)
         odd = [name for name in READ_BY_LONGS if a.labels[name] % 4]
         assert not odd, odd
-        return bytes(a.finish())
+        data = bytes(a.finish())
+        return data, {name: at - SCREENS for name, at in a.labels.items()}
 
     records = SCREENS + 0x9000
-    data = build()
+    data, at = build()
     if len(data) > LIMIT:
         raise ValueError("over the screens' part of the cartridge")
-    return data
+    used = [(layout, records - SCREENS + place) for layout, place in shown.layouts]
+    call = at["call data"] + versus_row.call.CLIP
+    found = [
+        *art.marks("lins", at["cells"]),
+        *art.place_marks("lins", used),
+        marks.Mark(at["figure rows"], len(fighting), "colours", 0),
+        marks.Mark(at["waiting rows"], len(tale.waiting), "dimmed", 0),
+        marks.Mark(call, len(clip[0]), "clip.win", 0),
+    ]
+    parts = art.parts("lins") | {"dimmed": tale.waiting}
+    return data, marks.Taken(found, parts, [list(key) for key in art.taken])
 
 
 # --- the game's files
@@ -1030,13 +1044,16 @@ def build(
     number: int,
     tune: bool = False,
     partner: int = 0,
-) -> dict[str, bytes]:
-    """``files`` are the disc's own, ``patched`` as the other parts leave them,
+) -> tuple[dict[str, bytes], marks.Taken]:
+    """(the game's files, what LINS.Z has of the set). ``files`` are the disc's own,
+    ``patched`` as the other parts leave them,
     ``tune``: the disc has a tune for her ending, ``partner`` as for draw_pictures."""
     program = versus_row.patch(patched["0.BIN"])
     rom, gfx = linn.avsp.load(arcade)
-    data = pack(files, files["0.BIN"], rom, gfx, tune, partner, program, arcade, number)
-    return patch({**patched, "0.BIN": program}, number) | {NAME: data}
+    data, taken = pack(
+        files, files["0.BIN"], rom, gfx, tune, partner, program, arcade, number
+    )
+    return patch({**patched, "0.BIN": program}, number) | {NAME: data}, taken
 
 
 def build_empty(patched: dict[str, bytes], number: int) -> dict[str, bytes]:

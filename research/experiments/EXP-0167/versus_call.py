@@ -21,12 +21,13 @@ sounds = import_module("research.experiments.EXP-0133.sounds")
 CALL_WORD, CALL = 0x060153B4, 0x060191AE  # literal; r4 side, r5 sound, r14 the slot
 BANK_AT, BANK_ROOM = 0x67000, 0x11000  # clear on the list, and in side 2's bank
 BANK, KEY = mode.VOICE_BANK, 0x3C
+CLIP = sounds.VOICE + 36  # where the clip is in the bank
 
 
 def bank(chun_li: bytes, clip: bytes, rate: float) -> tuple[bytes, int]:
     """(a sound file of one sound, its tones' length), with PL040.SET's header"""
     voice = sounds.VOICE
-    head = bytearray(chun_li[: voice + 36])
+    head = bytearray(chun_li[:CLIP])
     struct.pack_into(">2H", head, 8, voice, voice)
     head[voice + 2] = 0  # keys, less one
     row = voice + 4

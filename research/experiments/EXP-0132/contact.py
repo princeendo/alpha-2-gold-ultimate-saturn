@@ -37,7 +37,8 @@ def show(sheet, place: int, columns: int, art, row, name: str) -> None:
 def main() -> None:
     disc, arcade, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
     files = {n: (disc / n).read_bytes() for n in ("PL040.Z", "PL041.Z")}
-    one, _, cha, _ = linn.build(files, arcade)
+    one, _, art, *_ = linn.build(files, arcade)
+    cha = bytes(art.data)
     words = struct.iter_unpack(">16H", linn.colours(avsp.load(arcade)[0]))
     rows = list(words)
     body = rows[: len(linn.COSTUMES)]

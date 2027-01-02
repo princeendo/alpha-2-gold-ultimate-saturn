@@ -159,7 +159,7 @@ def follow(steps: list[Step], ours: bytes, parts: dict[str, bytes], disc: Callab
 
 Rules: a mark whose bytes differ from its part is an error. Unmarked runs of 32 bytes or more that are also in `PL040.Z`, `PL041.Z` or `PL040.SET` become `disc:` steps. The rest is `ours`. `leaks` gives each place in `ours` where 16 bytes with at least 6 different values are also in a part.
 
-- [ ] **Step 1: Write failing tests**, with invented bytes:
+- [x] **Step 1: Write failing tests**, with invented bytes:
 
 ```python
 def test_a_recipe_rebuilds_the_pack() -> None:
@@ -172,12 +172,16 @@ def test_save_and_load() -> None:               # load(save(r)) == r, and save i
 def test_follow_refuses_a_step_outside_its_source() -> None:  # ValueError
 ```
 
-- [ ] **Step 2:** Run them. Expected: fail, no module.
-- [ ] **Step 3:** Write `recipe.py`: JSON for all but `ours`, then `ours`, in one zlib stream. Write `marks.py`.
-- [ ] **Step 4:** Run them. Expected: PASS.
-- [ ] **Step 5:** Mark what comes from the set: cells of `Art.data` other than our portrait's, each layout of a picture from the set in both of her fighter files, the colour rows and sets, the clips in her voice, and the clip of her Versus call. `Art` notes its pictures in order.
-- [ ] **Step 6:** With the real set, make the recipe. Expected: `follow` gives both packs byte for byte, and `leaks` is empty. A leak is fixed by marking it, never by an exception. Record the sizes of `ours`, `disc:` and `part:` bytes.
-- [ ] **Step 7:** The full build writes `build/EXP-0169/linn.recipe` and fails on a leak. Commit `Separate Linn's own data from the arcade set's (LIN-022)` and push.
+- [x] **Step 2:** Run them. Expected: fail, no module.
+- [x] **Step 3:** Write `recipe.py`: JSON for all but `ours`, then `ours`, in one zlib stream. Write `marks.py`.
+- [x] **Step 4:** Run them. Expected: PASS.
+- [x] **Step 5:** Mark what comes from the set: cells of `Art.data` other than our portrait's, each layout of a picture from the set in both of her fighter files, the colour rows and sets, the clips in her voice, and the clip of her Versus call. `Art` notes its pictures in order.
+- [x] **Step 6:** With the real set, make the recipe. Expected: `follow` gives both packs byte for byte, and `leaks` is empty. A leak is fixed by marking it, never by an exception. Record the sizes of `ours`, `disc:` and `part:` bytes.
+- [x] **Step 7:** The full build writes `build/EXP-0169/linn.recipe` and fails on a leak. Commit `Separate Linn's own data from the arcade set's (LIN-022)` and push.
+
+As built: the recipe comes from a build with no `--linn-wav` (`--linn-recipe`), so `results` has
+`linn` only; Task 6 adds `theme`. One more part, `dimmed`: her colours on the waiting screen.
+`altered.py` rebuilds with a changed set to find what is worked out from it.
 
 ---
 

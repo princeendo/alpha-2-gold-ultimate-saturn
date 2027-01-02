@@ -182,9 +182,10 @@ def clips(arcade: Path) -> dict[str, tuple[bytes, float]]:
     return out
 
 
-def build(stock: bytes, arcade: Path) -> tuple[bytes, tuple[int, int]]:
-    """(the file, its tones' and songs' lengths), from Chun-Li's"""
-    sound = clips(arcade)
+def build(
+    stock: bytes, sound: dict[str, tuple[bytes, float]]
+) -> tuple[bytes, tuple[int, int], dict[str, int]]:
+    """(the file, its tones' and songs' lengths, where each clip is), from Chun-Li's"""
     out = bytearray(stock[:CLIPS])
     names = list(sound)
     keys = {}
@@ -234,14 +235,16 @@ def build(stock: bytes, arcade: Path) -> tuple[bytes, tuple[int, int]]:
         raise ValueError(f"{len(out) - TOTAL} bytes too many for sound memory")
     lengths = tones, len(out) - tones
     out += bytes(-len(out) % SECTOR) + rows
-    return bytes(out + bytes(-len(out) % SECTOR)), lengths
+    where = {name: start for name, (_, _, start, _) in keys.items()}
+    return bytes(out + bytes(-len(out) % SECTOR)), lengths, where
 
 
 def main() -> None:
     stock, arcade, out = map(Path, sys.argv[1:4])
-    for name, (data, rate) in clips(arcade).items():
+    sound = clips(arcade)
+    for name, (data, rate) in sound.items():
         print(f"{name:8} {len(data):6} {rate:7.0f} Hz level {level(data):5.1f}")
-    data, lengths = build(stock.read_bytes(), arcade)
+    data, lengths, _ = build(stock.read_bytes(), sound)
     out.write_bytes(data)
     print(len(data), *map(hex, lengths))
 

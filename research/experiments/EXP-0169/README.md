@@ -1,9 +1,10 @@
-# EXP-0169 — The same conversion on each system, and the faces in the tables of scores
+# EXP-0169 — The same conversion on each system, her own data apart from the set's, and the faces in the tables of scores
 
-Tasks: LIN-022, Task 2 of the [Linn add-on plan](../../../docs/superpowers/plans/2027-01-01-linn-addon.md),
-and LIN-026. Task 3 of the plan will add to this record.
-Status: both parts below DONE. Not yet run on a physical Saturn.
-Confidence: CONFIRMED by test on three systems (part 1) and in Mednafen (part 2)
+Tasks: LIN-022, Tasks 2 and 3 of the [Linn add-on plan](../../../docs/superpowers/plans/2027-01-01-linn-addon.md),
+and LIN-026.
+Status: all three parts below DONE. Not yet run on a physical Saturn.
+Confidence: CONFIRMED by test on three systems (part 1), in Mednafen (part 2) and by rebuilding
+with a changed set (part 3)
 
 ## 1. Does her conversion give the same bytes on Windows, macOS and Linux?
 
@@ -85,3 +86,46 @@ by both ways in, and each place.
 [tables.py](tables.py) writes the rows, the player's place and Survival's byte to memory
 to reach each case, and prints who should be in each row to compare with its pictures.
 Not covered: a physical Saturn, and a Survival or Versus table reached by play.
+
+## 3. Which bytes of her packs come from the arcade set?
+
+The code that builds `LINN.Z` and `LINS.Z` now notes where it puts each thing it takes from the
+set. [marks.py](marks.py) checks each note against the bytes and writes a recipe
+([recipe.py](../../../tools/linn_addon/recipe.py)): where each run of a pack comes from, and our
+own bytes. Every build with `--linn on` makes it and stops if it finds bytes of the set in it.
+`--linn-recipe PUBLIC_TRACK1 OUT` writes it, and the recipe stays under `build/`.
+
+| Bytes from | `LINN.Z` | `LINS.Z` |
+|---|---:|---:|
+| the set: cells | 304,061 | 11,493 |
+| the set: clips | 97,519 | 15,719 |
+| the set: places of a frame's pieces | 9,320 | 238 |
+| the set: colours, and the same dimmed | 1,120 | 384 |
+| `PL040.Z`, `PL041.Z`, `PL040.SET` on the player's disc | 242,949 | 3,146 |
+| ours, in the recipe | 76,621 | 142,944 |
+| all | 731,590 | 173,924 |
+
+| Check | Result |
+|---|---|
+| The full disc with the notes in, against the one before | the same, `d3c2e323…4d71` |
+| The packs put together again from the recipe, in each build | the same, byte for byte |
+| 16 bytes or more, 6 different, that are in our bytes and in the set's | none |
+| The same build with the set's pens, places or sounds changed as they are read ([altered.py](altered.py)) | no byte of ours changes |
+| The same with its colours changed | 491 bytes of ours change, all in one picture, below |
+
+The last two find what is *worked out* from the set, which no search for copies can. The one
+picture is the face over her life bar (792 bytes). It is our own art (`hud/A.txt`), and each pixel
+is the number of the nearest of her seven fight colours. It stays in the recipe: it has no colour
+and no shape of the set. Like the choice of a frame, it says which of its colours to use.
+
+The disc with Linn and no theme, which the add-on makes, is Track 1
+`a9f71b958ee7d42485a3a992745ad8c2a14002e9b1027c2e5f403c695f074130`. `--linn on` with no
+`--linn-wav` now has the theme's two files on it, silent, as the public disc does.
+
+```sh
+# b169.sh is the command of EXP-0168 with the options given here
+sh b169.sh linn --linn on --avsp-rom AVSP_ZIP --linn-recipe PUBLIC_TRACK1 build/EXP-0169/linn.recipe
+# the same with EXP-0169.altered WHAT in place of EXP-0027.build_combined, for each WHAT
+PYTHONPATH=. ./invenv.sh python research/experiments/EXP-0169/compare.py \
+    build/EXP-0169/linn.recipe build/EXP-0169/{pens,colours,places,sounds}.recipe
+```

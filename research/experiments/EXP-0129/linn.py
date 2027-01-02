@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import struct
 import sys
+from collections.abc import Iterable
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ m = import_module("research.experiments.EXP-0127.chunli_manifest")
 overlay = import_module("research.experiments.EXP-0128.linn_overlay")
 codec, avsp, a2 = m.cha_codec, m.avsp, m.a2
 Code = import_module("research.experiments.EXP-0093.dramatic").Code
+marks = import_module("research.experiments.EXP-0169.marks")
 
 CELL_TABLE, CELL_TABLE_END = 0x120F4, 0x15517
 SIDE, COSTUME = 0xA1, 0xCC  # a slot's
@@ -74,12 +76,18 @@ class Art:
         self.data = bytearray(codec.encode_cell(bytes(128)))
         self.offsets = [0]  # cell 0 is clear
         self.pictures: dict[tuple[int | None, str], tuple[int, int, int, bytes]] = {}
+        # The set's own, in order: (where its cells are, their size, its layout)
+        self.taken: dict[tuple[int, str], tuple[int, int, bytes]] = {}
 
     def picture(self, frame: int | None, ops: str) -> tuple[int, int, int, bytes]:
         """(first cell, cells, row, layout)"""
         key = (frame, ops)
         if key not in self.pictures:
+            start = len(self.data)
             self.pictures[key] = self.draw(frame, ops)
+            if frame is not None:
+                size = len(self.data) - start
+                self.taken[frame, ops] = start, size, self.pictures[key][3]
         return self.pictures[key]
 
     def draw(self, frame: int | None, ops: str) -> tuple[int, int, int, bytes]:
@@ -126,6 +134,33 @@ class Art:
                     if pen:
                         out[j][i] = map_[pen]
         return left, top, out
+
+    def parts(self, name: str) -> dict[str, bytes]:
+        """What is the set's here: all the cells, and all the layouts"""
+        cells = (self.data[at : at + size] for at, size, _ in self.taken.values())
+        places = (place for *_, place in self.taken.values())
+        return {f"cells.{name}": b"".join(cells), f"places.{name}": b"".join(places)}
+
+    def marks(self, name: str, at: int) -> list[Any]:
+        """The cells, which start ``at`` in the pack"""
+        out, offset = [], 0
+        for start, size, _ in self.taken.values():
+            out.append(marks.Mark(at + start, size, f"cells.{name}", offset))
+            offset += size
+        return out
+
+    def place_marks(self, name: str, used: Iterable[tuple[bytes, int]]) -> list[Any]:
+        """``used`` is each layout in the pack and where it is"""
+        first: dict[bytes, int] = {}
+        offset = 0
+        for *_, layout in self.taken.values():
+            first.setdefault(layout, offset)
+            offset += len(layout)
+        return [
+            marks.Mark(at, len(layout), f"places.{name}", first[layout])
+            for layout, at in used
+            if layout in first
+        ]
 
     def table(self) -> bytes:
         ends = [*self.offsets, len(self.data)]
@@ -185,9 +220,10 @@ class Frames:
         self.o.write(CELL_TABLE, table)
 
 
-def paint(o: overlay.Overlay, rows: bytes) -> None:
+def paint(o: overlay.Overlay, rows: bytes) -> int:
     """Put her colours in the side's five rows as a round is set up. The game loads
-    Chun-Li's before that, and keeps its own copy of three rows after it."""
+    Chun-Li's before that, and keeps its own copy of three rows after it. Returns where
+    the rows are in the file."""
     a = Code(o.address(-(-len(o.data) // 4) * 4))
     a.get("b", MARK, 4, 1)  # not yet there for Dramatic Battle's partner, who has
     a.tst(1, 1)  # P1's side but not those rows
@@ -248,6 +284,7 @@ def paint(o: overlay.Overlay, rows: bytes) -> None:
     # mov.l @(4,pc),r0; jmp @r0; nop; nop
     o.patch(0, first, bytes.fromhex("D001402B00090009") + struct.pack(">I", a.origin))
     o.pointers.add(8)
+    return int(a.labels["rows"]) - o.address(0)
 
 
 def quote(o: overlay.Overlay) -> None:
@@ -264,13 +301,16 @@ def quote(o: overlay.Overlay) -> None:
         o.write(at + 8, struct.pack(">3I", *links), (0, 4, 8))
 
 
-def build(files: dict[str, bytes], arcade: Path) -> tuple[bytes, bytes, bytes, Art]:
-    """(P1's file, P2's file, art file, the art)"""
+def build(
+    files: dict[str, bytes], arcade: Path
+) -> tuple[bytes, bytes, Art, dict[bytes, int], int]:
+    """(P1's file, P2's file, the art, and in a file: where the layouts are and where
+    the colours are)"""
     o = overlay.Overlay(files["PL040.Z"], files["PL041.Z"])
     rom, gfx = avsp.load(arcade)
     art = Art(rom, gfx)
     frames = Frames(o, art)
-    paint(o, colours(rom))
+    rows = paint(o, colours(rom))
     kits = import_module("research.experiments.EXP-0130.kit")
     kit = kits.Kit(o, frames)
     guns = kits.Armoury(kit)
@@ -280,15 +320,15 @@ def build(files: dict[str, bytes], arcade: Path) -> tuple[bytes, bytes, bytes, A
     kits.finish(kit, guns)
     frames.finish()
     one, two = (o.image(base) for base in overlay.BASES)
-    return one, two, bytes(art.data), art
+    return one, two, art, frames.layouts, rows
 
 
 def main() -> None:
     disc, out = Path(sys.argv[1]), Path(sys.argv[3])
     files = {n: (disc / n).read_bytes() for n in ("PL040.Z", "PL041.Z")}
-    one, two, cha, art = build(files, Path(sys.argv[2]))
+    one, two, art, *_ = build(files, Path(sys.argv[2]))
     out.mkdir(parents=True, exist_ok=True)
-    for name, data in (("P1.Z", one), ("P2.Z", two), ("CHA.BIN", cha)):
+    for name, data in (("P1.Z", one), ("P2.Z", two), ("CHA.BIN", bytes(art.data))):
         (out / name).write_bytes(data)
         print(name, len(data))
     print(

@@ -22,6 +22,7 @@ from typing import NamedTuple
 linn = import_module("research.experiments.EXP-0129.linn")
 sounds = import_module("research.experiments.EXP-0133.sounds")
 theme = import_module("research.experiments.EXP-0133.theme")
+marks = import_module("research.experiments.EXP-0169.marks")
 Code = import_module("research.experiments.EXP-0130.kit").Code
 
 NAME, TEMPLATE = "LINN.Z", "ST01.Z;1"
@@ -484,16 +485,36 @@ def patch_program(program: bytes, checksum: int, mark: int) -> bytes:
 
 def build(
     files: dict[str, bytes], arcade: Path, tune: bool, mark: int, number: int
-) -> tuple[bytes, bytes]:
-    """(0.BIN, LINN.Z). ``tune``: her theme is on the disc. ``mark``: where Dramatic
-    Battle keeps its partner's mark."""
-    one, two, art, _ = linn.build(files, arcade)
+) -> tuple[bytes, bytes, marks.Taken]:
+    """(0.BIN, LINN.Z, what it has of the set). ``tune``: her theme is on the disc.
+    ``mark``: where Dramatic Battle keeps its partner's mark."""
+    one, two, art, layouts, painted = linn.build(files, arcade)
     chun_li = files["PL040.SET"]
-    voice, lengths = sounds.build(chun_li, arcade)
+    sound = sounds.clips(arcade)
+    voice, lengths, clips = sounds.build(chun_li, sound)
     stock = Voice(chun_li, sounds.STOCK_SONGS, sounds.STOCK_SONGS_SIZE)
     rows = linn.colours(linn.avsp.load(arcade)[0])
     body, effects = rows[: 32 * len(linn.COSTUMES)], rows[32 * len(linn.COSTUMES) :]
     sets = b"".join(body[32 * i : 32 * i + 32] + effects for i in range(3))
     hers = Voice(voice, *lengths)
-    data = pack(one, two, hers, stock, art, tune, number, sets, mark)
-    return patch_program(files["0.BIN"], number, mark), data
+    data = pack(one, two, hers, stock, bytes(art.data), tune, number, sets, mark)
+
+    Mark, size = marks.Mark, -(-len(one) // 4) * 4
+    at = HEAD + 2 * size
+    found = art.marks("linn", len(data) - len(art.data))
+    for file in (HEAD, HEAD + size):
+        found.append(Mark(file + painted, len(rows), "colours", 0))
+        used = [(layout, file + place) for layout, place in layouts.items()]
+        found += art.place_marks("linn", used)
+    for i in range(3):
+        found.append(Mark(at + 160 * i, 32, "colours", 32 * i))
+        found.append(Mark(at + 160 * i + 32, 128, "colours", len(body)))
+    at += SET_SIZE
+    found += [
+        Mark(at + start, len(sound[name][0]), f"clip.{name}", 0)
+        for name, start in clips.items()
+    ]
+    parts = art.parts("linn") | {"colours": rows}
+    parts |= {f"clip.{name}": clip for name, (clip, _) in sound.items()}
+    taken = marks.Taken(found, parts, [list(key) for key in art.taken])
+    return patch_program(files["0.BIN"], number, mark), data, taken
