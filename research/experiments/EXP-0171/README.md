@@ -51,6 +51,7 @@ The cut is in whole numbers, with the standard library only. Our builder uses th
 | No `qsound_hle.zip` | One message that asks for it, and no disc |
 | Search of each file in the `.pyz` for bytes of the set | None |
 | The cut with the last bits of `sin` and `cos` moved | No change |
+| The unit tests, with made-up sound, on Windows, macOS and Linux | [Pass](https://github.com/princeendo/alpha-2-gold-ultimate-saturn/actions/runs/53312877928), commit `2be10ed` |
 
 ## The sound is a little different
 

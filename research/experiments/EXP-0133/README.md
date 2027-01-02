@@ -1,5 +1,8 @@
 # EXP-0133 — Linn's voice, weapons and theme
 
+> Since [EXP-0171](../EXP-0171/README.md) the theme is cut from a recording at 24,038 Hz. The 48 kHz
+> recording below is not the same file on each system, and `--linn-wav` no longer takes it.
+
 Task: LIN-007
 Status: DONE
 Confidence: CONFIRMED in Mednafen, Versus; not heard on a console
