@@ -8,7 +8,19 @@ They come from the [four prompts](../../docs/cammy_ending_prompts.md),
 with the cheek scar on 01B, blank eyes on 04D and the reviewed Classic
 costume masks. 02D shows only Bison and is shared. The optional
 `-classic` files hold the green suit and red beret under each scene's
-lighting. The originals and review sheets remain in the ignored build tree.
+lighting. The review sheets remain in the ignored build tree.
+
+The four originals, 1642 × 958, are in [masters/](masters/). Like the three below they are
+fan-made art of Capcom's characters from image generators. 01B and 04D have the later edit of
+the scar and the eyes (ART-017). The files are as the generator and that edit left them, with the
+generator's own C2PA record in 02D and 03C.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `masters/01B.png` | 1242519 | `f1995529e50566a82c082da2d6ca5d8e76c41cfdbb28cd81a43c96e34f7e5622` |
+| `masters/02D.png` | 1376881 | `e8d2450c5c79a7f7be1a10128e765a92ed8fe6cce12287ab20d9e2e2ac960170` |
+| `masters/03C.png` | 1771054 | `459ddf231ba73fdebebbaf73aef55c4d0ae603aa27889b1a61d42604e3d701a7` |
+| `masters/04D.png` | 1301165 | `925bd790b385bc8dd73d2e50da7f9495e988588bde83ec97c8dea88bffdcd9df` |
 
 Each text source starts with 19 lines of up to 15 hexadecimal Saturn
 RGB555 words (opaque indices 1–15, low bit of each channel clear). Then
