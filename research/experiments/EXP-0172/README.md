@@ -1,9 +1,9 @@
 # EXP-0172 — The add-on's discs checked, and a player's guide
 
 Task: LIN-025 and LIN-027, Task 7 of the [Linn add-on plan](../../../docs/superpowers/plans/2027-01-01-linn-addon.md),
-steps 1, 2 and 4.
-Status: DONE for Mednafen and the guide. The real files on Windows and Linux, and a physical Saturn,
-are still to do (LIN-025).
+steps 1, 2 and 4, and step 3 for Linux.
+Status: DONE for Mednafen, the guide and Linux. The real files on Windows, and a physical Saturn, are
+still to do (LIN-025).
 Confidence: CONFIRMED in Mednafen.
 
 ## Question
@@ -94,6 +94,24 @@ quotation marks, names and paths on Windows. The advice for a folder that exists
 which would have been the patched disc if `--out` named that. The guide and the tool now say only to
 choose another name. These last corrections were not read again by a third reader.
 
+## The real files on Linux
+
+Ubuntu 24.04, x86-64, Python 3.12.3, with the tool `f7cf39e3…c44a`, the public disc and the set. The
+files given were unchanged afterwards, and a failed run left no folder.
+
+| Command | Track 1 |
+|---|---|
+| Without `--mame` | `2121276f…97f8`, as on the Mac, in 24 s |
+| With `--mame` | `a66f0397…5b08`, as on the Mac |
+
+That machine has no MAME. The second run was given a small program in its place, which handed over what
+the real MAME 0.289 had recorded on Linux in EXP-0171 (`b65abc9a…803f`). So on Linux the recording and
+the rest of the tool have each run with the real files, but not yet in one go.
+
+**Windows is not done.** No Windows machine was at hand. The unit tests with made-up data
+[pass there](https://github.com/princeendo/alpha-2-gold-ultimate-saturn/actions/runs/53330154678) on commit `6ef1e61`. The real
+files cannot go to a hosted machine, as they must not be uploaded.
+
 ## Reproduction
 
 ```sh
@@ -114,6 +132,6 @@ The discs are `build/EXP-0172/linn2` and `theme2`. Results are in [evidence.tsv]
 - A physical Saturn. The [test sheet](sheet.md) is ready. Its folders
   `SFA2G-EXP-0172-LINN` and `-PUBLIC` are copies of `linn2` here and `public` of EXP-0168. The themed
   disc is not on it.
-- The tool with the real files on Windows and Linux.
+- The tool with the real files on Windows, and MAME started by the tool on Linux.
 - The tool reports a wrong `--mame` path, or no `qsound_hle.zip`, only after it has converted her
   pictures. That costs the player some seconds.

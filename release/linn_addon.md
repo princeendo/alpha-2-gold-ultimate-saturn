@@ -142,7 +142,7 @@ Most messages start with `add_linn:`. Find the words in the message that match.
 
 ## What has been tested
 
-- The tool has run with a real disc and set on one Mac only. On Windows and Linux its conversion
-  was tested with made-up data, and gave the same result as on the Mac.
+- The tool has run with a real disc and set on one Mac and one Linux machine, and made the same
+  discs. On Windows only its conversion was tested, with made-up data.
 - The discs were run in the Mednafen emulator. No disc with Linn from this tool has run on a real
   Saturn yet.

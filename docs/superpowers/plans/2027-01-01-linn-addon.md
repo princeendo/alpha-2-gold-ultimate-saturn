@@ -277,7 +277,7 @@ The cut is in whole numbers and the standard library from the start: NumPy and S
 
 - [x] **Step 1:** Build the three discs from one commit and note their hashes: public, with Linn, with Linn and the theme.
 - [x] **Step 2:** On the tool's own output in Mednafen: the checks of [EXP-0136](../../../research/experiments/EXP-0136/README.md) and [EXP-0167](../../../research/experiments/EXP-0167/README.md), and the table of Task 1 on the public disc. With the theme, Versus and Training play it and Arcade does not.
-- [ ] **Step 3:** Run the tool with the real files on Windows and Linux. Expected: the published hashes.
+- [ ] **Step 3:** Run the tool with the real files on Windows and Linux. Expected: the published hashes. (Linux is done, EXP-0172. Windows needs a PC.)
 - [x] **Step 4:** Write the player's instructions: what is needed, the three steps, each error, and that players supply their own set. No links to it. Ask a fresh reader to follow them.
 - [x] **Step 5:** Write a one-page Saturn sheet for the public disc and the one with Linn. Copy both discs to the homelab after Colin's OK. (The [sheet](../../../research/experiments/EXP-0172/sheet.md) is written and both discs are copied.)
 - [ ] **Step 6:** Commit `Check the Linn add-on (LIN-025)` and push. LIN-025 stays open until Colin's run on a Saturn.
