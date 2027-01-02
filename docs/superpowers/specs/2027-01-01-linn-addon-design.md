@@ -1,6 +1,6 @@
 # Linn as an add-on: one public patch, and a tool that adds her
 
-Status: DRAFT, waits for Colin's approval. Nothing here is built or released.
+Status: APPROVED by Colin, 2027-01-01. Nothing here is built or released.
 
 ## Intent
 
