@@ -6,7 +6,7 @@
     <title>Street Fighter Alpha 2 Ultimate — Sega Saturn</title>
     <meta
       name="description"
-      content="Enhancement patch for Sega Saturn Street Fighter Alpha 2 Gold: 2-on-1 Dramatic Battle (4 MiB RAM), always-unlocked Cammy with Classic SSFII mode and 12 costumes, selectable CPS-2 arcade BGM, restored Zangief frames and Rose SFX, the 100-piece 1996 Art Gallery, and native Ultimate title, loading screen, and credits."
+      content="Enhancement patch for Sega Saturn Street Fighter Alpha 2 Gold: 2-on-1 Dramatic Battle (4 MiB RAM), always-unlocked Cammy with Classic SSFII mode and 12 costumes, selectable CPS-2 arcade BGM, and restored Zangief frames and Rose SFX. Coming in the next version: Go Solo, Dramatic Survival, the Ultimate title and credits, and support for Linn Kurosawa."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +14,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Russo+One&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
   </head>
   <body>
     <!-- TIER 1: ULTIMATE HERO BANNER -->
@@ -32,14 +32,19 @@
           <span class="dot" aria-hidden="true">&middot;</span>
           <span>v0.7.0 Pre-Release</span>
           <span class="dot" aria-hidden="true">&middot;</span>
-          <span>0.7.7 Test Disc</span>
+          <span>Next Version in Testing</span>
         </p>
         <p class="hero-pitch">
           The Sega Saturn port of <em>Street Fighter Alpha 2 Gold</em> rebuilt the way fans
           always wished Capcom had shipped it: <strong>2-on-1 Dramatic Battle</strong> on the
           4 MiB RAM cart, <strong>Playable &amp; Classic Cammy</strong> with 12 costumes and a
-          new ending, <strong>CPS-2 Arcade BGM</strong>, restored animation and sound RAM, the
-          cut <strong>100-piece Art Gallery</strong>, and native <strong>Ultimate</strong> branding.
+          new ending, <strong>CPS-2 Arcade BGM</strong>, and restored animation and
+          sound RAM. The cut <strong>100-piece Art Gallery</strong> is an optional local build.
+        </p>
+        <p class="hero-pitch">
+          Coming in the next version: <strong>Go Solo</strong> against two opponents,
+          <strong>Dramatic Survival</strong>, the <strong>Ultimate</strong> title and credits,
+          and <strong>Linn Kurosawa</strong>, a fighter you add from your own arcade set.
         </p>
         <div class="hero-cta-row">
           <a class="arcade-btn arcade-btn-gold" href="#patch">Get the Patch</a>
@@ -61,6 +66,7 @@
         <a href="#cammy" data-nav-feature="cammy">Cammy</a>
         <a href="#music" data-nav-feature="music">Music &amp; RAM</a>
         <a href="#gallery" data-nav-feature="gallery">Gallery &amp; UI</a>
+        <a href="#linn" data-nav-feature="linn">Linn</a>
         <a href="#compare">Matrix</a>
         <a href="#sources">Credits</a>
         <a class="nav-patch" href="#patch">Get the Patch</a>
@@ -68,7 +74,7 @@
     </nav>
 
     <main class="container">
-      <!-- TIER 2: INTERACTIVE 4-PANEL FEATURE SELECT DECK -->
+      <!-- TIER 2: INTERACTIVE 5-PANEL FEATURE SELECT DECK -->
       <section class="features-section" id="features" aria-label="Feature showcase selector">
         <div class="section-title-row">
           <h1>Choose a Feature to Inspect</h1>
@@ -105,8 +111,8 @@
             <div class="card-body">
               <span class="card-title">2-on-1 Dramatic Battle</span>
               <p class="card-desc">
-                Team up with any partner across an 8-fight Arcade course—dual SH-2 sprites,
-                partner AI, voices &amp; opening talks.
+                Team up with any partner across an 8-fight Arcade course. Next version: Go Solo
+                against two &amp; Dramatic Survival.
               </p>
               <span class="card-cta" data-card-cta="dramatic">&#9733; Viewing Below</span>
             </div>
@@ -125,7 +131,7 @@
           >
             <div class="card-topbar">
               <span class="card-num">02 // Fighter</span>
-              <span class="card-badge">12 Costumes</span>
+              <span class="card-badge">12 Suits</span>
             </div>
             <div class="card-thumb">
               <img
@@ -159,8 +165,8 @@
             data-feature-tab="music"
           >
             <div class="card-topbar">
-              <span class="card-num">03 // Audio &amp; RAM</span>
-              <span class="card-badge">CPS-2 &middot; 4 MiB</span>
+              <span class="card-num">03 // Audio</span>
+              <span class="card-badge">CPS-2</span>
             </div>
             <div class="card-thumb">
               <img
@@ -194,8 +200,8 @@
             data-feature-tab="gallery"
           >
             <div class="card-topbar">
-              <span class="card-num">04 // Extras &amp; UI</span>
-              <span class="card-badge">100 Artworks</span>
+              <span class="card-num">04 // Extras</span>
+              <span class="card-badge">Gallery</span>
             </div>
             <div class="card-thumb">
               <img
@@ -216,13 +222,47 @@
               <span class="card-cta" data-card-cta="gallery">&#9654; Click to Inspect</span>
             </div>
           </button>
+
+          <!-- CARD 05: LINN KUROSAWA -->
+          <button
+            type="button"
+            role="tab"
+            class="feature-card"
+            id="tab-linn"
+            aria-controls="panel-linn"
+            aria-selected="false"
+            tabindex="-1"
+            data-feature-tab="linn"
+          >
+            <div class="card-topbar">
+              <span class="card-num">05 // Add-on</span>
+              <span class="card-badge">Next Ver.</span>
+            </div>
+            <div class="card-thumb">
+              <img
+                src="media/linn/ending-2.jpg"
+                alt="Linn Kurosawa swinging her sword, a picture from her ending"
+                width="880"
+                height="513"
+              />
+              <span class="card-1p-pill">1P Active</span>
+            </div>
+            <div class="card-body">
+              <span class="card-title">Lt. Linn Kurosawa</span>
+              <p class="card-desc">
+                A new fighter with her own story, ending &amp; tune. You add her from your own
+                arcade set; needs 4 MiB.
+              </p>
+              <span class="card-cta" data-card-cta="linn">&#9654; Click to Inspect</span>
+            </div>
+          </button>
         </div>
 
         <!-- SPOTLIGHT STAGE -->
         <div class="feature-stage" id="feature-stage">
           <div class="stage-topbar">
             <div class="stage-status">
-              <span class="stage-counter" id="stage-counter">Feature 01 / 04 &mdash; Dramatic Battle</span>
+              <span class="stage-counter" id="stage-counter">Feature 01 / 05 &mdash; Dramatic Battle</span>
               <span class="tag tag-v05" id="stage-badge">4 MiB RAM &middot; In Testing</span>
             </div>
             <div class="stage-nav">
@@ -328,7 +368,8 @@
                 </button>
                 <figcaption>
                   <strong>Pick Any Partner</strong>
-                  Uses the stock roster screen twice, including after continues.
+                  Uses the stock roster screen twice, including after continues. In the next
+                  version the partner has a cursor and portrait of their own.
                 </figcaption>
               </figure>
 
@@ -398,13 +439,106 @@
                 <h3>Real Saturn Hardware Progress</h3>
                 <p style="margin-top: 0; font-size: 0.9rem; color: var(--text-muted);">
                   Dramatic Battle stays flagged <strong>In Testing</strong> until every console
-                  fault is confirmed gone on a real Saturn:
+                  fault is confirmed gone on a real Saturn. The test discs below are not
+                  released:
                 </p>
                 <ul class="clean-list">
                   <li><strong>v0.4.0 &rarr; v0.7.0 (pre-release):</strong> Grew from a 1-fight M. Bison prototype into the full 8-fight partner-pick mode with opening lines, partner voices, and fixes from the first <code>0.6.0</code> console run (orange super freeze, P1 wall, draw order, dim/shades, win mark).</li>
-                  <li><strong>0.7.2 &ndash; 0.7.5 (test discs on real Saturn):</strong> Fixed garbled round-start SFX, win-quote layering, Raging Demon lingering screen, missing “You win”, sped-up partner throws, pause palette, custom AI for scriptless partners, smart super meter, Classic Cammy’s beret &amp; cloak, and colour-copy dot lines (none seen so far in <code>0.7.5</code>).</li>
-                  <li><strong>0.7.6 &amp; 0.7.7 (test discs, awaiting console check):</strong> Fixed opponents thrown by the partner moving relative to P1 instead of the partner (<code>0.7.6</code>) and added the Ultimate branding (<code>0.7.7</code>); checking Chun-Li &amp; Sakura’s stages for any leftover dot lines.</li>
+                  <li><strong>0.7.2 &ndash; 0.7.5 (test discs on real Saturn):</strong> Fixed garbled round-start SFX, win-quote layering, Raging Demon lingering screen, missing “You win”, sped-up partner throws, pause palette, custom AI for scriptless partners, smart super meter, Classic Cammy’s beret &amp; cloak, and colour-copy dot lines (none seen with <code>0.7.5</code> or <code>0.7.7</code>).</li>
+                  <li><strong>0.7.6 &ndash; 0.7.8 (test discs on real Saturn):</strong> Confirmed the partner’s throws, the Ultimate branding, partner Cammy’s “Come on”, partner M. Bison’s teleport colours, and a partner who uses supers more often.</li>
+                  <li><strong>Newest test disc (fixed in Mednafen, Saturn retest open):</strong> A Saturn run found nine faults, among them opponents facing the wrong way and the cost of supers in Go Solo, a reset on entering Versus again, and missing partner shouts. All nine are fixed or explained in Mednafen.</li>
                 </ul>
+              </div>
+            </div>
+
+            <div class="mt-lg ending-anchor" id="go-solo">
+              <div class="panel-header">
+                <h3>Go Solo &amp; Dramatic Survival</h3>
+                <span class="tag tag-ult">Next Version &middot; 4 MiB</span>
+              </div>
+              <p class="caption" style="margin: 0 0 0.9rem; font-size: 0.92rem;">
+                These modes are built and run in Mednafen, but are not in <code>v0.7.0</code>.
+              </p>
+
+              <div class="four-col">
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/dramatic-submenu.png"
+                    data-lightbox-caption="Dramatic Battle now asks: TEAM UP or GO SOLO."
+                  >
+                    <img class="pixelated" src="media/shots/dramatic-submenu.png" alt="Dramatic Battle menu with Team Up and Go Solo" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>Team Up or Go Solo</strong>
+                    Dramatic Battle opens a second menu with both modes.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/go-solo-fight.png"
+                    data-lightbox-caption="Go Solo: Chun-Li against Birdie and Sakura."
+                  >
+                    <img class="pixelated" src="media/shots/go-solo-fight.png" alt="Chun-Li facing Birdie and Sakura together in Go Solo" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>Go Solo</strong>
+                    Chun-Li alone against Birdie and Sakura.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/survival-submenu.png"
+                    data-lightbox-caption="Survival Mode with a 4 MiB cartridge: CLASSIC, DRAMATIC and GO SOLO."
+                  >
+                    <img class="pixelated" src="media/shots/survival-submenu.png" alt="Survival Mode menu with Classic, Dramatic and Go Solo" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>Three Survival Modes</strong>
+                    Without 4 MiB, Survival starts as the original.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/shots/dramatic-survival-fight.png"
+                    data-lightbox-caption="Dramatic Survival, second fight: Ryu and Chun-Li against Charlie, with the life left from the first."
+                  >
+                    <img class="pixelated" src="media/shots/dramatic-survival-fight.png" alt="Ryu and Chun-Li against Charlie in Dramatic Survival" width="352" height="240" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>Dramatic Survival</strong>
+                    Damage and super meter carry over to the next fight.
+                  </figcaption>
+                </figure>
+              </div>
+
+              <div class="two-col mt-md">
+                <div class="saturn-box saturn-box-tight">
+                  <h3>Go Solo</h3>
+                  <ul class="clean-list">
+                    <li><strong>One against two:</strong> You fight two CPU opponents at once, and win the round when both are out.</li>
+                    <li><strong>Eight fights:</strong> Each has a lead opponent and the next one on your course as the second. After a loss you can continue against the same pair.</li>
+                    <li><strong>Balance:</strong> Both opponents have full life but play at half the chosen level, and share one super meter. These are the arcade rules of <em>Street Fighter Alpha 3</em>’s one-against-two fights.</li>
+                  </ul>
+                </div>
+                <div class="saturn-box saturn-box-tight">
+                  <h3>Survival</h3>
+                  <ul class="clean-list">
+                    <li><strong>Dramatic:</strong> You and a partner face up to 18 opponents. Each of you keeps your own life between fights. If you go down and your partner wins, you carry on as the partner.</li>
+                    <li><strong>Go Solo:</strong> Two opponents in every fight, up to 18 pairs.</li>
+                    <li><strong>Classic:</strong> The original mode. Its records are kept apart from the two new ones.</li>
+                  </ul>
+                </div>
               </div>
             </div>
           </section>
@@ -482,6 +616,7 @@
                   <li><strong>How to pick Regular Cammy:</strong> Press <strong>Start twice</strong> on M. Bison in Arcade/Training, or choose the new <code>CAMMY</code> row in Versus.</li>
                   <li><strong>How to pick Classic SSFII Cammy:</strong> Press Start a <strong>third time</strong> on M. Bison (or once on her Versus row) for her green leotard, red beret, <strong>zero super meter</strong>, and <strong>no air guard</strong>. In <code>v0.7.0+</code>, Start cycles cleanly through both Bisons and both Cammys.</li>
                   <li><strong>Separate beret colour everywhere:</strong> On Saturn, her beret shares indices <code>8&ndash;C</code> with her leotard. Custom VDP1 overlay parts + a HUD LUT colour her beret independently across fights, throws, select, VS, timer portrait, world maps (P1 &amp; P2), continue, and WINNER screens.</li>
+                  <li><strong>Next version:</strong> Her name on the Versus list changes colour with each Start press, and the last message of her ending stays as long as the others.</li>
                 </ul>
               </div>
             </div>
@@ -808,7 +943,7 @@
           >
             <div class="panel-header">
               <h2 id="gallery">100-Piece Art Gallery &amp; Ultimate UI</h2>
-              <span class="tag tag-ult">New Identity &middot; Real Saturn Verified</span>
+              <span class="tag tag-ult">New Identity &middot; Real Saturn Checked</span>
             </div>
             <div class="life-divider" aria-hidden="true"></div>
 
@@ -855,7 +990,8 @@
                 <figcaption>
                   <strong>Stone-Carved “Ultimate” Loading Screen</strong>
                   Built procedurally into the stock 387-tile <code>NOWLOAD.DOT</code> budget with
-                  zero external disc bytes (<code>--branding ultimate</code>, Mednafen verified).
+                  zero external disc bytes (<code>--branding ultimate</code>). Seen on a real Saturn. In
+                  the next version.
                 </figcaption>
               </figure>
             </div>
@@ -901,9 +1037,141 @@
               <p class="caption" style="margin: 0; font-size: 0.88rem;">
                 Scroll up to the hero banner—or check the exact pixel-accurate <code>620&times;424</code>
                 composite built by <code>tools/site/build_media.py --branding-only</code> from
-                <code>EXP-0124</code>’s Option C layout. Both title and loading screens are
-                Mednafen-verified (no cart &amp; 4 MiB) and built onto the <code>0.7.7</code> test disc (<code>EXP-0126</code>), awaiting console check.
+                <code>EXP-0124</code>’s Option C layout. The title, loading screen and credits
+                were checked in Mednafen (no cart &amp; 4 MiB) and confirmed on a real Saturn with
+                the <code>0.7.7</code> test disc. <code>v0.7.0</code> still says “Gold”; the new
+                name comes with the next version.
               </p>
+            </div>
+          </section>
+
+          <!-- PANEL 05: LINN KUROSAWA -->
+          <section
+            class="stage-panel"
+            id="panel-linn"
+            role="tabpanel"
+            aria-labelledby="tab-linn"
+            data-feature-panel="linn"
+            hidden
+          >
+            <div class="panel-header">
+              <h2 id="linn">Lt. Linn Kurosawa</h2>
+              <span class="tag tag-opt">Next Version &middot; Your Own Arcade Set</span>
+            </div>
+            <div class="life-divider" aria-hidden="true"></div>
+
+            <div class="two-col">
+              <div class="saturn-box">
+                <h3>A New Fighter</h3>
+                <p style="margin-top: 0; font-size: 0.94rem;">
+                  Linn is the swordswoman of Capcom’s arcade game <em>Alien vs. Predator</em>.
+                  Here she is a full fighter with her own moves, story and ending. She needs the
+                  <strong>4 MiB cartridge</strong>.
+                </p>
+                <ul class="clean-list">
+                  <li><strong>Moves:</strong> Sword and pistol attacks, five specials and three supers.</li>
+                  <li><strong>How to pick her:</strong> Press <strong>Start three times</strong> on Chun-Li’s square, or choose the <code>LINN</code> row in Versus.</li>
+                  <li><strong>Modes:</strong> Arcade, Versus, Training, Survival, Akuma Mode and Dramatic Battle, where she can be the partner too.</li>
+                  <li><strong>Arcade story:</strong> Charlie is her rival, under the same rules as every other fighter’s, and M. Bison is last. She has six costumes and four win quotes.</li>
+                </ul>
+              </div>
+
+              <div class="saturn-box saturn-box-accent">
+                <h3>How She Is Added</h3>
+                <p style="margin-top: 0; font-size: 0.94rem;">
+                  The patch contains nothing from <em>Alien vs. Predator</em>. After patching, she
+                  is hidden and the rest of the game is complete.
+                </p>
+                <ul class="clean-list">
+                  <li><strong>Your own set:</strong> A small tool reads your own copy of the arcade game’s data and writes a new disc image with Linn in it, on your computer.</li>
+                  <li><strong>Systems:</strong> Windows, macOS and Linux, with Python 3.12 or later.</li>
+                  <li><strong>State:</strong> Linn plays on the test disc and the tool works there. It comes with the next version, so players cannot add her yet.</li>
+                  <li><strong>No screenshots of her fights:</strong> Her fighting sprites come from the arcade game, so this page does not show them.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="mt-lg ending-anchor" id="linn-ending">
+              <div class="panel-header">
+                <h3>Her Ending &amp; Its Tune</h3>
+                <span class="tag tag-new">Made for This Project</span>
+              </div>
+              <p class="caption" style="margin: 0 0 0.9rem; font-size: 0.92rem;">
+                Four new pictures with an original script. These are the large originals, fan art
+                made with image generators. The game shows them at <code>192&times;112</code>.
+              </p>
+
+              <div class="two-col">
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/linn/ending-1.jpg"
+                    data-lightbox-caption="Linn’s ending, picture 1: The Perfect Soldier. Fan art made for this project with image generators."
+                  >
+                    <img src="media/linn/ending-1.jpg" alt="Linn stands over the beaten M. Bison in front of a screen with scans of her" width="880" height="513" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>1. The Perfect Soldier</strong>
+                    Bison has scanned her to build an army.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/linn/ending-2.jpg"
+                    data-lightbox-caption="Linn’s ending, picture 2: The Sword. Fan art made for this project with image generators."
+                  >
+                    <img src="media/linn/ending-2.jpg" alt="Linn brings her sword down and breaks the machine" width="880" height="513" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>2. The Sword</strong>
+                    She cuts the machine to pieces.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/linn/ending-3.jpg"
+                    data-lightbox-caption="Linn’s ending, picture 3: The Invitation. Fan art made for this project with image generators."
+                  >
+                    <img src="media/linn/ending-3.jpg" alt="Charlie hands Linn a sealed letter at sunrise" width="880" height="513" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>3. The Invitation</strong>
+                    Charlie invites her to a party while his crew repairs the gate home.
+                  </figcaption>
+                </figure>
+
+                <figure class="shot">
+                  <button
+                    type="button"
+                    class="shot-btn"
+                    data-lightbox-src="media/linn/ending-4.jpg"
+                    data-lightbox-caption="Linn’s ending, picture 4: Shore Leave. Fan art made for this project with image generators."
+                  >
+                    <img src="media/linn/ending-4.jpg" alt="Linn rests at the edge of a ship’s pool at night, with Felicia in the water" width="880" height="513" loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <strong>4. Shore Leave</strong>
+                    A quiet night on the yacht, with Felicia in the pool.
+                  </figcaption>
+                </figure>
+              </div>
+
+              <div class="saturn-box saturn-box-tight mt-md">
+                <h3><em>Across the Gate</em></h3>
+                <p style="font-size: 0.91rem; color: var(--text-muted); margin-top: 0;">
+                  The tune was written for this ending and keeps time with its pictures. It has
+                  no sound or melody from any game. Instruments: GeneralUser GS by
+                  S. Christian Collins.
+                </p>
+                <audio class="tune" controls preload="none" src="media/linn/across-the-gate.mp3" aria-label="Across the Gate, the tune of Linn’s ending, 50 seconds"></audio>
+              </div>
             </div>
           </section>
         </div>
@@ -919,7 +1187,7 @@
         <div class="legend" aria-label="Build tags">
           <span><span class="tag tag-v04">In Patch</span> v0.4.0 &ndash; v0.7.0 public pre-release</span>
           <span><span class="tag tag-v05">Testing</span> Active console verification</span>
-          <span><span class="tag tag-ult">Ultimate UI</span> On the 0.7.7 test disc</span>
+          <span><span class="tag tag-ult">Next Version</span> Built, not released yet</span>
           <span><span class="tag tag-opt">Optional Local</span> Supply your own ROM / disc</span>
         </div>
 
@@ -939,6 +1207,24 @@
                 <td class="dim">Not on disc</td>
                 <td class="warn">Dimmed: “DRAMATIC NEEDS 4MB”</td>
                 <td class="yes">In testing: 8 fights, partner pick, AI &amp; voices (v0.7.0+)</td>
+              </tr>
+              <tr>
+                <td><strong>Go Solo</strong> <span class="tag tag-ult">Next Version</span></td>
+                <td class="dim">Not on disc</td>
+                <td class="warn">Needs 4 MiB</td>
+                <td class="yes">You against two, 8 fights</td>
+              </tr>
+              <tr>
+                <td><strong>Survival</strong> <span class="tag tag-ult">Next Version</span></td>
+                <td class="dim">Original mode</td>
+                <td class="dim">Original mode</td>
+                <td class="yes">Classic, Dramatic &amp; Go Solo</td>
+              </tr>
+              <tr>
+                <td><strong>Linn Kurosawa</strong> <span class="tag tag-ult">Next Version</span></td>
+                <td class="dim">Not present</td>
+                <td class="warn">Needs 4 MiB</td>
+                <td class="warn">Hidden until you add her from your own arcade set</td>
               </tr>
               <tr>
                 <td><strong>Playable Cammy</strong></td>
@@ -989,9 +1275,9 @@
                 <td class="warn">Same (kept out of public xdelta)</td>
               </tr>
               <tr>
-                <td><strong>Ultimate In-Game UI</strong></td>
+                <td><strong>Ultimate In-Game UI</strong> <span class="tag tag-ult">Next Version</span></td>
                 <td class="dim">“GOLD” title, loader &amp; credits</td>
-                <td class="yes">Title, NOW LOADING &amp; credits (0.7.7 test disc)</td>
+                <td class="yes">Title, NOW LOADING &amp; credits</td>
                 <td class="yes">Same (<code>--branding ultimate</code>)</td>
               </tr>
             </tbody>
@@ -1026,6 +1312,11 @@
               <span class="hash">a8cbb596ccf8a337849aa8ad7b8258b1a306fb9c2d76f7c35667bf21c74e38a5</span><br />
               Checksums for <code>v0.1.0</code>&ndash;<code>v0.6.0</code> are in each release’s notes.
             </p>
+            <p style="font-size: 0.9rem;">
+              <strong>Not in v0.7.0:</strong> everything marked
+              <span class="tag tag-ult">Next Version</span> on this page. Its patch and checksums
+              will be listed here when it is released.
+            </p>
             <p style="font-size: 0.82rem; color: var(--text-dim);">
               Always verify the SHA-256—xdelta3 can leave a partial file behind if the source
               doesn’t match. RetroAchievements header MD5
@@ -1038,8 +1329,10 @@
             <ul class="clean-list">
               <li><strong>Mednafen 1.32.1 (v0.4.0 &amp; v0.7.0):</strong> Dramatic Battle (no cart, 1 MiB, 4 MiB; all 8 fights won), cold-boot Cammy, Classic Cammy (P1 &amp; P2), 12 colours, 4-panel ending, Gen Music, Zangief 6-pose jab, and Rose SFX all pass with zero SH-2 exceptions.</li>
               <li><strong>Mednafen 1.32.1 (0.7.7 &middot; <code>--branding ultimate</code>):</strong> Title over fire &amp; sky, Mode Select, stone-carved <code>NOW LOADING</code>, Dramatic Battle course, Gallery, and centered Arcade credits verified (<code>EXP-0124</code>&ndash;<code>EXP-0126</code>).</li>
+              <li><strong>Mednafen 1.32.1 (next version):</strong> Go Solo won through all eight fights, and Go Solo Survival through all 18 pairs, with the fights assisted to test the course and not its difficulty. Dramatic Survival carries life over and hands over to the partner. With no cart or 1 MiB, Survival starts as the original. Linn’s Arcade route, ending and Versus row pass with 4 MiB (<code>EXP-0135</code>&ndash;<code>EXP-0168</code>).</li>
               <li><strong>Real Saturn w/ Satiator (0.1.0, 0.6.0, 0.7.2 &ndash; 0.7.5):</strong> Passed <code>0.1.0</code> core features (2026-12-06); Dramatic Battle ran end-to-end (<code>0.6.0</code>); Art Gallery confirmed working on hardware (<code>0.7.2</code>); <code>0.7.5</code> confirmed Classic Cammy’s cloak, partner colours, “You win”, throw speed, meter logic, and Evil Ryu’s AI with zero dot lines seen so far (by eye/ear, no capture).</li>
-              <li><strong>Still open:</strong> Console check of the <code>0.7.7</code> test disc (partner throws, Chun-Li/Sakura stages, and how a TV frames the right edge of “ULTIMATE” on the title).</li>
+              <li><strong>Real Saturn (0.7.7, 0.7.8 and later test discs):</strong> Confirmed the Ultimate title, loading screen and credits, the partner’s throws, and no dot lines (<code>0.7.7</code>). Go Solo, both new Survival modes and Linn have been played on a Saturn; the nine faults reported there are fixed or explained, checked in Mednafen only (<code>EXP-0166</code>, <code>EXP-0167</code>).</li>
+              <li><strong>Still open:</strong> A Saturn retest of those nine fixes, and a first Saturn run of the public disc that hides Linn.</li>
               <li><strong>Known limits:</strong> Score ranking shows Classic Cammy in blue; VS/WINNER portrait glove corner stays red across colours; each Dramatic Battle opponent has one opening line; Cammy’s CPU AI plays defensively/lightly.</li>
             </ul>
             <div class="btn-row">
@@ -1114,6 +1407,11 @@
                 <td>1996 Saturn <em>Street Fighter Alpha 2</em> (<code>T-1213H</code>) via <code>--gallery</code>. Never in Git or public patch zips.</td>
               </tr>
               <tr>
+                <td><strong>Linn’s sprites, colours &amp; voice</strong></td>
+                <td><span class="tag tag-opt">Optional Local</span></td>
+                <td>The arcade game <em>Alien vs. Predator</em> (CPS-2), from each player’s own set. Never in Git or public patch zips.</td>
+              </tr>
+              <tr>
                 <td><strong>SH-2 &amp; disc packaging helpers</strong></td>
                 <td><span class="tag tag-src">MIT Tools</span></td>
                 <td>Adapted from <em>Night Warriors Deluxe</em> (MIT) and sibling Saturn translation repos (MIT).</td>
@@ -1124,6 +1422,16 @@
                 <td>4 MiB fighter relocation, dual SH-2 sprite unpacking, 3-way hit/push/throw hooks, custom CPU AI for scriptless partners, voice streaming, individual health bars, and 18 opening lines.</td>
               </tr>
               <tr>
+                <td><strong>Go Solo &amp; the new Survival modes</strong></td>
+                <td><span class="tag tag-new">Novel</span></td>
+                <td>Code written for this patch. The balance of Go Solo follows rules read in the arcade program of <em>Street Fighter Alpha 3</em> (CPS-2).</td>
+              </tr>
+              <tr>
+                <td><strong>Linn’s story, ending pictures &amp; <em>Across the Gate</em></strong></td>
+                <td><span class="tag tag-new">Novel</span></td>
+                <td>Original script, fan art of Capcom’s characters made with image generators, and a tune composed for her ending, played with GeneralUser GS 2.0.3 by S. Christian Collins.</td>
+              </tr>
+              <tr>
                 <td><strong>Gallery <code>SSALL.PAK</code> loader &amp; 9-row menu</strong></td>
                 <td><span class="tag tag-new">Novel</span></td>
                 <td>Repointed <code>OMAKE.Z</code> filename lookup under Gold’s 460-file CD cap + 9th Mode Select row.</td>
@@ -1131,7 +1439,7 @@
               <tr>
                 <td><strong>Cammy 4-panel ending art &amp; beret LUT</strong></td>
                 <td><span class="tag tag-new">Novel</span></td>
-                <td>Original <code>192&times;112</code> 4bpp fan illustrations across 12 costumes + VDP1/HUD LUT overlay for every screen &amp; map.</td>
+                <td>Original <code>192&times;112</code> 4bpp fan illustrations, made with image generators, across 12 costumes + VDP1/HUD LUT overlay for every screen &amp; map.</td>
               </tr>
               <tr>
                 <td><strong>Procedural “Ultimate” branding</strong></td>
@@ -1173,6 +1481,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=4" defer></script>
+    <script src="app.js?v=5" defer></script>
   </body>
 </html>

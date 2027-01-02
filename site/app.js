@@ -1,35 +1,43 @@
 (() => {
   // --- Feature Deck Controller ---
-  const FEATURE_ORDER = ["dramatic", "cammy", "music", "gallery"];
+  const FEATURE_ORDER = ["dramatic", "cammy", "music", "gallery", "linn"];
   const FEATURE_META = {
     dramatic: {
-      counter: "Feature 01 / 04 — Dramatic Battle",
+      counter: "Feature 01 / 05 — Dramatic Battle",
       badge: "4 MiB RAM · In Testing",
       badgeClass: "tag tag-v05",
     },
     cammy: {
-      counter: "Feature 02 / 04 — Playable & Classic Cammy",
+      counter: "Feature 02 / 05 — Playable & Classic Cammy",
       badge: "Unlocked · 12 Costumes",
       badgeClass: "tag tag-v04",
     },
     music: {
-      counter: "Feature 03 / 04 — Arcade BGM & AV Restore",
+      counter: "Feature 03 / 05 — Arcade BGM & AV Restore",
       badge: "CPS-2 Audio · 4 MiB",
       badgeClass: "tag tag-v04",
     },
     gallery: {
-      counter: "Feature 04 / 04 — Art Gallery & Ultimate UI",
+      counter: "Feature 04 / 05 — Art Gallery & Ultimate UI",
       badge: "100 Artworks · New UI",
       badgeClass: "tag tag-ult",
+    },
+    linn: {
+      counter: "Feature 05 / 05 — Linn Kurosawa",
+      badge: "4 MiB · Next Version",
+      badgeClass: "tag tag-opt",
     },
   };
   const HASH_ALIASES = {
     dramatic: { feature: "dramatic", scrollTo: "feature-stage" },
+    "go-solo": { feature: "dramatic", scrollTo: "go-solo" },
     cammy: { feature: "cammy", scrollTo: "feature-stage" },
     ending: { feature: "cammy", scrollTo: "ending" },
     music: { feature: "music", scrollTo: "feature-stage" },
     restoration: { feature: "music", scrollTo: "restoration" },
     gallery: { feature: "gallery", scrollTo: "feature-stage" },
+    linn: { feature: "linn", scrollTo: "feature-stage" },
+    "linn-ending": { feature: "linn", scrollTo: "linn-ending" },
   };
 
   const tabButtons = Array.from(document.querySelectorAll("[data-feature-tab]"));
