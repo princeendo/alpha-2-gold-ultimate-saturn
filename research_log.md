@@ -5146,3 +5146,10 @@ resampler is the cause, and at the sound chip's own rate there is no resampling 
 difference. The tool now runs the player's MAME at that rate and cuts the theme in whole
 numbers. Also corrected: a disc without the theme is not silent in Versus and Training,
 it plays the stage's music.
+
+[EXP-0172](research/experiments/EXP-0172/README.md) checked the discs that the tool makes. One fault came
+out: with Linn as the partner in Dramatic Survival the game was reset at the first KO, as
+her files were put in place for Dramatic Battle only. The Saturn retest disc has it too. The first
+version of the check for it passed on the faulty disc, as it only counted exceptions; running it
+there showed that. Two fresh readers made both discs from the guide, and one of them found
+that it could lead a player to delete their patched disc.
