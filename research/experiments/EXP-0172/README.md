@@ -111,7 +111,9 @@ The discs are `build/EXP-0172/linn2` and `theme2`. Results are in [evidence.tsv]
 
 ## Not covered
 
-- A physical Saturn. The [test sheet](sheet.md) is ready. The themed disc is not on it.
+- A physical Saturn. The [test sheet](sheet.md) is ready. Its folders
+  `SFA2G-EXP-0172-LINN` and `-PUBLIC` are copies of `linn2` here and `public` of EXP-0168. The themed
+  disc is not on it.
 - The tool with the real files on Windows and Linux.
 - The tool reports a wrong `--mame` path, or no `qsound_hle.zip`, only after it has converted her
   pictures. That costs the player some seconds.

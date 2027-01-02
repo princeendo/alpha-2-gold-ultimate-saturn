@@ -3,8 +3,8 @@ Two discs · Linn first, then Public · Replaces the retest sheet of EXP-0167
 
 | Disc | Folder | Track 1 begins |
 |---|---|---|
-| Linn | `build/EXP-0172/linn2` | `2121276f359a` |
-| Public | `build/EXP-0168/public` | `4d1158d8d2d7` |
+| Linn | `SFA2G-EXP-0172-LINN` | `2121276f359a` |
+| Public | `SFA2G-EXP-0172-PUBLIC` | `4d1158d8d2d7` |
 
 Copy each whole folder to the card and check its SHA256SUMS there. Keep both discs private. Tick for pass, X for fail, dash for untested. Losing a fight is not a fault.
 
